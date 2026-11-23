@@ -404,11 +404,11 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline pb-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">{t.catalog.heading}</h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">{t.catalog.heading}</h1>
+          <p className="mt-1 text-sm text-pebble">
+            <span className="font-code font-semibold tabular-nums text-ink">
               {detail.tenant.code} · {detail.entity.code}
             </span>
             {" — "}
@@ -418,7 +418,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
         <Link
           href={`/w/${tenantId}/${entityId}`}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>
@@ -428,7 +428,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       </div>
 
       {!canManage ? (
-        <div className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-4 py-3 text-xs text-[var(--status-warn-text)]">
+        <div className="flex items-start gap-2.5 rounded-sm bg-warn-wash px-3.5 py-3 text-xs text-warn">
           <Lock className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{t.catalog.readOnlyNotice}</span>
         </div>
@@ -437,31 +437,31 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       {actionError ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-sm text-[var(--status-danger-text)]"
+          className="flex items-start gap-2.5 rounded-sm bg-danger-wash px-3.5 py-3 text-sm text-danger"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{actionError}</span>
         </div>
       ) : null}
 
-      <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+      <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
           <div className="flex items-center gap-2">
-            <Scale className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-            <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.catalog.uomCardTitle}</h2>
+            <Scale className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+            <h2 className="text-xs font-semibold text-ink">{t.catalog.uomCardTitle}</h2>
           </div>
-          <span className="text-xs text-[var(--text-secondary)]">{t.catalog.scaleDiscreteHint}</span>
+          <span className="text-xs text-pebble">{t.catalog.scaleDiscreteHint}</span>
         </div>
 
-        <div className="flex flex-wrap gap-2 border-b border-[var(--border-hairline)] px-4 py-3">
+        <div className="flex flex-wrap gap-2 border-b border-hairline px-4 py-3">
           {uomsData.items.map((u) => (
             <span
               key={u.uomId}
-              className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 py-1 text-xs text-ink"
             >
               <span className="font-code font-semibold">{u.uomCode}</span>
-              <span className="text-[var(--text-secondary)]">({u.name})</span>
-              <span className="rounded bg-[var(--bg-surface)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)]">
+              <span className="text-pebble">({u.name})</span>
+              <span className="rounded-xs bg-surface px-1.5 py-0.5 text-xs text-pebble">
                 {t.catalog.uomScaleLabel}:{" "}
                 <span className="font-code font-semibold tabular-nums">{Number(u.quantityPrecisionScale)}</span>
               </span>
@@ -472,7 +472,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         {canManage ? (
           <form onSubmit={handleCreateUom} noValidate className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-12">
             <div className="sm:col-span-3">
-              <label htmlFor="new-uom-code" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="new-uom-code" className="block text-xs font-semibold text-pebble">
                 {t.catalog.uomCodeLabel}
               </label>
               <input
@@ -486,13 +486,13 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 placeholder={t.catalog.uomCodePlaceholder}
                 aria-invalid={uomError?.field === "code"}
                 aria-describedby={uomError?.field === "code" ? "uom-create-error" : undefined}
-                className={`font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-sm uppercase text-[var(--text-primary)] ${
-                  uomError?.field === "code" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-sm text-ink ${
+                  uomError?.field === "code" ? "border-danger" : "border-control"
                 }`}
               />
             </div>
             <div className="sm:col-span-4">
-              <label htmlFor="new-uom-name" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="new-uom-name" className="block text-xs font-semibold text-pebble">
                 {t.catalog.uomNameLabel}
               </label>
               <input
@@ -506,20 +506,20 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 placeholder={t.catalog.uomNamePlaceholder}
                 aria-invalid={uomError?.field === "name"}
                 aria-describedby={uomError?.field === "name" ? "uom-create-error" : undefined}
-                className={`mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)] ${
-                  uomError?.field === "name" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                className={`mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-sm text-ink ${
+                  uomError?.field === "name" ? "border-danger" : "border-control"
                 }`}
               />
             </div>
             <div className="sm:col-span-2">
-              <label htmlFor="new-uom-scale" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="new-uom-scale" className="block text-xs font-semibold text-pebble">
                 {t.catalog.uomScaleLabel}
               </label>
               <select
                 id="new-uom-scale"
                 value={uomScale}
                 onChange={(e) => setUomScale(Number(e.target.value))}
-                className="font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-sm tabular-nums text-[var(--text-primary)]"
+                className="font-code mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
               >
                 <option value={0}>0</option>
                 <option value={2}>2</option>
@@ -531,13 +531,13 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               <button
                 type="submit"
                 disabled={uomBusy}
-                className="inline-flex min-h-9 w-full items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                className="inline-flex min-h-9 w-full items-center justify-center rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
               >
                 {uomBusy ? t.catalog.createUomBusy : t.catalog.createUomButton}
               </button>
             </div>
             {uomError ? (
-              <p id="uom-create-error" role="alert" className="text-xs text-[var(--status-danger-text)] sm:col-span-12">
+              <p id="uom-create-error" role="alert" className="text-xs text-danger sm:col-span-12">
                 {uomError.message}
               </p>
             ) : null}
@@ -545,15 +545,15 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         ) : null}
       </section>
 
-      <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-          <Search className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-          <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.catalog.filterCardTitle}</h2>
+      <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+        <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <Search className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+          <h2 className="text-xs font-semibold text-ink">{t.catalog.filterCardTitle}</h2>
         </div>
 
         <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-12">
           <div className="sm:col-span-5">
-            <label htmlFor="item-search" className="block text-xs font-semibold text-[var(--text-secondary)]">
+            <label htmlFor="item-search" className="block text-xs font-semibold text-pebble">
               {t.catalog.searchLabel}
             </label>
             <input
@@ -562,19 +562,19 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder={t.catalog.searchPlaceholder}
-              className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
+              className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
             />
           </div>
 
           <div className="sm:col-span-3">
-            <label htmlFor="item-kind-filter" className="block text-xs font-semibold text-[var(--text-secondary)]">
+            <label htmlFor="item-kind-filter" className="block text-xs font-semibold text-pebble">
               {t.catalog.kindFilterLabel}
             </label>
             <select
               id="item-kind-filter"
               value={kindFilter}
               onChange={(e) => setKindFilter(e.target.value)}
-              className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+              className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
             >
               <option value="">{t.catalog.kindFilterAll}</option>
               <option value="STOCKED_GOOD">{t.catalog.kindLabels.STOCKED_GOOD}</option>
@@ -583,14 +583,14 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           </div>
 
           <div className="sm:col-span-2">
-            <label htmlFor="item-status-filter" className="block text-xs font-semibold text-[var(--text-secondary)]">
+            <label htmlFor="item-status-filter" className="block text-xs font-semibold text-pebble">
               {t.catalog.statusFilterLabel}
             </label>
             <select
               id="item-status-filter"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+              className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
             >
               <option value="">{t.catalog.statusFilterAll}</option>
               <option value="ACTIVE">{t.catalog.statusLabels.ACTIVE}</option>
@@ -599,12 +599,12 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           </div>
 
           <div className="flex items-end pb-2 sm:col-span-2">
-            <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+            <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-xs font-medium text-ink">
               <input
                 type="checkbox"
                 checked={eligibleOnly}
                 onChange={(e) => setEligibleOnly(e.target.checked)}
-                className="h-4 w-4 rounded accent-[var(--accent-primary)]"
+                className="h-4 w-4 rounded-xs accent-ink"
               />
               <span>{t.catalog.eligibleOnlyLabel}</span>
             </label>
@@ -613,15 +613,15 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       </section>
 
       {canManage ? (
-        <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-          <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-            <Plus className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-            <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.catalog.createItemCardTitle}</h2>
+        <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <Plus className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+            <h2 className="text-xs font-semibold text-ink">{t.catalog.createItemCardTitle}</h2>
           </div>
 
           <form onSubmit={handleCreateItem} noValidate className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-12">
             <div className="sm:col-span-3">
-              <label htmlFor="new-item-code" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="new-item-code" className="block text-xs font-semibold text-pebble">
                 {t.catalog.itemCodeLabel}
               </label>
               <input
@@ -635,16 +635,16 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 placeholder={t.catalog.itemCodePlaceholder}
                 aria-invalid={itemCreateError?.field === "code"}
                 aria-describedby={itemCreateError?.field === "code" ? "item-create-error" : undefined}
-                className={`font-code mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm uppercase text-[var(--text-primary)] ${
+                className={`font-code mt-1.5 h-10 w-full rounded-sm border bg-surface px-3 text-sm text-ink ${
                   itemCreateError?.field === "code"
-                    ? "border-[var(--status-danger-text)]"
-                    : "border-[var(--border-strong)]"
+                    ? "border-danger"
+                    : "border-control"
                 }`}
               />
             </div>
 
             <div className="sm:col-span-6">
-              <label htmlFor="new-item-name" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="new-item-name" className="block text-xs font-semibold text-pebble">
                 {t.catalog.itemNameLabel}
               </label>
               <input
@@ -658,16 +658,16 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 placeholder={t.catalog.itemNamePlaceholder}
                 aria-invalid={itemCreateError?.field === "name"}
                 aria-describedby={itemCreateError?.field === "name" ? "item-create-error" : undefined}
-                className={`mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] ${
+                className={`mt-1.5 h-10 w-full rounded-sm border bg-surface px-3 text-sm text-ink ${
                   itemCreateError?.field === "name"
-                    ? "border-[var(--status-danger-text)]"
-                    : "border-[var(--border-strong)]"
+                    ? "border-danger"
+                    : "border-control"
                 }`}
               />
             </div>
 
             <div className="sm:col-span-3">
-              <label htmlFor="new-item-kind" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="new-item-kind" className="block text-xs font-semibold text-pebble">
                 {t.catalog.itemKindLabel}
               </label>
               <select
@@ -680,7 +680,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     setItemLotPolicy("NONE");
                   }
                 }}
-                className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               >
                 <option value="STOCKED_GOOD">{t.catalog.kindLabels.STOCKED_GOOD}</option>
                 <option value="NON_STOCK_SERVICE">{t.catalog.kindLabels.NON_STOCK_SERVICE}</option>
@@ -688,7 +688,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             </div>
 
             <div className="sm:col-span-3">
-              <label htmlFor="new-item-lot-policy" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="new-item-lot-policy" className="block text-xs font-semibold text-pebble">
                 {t.catalog.lotPolicyLabel}
               </label>
               <select
@@ -696,7 +696,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 value={itemKind === "NON_STOCK_SERVICE" ? "NONE" : itemLotPolicy}
                 disabled={itemKind === "NON_STOCK_SERVICE"}
                 onChange={(e) => setItemLotPolicy(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)] disabled:opacity-60"
+                className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:opacity-60"
               >
                 <option value="NONE">{t.catalog.lotPolicyLabels.NONE}</option>
                 <option value="OPTIONAL">{t.catalog.lotPolicyLabels.OPTIONAL}</option>
@@ -705,14 +705,14 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             </div>
 
             <div className="sm:col-span-3">
-              <label htmlFor="new-item-base-uom" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="new-item-base-uom" className="block text-xs font-semibold text-pebble">
                 {t.catalog.baseUomLabel}
               </label>
               <select
                 id="new-item-base-uom"
                 value={baseUomId}
                 onChange={(e) => setBaseUomId(e.target.value)}
-                className="font-code mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                className="font-code mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               >
                 {uomsData.items.map((u) => (
                   <option key={u.uomId} value={u.uomId}>
@@ -723,14 +723,14 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             </div>
 
             <div className="sm:col-span-3">
-              <label htmlFor="new-item-purchase-uom" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="new-item-purchase-uom" className="block text-xs font-semibold text-pebble">
                 {t.catalog.purchaseUomLabel}
               </label>
               <select
                 id="new-item-purchase-uom"
                 value={purchaseUomId}
                 onChange={(e) => setPurchaseUomId(e.target.value)}
-                className="font-code mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                className="font-code mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               >
                 {uomsData.items.map((u) => (
                   <option key={u.uomId} value={u.uomId}>
@@ -741,14 +741,14 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             </div>
 
             <div className="sm:col-span-3">
-              <label htmlFor="new-item-sales-uom" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="new-item-sales-uom" className="block text-xs font-semibold text-pebble">
                 {t.catalog.salesUomLabel}
               </label>
               <select
                 id="new-item-sales-uom"
                 value={salesUomId}
                 onChange={(e) => setSalesUomId(e.target.value)}
-                className="font-code mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                className="font-code mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               >
                 {uomsData.items.map((u) => (
                   <option key={u.uomId} value={u.uomId}>
@@ -759,14 +759,14 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             </div>
 
             <div className="sm:col-span-3">
-              <label htmlFor="new-item-scope" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="new-item-scope" className="block text-xs font-semibold text-pebble">
                 {t.catalog.scopeModeLabel}
               </label>
               <select
                 id="new-item-scope"
                 value={itemScopeMode}
                 onChange={(e) => setItemScopeMode(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               >
                 <option value="ALL_ENTITIES">{t.catalog.scopeLabels.ALL_ENTITIES}</option>
                 <option value="RESTRICTED_ENTITIES">{t.catalog.scopeLabels.RESTRICTED_ENTITIES}</option>
@@ -774,7 +774,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             </div>
 
             {itemCreateError ? (
-              <p id="item-create-error" role="alert" className="text-xs text-[var(--status-danger-text)] sm:col-span-12">
+              <p id="item-create-error" role="alert" className="text-xs text-danger sm:col-span-12">
                 {itemCreateError.message}
               </p>
             ) : null}
@@ -783,7 +783,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               <button
                 type="submit"
                 disabled={itemCreateBusy}
-                className="inline-flex min-h-10 items-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-sm font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center rounded-sm bg-ink px-4 text-sm font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
               >
                 {itemCreateBusy ? t.catalog.createItemBusy : t.catalog.createItemButton}
               </button>
@@ -792,23 +792,23 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         </section>
       ) : null}
 
-      <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+      <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+        <div className="flex items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
           <div className="flex items-center gap-2">
-            <Tags className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-            <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.catalog.listCardTitle}</h2>
+            <Tags className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+            <h2 className="text-xs font-semibold text-ink">{t.catalog.listCardTitle}</h2>
           </div>
-          <span className="font-code text-xs tabular-nums text-[var(--text-secondary)]">
+          <span className="font-code text-xs tabular-nums text-pebble">
             {Number(itemsData.totalCount)}
           </span>
         </div>
 
         {itemsData.items.length === 0 ? (
-          <p className="p-6 text-sm text-[var(--text-secondary)]">{t.catalog.emptyList}</p>
+          <p className="p-6 text-sm text-pebble">{t.catalog.emptyList}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-secondary)] md:table-header-group">
+            <table className="w-full border-collapse text-left text-[13px]">
+              <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                 <tr>
                   <th scope="col" className="px-4 py-2.5">{t.catalog.colItem}</th>
                   <th scope="col" className="px-4 py-2.5">{t.catalog.colKind}</th>
@@ -824,37 +824,37 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   return (
                     <tr
                       key={item.itemId}
-                      className={`block border-b border-[var(--border-hairline)] p-4 last:border-b-0 md:table-row md:p-0 ${
-                        isSelected ? "bg-[var(--bg-subtle)]" : ""
+                      className={`block border-b border-hairline p-4 last:border-b-0 md:table-row md:p-0 ${
+                        isSelected ? "bg-cobalt-wash" : ""
                       }`}
                     >
                       <td className="block pb-2 md:table-cell md:px-4 md:py-3 md:align-top">
-                        <div className="font-code text-xs font-semibold tabular-nums text-[var(--text-primary)]">
+                        <div className="font-code text-xs font-semibold tabular-nums text-ink">
                           {item.itemCode}
                         </div>
-                        <div className="mt-0.5 font-medium text-[var(--text-primary)]">{item.name}</div>
+                        <div className="mt-0.5 font-medium text-ink">{item.name}</div>
                       </td>
 
                       <td className="block pb-2 md:table-cell md:px-4 md:py-3 md:align-top">
-                        <span className="mr-1.5 text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="mr-1.5 text-xs font-medium text-pebble md:hidden">
                           {t.catalog.colKind}:
                         </span>
-                        <span className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)]">
+                        <span className="inline-flex items-center rounded-full border border-hairline bg-surface px-2.5 py-1 text-xs font-semibold text-ink">
                           {t.catalog.kindLabels[item.itemKind] ?? item.itemKind}
                         </span>
                         {item.itemKind === "STOCKED_GOOD" && item.lotTrackingPolicy !== "NONE" ? (
                           <div className="mt-1">
                             <span
-                              className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 text-[11px] font-medium ${
+                              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                                 item.lotTrackingPolicy === "REQUIRED"
-                                  ? "border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn-text)]"
-                                  : "border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
+                                  ? "bg-warn-wash text-warn"
+                                  : "border border-hairline bg-surface text-pebble"
                               }`}
                             >
                               {item.lotTrackingPolicy === "REQUIRED" ? (
-                                <Clock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                                <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                               ) : (
-                                <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                               )}
                               <span>{t.catalog.lotPolicyLabels[item.lotTrackingPolicy] ?? item.lotTrackingPolicy}</span>
                             </span>
@@ -862,16 +862,16 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         ) : null}
                         <div className="mt-1">
                           <span
-                            className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 text-[11px] font-medium ${
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                               item.entityScopeMode === "RESTRICTED_ENTITIES"
-                                ? "border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn-text)]"
-                                : "border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
+                                ? "bg-warn-wash text-warn"
+                                : "border border-hairline bg-surface text-pebble"
                             }`}
                           >
                             {item.entityScopeMode === "RESTRICTED_ENTITIES" ? (
-                              <Clock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                              <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                             ) : (
-                              <Building2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                              <Building2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                             )}
                             <span>{t.catalog.scopeLabels[item.entityScopeMode] ?? item.entityScopeMode}</span>
                           </span>
@@ -879,34 +879,34 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       </td>
 
                       <td className="block pb-2 md:table-cell md:px-4 md:py-3 md:align-top">
-                        <span className="mr-1.5 text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="mr-1.5 text-xs font-medium text-pebble md:hidden">
                           {t.catalog.colUoms}:
                         </span>
-                        <span className="font-code whitespace-nowrap text-xs font-semibold tabular-nums text-[var(--text-primary)]">
+                        <span className="font-code whitespace-nowrap text-xs font-semibold tabular-nums text-ink">
                           {item.baseUomCode} · {item.defaultPurchaseUomCode} · {item.defaultSalesUomCode}
                         </span>
                       </td>
 
                       <td className="block pb-2 md:table-cell md:px-4 md:py-3 md:align-top">
-                        <span className="mr-1.5 text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="mr-1.5 text-xs font-medium text-pebble md:hidden">
                           {t.catalog.colEligibility}:
                         </span>
                         <div className="flex flex-wrap gap-1.5">
                           {item.effectivePurchaseAllowed ? (
-                            <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--status-ok-text)]">
-                              <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                               <span>{t.catalog.purchaseEligibleTag}</span>
                             </span>
                           ) : null}
                           {item.effectiveSalesAllowed ? (
-                            <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--status-ok-text)]">
-                              <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                               <span>{t.catalog.salesEligibleTag}</span>
                             </span>
                           ) : null}
                           {!item.effectivePurchaseAllowed && !item.effectiveSalesAllowed ? (
-                            <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-muted)]">
-                              <Lock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 py-1 text-xs font-semibold text-pebble">
+                              <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                               <span>{t.catalog.ineligibleTag}</span>
                             </span>
                           ) : null}
@@ -916,16 +916,16 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       <td className="block md:table-cell md:px-4 md:py-3 md:text-right md:align-top">
                         <div className="flex flex-wrap items-center gap-2 md:justify-end">
                           <span
-                            className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold ${
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                               isActive
-                                ? "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-text)]"
-                                : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]"
+                                ? "bg-ok-wash text-ok"
+                                : "bg-danger-wash text-danger"
                             }`}
                           >
                             {isActive ? (
-                              <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                             ) : (
-                              <AlertCircle className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                              <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                             )}
                             <span>{t.catalog.statusLabels[item.status] ?? item.status}</span>
                           </span>
@@ -933,7 +933,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                             type="button"
                             aria-label={`${canManage ? t.catalog.inspectButton : t.catalog.viewItemButton} (${item.itemCode} — ${item.name})`}
                             onClick={() => setSelectedId(item.itemId)}
-                            className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
                           >
                             {canManage ? t.catalog.inspectButton : t.catalog.viewItemButton}
                           </button>
@@ -949,14 +949,14 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       </section>
 
       {selectedItem ? (
-        <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+        <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-canvas px-4 py-2.5">
             <div>
-              <h2 className="text-xs font-semibold text-[var(--text-primary)]">
+              <h2 className="text-xs font-semibold text-ink">
                 {t.catalog.detailCardTitle} —{" "}
                 <span className="font-code">{selectedItem.itemCode}</span> ({selectedItem.name})
               </h2>
-              <p className="font-code mt-0.5 text-[11px] tabular-nums text-[var(--text-secondary)]">
+              <p className="font-code mt-0.5 text-xs tabular-nums text-pebble">
                 {formatJakartaDateTime(selectedItem.updatedAtUtc, locale)}
               </p>
             </div>
@@ -967,7 +967,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   value={editScopeValue}
                   disabled={statusBusy}
                   onChange={(e) => setEditScopeValue(e.target.value)}
-                  className="h-9 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 >
                   <option value="ALL_ENTITIES">{t.catalog.scopeLabels.ALL_ENTITIES}</option>
                   <option value="RESTRICTED_ENTITIES">{t.catalog.scopeLabels.RESTRICTED_ENTITIES}</option>
@@ -976,7 +976,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   type="button"
                   disabled={statusBusy || editScopeValue === selectedItem.entityScopeMode}
                   onClick={() => handleUpdateItemMeta(undefined, editScopeValue)}
-                  className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-50"
+                  className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50"
                 >
                   {t.catalog.toggleScopeButton}
                 </button>
@@ -988,7 +988,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       value={editLotPolicyValue}
                       disabled={statusBusy}
                       onChange={(e) => setEditLotPolicyValue(e.target.value)}
-                      className="h-9 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                      className="min-h-10 rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                     >
                       <option value="NONE">{t.catalog.lotPolicyLabels.NONE}</option>
                       <option value="OPTIONAL">{t.catalog.lotPolicyLabels.OPTIONAL}</option>
@@ -998,7 +998,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       type="button"
                       disabled={statusBusy || editLotPolicyValue === selectedItem.lotTrackingPolicy}
                       onClick={() => handleUpdateItemMeta(undefined, undefined, editLotPolicyValue)}
-                      className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-50"
+                      className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50"
                     >
                       {t.catalog.updateLotPolicyButton}
                     </button>
@@ -1010,7 +1010,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   onClick={() =>
                     handleUpdateItemMeta(selectedItem.status === "ACTIVE" ? "INACTIVE" : "ACTIVE")
                   }
-                  className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] disabled:opacity-60"
+                  className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-danger hover:bg-danger-wash disabled:opacity-60"
                 >
                   {selectedItem.status === "ACTIVE"
                     ? t.catalog.deactivateButton
@@ -1020,46 +1020,46 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             ) : null}
           </div>
 
-          <div className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+          <div className="grid grid-cols-1 divide-y divide-hairline lg:grid-cols-2 lg:divide-x lg:divide-y-0">
             <div className="space-y-4 p-4">
               <div>
-                <h3 className="text-xs font-semibold text-[var(--text-primary)]">{t.catalog.conversionsTitle}</h3>
-                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                <h3 className="text-xs font-semibold text-ink">{t.catalog.conversionsTitle}</h3>
+                <p className="mt-1 text-xs text-pebble">
                   {t.catalog.baseImplicitNote} (
                   <span className="font-code font-semibold">{selectedItem.baseUomCode}</span> = 1)
                 </p>
               </div>
 
               {selectedItem.conversions.length === 0 ? (
-                <p className="text-xs text-[var(--text-secondary)]">{t.catalog.emptyConversions}</p>
+                <p className="text-xs text-pebble">{t.catalog.emptyConversions}</p>
               ) : (
                 <ul className="space-y-2">
                   {selectedItem.conversions.map((c) => (
                     <li
                       key={c.itemUomId}
-                      className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2 text-xs"
+                      className="flex items-center justify-between rounded-sm border border-hairline bg-canvas px-3 py-2 text-xs"
                     >
-                      <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                      <span className="font-code font-semibold tabular-nums text-ink">
                         1 {c.uomCode} = {Number(c.factorToBase)} {selectedItem.baseUomCode}
                       </span>
-                      <span className="text-[var(--text-secondary)]">{c.uomName}</span>
+                      <span className="text-pebble">{c.uomName}</span>
                     </li>
                   ))}
                 </ul>
               )}
 
               {canManage && nonBaseUoms.length > 0 ? (
-                <form onSubmit={handleAddConversion} noValidate className="space-y-3 border-t border-[var(--border-hairline)] pt-3">
+                <form onSubmit={handleAddConversion} noValidate className="space-y-3 border-t border-hairline pt-3">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="conv-uom" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                      <label htmlFor="conv-uom" className="block text-xs font-semibold text-pebble">
                         {t.catalog.convUomLabel}
                       </label>
                       <select
                         id="conv-uom"
                         value={selectedConvUom}
                         onChange={(e) => setConvUomId(e.target.value)}
-                        className="font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-sm text-[var(--text-primary)]"
+                        className="font-code mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                       >
                         {nonBaseUoms.map((u) => (
                           <option key={u.uomId} value={u.uomId}>
@@ -1069,7 +1069,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       </select>
                     </div>
                     <div>
-                      <label htmlFor="conv-factor" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                      <label htmlFor="conv-factor" className="block text-xs font-semibold text-pebble">
                         {t.catalog.convFactorLabel}
                       </label>
                       <input
@@ -1085,42 +1085,42 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         placeholder={t.catalog.convFactorPlaceholder}
                         aria-invalid={Boolean(convError)}
                         aria-describedby={convError ? "conv-error" : undefined}
-                        className={`font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-sm tabular-nums text-[var(--text-primary)] ${
-                          convError ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                        className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-sm tabular-nums text-ink ${
+                          convError ? "border-danger" : "border-control"
                         }`}
                       />
                     </div>
                   </div>
                   {convError ? (
-                    <p id="conv-error" role="alert" className="text-xs text-[var(--status-danger-text)]">
+                    <p id="conv-error" role="alert" className="text-xs text-danger">
                       {convError}
                     </p>
                   ) : null}
                   <button
                     type="submit"
                     disabled={convBusy}
-                    className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                    className="inline-flex min-h-9 items-center rounded-sm bg-ink px-3.5 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                   >
                     {convBusy ? t.catalog.addConvBusy : t.catalog.addConvButton}
                   </button>
                 </form>
               ) : null}
 
-              <form onSubmit={handlePreviewConversion} noValidate className="space-y-3 border-t border-[var(--border-hairline)] pt-3">
-                <h3 className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-                  <ArrowRightLeft className="h-3.5 w-3.5 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
+              <form onSubmit={handlePreviewConversion} noValidate className="space-y-3 border-t border-hairline pt-3">
+                <h3 className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                  <ArrowRightLeft className="h-3.5 w-3.5 text-pebble" strokeWidth={1.75} aria-hidden="true" />
                   <span>{t.catalog.converterTitle}</span>
                 </h3>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="preview-uom" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                    <label htmlFor="preview-uom" className="block text-xs font-semibold text-pebble">
                       {t.catalog.converterUomLabel}
                     </label>
                     <select
                       id="preview-uom"
                       value={previewUomId}
                       onChange={(e) => setPreviewUomId(e.target.value)}
-                      className="font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-sm text-[var(--text-primary)]"
+                      className="font-code mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                     >
                       {uomsData.items.map((u) => (
                         <option key={u.uomId} value={u.uomId}>
@@ -1130,7 +1130,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="preview-qty" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                    <label htmlFor="preview-qty" className="block text-xs font-semibold text-pebble">
                       {t.catalog.converterQtyLabel}
                     </label>
                     <input
@@ -1145,28 +1145,28 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       placeholder={t.catalog.converterQtyPlaceholder}
                       aria-invalid={Boolean(previewError)}
                       aria-describedby={previewError ? "preview-error" : undefined}
-                      className={`font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-sm tabular-nums text-[var(--text-primary)] ${
-                        previewError ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                      className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-sm tabular-nums text-ink ${
+                        previewError ? "border-danger" : "border-control"
                       }`}
                     />
                   </div>
                 </div>
                 {previewError ? (
-                  <p id="preview-error" role="alert" className="text-xs text-[var(--status-danger-text)]">
+                  <p id="preview-error" role="alert" className="text-xs text-danger">
                     {previewError}
                   </p>
                 ) : null}
                 <button
                   type="submit"
                   disabled={previewBusy}
-                  className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+                  className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
                 >
                   {previewBusy ? t.catalog.convertBusy : t.catalog.convertButton}
                 </button>
                 {previewResult ? (
                   <div
                     data-testid="uom-conversion-result"
-                    className="rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-3 py-2 text-xs text-[var(--status-ok-text)]"
+                    className="rounded-sm bg-ok-wash px-3 py-2 text-xs text-ok"
                   >
                     <div className="font-semibold">
                       {t.catalog.convertResultLabel}:{" "}
@@ -1187,31 +1187,31 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             </div>
 
             <div className="space-y-4 p-4">
-              <h3 className="text-xs font-semibold text-[var(--text-primary)]">
+              <h3 className="text-xs font-semibold text-ink">
                 {t.catalog.policyTitle} (<span className="font-code">{detail.entity.code}</span>)
               </h3>
               {canManage ? (
                 <form onSubmit={handleSavePolicy} noValidate className="space-y-3">
-                  <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-[var(--text-primary)]">
+                  <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-ink">
                     <input
                       type="checkbox"
                       checked={policyPurchase}
                       onChange={(e) => setPolicyPurchase(e.target.checked)}
-                      className="h-4 w-4 rounded accent-[var(--accent-primary)]"
+                      className="h-4 w-4 rounded-xs accent-ink"
                     />
                     <span>{t.catalog.policyPurchaseCheck}</span>
                   </label>
-                  <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-[var(--text-primary)]">
+                  <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-ink">
                     <input
                       type="checkbox"
                       checked={policySales}
                       onChange={(e) => setPolicySales(e.target.checked)}
-                      className="h-4 w-4 rounded accent-[var(--accent-primary)]"
+                      className="h-4 w-4 rounded-xs accent-ink"
                     />
                     <span>{t.catalog.policySalesCheck}</span>
                   </label>
                   <div>
-                    <label htmlFor="policy-notes" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                    <label htmlFor="policy-notes" className="block text-xs font-semibold text-pebble">
                       {t.catalog.policyNotesLabel}
                     </label>
                     <input
@@ -1220,27 +1220,27 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       value={policyNotes}
                       onChange={(e) => setPolicyNotes(e.target.value)}
                       placeholder={t.catalog.policyNotesPlaceholder}
-                      className="mt-1 h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                      className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                     />
                   </div>
                   {policyError ? (
-                    <p id="policy-form-error" role="alert" className="text-xs text-[var(--status-danger-text)]">
+                    <p id="policy-form-error" role="alert" className="text-xs text-danger">
                       {policyError}
                     </p>
                   ) : null}
                   <button
                     type="submit"
                     disabled={policyBusy}
-                    className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                    className="inline-flex min-h-9 items-center rounded-sm bg-ink px-3.5 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                   >
                     {policyBusy ? t.catalog.savePolicyBusy : t.catalog.savePolicyButton}
                   </button>
                 </form>
               ) : (
-                <div className="space-y-3 text-xs text-[var(--text-secondary)]">
+                <div className="space-y-3 text-xs text-pebble">
                   <div>
                     {t.catalog.scopeModeLabel}:{" "}
-                    <span className="font-semibold text-[var(--text-primary)]">
+                    <span className="font-semibold text-ink">
                       {t.catalog.scopeLabels[selectedItem.entityScopeMode] ?? selectedItem.entityScopeMode}
                     </span>
                   </div>
@@ -1248,20 +1248,20 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     <div>{t.catalog.colEligibility}:</div>
                     <div className="flex flex-wrap gap-1.5">
                       {selectedItem.effectivePurchaseAllowed ? (
-                        <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--status-ok-text)]">
-                          <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                           <span>{t.catalog.purchaseEligibleTag}</span>
                         </span>
                       ) : null}
                       {selectedItem.effectiveSalesAllowed ? (
-                        <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--status-ok-text)]">
-                          <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                           <span>{t.catalog.salesEligibleTag}</span>
                         </span>
                       ) : null}
                       {!selectedItem.effectivePurchaseAllowed && !selectedItem.effectiveSalesAllowed ? (
-                        <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-muted)]">
-                          <Lock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 py-1 text-xs font-semibold text-pebble">
+                          <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                           <span>{t.catalog.ineligibleTag}</span>
                         </span>
                       ) : null}

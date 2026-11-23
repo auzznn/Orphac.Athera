@@ -1,0 +1,25 @@
+shot app-login-1440.png
+shot app-overview-1440.png
+shot app-list-1440.png
+shot app-detail-1440.png
+DETAIL_USED=procurement #po-detail-sheet (no seeded bills)
+shot app-rail-collapsed-1440.png
+shot app-scope-popover-1440.png
+shot app-login-390.png
+shot app-overview-390.png
+shot app-list-390.png
+shot app-detail-390.png
+shot app-drawer-390.png
+MEASURE drawer-open focus={"tag":"BUTTON","label":"Tutup menu navigasi"}
+shot mock-overview-1440.png
+shot mock-list-1440.png
+shot mock-detail-1440.png
+shot mock-rail-collapsed-1440.png
+shot mock-overview-390.png
+shot mock-list-390.png
+shot mock-detail-390.png
+shot mock-drawer-390.png
+MEASURE expanded {"h1Font":"Urbanist, \"Urbanist Fallback\", Manrope, \"Manrope Fallback\", ui-sans-serif, system-ui, sans-serif","h1Size":"24px","tdFont":"Manrope, \"Manrope Fallback\", ui-sans-serif, system-ui, sans-serif","bodyBg":"rgb(242, 241, 236)","asideBg":"rgb(248, 247, 243)","asideWidth":"240px","topbarBg":"rgb(242, 241, 236)","activeNavBg":"rgb(227, 233, 255)","activeNavColor":"rgb(23, 23, 26)"}
+MEASURE collapsed width=60px stored=1 afterReloadWidth=60px storedAfter=1
+MEASURE mobile esc drawerClosed=true focus={"tag":"BUTTON","label":"Buka menu navigasi"}
+MEASURE firstTab={"tag":"A","href":"#main-content","text":"Lewati ke konten utama"}

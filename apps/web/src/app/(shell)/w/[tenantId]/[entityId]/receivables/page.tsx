@@ -38,7 +38,7 @@ type TabKey = "bank" | "receipts" | "aging";
 function StatusBadge({ status, label }: { status: string; label: string }) {
   if (status === "MATCHED" || status === "ALLOCATED") {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-ok-text)]">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
         <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
         <span>{label}</span>
       </span>
@@ -46,14 +46,14 @@ function StatusBadge({ status, label }: { status: string; label: string }) {
   }
   if (status === "REVERSED") {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-danger-text)]">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-danger-wash px-2.5 py-1 text-xs font-semibold text-danger">
         <XCircle className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
         <span>{label}</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-warn-text)]">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
       <Clock className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
       <span>{label}</span>
     </span>
@@ -356,8 +356,8 @@ export default function ReceivablesPage() {
 
   if (loading) {
     return (
-      <div className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-        <p className="text-sm text-[var(--text-secondary)]">{rt.loading}</p>
+      <div className="rounded-md border border-hairline bg-surface p-6">
+        <p className="text-sm text-pebble">{rt.loading}</p>
       </div>
     );
   }
@@ -366,13 +366,13 @@ export default function ReceivablesPage() {
     return (
       <div
         role="alert"
-        className="rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] p-6"
+        className="rounded-md border border-hairline bg-surface p-6"
       >
-        <div className="flex items-start gap-3 text-[var(--status-danger-text)]">
+        <div className="flex items-start gap-3 text-danger">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <div>
             <h1 className="text-base font-semibold">{rt.accessDeniedHeading}</h1>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">{rt.accessDeniedBody}</p>
+            <p className="mt-1 text-sm text-pebble">{rt.accessDeniedBody}</p>
           </div>
         </div>
       </div>
@@ -386,20 +386,20 @@ export default function ReceivablesPage() {
         <div className="min-w-0 flex-1 space-y-1">
           <Link
             href={`/w/${tenantId}/${entityId}`}
-            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-[var(--accent-primary)] hover:underline"
+            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-cobalt-deep hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{rt.backToEntityLink}</span>
           </Link>
-          <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">{rt.heading}</h1>
-          <p className="max-w-3xl text-xs text-[var(--text-secondary)]">{rt.lead}</p>
+          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">{rt.heading}</h1>
+          <p className="max-w-3xl text-xs text-pebble">{rt.lead}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
           <button
             type="button"
             onClick={() => void handleRefresh()}
             disabled={refreshing}
-            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.75} aria-hidden="true" />
             <span>{refreshing ? rt.refreshing : rt.refreshButton}</span>
@@ -409,7 +409,7 @@ export default function ReceivablesPage() {
               type="button"
               id="ar-open-import-btn"
               onClick={openImportDrawer}
-              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline"
             >
               <Upload className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>{rt.bankPanel.importCsvBtn}</span>
@@ -422,16 +422,16 @@ export default function ReceivablesPage() {
       {!canManage ? (
         <div
           id="ar-readonly-banner"
-          className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 py-3 text-xs text-[var(--text-secondary)]"
+          className="flex items-start gap-2.5 rounded-md border border-hairline bg-canvas px-4 py-3 text-xs text-pebble"
         >
-          <Eye className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
+          <Eye className="mt-0.5 h-4 w-4 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <span>{rt.readOnlyBanner}</span>
         </div>
       ) : null}
 
       {/* OD-09 Governance Banner */}
-      <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs text-[var(--status-warn-text)]">
+      <section className="overflow-hidden rounded-md bg-warn-wash">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs text-warn">
           <div className="flex items-start gap-2">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span className="font-medium">{rt.od09PolicyBanner}</span>
@@ -439,7 +439,7 @@ export default function ReceivablesPage() {
           <button
             type="button"
             onClick={() => setShowPolicy((v) => !v)}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
           >
             <span>{showPolicy ? rt.policyToggleHide : rt.policyToggleShow}</span>
             {showPolicy ? (
@@ -450,35 +450,35 @@ export default function ReceivablesPage() {
           </button>
         </div>
         {showPolicy ? (
-          <div className="grid grid-cols-1 divide-y divide-[var(--status-warn-border)] border-t border-[var(--status-warn-border)] bg-[var(--bg-surface)] md:grid-cols-4 md:divide-x md:divide-y-0">
+          <div className="grid grid-cols-1 divide-y divide-hairline border-t border-hairline bg-surface md:grid-cols-4 md:divide-x md:divide-y-0">
             <div className="p-3.5">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{rt.policyCards.rule1Title}</div>
-              <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">{rt.policyCards.rule1Body}</p>
+              <div className="text-xs font-semibold text-ink">{rt.policyCards.rule1Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{rt.policyCards.rule1Body}</p>
             </div>
             <div className="p-3.5">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{rt.policyCards.rule2Title}</div>
-              <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">{rt.policyCards.rule2Body}</p>
+              <div className="text-xs font-semibold text-ink">{rt.policyCards.rule2Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{rt.policyCards.rule2Body}</p>
             </div>
             <div className="p-3.5">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{rt.policyCards.rule3Title}</div>
-              <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">{rt.policyCards.rule3Body}</p>
+              <div className="text-xs font-semibold text-ink">{rt.policyCards.rule3Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{rt.policyCards.rule3Body}</p>
             </div>
             <div className="p-3.5">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{rt.policyCards.rule4Title}</div>
-              <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">{rt.policyCards.rule4Body}</p>
+              <div className="text-xs font-semibold text-ink">{rt.policyCards.rule4Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{rt.policyCards.rule4Body}</p>
             </div>
           </div>
         ) : null}
       </section>
 
       {loadError ? (
-        <div role="alert" className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-xs text-[var(--status-danger-text)]">
+        <div role="alert" className="flex items-start gap-2 rounded-sm bg-danger-wash px-3.5 py-3 text-xs text-danger">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{loadError}</span>
         </div>
       ) : null}
       {actionError ? (
-        <div id="ar-action-error" role="alert" className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-xs text-[var(--status-danger-text)]">
+        <div id="ar-action-error" role="alert" className="flex items-start gap-2 rounded-sm bg-danger-wash px-3.5 py-3 text-xs text-danger">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{actionError}</span>
         </div>
@@ -487,40 +487,40 @@ export default function ReceivablesPage() {
       {/* 4-Metric Hairline KPI Strip with GL 1200 Reconciliation Proof */}
       <section
         aria-label={rt.statsAriaLabel}
-        className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:grid-cols-2 md:grid-cols-4 md:divide-x md:divide-y-0"
+        className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-md border border-hairline bg-surface sm:grid-cols-2 md:grid-cols-4 md:divide-x md:divide-y-0"
       >
         <div className="p-3.5">
-          <div className="text-[11px] font-medium text-[var(--text-secondary)]">{rt.stats.totalOpenReceivables}</div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-medium text-pebble">{rt.stats.totalOpenReceivables}</div>
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {formatIdr(aging?.totalOpenReceivables ?? 0)}
           </div>
         </div>
         <div className="p-3.5">
-          <div className="text-[11px] font-medium text-[var(--text-secondary)]">{rt.stats.totalUnappliedReceipts}</div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--status-warn-text)]">
+          <div className="text-xs font-medium text-pebble">{rt.stats.totalUnappliedReceipts}</div>
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {formatIdr(aging?.totalUnappliedReceipts ?? 0)}
           </div>
         </div>
         <div className="p-3.5">
-          <div className="text-[11px] font-medium text-[var(--text-secondary)]">{rt.stats.netArSubledger}</div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-medium text-pebble">{rt.stats.netArSubledger}</div>
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {formatIdr(aging?.netArSubledger ?? 0)}
           </div>
         </div>
         <div className="p-3.5">
-          <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+          <div className="text-xs font-medium text-pebble">
             {rt.stats.glArControlBalance}
           </div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {formatIdr(aging?.glArControlBalance ?? 0)}
           </div>
           <div className="mt-1.5">
             <span
               id="ar-gl-reconciled-badge"
-              className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-1.5 py-0.5 text-[10px] font-semibold ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                 aging?.isGlReconciled
-                  ? "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-text)]"
-                  : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]"
+                  ? "bg-ok-wash text-ok"
+                  : "bg-danger-wash text-danger"
               }`}
             >
               {aging?.isGlReconciled ? (
@@ -536,14 +536,14 @@ export default function ReceivablesPage() {
 
       {/* Inline CSV Import Drawer */}
       {showImportDrawer && canManage ? (
-        <section id="ar-import-drawer" className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+        <section id="ar-import-drawer" className="overflow-hidden rounded-md border border-hairline bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
             <span>{rt.bankPanel.importDrawerTitle}</span>
             <button
               type="button"
               id="ar-import-cancel-btn"
               onClick={() => setShowImportDrawer(false)}
-              className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
             >
               {rt.bankPanel.cancelBtn}
             </button>
@@ -551,12 +551,12 @@ export default function ReceivablesPage() {
           <form onSubmit={handleImportSubmit} className="space-y-3 p-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
               <label className="block space-y-1 md:col-span-5">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{rt.bankPanel.bankAccountLabel}</span>
+                <span className="block text-xs font-medium text-pebble">{rt.bankPanel.bankAccountLabel}</span>
                 <select
                   id="ar-import-bank"
                   value={importBankAccountId}
                   onChange={(e) => setImportBankAccountId(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 >
                   {bankAccounts.map((b) => (
                     <option key={b.bankAccountId} value={b.bankAccountId}>
@@ -566,7 +566,7 @@ export default function ReceivablesPage() {
                 </select>
               </label>
               <label className="block space-y-1 md:col-span-4">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{rt.bankPanel.stmtRefLabel}</span>
+                <span className="block text-xs font-medium text-pebble">{rt.bankPanel.stmtRefLabel}</span>
                 <input
                   id="ar-import-ref"
                   type="text"
@@ -574,38 +574,38 @@ export default function ReceivablesPage() {
                   value={importStmtRef}
                   placeholder="STMT-IN-2026-11"
                   onChange={(e) => setImportStmtRef(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
               <label className="block space-y-1 md:col-span-3">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{rt.bankPanel.stmtDateLabel}</span>
+                <span className="block text-xs font-medium text-pebble">{rt.bankPanel.stmtDateLabel}</span>
                 <input
                   id="ar-import-date"
                   type="date"
                   required
                   value={importStmtDate}
                   onChange={(e) => setImportStmtDate(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </label>
               <label className="block space-y-1 md:col-span-12">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{rt.bankPanel.csvLabel}</span>
+                <span className="block text-xs font-medium text-pebble">{rt.bankPanel.csvLabel}</span>
                 <textarea
                   id="ar-import-csv"
                   rows={3}
                   required
                   value={importCsv}
                   onChange={(e) => setImportCsv(e.target.value)}
-                  className="font-code w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2.5 text-xs text-[var(--text-primary)]"
+                  className="font-code w-full rounded-sm border border-control bg-surface p-2.5 text-sm text-ink"
                 />
               </label>
             </div>
-            <div className="flex justify-end border-t border-[var(--border-hairline)] pt-3">
+            <div className="flex justify-end border-t border-hairline pt-3">
               <button
                 type="submit"
                 id="ar-import-submit-btn"
                 disabled={importing || !importBankAccountId}
-                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
               >
                 <Upload className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{importing ? rt.bankPanel.importing : rt.bankPanel.submitImportCta}</span>
@@ -617,8 +617,8 @@ export default function ReceivablesPage() {
 
       {/* Inline Confirm Receipt + Initial Multi-Invoice Allocation Drawer */}
       {confirmTarget && canManage ? (
-        <section id="ar-confirm-drawer" className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+        <section id="ar-confirm-drawer" className="overflow-hidden rounded-md border border-hairline bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {rt.bankPanel.confirmDrawerTitlePrefix}{" "}
               <span className="font-code whitespace-nowrap">{confirmTarget.bankReference}</span> (
@@ -628,7 +628,7 @@ export default function ReceivablesPage() {
               type="button"
               id="ar-confirm-cancel-btn"
               onClick={() => setConfirmTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
             >
               {rt.bankPanel.cancelBtn}
             </button>
@@ -636,7 +636,7 @@ export default function ReceivablesPage() {
           <form onSubmit={handleConfirmSubmit} className="space-y-3 p-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
               <label className="block space-y-1 md:col-span-5">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{rt.bankPanel.customerLabel}</span>
+                <span className="block text-xs font-medium text-pebble">{rt.bankPanel.customerLabel}</span>
                 <select
                   id="ar-confirm-customer"
                   value={selectedCustomerId}
@@ -644,7 +644,7 @@ export default function ReceivablesPage() {
                     setSelectedCustomerId(e.target.value);
                     setInitAllocAmounts({});
                   }}
-                  className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 >
                   {customers.map((c) => (
                     <option key={c.partnerId} value={c.partnerId}>
@@ -654,39 +654,39 @@ export default function ReceivablesPage() {
                 </select>
               </label>
               <label className="block space-y-1 md:col-span-3">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{rt.bankPanel.receiptDateLabel}</span>
+                <span className="block text-xs font-medium text-pebble">{rt.bankPanel.receiptDateLabel}</span>
                 <input
                   id="ar-confirm-date"
                   type="date"
                   required
                   value={receiptDate}
                   onChange={(e) => setReceiptDate(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </label>
               <label className="block space-y-1 md:col-span-4">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{rt.bankPanel.notesLabel}</span>
+                <span className="block text-xs font-medium text-pebble">{rt.bankPanel.notesLabel}</span>
                 <input
                   id="ar-confirm-notes"
                   type="text"
                   value={receiptNotes}
                   placeholder={rt.bankPanel.notesPlaceholder}
                   onChange={(e) => setReceiptNotes(e.target.value)}
-                  className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
             </div>
 
             {confirmCustomerOpenReceivables.length > 0 ? (
-              <div className="divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)]">
-                <div className="py-2 text-[11px] font-semibold text-[var(--text-secondary)]">
+              <div className="divide-y divide-hairline border-t border-hairline">
+                <div className="py-2 text-xs font-semibold text-pebble">
                   {rt.bankPanel.initialAllocHeader}
                 </div>
                 {confirmCustomerOpenReceivables.map((rec, idx) => (
                   <div key={rec.receivableId} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
                     <div>
-                      <span className="font-code font-bold text-[var(--text-primary)]">{rec.invoiceNumber}</span>{" "}
-                      <span className="font-code text-[var(--text-secondary)]">
+                      <span className="font-code font-semibold text-ink">{rec.invoiceNumber}</span>{" "}
+                      <span className="font-code text-pebble">
                         ({rec.receivableNumber} · {rt.bankPanel.openInvoicePrefix} {formatIdr(rec.openAmount)})
                       </span>
                     </div>
@@ -701,34 +701,34 @@ export default function ReceivablesPage() {
                       onChange={(e) =>
                         setInitAllocAmounts((prev) => ({ ...prev, [rec.receivableId]: e.target.value }))
                       }
-                      className="font-code min-h-9 w-36 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-right text-xs tabular-nums text-[var(--text-primary)]"
+                      className="font-code min-h-10 w-36 rounded-sm border border-control bg-surface px-3 text-right text-sm tabular-nums text-ink"
                     />
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="border-t border-[var(--border-hairline)] pt-2.5 text-xs text-[var(--text-secondary)]">
+              <div className="border-t border-hairline pt-2.5 text-xs text-pebble">
                 {rt.bankPanel.noOpenInvoicesForCustomer}
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
               <div className="flex flex-wrap items-center gap-4 text-xs">
                 <span>
-                  <span className="text-[var(--text-secondary)]">{rt.bankPanel.receivedPrefix} </span>
-                  <span className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                  <span className="text-pebble">{rt.bankPanel.receivedPrefix} </span>
+                  <span className="font-code font-semibold tabular-nums text-ink">
                     {formatIdr(confirmTotals.received)}
                   </span>
                 </span>
                 <span>
-                  <span className="text-[var(--text-secondary)]">{rt.bankPanel.allocatedPrefix} </span>
-                  <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                  <span className="text-pebble">{rt.bankPanel.allocatedPrefix} </span>
+                  <span className="font-code font-semibold tabular-nums text-ink">
                     {formatIdr(confirmTotals.allocated)}
                   </span>
                 </span>
                 <span>
-                  <span className="text-[var(--text-secondary)]">{rt.bankPanel.unappliedPrefix} </span>
-                  <span className="font-code font-semibold tabular-nums text-[var(--status-warn-text)]">
+                  <span className="text-pebble">{rt.bankPanel.unappliedPrefix} </span>
+                  <span className="font-code font-semibold tabular-nums text-ink">
                     {formatIdr(confirmTotals.unapplied)}
                   </span>
                 </span>
@@ -737,7 +737,7 @@ export default function ReceivablesPage() {
                 type="submit"
                 id="ar-confirm-submit-btn"
                 disabled={confirming || !selectedCustomerId || confirmTotals.unapplied < 0}
-                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
               >
                 <Wallet className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{confirming ? rt.bankPanel.confirming : rt.bankPanel.confirmReceiptCta}</span>
@@ -749,8 +749,8 @@ export default function ReceivablesPage() {
 
       {/* Inline Allocate Remaining Unapplied Funds Drawer */}
       {allocTarget && canManage ? (
-        <section id="ar-alloc-drawer" className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+        <section id="ar-alloc-drawer" className="overflow-hidden rounded-md border border-hairline bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {rt.receiptsPanel.allocateDrawerTitlePrefix}{" "}
               <span className="font-code whitespace-nowrap">{allocTarget.receiptNumber}</span> (
@@ -761,21 +761,21 @@ export default function ReceivablesPage() {
               type="button"
               id="ar-alloc-cancel-btn"
               onClick={() => setAllocTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
             >
               {rt.bankPanel.cancelBtn}
             </button>
           </div>
           <form onSubmit={handleAllocateSubmit} className="space-y-3 p-4">
             {allocCustomerOpenReceivables.length === 0 ? (
-              <p className="text-xs text-[var(--text-secondary)]">{rt.receiptsPanel.noOpenInvoicesToAllocate}</p>
+              <p className="text-xs text-pebble">{rt.receiptsPanel.noOpenInvoicesToAllocate}</p>
             ) : (
-              <div className="divide-y divide-[var(--border-hairline)]">
+              <div className="divide-y divide-hairline">
                 {allocCustomerOpenReceivables.map((rec, idx) => (
                   <div key={rec.receivableId} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
                     <div>
-                      <span className="font-code font-bold text-[var(--text-primary)]">{rec.invoiceNumber}</span>{" "}
-                      <span className="font-code text-[var(--text-secondary)]">
+                      <span className="font-code font-semibold text-ink">{rec.invoiceNumber}</span>{" "}
+                      <span className="font-code text-pebble">
                         ({rt.bankPanel.openInvoicePrefix} {formatIdr(rec.openAmount)})
                       </span>
                     </div>
@@ -790,31 +790,31 @@ export default function ReceivablesPage() {
                       onChange={(e) =>
                         setExtraAllocAmounts((prev) => ({ ...prev, [rec.receivableId]: e.target.value }))
                       }
-                      className="font-code min-h-9 w-36 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-right text-xs tabular-nums text-[var(--text-primary)]"
+                      className="font-code min-h-10 w-36 rounded-sm border border-control bg-surface px-3 text-right text-sm tabular-nums text-ink"
                     />
                   </div>
                 ))}
               </div>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
               <div className="flex flex-wrap items-center gap-4 text-xs">
                 <span>
-                  <span className="text-[var(--text-secondary)]">{rt.bankPanel.unappliedPrefix} </span>
-                  <span className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                  <span className="text-pebble">{rt.bankPanel.unappliedPrefix} </span>
+                  <span className="font-code font-semibold tabular-nums text-ink">
                     {formatIdr(allocTotals.available)}
                   </span>
                 </span>
                 <span>
-                  <span className="text-[var(--text-secondary)]">{rt.bankPanel.allocatedPrefix} </span>
-                  <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                  <span className="text-pebble">{rt.bankPanel.allocatedPrefix} </span>
+                  <span className="font-code font-semibold tabular-nums text-ink">
                     {formatIdr(allocTotals.allocated)}
                   </span>
                 </span>
                 <span>
-                  <span className="text-[var(--text-secondary)]">{rt.receiptsPanel.unappliedPrefix} </span>
+                  <span className="text-pebble">{rt.receiptsPanel.unappliedPrefix} </span>
                   <span
                     className={`font-code font-semibold tabular-nums ${
-                      allocTotals.remaining < 0 ? "text-[var(--status-danger-text)]" : "text-[var(--status-warn-text)]"
+                      "text-ink"
                     }`}
                   >
                     {formatIdr(allocTotals.remaining)}
@@ -825,7 +825,7 @@ export default function ReceivablesPage() {
                 type="submit"
                 id="ar-alloc-submit-btn"
                 disabled={allocating || allocTotals.allocated <= 0 || allocTotals.remaining < 0}
-                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
               >
                 <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{allocating ? rt.receiptsPanel.allocating : rt.receiptsPanel.confirmAllocateCta}</span>
@@ -837,8 +837,8 @@ export default function ReceivablesPage() {
 
       {/* Inline Reversal Drawer */}
       {reverseTarget && canManage ? (
-        <section id="ar-reverse-drawer" className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+        <section id="ar-reverse-drawer" className="overflow-hidden rounded-md border border-hairline bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {rt.receiptsPanel.reverseDrawerTitlePrefix}{" "}
               <span className="font-code whitespace-nowrap">{reverseTarget.receiptNumber}</span>
@@ -847,25 +847,25 @@ export default function ReceivablesPage() {
               type="button"
               id="ar-reverse-cancel-btn"
               onClick={() => setReverseTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
             >
               {rt.bankPanel.cancelBtn}
             </button>
           </div>
           <form onSubmit={handleReverseSubmit} className="grid grid-cols-1 gap-3 p-4 md:grid-cols-12">
             <label className="block space-y-1 md:col-span-3">
-              <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{rt.receiptsPanel.reverseDateLabel}</span>
+              <span className="block text-xs font-medium text-pebble">{rt.receiptsPanel.reverseDateLabel}</span>
               <input
                 id="ar-reverse-date"
                 type="date"
                 required
                 value={reverseDate}
                 onChange={(e) => setReverseDate(e.target.value)}
-                className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
               />
             </label>
             <label className="block space-y-1 md:col-span-6">
-              <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{rt.receiptsPanel.reverseReasonLabel}</span>
+              <span className="block text-xs font-medium text-pebble">{rt.receiptsPanel.reverseReasonLabel}</span>
               <input
                 id="ar-reverse-reason"
                 type="text"
@@ -873,7 +873,7 @@ export default function ReceivablesPage() {
                 value={reverseReason}
                 placeholder={rt.receiptsPanel.reverseReasonPlaceholder}
                 onChange={(e) => setReverseReason(e.target.value)}
-                className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               />
             </label>
             <div className="flex items-end justify-end md:col-span-3">
@@ -881,7 +881,7 @@ export default function ReceivablesPage() {
                 type="submit"
                 id="ar-reverse-submit-btn"
                 disabled={reversing || !reverseReason.trim()}
-                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
               >
                 <RotateCcw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{reversing ? rt.receiptsPanel.reversing : rt.receiptsPanel.confirmReverseCta}</span>
@@ -895,7 +895,7 @@ export default function ReceivablesPage() {
       <div
         role="tablist"
         aria-label={rt.tabListLabel}
-        className="grid grid-cols-1 gap-1.5 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1 sm:flex sm:flex-wrap"
+        className="flex flex-wrap gap-x-5 border-b border-hairline"
       >
         <button
           type="button"
@@ -904,10 +904,10 @@ export default function ReceivablesPage() {
           aria-selected={activeTab === "bank"}
           aria-controls="ar-panel-bank"
           onClick={() => setActiveTab("bank")}
-          className={`min-h-9 rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-xs font-medium transition-colors sm:text-center ${
+          className={`min-h-10 -mb-px px-1 pb-2 pt-1 text-left text-[13px] font-semibold sm:text-center ${
             activeTab === "bank"
-              ? "border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
-              : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)] hover:text-[var(--text-primary)]"
+              ? "border-b-2 border-cobalt text-ink"
+              : "border-b-2 border-transparent text-pebble hover:text-ink"
           }`}
         >
           {rt.tabs.bankAndReceipts} ({inboundLines.length})
@@ -919,10 +919,10 @@ export default function ReceivablesPage() {
           aria-selected={activeTab === "receipts"}
           aria-controls="ar-panel-receipts"
           onClick={() => setActiveTab("receipts")}
-          className={`min-h-9 rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-xs font-medium transition-colors sm:text-center ${
+          className={`min-h-10 -mb-px px-1 pb-2 pt-1 text-left text-[13px] font-semibold sm:text-center ${
             activeTab === "receipts"
-              ? "border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
-              : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)] hover:text-[var(--text-primary)]"
+              ? "border-b-2 border-cobalt text-ink"
+              : "border-b-2 border-transparent text-pebble hover:text-ink"
           }`}
         >
           {rt.tabs.allocations} ({receipts.length})
@@ -934,10 +934,10 @@ export default function ReceivablesPage() {
           aria-selected={activeTab === "aging"}
           aria-controls="ar-panel-aging"
           onClick={() => setActiveTab("aging")}
-          className={`min-h-9 rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-xs font-medium transition-colors sm:text-center ${
+          className={`min-h-10 -mb-px px-1 pb-2 pt-1 text-left text-[13px] font-semibold sm:text-center ${
             activeTab === "aging"
-              ? "border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
-              : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)] hover:text-[var(--text-primary)]"
+              ? "border-b-2 border-cobalt text-ink"
+              : "border-b-2 border-transparent text-pebble hover:text-ink"
           }`}
         >
           {rt.tabs.aging} ({aging?.customers.length ?? 0})
@@ -947,16 +947,16 @@ export default function ReceivablesPage() {
       {/* TAB 1: INBOUND BANK CREDIT LINES */}
       {activeTab === "bank" ? (
         <div id="ar-panel-bank" role="tabpanel" aria-labelledby="ar-tab-bank">
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {rt.bankPanel.title}
             </div>
             {inboundLines.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--text-secondary)]">{rt.bankPanel.empty}</p>
+              <p className="p-6 text-center text-xs text-pebble">{rt.bankPanel.empty}</p>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ar-bank-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{rt.bankPanel.colDateRef}</th>
                       <th scope="col" className="py-2 md:px-2">{rt.bankPanel.colBankCounterparty}</th>
@@ -967,44 +967,44 @@ export default function ReceivablesPage() {
                       ) : null}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {inboundLines.map((line) => {
                       const canConfirm = canManage && line.status === "UNMATCHED" && Number(line.unmatchedAmount) > 0;
                       return (
                         <tr key={line.bankStatementLineId} className="block p-3 md:table-row md:p-0">
                           <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.bankPanel.colDateRef}</span>
-                            <div className="font-code whitespace-nowrap font-bold text-[var(--text-primary)]">{line.bankReference}</div>
-                            <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--text-secondary)]">{line.valueDate}</div>
+                            <span className="block font-medium text-pebble md:hidden">{rt.bankPanel.colDateRef}</span>
+                            <div className="font-code whitespace-nowrap font-semibold text-ink">{line.bankReference}</div>
+                            <div className="font-code whitespace-nowrap text-xs tabular-nums text-pebble">{line.valueDate}</div>
                           </td>
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.bankPanel.colBankCounterparty}</span>
-                            <div className="font-medium text-[var(--text-primary)]">
+                            <span className="block font-medium text-pebble md:hidden">{rt.bankPanel.colBankCounterparty}</span>
+                            <div className="font-medium text-ink">
                               <span className="font-code">{line.bankAccountCode}</span> · {line.counterpartyName || "—"}
                             </div>
-                            <div className="text-[11px] text-[var(--text-secondary)]">{line.description}</div>
+                            <div className="text-xs text-pebble">{line.description}</div>
                           </td>
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.bankPanel.colAmount}</span>
-                            <div className="font-code whitespace-nowrap font-bold tabular-nums text-[var(--text-primary)]">
+                            <span className="block font-medium text-pebble md:hidden">{rt.bankPanel.colAmount}</span>
+                            <div className="font-code whitespace-nowrap font-semibold tabular-nums text-ink">
                               {formatIdr(line.amount)}
                             </div>
                           </td>
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.bankPanel.colStatus}</span>
+                            <span className="block font-medium text-pebble md:hidden">{rt.bankPanel.colStatus}</span>
                             <StatusBadge status={line.status} label={rt.bankStatusLabels[line.status] ?? line.status} />
                           </td>
                           {canManage ? (
                             <td className={`${canConfirm ? "block py-1" : "hidden"} md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right`}>
                               {canConfirm ? (
                                 <>
-                                  <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.bankPanel.colAction}</span>
+                                  <span className="block font-medium text-pebble md:hidden">{rt.bankPanel.colAction}</span>
                                   <div className="mt-1 flex flex-wrap items-center justify-start gap-1.5 md:mt-0 md:justify-end">
                                     <button
                                       type="button"
                                       data-testid={`confirm-bank-${line.bankReference}`}
                                       onClick={() => openConfirmDrawer(line)}
-                                      className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+                                      className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline"
                                     >
                                       <Wallet className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                                       <span>{rt.bankPanel.confirmReceiptBtn}</span>
@@ -1028,16 +1028,16 @@ export default function ReceivablesPage() {
       {/* TAB 2: RECEIPTS & ALLOCATIONS */}
       {activeTab === "receipts" ? (
         <div id="ar-panel-receipts" role="tabpanel" aria-labelledby="ar-tab-receipts">
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {rt.receiptsPanel.title}
             </div>
             {receipts.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--text-secondary)]">{rt.receiptsPanel.empty}</p>
+              <p className="p-6 text-center text-xs text-pebble">{rt.receiptsPanel.empty}</p>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ar-receipts-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{rt.receiptsPanel.colReceiptDoc}</th>
                       <th scope="col" className="py-2 md:px-2">{rt.receiptsPanel.colCustomerBank}</th>
@@ -1049,7 +1049,7 @@ export default function ReceivablesPage() {
                       ) : null}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {receipts.map((rct) => {
                       const canAllocRow = canManage && rct.status !== "REVERSED" && Number(rct.unappliedAmount) > 0;
                       const canRevRow = canManage && rct.status !== "REVERSED";
@@ -1057,39 +1057,39 @@ export default function ReceivablesPage() {
                       return (
                         <tr key={rct.receiptId} className="block p-3 md:table-row md:p-0">
                           <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.receiptsPanel.colReceiptDoc}</span>
-                            <div className="font-code whitespace-nowrap font-bold tabular-nums text-[var(--text-primary)]">{rct.receiptNumber}</div>
-                            <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--text-secondary)]">{rct.receiptDate}</div>
+                            <span className="block font-medium text-pebble md:hidden">{rt.receiptsPanel.colReceiptDoc}</span>
+                            <div className="font-code whitespace-nowrap font-semibold tabular-nums text-ink">{rct.receiptNumber}</div>
+                            <div className="font-code whitespace-nowrap text-xs tabular-nums text-pebble">{rct.receiptDate}</div>
                           </td>
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.receiptsPanel.colCustomerBank}</span>
-                            <div className="font-medium text-[var(--text-primary)]">
+                            <span className="block font-medium text-pebble md:hidden">{rt.receiptsPanel.colCustomerBank}</span>
+                            <div className="font-medium text-ink">
                               <span className="font-code">{rct.customerCode}</span> · {rct.customerName}
                             </div>
-                            <div className="font-code text-[11px] text-[var(--text-secondary)]">
+                            <div className="font-code text-xs text-pebble">
                               {rt.receiptsPanel.bankRefPrefix} {rct.bankReference}
                             </div>
                           </td>
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.receiptsPanel.colAmounts}</span>
-                            <div className="font-code whitespace-nowrap font-bold tabular-nums text-[var(--text-primary)]">
+                            <span className="block font-medium text-pebble md:hidden">{rt.receiptsPanel.colAmounts}</span>
+                            <div className="font-code whitespace-nowrap font-semibold tabular-nums text-ink">
                               {formatIdr(rct.receiptAmount)}
                             </div>
-                            <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--text-secondary)]">
+                            <div className="font-code whitespace-nowrap text-xs tabular-nums text-pebble">
                               {rt.receiptsPanel.allocatedPrefix} {formatIdr(rct.allocatedAmount)}
                             </div>
-                            <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--status-warn-text)]">
+                            <div className="font-code whitespace-nowrap text-xs tabular-nums text-ink">
                               {rt.receiptsPanel.unappliedPrefix} {formatIdr(rct.unappliedAmount)}
                             </div>
                           </td>
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.receiptsPanel.colAllocations}</span>
+                            <span className="block font-medium text-pebble md:hidden">{rt.receiptsPanel.colAllocations}</span>
                             {rct.allocations.length === 0 ? (
-                              <span className="text-[11px] text-[var(--text-muted)]">—</span>
+                              <span className="text-xs text-pebble">—</span>
                             ) : (
                               <div className="space-y-0.5">
                                 {rct.allocations.map((a) => (
-                                  <div key={a.allocationId} className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--text-primary)]">
+                                  <div key={a.allocationId} className="font-code whitespace-nowrap text-xs tabular-nums text-ink">
                                     <span className="font-semibold">{a.invoiceNumber}</span>: {formatIdr(a.allocatedAmount)}
                                   </div>
                                 ))}
@@ -1097,15 +1097,15 @@ export default function ReceivablesPage() {
                             )}
                           </td>
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.receiptsPanel.colStatusGl}</span>
+                            <span className="block font-medium text-pebble md:hidden">{rt.receiptsPanel.colStatusGl}</span>
                             <div>
                               <StatusBadge status={rct.status} label={rt.receiptStatusLabels[rct.status] ?? rct.status} />
                             </div>
-                            <div className="font-code mt-0.5 whitespace-nowrap text-[11px] tabular-nums text-[var(--text-secondary)]">
+                            <div className="font-code mt-0.5 whitespace-nowrap text-xs tabular-nums text-pebble">
                               {rt.receiptsPanel.journalPrefix} {rct.glJournalNumber}
                             </div>
                             {rct.reversalGlJournalNumber ? (
-                              <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--status-danger-text)]">
+                              <div className="font-code whitespace-nowrap text-xs tabular-nums text-danger">
                                 {rt.receiptsPanel.reversalJournalPrefix} {rct.reversalGlJournalNumber}
                               </div>
                             ) : null}
@@ -1114,14 +1114,14 @@ export default function ReceivablesPage() {
                             <td className={`${hasRowAction ? "block py-1" : "hidden"} md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right`}>
                               {hasRowAction ? (
                                 <>
-                                  <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.receiptsPanel.colAction}</span>
+                                  <span className="block font-medium text-pebble md:hidden">{rt.receiptsPanel.colAction}</span>
                                   <div className="mt-1 flex flex-wrap items-center justify-start gap-1.5 md:mt-0 md:justify-end">
                                     {canAllocRow ? (
                                       <button
                                         type="button"
                                         data-testid={`alloc-rct-${rct.receiptNumber}`}
                                         onClick={() => openAllocDrawer(rct)}
-                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-2.5 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm bg-ink px-2.5 text-xs font-semibold text-canvas hover:bg-inkline"
                                       >
                                         <span>{rt.receiptsPanel.allocateBtn}</span>
                                       </button>
@@ -1131,7 +1131,7 @@ export default function ReceivablesPage() {
                                         type="button"
                                         data-testid={`reverse-rct-${rct.receiptNumber}`}
                                         onClick={() => openReverseDrawer(rct)}
-                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
                                       >
                                         <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                                         <span>{rt.receiptsPanel.reverseBtn}</span>
@@ -1156,26 +1156,26 @@ export default function ReceivablesPage() {
       {/* TAB 3: AR AGING SCHEDULE */}
       {activeTab === "aging" ? (
         <div id="ar-panel-aging" role="tabpanel" aria-labelledby="ar-tab-aging">
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               <span>{rt.agingPanel.title}</span>
-              <label className="inline-flex items-center gap-2 font-normal text-[var(--text-secondary)]">
+              <label className="inline-flex items-center gap-2 font-normal text-pebble">
                 <span>{rt.agingPanel.asOfLabel}</span>
                 <input
                   id="ar-aging-asof"
                   type="date"
                   value={asOfDate}
                   onChange={(e) => setAsOfDate(e.target.value)}
-                  className="font-code min-h-9 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs tabular-nums text-[var(--text-primary)]"
+                  className="font-code min-h-10 rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </label>
             </div>
             {!aging || aging.customers.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--text-secondary)]">{rt.agingPanel.empty}</p>
+              <p className="p-6 text-center text-xs text-pebble">{rt.agingPanel.empty}</p>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ar-aging-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{rt.agingPanel.colCustomer}</th>
                       <th scope="col" className="py-2 md:px-2 text-right">{rt.agingPanel.colCurrent}</th>
@@ -1187,75 +1187,75 @@ export default function ReceivablesPage() {
                       <th scope="col" className="py-2 md:pl-2 md:pr-4 text-right">{rt.agingPanel.colNetAr}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {aging.customers.map((row) => (
                       <tr key={row.customerPartnerId} className="block p-3 md:table-row md:p-0">
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.agingPanel.colCustomer}</span>
-                          <div className="font-medium text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{rt.agingPanel.colCustomer}</span>
+                          <div className="font-medium text-ink">
                             <span className="font-code">{row.customerCode}</span> · {row.customerName}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right font-code whitespace-nowrap tabular-nums">
-                          <span className="mr-2 font-sans font-medium text-[var(--text-secondary)] md:hidden">{rt.agingPanel.colCurrent}:</span>
+                          <span className="mr-2 font-sans font-medium text-pebble md:hidden">{rt.agingPanel.colCurrent}:</span>
                           {formatIdr(row.currentAmount)}
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right font-code whitespace-nowrap tabular-nums">
-                          <span className="mr-2 font-sans font-medium text-[var(--text-secondary)] md:hidden">{rt.agingPanel.col1To30}:</span>
+                          <span className="mr-2 font-sans font-medium text-pebble md:hidden">{rt.agingPanel.col1To30}:</span>
                           {formatIdr(row.days1To30Amount)}
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right font-code whitespace-nowrap tabular-nums">
-                          <span className="mr-2 font-sans font-medium text-[var(--text-secondary)] md:hidden">{rt.agingPanel.col31To60}:</span>
+                          <span className="mr-2 font-sans font-medium text-pebble md:hidden">{rt.agingPanel.col31To60}:</span>
                           {formatIdr(row.days31To60Amount)}
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right font-code whitespace-nowrap tabular-nums">
-                          <span className="mr-2 font-sans font-medium text-[var(--text-secondary)] md:hidden">{rt.agingPanel.col61To90}:</span>
+                          <span className="mr-2 font-sans font-medium text-pebble md:hidden">{rt.agingPanel.col61To90}:</span>
                           {formatIdr(row.days61To90Amount)}
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right font-code whitespace-nowrap tabular-nums">
-                          <span className="mr-2 font-sans font-medium text-[var(--text-secondary)] md:hidden">{rt.agingPanel.colOver90}:</span>
+                          <span className="mr-2 font-sans font-medium text-pebble md:hidden">{rt.agingPanel.colOver90}:</span>
                           {formatIdr(row.over90Amount)}
                         </td>
-                        <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right font-code whitespace-nowrap tabular-nums text-[var(--status-warn-text)]">
-                          <span className="mr-2 font-sans font-medium text-[var(--text-secondary)] md:hidden">{rt.agingPanel.colUnapplied}:</span>
+                        <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right font-code whitespace-nowrap tabular-nums text-ink">
+                          <span className="mr-2 font-sans font-medium text-pebble md:hidden">{rt.agingPanel.colUnapplied}:</span>
                           {formatIdr(row.unappliedReceiptsAmount)}
                         </td>
-                        <td className="block py-1 md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right font-code whitespace-nowrap font-bold tabular-nums text-[var(--text-primary)]">
-                          <span className="mr-2 font-sans font-medium text-[var(--text-secondary)] md:hidden">{rt.agingPanel.colNetAr}:</span>
+                        <td className="block py-1 md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right font-code whitespace-nowrap font-semibold tabular-nums text-ink">
+                          <span className="mr-2 font-sans font-medium text-pebble md:hidden">{rt.agingPanel.colNetAr}:</span>
                           {formatIdr(row.netReceivableBalance)}
                         </td>
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot className="block border-t border-[var(--border-strong)] bg-[var(--bg-subtle)] font-semibold md:table-footer-group">
+                  <tfoot className="block border-t border-hairline bg-canvas font-semibold md:table-footer-group">
                     <tr className="block p-3 md:table-row md:p-0">
-                      <td className="block py-1 font-semibold text-[var(--text-primary)] md:table-cell md:py-2.5 md:pl-4 md:pr-2">{rt.agingPanel.totalRowLabel}</td>
+                      <td className="block py-1 font-semibold text-ink md:table-cell md:py-2.5 md:pl-4 md:pr-2">{rt.agingPanel.totalRowLabel}</td>
                       <td className="block py-1 font-code whitespace-nowrap tabular-nums md:table-cell md:px-2 md:py-2.5 md:text-right">
-                        <span className="mr-2 font-sans font-medium text-[var(--text-secondary)] md:hidden">{rt.agingPanel.colCurrent}:</span>
+                        <span className="mr-2 font-sans font-medium text-pebble md:hidden">{rt.agingPanel.colCurrent}:</span>
                         {formatIdr(aging.currentTotal)}
                       </td>
                       <td className="block py-1 font-code whitespace-nowrap tabular-nums md:table-cell md:px-2 md:py-2.5 md:text-right">
-                        <span className="mr-2 font-sans font-medium text-[var(--text-secondary)] md:hidden">{rt.agingPanel.col1To30}:</span>
+                        <span className="mr-2 font-sans font-medium text-pebble md:hidden">{rt.agingPanel.col1To30}:</span>
                         {formatIdr(aging.days1To30Total)}
                       </td>
                       <td className="block py-1 font-code whitespace-nowrap tabular-nums md:table-cell md:px-2 md:py-2.5 md:text-right">
-                        <span className="mr-2 font-sans font-medium text-[var(--text-secondary)] md:hidden">{rt.agingPanel.col31To60}:</span>
+                        <span className="mr-2 font-sans font-medium text-pebble md:hidden">{rt.agingPanel.col31To60}:</span>
                         {formatIdr(aging.days31To60Total)}
                       </td>
                       <td className="block py-1 font-code whitespace-nowrap tabular-nums md:table-cell md:px-2 md:py-2.5 md:text-right">
-                        <span className="mr-2 font-sans font-medium text-[var(--text-secondary)] md:hidden">{rt.agingPanel.col61To90}:</span>
+                        <span className="mr-2 font-sans font-medium text-pebble md:hidden">{rt.agingPanel.col61To90}:</span>
                         {formatIdr(aging.days61To90Total)}
                       </td>
                       <td className="block py-1 font-code whitespace-nowrap tabular-nums md:table-cell md:px-2 md:py-2.5 md:text-right">
-                        <span className="mr-2 font-sans font-medium text-[var(--text-secondary)] md:hidden">{rt.agingPanel.colOver90}:</span>
+                        <span className="mr-2 font-sans font-medium text-pebble md:hidden">{rt.agingPanel.colOver90}:</span>
                         {formatIdr(aging.over90Total)}
                       </td>
-                      <td className="block py-1 font-code whitespace-nowrap tabular-nums text-[var(--status-warn-text)] md:table-cell md:px-2 md:py-2.5 md:text-right">
-                        <span className="mr-2 font-sans font-medium text-[var(--text-secondary)] md:hidden">{rt.agingPanel.colUnapplied}:</span>
+                      <td className="block py-1 font-code whitespace-nowrap tabular-nums text-ink md:table-cell md:px-2 md:py-2.5 md:text-right">
+                        <span className="mr-2 font-sans font-medium text-pebble md:hidden">{rt.agingPanel.colUnapplied}:</span>
                         {formatIdr(aging.totalUnappliedReceipts)}
                       </td>
-                      <td className="block py-1 font-code whitespace-nowrap font-bold tabular-nums text-[var(--text-primary)] md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right">
-                        <span className="mr-2 font-sans font-medium text-[var(--text-secondary)] md:hidden">{rt.agingPanel.colNetAr}:</span>
+                      <td className="block py-1 font-code whitespace-nowrap font-semibold tabular-nums text-ink md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right">
+                        <span className="mr-2 font-sans font-medium text-pebble md:hidden">{rt.agingPanel.colNetAr}:</span>
                         {formatIdr(aging.netArSubledger)}
                       </td>
                     </tr>

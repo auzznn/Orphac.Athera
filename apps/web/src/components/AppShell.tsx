@@ -22,11 +22,12 @@ import {
   Menu,
   Package,
   PackageCheck,
+  PanelLeftClose,
+  PanelLeftOpen,
   Receipt,
   RefreshCw,
   RotateCcw,
   Scale,
-  ShieldCheck,
   ShoppingCart,
   Tags,
   Truck,
@@ -112,6 +113,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [scopeMenuOpen, setScopeMenuOpen] = useState(false);
+  const [navCollapsed, setNavCollapsed] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement | null>(null);
   const scopeContainerRef = useRef<HTMLDivElement | null>(null);
   const desktopTriggerRef = useRef<HTMLButtonElement | null>(null);
   const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -119,6 +123,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     routerRef.current = router;
   }, [router]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- post-mount read avoids SSR mismatch
+    setNavCollapsed(window.localStorage.getItem("athera.shell.navCollapsed") === "1");
+  }, []);
+
+  useEffect(() => {
+    if (mobileNavOpen) drawerCloseRef.current?.focus();
+  }, [mobileNavOpen]);
+
+  function toggleNavCollapsed() {
+    setNavCollapsed((prev) => {
+      const next = !prev;
+      window.localStorage.setItem("athera.shell.navCollapsed", next ? "1" : "0");
+      return next;
+    });
+  }
 
   const refreshShell = useCallback(async () => {
     const current = await fetchCurrentUser();
@@ -182,8 +203,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         const wasScopeOpen = scopeMenuOpen;
+        const wasMobileOpen = mobileNavOpen;
         setMobileNavOpen(false);
         setScopeMenuOpen(false);
+        if (wasMobileOpen) {
+          menuButtonRef.current?.focus();
+        }
         if (wasScopeOpen) {
           const desktopBtn = desktopTriggerRef.current;
           const mobileBtn = mobileTriggerRef.current;
@@ -235,30 +260,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (loadError) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] px-4">
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
         <div
           role="alert"
-          className="w-full max-w-md rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] p-6"
+          className="w-full max-w-md rounded-md border border-hairline bg-surface p-6"
         >
-          <div className="flex items-start gap-3 text-[var(--status-danger-text)]">
+          <div className="flex items-start gap-3 text-danger">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <div>
-              <h1 className="text-base font-semibold text-[var(--text-primary)]">{t.shell.errorHeading}</h1>
-              <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">{loadError}</p>
+              <h1 className="text-base font-semibold text-ink">{t.shell.errorHeading}</h1>
+              <p className="mt-1.5 text-sm leading-relaxed text-pebble">{loadError}</p>
             </div>
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={handleRetry}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 text-sm font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-3.5 text-sm font-semibold text-canvas hover:bg-inkline"
             >
               <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               <span>{t.shell.errorRetry}</span>
             </button>
             <Link
               href="/login"
-              className="inline-flex min-h-10 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-3.5 text-sm font-medium text-ink hover:bg-canvas"
             >
               {t.shell.errorBackToLogin}
             </Link>
@@ -270,10 +295,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (loading && !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] px-4">
-        <div className="w-full max-w-md rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-          <div className="h-4 w-40 animate-pulse rounded bg-[var(--bg-chrome)]" />
-          <p className="mt-3 text-sm text-[var(--text-secondary)]">{t.shell.loadingSession}</p>
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+        <div className="w-full max-w-md rounded-md border border-hairline bg-surface p-6">
+          <div className="h-4 w-40 animate-pulse rounded-xs bg-canvas" />
+          <p className="mt-3 text-sm text-pebble">{t.shell.loadingSession}</p>
         </div>
       </div>
     );
@@ -577,6 +602,72 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ? `${activeScope.tenant.code} · ${activeScope.entity.code} · ${activeScope.entity.functionalCurrencyCode}`
     : `${t.shell.selectScope} (${authorizedCount})`;
 
+  const allNavItems = [...topNavItems, ...liveEntityModules];
+  const navItemByKey = new Map(allNavItems.map((item) => [item.key, item]));
+  const currentPageLabel = allNavItems.find((item) => item.active)?.label ?? t.appName;
+
+  const navGroups: { header?: string; keys: string[] }[] = [
+    { keys: ["overview", "workspaces", "invitations"] },
+    { keys: ["approvals", "partners", "catalog"] },
+    { header: t.shell.navGroups.purchasing, keys: ["procurement", "receiving", "returns"] },
+    { keys: ["inventory"] },
+    { header: t.shell.navGroups.sales, keys: ["sales", "fulfillment", "billing", "receivables"] },
+    { header: t.shell.navGroups.finance, keys: ["payables", "payments", "finance", "reports"] },
+    { keys: ["documents"] },
+    { keys: ["admin"] },
+  ];
+
+  const userInitials = user.displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
+
+  function renderNavItem(item: (typeof allNavItems)[number]) {
+    const Icon = item.icon;
+    const locked = !item.href || ("permitted" in item && !item.permitted);
+    const collapsedCls = navCollapsed ? "lg:justify-center lg:px-0" : "";
+    const labelCls = navCollapsed ? "lg:sr-only" : "";
+    const icon = <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />;
+    if (!locked && item.href) {
+      return (
+        <Link
+          key={item.key}
+          href={item.href}
+          aria-current={item.active ? "page" : undefined}
+          onClick={() => setMobileNavOpen(false)}
+          title={navCollapsed ? item.label : undefined}
+          className={`flex min-h-10 items-center gap-2.5 rounded-sm px-3 py-2 text-[13px] font-medium ${
+            item.active ? "bg-cobalt-wash font-semibold text-ink" : "text-pebble hover:bg-canvas hover:text-ink"
+          } ${collapsedCls}`}
+        >
+          {icon}
+          <span className={`leading-snug ${labelCls}`}>{item.label}</span>
+        </Link>
+      );
+    }
+    return (
+      <button
+        key={item.key}
+        type="button"
+        disabled
+        title={t.shell.lockedSuffix}
+        className={`flex min-h-10 w-full cursor-not-allowed items-center gap-2.5 rounded-sm px-3 py-2 text-left text-[13px] font-medium text-pebble ${collapsedCls}`}
+      >
+        {icon}
+        <span className={`leading-snug ${labelCls}`}>{item.label}</span>
+        <Lock
+          className={`ml-auto h-3.5 w-3.5 shrink-0 text-pebble ${navCollapsed ? "lg:hidden" : ""}`}
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
+        <span className="sr-only"> — {t.shell.lockedSuffix}</span>
+      </button>
+    );
+  }
+
   function renderScopePanel(panelId: string, positionClassName: string) {
     if (!scopeMenuOpen || !workspaces || authorizedCount === 0) {
       return null;
@@ -588,16 +679,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         data-scope-panel="true"
         role="region"
         aria-label={t.shell.scopeMenuHeading}
-        className={`absolute z-40 max-h-[75vh] overflow-y-auto rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2 ${positionClassName}`}
+        className={`absolute z-50 max-h-[75vh] overflow-y-auto rounded-md bg-surface p-2 shadow-drawer ${positionClassName}`}
       >
-        <div className="border-b border-[var(--border-hairline)] px-2.5 pb-2 pt-1 text-xs font-semibold text-[var(--text-secondary)]">
+        <div className="border-b border-hairline px-2.5 pb-2 pt-1 text-xs font-semibold text-pebble">
           {t.shell.scopeMenuHeading}
         </div>
         <div className="mt-1 space-y-2">
           {workspaces.tenants.map((tenant) => (
             <div key={tenant.tenantId} className="space-y-1">
-              <div className="px-2.5 pt-1 text-xs font-semibold text-[var(--text-secondary)]">
-                <span className="font-code text-[var(--text-primary)]">{tenant.code}</span>
+              <div className="px-2.5 pt-1 text-xs font-semibold text-pebble">
+                <span className="font-code text-ink">{tenant.code}</span>
                 {" · "}
                 <span>{tenant.name}</span>
               </div>
@@ -608,23 +699,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     key={entity.legalEntityId}
                     href={`/w/${tenant.tenantId}/${entity.legalEntityId}`}
                     onClick={() => setScopeMenuOpen(false)}
-                    className={`flex min-h-10 items-center justify-between gap-2 rounded-[var(--radius-sm)] px-2.5 py-2 text-xs transition-colors ${
+                    className={`flex min-h-10 items-center justify-between gap-2 rounded-sm px-2.5 py-2 text-xs transition-colors ${
                       isSelected
-                        ? "bg-[var(--accent-tint)] font-semibold text-[var(--accent-primary)]"
-                        : "text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                        ? "bg-cobalt-wash font-semibold text-ink"
+                        : "text-ink hover:bg-canvas"
                     }`}
                   >
                     <span className="min-w-0">
                       <span className="font-code block font-semibold">
                         {entity.code} · {entity.functionalCurrencyCode}
                       </span>
-                      <span className="block truncate text-[11px] text-[var(--text-secondary)]">
+                      <span className="block truncate text-xs text-pebble">
                         {entity.name}
                       </span>
                     </span>
                     {isSelected ? (
                       <Check
-                        className="h-4 w-4 shrink-0 text-[var(--accent-primary)]"
+                        className="h-4 w-4 shrink-0 text-ink"
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />
@@ -635,11 +726,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           ))}
         </div>
-        <div className="mt-2 border-t border-[var(--border-hairline)] pt-2">
+        <div className="mt-2 border-t border-hairline px-2.5 pt-2 text-xs leading-relaxed text-pebble">
+          {t.shell.scopeBoundHint}
+        </div>
+        <div className="mt-2">
           <Link
             href="/workspaces"
             onClick={() => setScopeMenuOpen(false)}
-            className="flex min-h-9 items-center justify-between rounded-[var(--radius-sm)] px-2.5 text-xs font-semibold text-[var(--accent-primary)] hover:bg-[var(--accent-tint)]"
+            className="flex min-h-9 items-center justify-between rounded-sm px-2.5 text-xs font-semibold text-cobalt-deep hover:bg-canvas"
           >
             <span>{t.shell.openDirectoryLink}</span>
           </Link>
@@ -648,239 +742,264 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const scopePanelPosition = navCollapsed
+    ? "left-0 right-0 top-full mt-1.5 lg:left-full lg:right-auto lg:top-0 lg:ml-2 lg:mt-0 lg:w-[320px]"
+    : "left-0 right-0 top-full mt-1.5 lg:right-auto lg:w-[320px]";
+
   return (
     <RefreshShellContext.Provider value={refreshShell}>
       <SessionContext.Provider value={user}>
         <WorkspacesContext.Provider value={workspaces}>
-          <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+          <div className="min-h-dvh bg-canvas text-ink lg:flex">
             <a
               href="#main-content"
-              className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-[var(--radius-sm)] focus:bg-[var(--accent-primary)] focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-sm focus:bg-ink focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-canvas"
             >
               {t.shell.skipToMain}
             </a>
 
-            <header
-              ref={scopeContainerRef}
-              className="sticky top-0 z-20 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+            <header className="sticky top-0 z-30 flex h-12 items-center gap-3 border-b border-hairline bg-surface px-4 lg:hidden">
+              <button
+                ref={menuButtonRef}
+                type="button"
+                onClick={() => setMobileNavOpen((prev) => !prev)}
+                aria-label={mobileNavOpen ? t.shell.closeMenu : t.shell.openMenu}
+                aria-expanded={mobileNavOpen}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink hover:bg-canvas"
+              >
+                {mobileNavOpen ? (
+                  <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <Menu className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                )}
+              </button>
+              <Link href="/" aria-label="Athera" className="inline-flex shrink-0 items-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/athera-mark-small.svg" alt="" width={22} height={22} className="h-[22px] w-auto" />
+              </Link>
+              <span className="min-w-0 truncate text-sm font-semibold text-ink">{currentPageLabel}</span>
+            </header>
+
+            {mobileNavOpen ? (
+              <div
+                aria-hidden="true"
+                onClick={() => setMobileNavOpen(false)}
+                className="fixed inset-0 z-30 bg-ink/32 lg:hidden"
+              />
+            ) : null}
+
+            <aside
+              aria-label={t.shell.navTitle}
+              className={`${
+                mobileNavOpen
+                  ? "fixed inset-y-0 left-0 z-40 flex w-[264px] overflow-y-auto shadow-drawer"
+                  : "hidden"
+              } flex-col border-r border-hairline bg-surface transition-[width] duration-200 lg:sticky lg:top-0 lg:z-auto lg:flex lg:h-dvh lg:shrink-0 lg:overflow-visible lg:shadow-none ${
+                navCollapsed ? "lg:w-[60px]" : "lg:w-[240px]"
+              }`}
             >
-              <div className="flex h-12 items-center justify-between gap-3 px-4 sm:px-6">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setMobileNavOpen((prev) => !prev)}
-                    aria-label={mobileNavOpen ? t.shell.closeMenu : t.shell.openMenu}
-                    aria-expanded={mobileNavOpen}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-hairline)] text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] lg:hidden"
-                  >
-                    {mobileNavOpen ? (
-                      <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    ) : (
-                      <Menu className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    )}
-                  </button>
-
-                  <Link href="/" className="flex shrink-0 items-center gap-2">
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]">
-                      <ShieldCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    </span>
-                    <span className="text-sm font-semibold tracking-tight sm:text-base">{t.appName}</span>
-                  </Link>
-
-                  {authorizedCount > 0 ? (
-                    <div className="relative hidden lg:block">
-                      <button
-                        ref={desktopTriggerRef}
-                        type="button"
-                        onClick={() => setScopeMenuOpen((prev) => !prev)}
-                        aria-expanded={scopeMenuOpen}
-                        aria-controls="scope-switcher-panel-desktop"
-                        aria-label={t.shell.switchScopeLabel}
-                        className="inline-flex min-h-9 max-w-[360px] items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
-                      >
-                        <Building2
-                          className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]"
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                        <span className="font-code truncate tabular-nums">{switcherSummary}</span>
-                        <ChevronDown
-                          className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]"
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                      </button>
-                      {renderScopePanel("scope-switcher-panel-desktop", "left-0 top-full mt-1.5 w-[380px]")}
-                    </div>
+              <div
+                className={`flex items-center gap-2 px-3 ${
+                  navCollapsed
+                    ? "h-12 justify-between lg:h-auto lg:flex-col lg:items-center lg:gap-1 lg:px-2 lg:py-2.5"
+                    : "h-12 justify-between"
+                }`}
+              >
+                <Link href="/" aria-label="Athera" className="inline-flex shrink-0 items-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/brand/athera-lockup.svg"
+                    alt=""
+                    width={132}
+                    height={28}
+                    className={`h-[22px] w-auto ${navCollapsed ? "lg:hidden" : ""}`}
+                  />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/brand/athera-mark-small.svg"
+                    alt=""
+                    width={22}
+                    height={22}
+                    className={`hidden h-[22px] w-auto ${navCollapsed ? "lg:block" : ""}`}
+                  />
+                </Link>
+                <button
+                  ref={drawerCloseRef}
+                  type="button"
+                  onClick={() => setMobileNavOpen(false)}
+                  aria-label={t.shell.closeMenu}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-pebble hover:bg-canvas hover:text-ink lg:hidden"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleNavCollapsed}
+                  aria-label={navCollapsed ? t.shell.expandNav : t.shell.collapseNav}
+                  className="hidden h-9 w-9 items-center justify-center rounded-sm text-pebble hover:bg-canvas hover:text-ink lg:inline-flex"
+                >
+                  {navCollapsed ? (
+                    <PanelLeftOpen className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   ) : (
-                    <div className="hidden items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2.5 py-1 text-xs font-medium text-[var(--status-warn-text)] md:inline-flex">
-                      <Building2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                      <span className="truncate">{t.shell.scopeUnboundBadge}</span>
-                    </div>
+                    <PanelLeftClose className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   )}
-                </div>
+                </button>
+              </div>
 
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <LocaleToggle />
-                  <div className="hidden text-right sm:block">
-                    <p className="text-xs font-semibold leading-tight text-[var(--text-primary)]">
+              <div ref={scopeContainerRef} className="relative px-3 pb-2">
+                {authorizedCount > 0 ? (
+                  <>
+                    <button
+                      ref={desktopTriggerRef}
+                      type="button"
+                      onClick={() => setScopeMenuOpen((prev) => !prev)}
+                      aria-expanded={scopeMenuOpen}
+                      aria-controls="scope-switcher-panel-desktop"
+                      aria-label={t.shell.switchScopeLabel}
+                      title={navCollapsed ? switcherSummary : undefined}
+                      className={`flex w-full items-center gap-2.5 rounded-sm border border-hairline bg-surface px-2.5 py-2 text-left hover:bg-canvas ${
+                        navCollapsed ? "lg:justify-center lg:border-transparent lg:bg-transparent lg:px-0" : ""
+                      }`}
+                    >
+                      <Building2 className="h-4 w-4 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+                      <span className={`min-w-0 flex-1 ${navCollapsed ? "lg:hidden" : ""}`}>
+                        {activeScope ? (
+                          <>
+                            <span className="block truncate text-[13px] font-semibold text-ink">
+                              {activeScope.entity.name}
+                            </span>
+                            <span className="block truncate text-xs text-pebble tabular-nums">{switcherSummary}</span>
+                          </>
+                        ) : (
+                          <span className="block truncate text-[13px] font-semibold text-ink">{switcherSummary}</span>
+                        )}
+                      </span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 shrink-0 text-pebble ${navCollapsed ? "lg:hidden" : ""}`}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {renderScopePanel("scope-switcher-panel-desktop", scopePanelPosition)}
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <div className="hidden items-center gap-1.5 rounded-sm bg-warn-wash px-2.5 py-2 text-xs font-medium text-warn lg:flex">
+                        <Building2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        <span className="truncate">{t.shell.scopeUnboundBadge}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 rounded-sm bg-warn-wash px-2.5 py-2 text-xs font-medium text-warn lg:hidden">
+                        <Building2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        <span className="truncate">{t.shell.scopeCompactBadge}</span>
+                      </div>
+                      <p
+                        className={`px-1 pt-1.5 text-xs leading-relaxed text-pebble ${
+                          navCollapsed ? "lg:hidden" : ""
+                        }`}
+                      >
+                        {t.shell.scopeUnboundHint}
+                      </p>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+                <nav>
+                  {navGroups.map((group) => (
+                    <div key={group.keys.join("-")} className="mt-2 first:mt-0">
+                      {group.header ? (
+                        <p
+                          className={`px-3 pb-1 pt-2 text-xs font-semibold text-pebble ${
+                            navCollapsed ? "lg:hidden" : ""
+                          }`}
+                        >
+                          {group.header}
+                        </p>
+                      ) : null}
+                      <div className="space-y-0.5">
+                        {group.keys.map((key) => {
+                          const item = navItemByKey.get(key);
+                          return item ? renderNavItem(item) : null;
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </nav>
+              </div>
+
+              <div className="border-t border-hairline p-2.5">
+                <div
+                  className={`flex items-center gap-2.5 ${
+                    navCollapsed ? "lg:justify-center" : ""
+                  }`}
+                >
+                  <span
+                    title={navCollapsed ? user.displayName : undefined}
+                    className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-inkline text-[11px] font-semibold text-canvas"
+                  >
+                    {userInitials}
+                  </span>
+                  <span className={`min-w-0 ${navCollapsed ? "lg:hidden" : ""}`}>
+                    <span className="block truncate text-[13px] font-semibold leading-tight text-ink">
                       {user.displayName}
-                    </p>
-                    <p className="font-code text-[11px] leading-tight text-[var(--text-secondary)]">
-                      {user.email}
-                    </p>
-                  </div>
+                    </span>
+                    <span className="block truncate text-xs leading-tight text-pebble">{user.email}</span>
+                  </span>
+                </div>
+                <div
+                  className={`mt-2.5 flex items-center gap-2 ${
+                    navCollapsed ? "lg:flex-col lg:items-center" : "justify-between"
+                  }`}
+                >
+                  <LocaleToggle vertical={navCollapsed} />
                   <button
                     type="button"
                     onClick={handleSignOut}
                     disabled={signingOut}
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+                    title={navCollapsed ? t.shell.signOut : undefined}
+                    className={`inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60 ${
+                      navCollapsed ? "lg:px-2" : ""
+                    }`}
                   >
                     <LogOut className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                    <span>{signingOut ? t.shell.signingOut : t.shell.signOut}</span>
+                    <span className={navCollapsed ? "lg:sr-only" : ""}>
+                      {signingOut ? t.shell.signingOut : t.shell.signOut}
+                    </span>
                   </button>
                 </div>
               </div>
+            </aside>
 
-              {authorizedCount > 0 ? (
-                <div className="relative border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-1.5 lg:hidden">
-                  <button
-                    ref={mobileTriggerRef}
-                    type="button"
-                    onClick={() => setScopeMenuOpen((prev) => !prev)}
-                    aria-expanded={scopeMenuOpen}
-                    aria-controls="scope-switcher-panel-mobile"
-                    aria-label={t.shell.switchScopeLabel}
-                    className="flex min-h-9 w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)]"
-                  >
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <Building2
-                        className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]"
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                      <span className="font-code truncate tabular-nums">{switcherSummary}</span>
-                    </span>
-                    <ChevronDown
-                      className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                  </button>
-                  {renderScopePanel("scope-switcher-panel-mobile", "left-4 right-4 top-full mt-1")}
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 border-t border-[var(--border-hairline)] bg-[var(--status-warn-bg)] px-4 py-1.5 text-xs font-medium text-[var(--status-warn-text)] lg:hidden">
-                  <Building2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                  <span className="truncate">{t.shell.scopeCompactBadge}</span>
-                </div>
-              )}
-            </header>
-
-            <div className="relative flex flex-1">
-              {mobileNavOpen ? (
-                <div
-                  aria-hidden="true"
-                  onClick={() => setMobileNavOpen(false)}
-                  className="fixed inset-0 z-30 bg-black/35 lg:hidden"
-                />
-              ) : null}
-
-              <aside
-                aria-label={t.shell.navTitle}
-                className={`${
-                  mobileNavOpen ? "fixed inset-y-0 left-0 z-40 block overflow-y-auto shadow-lg" : "hidden"
-                } w-[232px] shrink-0 border-r border-[var(--border-hairline)] bg-[var(--bg-chrome)] p-3.5 lg:static lg:z-auto lg:block lg:shadow-none`}
-              >
-                <div className="mb-3 flex items-center justify-between border-b border-[var(--border-hairline)] pb-2.5 lg:hidden">
-                  <span className="text-sm font-semibold text-[var(--text-primary)]">{t.appName}</span>
-                  <button
-                    type="button"
-                    onClick={() => setMobileNavOpen(false)}
-                    aria-label={t.shell.closeMenu}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                  >
-                    <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                  </button>
-                </div>
-                <nav className="space-y-1">
-                  {topNavItems.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <Link
-                        key={item.key}
-                        href={item.href}
-                        aria-current={item.active ? "page" : undefined}
-                        onClick={() => setMobileNavOpen(false)}
-                        className={`flex min-h-10 items-center justify-between rounded-[var(--radius-sm)] px-2.5 py-2 text-sm font-semibold ${
-                          item.active
-                            ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-                            : "text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
-                        }`}
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                          <span>{item.label}</span>
-                        </span>
-                      </Link>
-                    );
-                  })}
+            <div className="flex min-w-0 flex-1 flex-col">
+              <header className="sticky top-0 z-20 hidden h-12 items-center border-b border-hairline bg-canvas px-5 lg:flex">
+                <nav aria-label={t.shell.breadcrumbLabel}>
+                  <ol className="flex items-center gap-2 text-[13px] font-medium text-pebble">
+                    {activeScope && baseEntityPath ? (
+                      <>
+                        <li>
+                          <Link href={baseEntityPath} className="hover:text-ink">
+                            {activeScope.entity.name}
+                          </Link>
+                        </li>
+                        <li aria-hidden="true" className="text-faint">
+                          /
+                        </li>
+                      </>
+                    ) : null}
+                    <li aria-current="page" className="font-semibold text-ink">
+                      {currentPageLabel}
+                    </li>
+                  </ol>
                 </nav>
+              </header>
 
-                <p className="mt-5 border-t border-[var(--border-hairline)] px-2 pt-3 text-xs font-semibold text-[var(--text-secondary)]">
-                  {t.shell.navTitle}
-                </p>
-                <nav className="mt-2 space-y-1">
-                  {liveEntityModules.map((item) => {
-                    const Icon = item.icon;
-                    if (item.href && item.permitted) {
-                      return (
-                        <Link
-                          key={item.key}
-                          href={item.href}
-                          aria-current={item.active ? "page" : undefined}
-                          onClick={() => setMobileNavOpen(false)}
-                          className={`flex min-h-10 items-center justify-between rounded-[var(--radius-sm)] px-2.5 py-2 text-sm font-semibold ${
-                            item.active
-                              ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-                              : "text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
-                          }`}
-                        >
-                          <span className="flex items-center gap-2.5">
-                            <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                            <span>{item.label}</span>
-                          </span>
-                        </Link>
-                      );
-                    }
-                    return (
-                      <button
-                        key={item.key}
-                        type="button"
-                        disabled
-                        className="flex min-h-10 w-full cursor-not-allowed items-center justify-between rounded-[var(--radius-sm)] px-2.5 py-2 text-left text-sm text-[var(--text-muted)]"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                          <span>{item.label}</span>
-                        </span>
-                        <Lock className="h-3.5 w-3.5 shrink-0 opacity-75" strokeWidth={1.75} aria-hidden="true" />
-                        <span className="sr-only"> — {t.shell.lockedSuffix}</span>
-                      </button>
-                    );
-                  })}
-                </nav>
-
-                <p className="mt-6 border-t border-[var(--border-hairline)] px-2 pt-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-                  {authorizedCount > 0 ? t.shell.scopeBoundHint : t.shell.scopeUnboundHint}
-                </p>
-              </aside>
-
-              <main id="main-content" className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+              <main id="main-content" className="min-w-0 flex-1 px-4 py-4 sm:px-6 lg:px-10 lg:py-6">
                 {signOutError ? (
                   <div
                     role="alert"
-                    className="mx-auto mb-4 flex max-w-4xl items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3.5 py-2.5 text-sm text-[var(--status-danger-text)]"
+                    className="mx-auto mb-4 flex max-w-4xl items-start gap-2.5 rounded-sm bg-danger-wash px-3.5 py-3 text-sm text-danger"
                   >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                     <span>{signOutError}</span>

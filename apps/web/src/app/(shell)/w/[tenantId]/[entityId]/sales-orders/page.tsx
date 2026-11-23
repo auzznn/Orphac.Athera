@@ -391,9 +391,9 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
   if (loading) {
     return (
       <div className="mx-auto max-w-5xl space-y-4">
-        <div className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-          <div className="h-5 w-64 animate-pulse rounded bg-[var(--bg-chrome)]" />
-          <div className="mt-3 h-4 w-96 animate-pulse rounded bg-[var(--bg-subtle)]" />
+        <div className="rounded-md border border-hairline bg-surface p-6">
+          <div className="h-5 w-64 animate-pulse rounded-xs bg-canvas" />
+          <div className="mt-3 h-4 w-96 animate-pulse rounded-xs bg-canvas" />
         </div>
       </div>
     );
@@ -404,16 +404,16 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       <div className="mx-auto max-w-3xl">
         <div
           role="alert"
-          className="rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] p-6"
+          className="rounded-md border border-hairline bg-surface p-6"
         >
           <div className="flex items-start gap-2.5">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-danger-text)]" strokeWidth={1.75} aria-hidden="true" />
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-danger" strokeWidth={1.75} aria-hidden="true" />
             <div>
-              <h1 className="text-base font-semibold text-[var(--text-primary)]">{t.entitySheet.forbiddenTitle}</h1>
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">{t.entitySheet.forbiddenBody}</p>
+              <h1 className="text-base font-semibold text-ink">{t.entitySheet.forbiddenTitle}</h1>
+              <p className="mt-1 text-sm text-pebble">{t.entitySheet.forbiddenBody}</p>
               <Link
                 href={`/w/${tenantId}/${entityId}`}
-                className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+                className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline"
               >
                 <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{st.backToOverview}</span>
@@ -430,14 +430,14 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       <div className="mx-auto max-w-3xl">
         <div
           role="alert"
-          className="rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] p-6"
+          className="rounded-md border border-hairline bg-surface p-6"
         >
-          <h1 className="text-base font-semibold text-[var(--text-primary)]">{st.pageTitle}</h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">{loadError ?? t.login.errors.upstream_unavailable}</p>
+          <h1 className="text-base font-semibold text-ink">{st.pageTitle}</h1>
+          <p className="mt-1 text-sm text-pebble">{loadError ?? t.login.errors.upstream_unavailable}</p>
           <button
             type="button"
             onClick={() => loadData(false)}
-            className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+            className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline"
           >
             <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             <span>{st.refreshButton}</span>
@@ -452,9 +452,9 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       {/* Header */}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">{st.pageTitle}</h1>
-          <p className="mt-1 max-w-3xl text-sm text-[var(--text-secondary)]">{st.lead}</p>
-          <div className="mt-2 font-code text-xs tabular-nums text-[var(--text-muted)]">
+          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">{st.pageTitle}</h1>
+          <p className="mt-1 max-w-3xl text-sm text-pebble">{st.lead}</p>
+          <div className="mt-2 font-code text-xs tabular-nums text-pebble">
             {workspace.tenant.code} · {workspace.entity.code} ({workspace.entity.functionalCurrencyCode}) ·{" "}
             {formatJakartaDateTime(workspace.serverTimestampUtc, locale)}
           </div>
@@ -462,7 +462,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/w/${tenantId}/${entityId}`}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{st.backToOverview}</span>
@@ -472,7 +472,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             id="so-refresh-btn"
             onClick={() => loadData(true)}
             disabled={refreshing}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.75} aria-hidden="true" />
             <span>{st.refreshButton}</span>
@@ -485,7 +485,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
         <div
           id="so-readonly-banner"
           role="status"
-          className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3.5 py-2.5 text-xs text-[var(--status-warn-text)]"
+          className="flex items-start gap-2 rounded-sm bg-warn-wash px-3.5 py-3 text-xs text-warn"
         >
           <Eye className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{st.readOnlyBanner}</span>
@@ -493,8 +493,8 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       ) : null}
 
       {/* OD-09 & OD-02 Governance Strip */}
-      <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--status-warn-bg)] px-4 py-2.5 text-xs text-[var(--status-warn-text)] md:flex-nowrap">
+      <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-warn-wash px-4 py-2.5 text-xs text-warn md:flex-nowrap">
           <div className="flex items-start gap-2">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>{st.od09PolicyBanner}</span>
@@ -504,7 +504,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             id="so-policy-toggle"
             aria-expanded={policyOpen}
             onClick={() => setPolicyOpen((v) => !v)}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
           >
             <span>{policyOpen ? st.policyToggleHide : st.policyToggleShow}</span>
             {policyOpen ? (
@@ -516,22 +516,22 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
         </div>
 
         {policyOpen ? (
-          <div className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)] md:grid-cols-4 md:divide-x md:divide-y-0">
+          <div className="grid grid-cols-1 divide-y divide-hairline border-t border-hairline md:grid-cols-4 md:divide-x md:divide-y-0">
             <div className="p-3">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{st.policyCards.rule1Title}</div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{st.policyCards.rule1Body}</p>
+              <div className="text-xs font-semibold text-ink">{st.policyCards.rule1Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{st.policyCards.rule1Body}</p>
             </div>
             <div className="p-3">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{st.policyCards.rule2Title}</div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{st.policyCards.rule2Body}</p>
+              <div className="text-xs font-semibold text-ink">{st.policyCards.rule2Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{st.policyCards.rule2Body}</p>
             </div>
             <div className="p-3">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{st.policyCards.rule3Title}</div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{st.policyCards.rule3Body}</p>
+              <div className="text-xs font-semibold text-ink">{st.policyCards.rule3Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{st.policyCards.rule3Body}</p>
             </div>
             <div className="p-3">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{st.policyCards.rule4Title}</div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{st.policyCards.rule4Body}</p>
+              <div className="text-xs font-semibold text-ink">{st.policyCards.rule4Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{st.policyCards.rule4Body}</p>
             </div>
           </div>
         ) : null}
@@ -540,29 +540,29 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       {/* 4-Metric Hairline KPI Strip */}
       <section
         aria-label={st.statsAriaLabel}
-        className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] md:grid-cols-4 md:divide-x md:divide-y-0"
+        className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-md border border-hairline bg-surface md:grid-cols-4 md:divide-x md:divide-y-0"
       >
         <div className="p-3.5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">{st.stats.approvedTotalValue}</div>
-          <div className="mt-1 font-code text-base font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-medium text-pebble">{st.stats.approvedTotalValue}</div>
+          <div className="mt-1 font-code text-base font-semibold tabular-nums text-ink">
             {formatIdr(kpis.approvedTotalValue)}
           </div>
         </div>
         <div className="p-3.5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">{st.stats.pendingApprovalCount}</div>
-          <div className="mt-1 font-code text-base font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-medium text-pebble">{st.stats.pendingApprovalCount}</div>
+          <div className="mt-1 font-code text-base font-semibold tabular-nums text-ink">
             {kpis.pendingCount}
           </div>
         </div>
         <div className="p-3.5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">{st.stats.approvedCount}</div>
-          <div className="mt-1 font-code text-base font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-medium text-pebble">{st.stats.approvedCount}</div>
+          <div className="mt-1 font-code text-base font-semibold tabular-nums text-ink">
             {kpis.approvedCount}
           </div>
         </div>
         <div className="p-3.5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">{st.stats.totalOrderedBaseQty}</div>
-          <div className="mt-1 font-code text-base font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-medium text-pebble">{st.stats.totalOrderedBaseQty}</div>
+          <div className="mt-1 font-code text-base font-semibold tabular-nums text-ink">
             {kpis.totalOrderedBaseQty}
           </div>
         </div>
@@ -572,7 +572,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
         <div
           id="so-action-error"
           role="alert"
-          className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3.5 py-2.5 text-xs text-[var(--status-danger-text)]"
+          className="flex items-start gap-2 rounded-sm bg-danger-wash px-3.5 py-3 text-xs text-danger"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{actionError}</span>
@@ -598,7 +598,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
       {/* Tabs & Primary CTA */}
       <div className="space-y-2">
-        <div role="tablist" aria-label={st.tabListLabel} className="flex flex-wrap items-center gap-1 border-b border-[var(--border-hairline)]">
+        <div role="tablist" aria-label={st.tabListLabel} className="flex flex-wrap items-center gap-x-5 border-b border-hairline">
           <button
             type="button"
             role="tab"
@@ -606,10 +606,10 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             aria-selected={activeTab === "orders"}
             aria-controls="so-panel-orders"
             onClick={() => setActiveTab("orders")}
-            className={`min-h-10 rounded-t-[var(--radius-sm)] px-3.5 text-xs font-semibold ${
+            className={`-mb-px min-h-10 px-1 text-[13px] font-semibold ${
               activeTab === "orders"
-                ? "border-b-2 border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--accent-primary)]"
-                : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+                ? "border-b-2 border-cobalt text-ink"
+                : "border-b-2 border-transparent text-pebble hover:text-ink"
             }`}
           >
             {st.tabs.orders}
@@ -622,10 +622,10 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             aria-selected={activeTab === "editor"}
             aria-controls="so-panel-editor"
             onClick={() => setActiveTab("editor")}
-            className={`min-h-10 rounded-t-[var(--radius-sm)] px-3.5 text-xs font-semibold ${
+            className={`-mb-px min-h-10 px-1 text-[13px] font-semibold ${
               activeTab === "editor"
-                ? "border-b-2 border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--accent-primary)]"
-                : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+                ? "border-b-2 border-cobalt text-ink"
+                : "border-b-2 border-transparent text-pebble hover:text-ink"
             }`}
           >
             {st.tabs.editor}
@@ -638,10 +638,10 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             aria-selected={activeTab === "queue"}
             aria-controls="so-panel-queue"
             onClick={() => setActiveTab("queue")}
-            className={`min-h-10 rounded-t-[var(--radius-sm)] px-3.5 text-xs font-semibold ${
+            className={`-mb-px min-h-10 px-1 text-[13px] font-semibold ${
               activeTab === "queue"
-                ? "border-b-2 border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--accent-primary)]"
-                : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+                ? "border-b-2 border-cobalt text-ink"
+                : "border-b-2 border-transparent text-pebble hover:text-ink"
             }`}
           >
             {st.tabs.queue} ({queueOrders.length})
@@ -657,7 +657,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                 resetEditor();
                 setActiveTab("editor");
               }}
-              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline"
             >
               <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>{st.composer.newDraftCta}</span>
@@ -669,20 +669,20 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       {/* TAB 1: ORDERS LEDGER */}
       {activeTab === "orders" ? (
         <div id="so-panel-orders" role="tabpanel" aria-labelledby="so-tab-orders" className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
+          <div className="flex flex-wrap items-center gap-3 rounded-md border border-hairline bg-surface p-3">
             <input
               id="so-search-input"
               type="search"
               value={searchFilter}
               placeholder={st.tables.searchPlaceholder}
               onChange={(e) => setSearchFilter(e.target.value)}
-              className="min-h-9 min-w-[220px] flex-1 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-primary)]"
+              className="min-h-10 min-w-[220px] flex-1 rounded-sm border border-control bg-surface px-3 text-sm text-ink"
             />
             <select
               id="so-status-filter"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="min-h-9 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-primary)]"
+              className="min-h-10 rounded-sm border border-control bg-surface px-3 text-sm text-ink"
             >
               <option value="">{st.tables.statusFilterAll}</option>
               <option value="DRAFT">{st.statusLabels.DRAFT}</option>
@@ -693,16 +693,16 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             </select>
           </div>
 
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {st.tables.ordersTitle}
             </div>
             {orders.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--text-secondary)]">{st.tables.emptyOrders}</p>
+              <p className="p-6 text-center text-xs text-pebble">{st.tables.emptyOrders}</p>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="so-orders-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{st.tables.colOrderDoc}</th>
                       <th scope="col" className="py-2 md:px-2">{st.tables.colCustomerRef}</th>
@@ -712,31 +712,31 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                       <th scope="col" className="py-2 md:pl-2 md:pr-4 text-right">{st.tables.colAction}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {orders.map((so) => (
                       <tr key={so.salesOrderId} className="block p-3 md:table-row md:p-0">
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{st.tables.colOrderDoc}</span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{st.tables.colOrderDoc}</span>
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {so.soNumber ?? so.draftCode}
                           </div>
-                          <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code text-xs tabular-nums text-pebble">
                             {so.orderDate}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{st.tables.colCustomerRef}</span>
-                          <div className="font-medium text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{st.tables.colCustomerRef}</span>
+                          <div className="font-medium text-ink">
                             <span className="font-code">{so.customerCode}</span> · {so.customerName}
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">{so.deliveryAddressSnapshot}</div>
+                          <div className="text-xs text-pebble">{so.deliveryAddressSnapshot}</div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{st.tables.colDatesTerms}</span>
-                          <div className="font-code tabular-nums text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{st.tables.colDatesTerms}</span>
+                          <div className="font-code tabular-nums text-ink">
                             {so.requestedDeliveryDate ?? "—"}
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="text-xs text-pebble">
                             <span className="font-code tabular-nums">{so.paymentTermsDays}</span> {st.detail.termsSuffix}
                             {so.customerReference ? (
                               <span>
@@ -747,11 +747,11 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{st.tables.colRevisionAmount}</span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{st.tables.colRevisionAmount}</span>
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {formatIdr(so.currentGrandTotalAmount)}
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="text-xs text-pebble">
                             <span>
                               {st.tables.revPrefix}{" "}
                               <span className="font-code tabular-nums">
@@ -765,26 +765,26 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{st.tables.colStatus}</span>
+                          <span className="block font-medium text-pebble md:hidden">{st.tables.colStatus}</span>
                           <div className="flex flex-wrap items-center gap-1.5">
                             <SalesStatusBadge status={so.status} label={st.statusLabels[so.status] ?? so.status} />
                             {so.hasOpenRevision && so.status === "APPROVED" ? (
-                              <span className="rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--status-warn-text)]">
+                              <span className="rounded-sm bg-warn-wash px-1.5 py-0.5 text-xs font-medium text-warn">
                                 {st.tables.revPrefix} {so.latestRevisionNumber} · {st.tables.openRevTag}
                               </span>
                             ) : null}
                           </div>
-                          <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                          <div className="mt-0.5 text-xs text-pebble">
                             {st.fulfillmentLabels[so.fulfillmentProgress] ?? so.fulfillmentProgress}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{st.tables.colAction}</span>
+                          <span className="block font-medium text-pebble md:hidden">{st.tables.colAction}</span>
                           <button
                             type="button"
                             data-testid={`open-so-${so.soNumber ?? so.draftCode}`}
                             onClick={() => openOrderDetail(so.salesOrderId)}
-                            className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                            className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
                           >
                             <Eye className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                             <span>{st.tables.detailCta}</span>
@@ -804,16 +804,16 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       {activeTab === "editor" ? (
         <div id="so-panel-editor" role="tabpanel" aria-labelledby="so-tab-editor">
           {!canManage ? (
-            <div className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 text-xs text-[var(--text-secondary)]">
+            <div className="rounded-md border border-hairline bg-surface p-6 text-xs text-pebble">
               {st.readOnlyBanner}
             </div>
           ) : refData.customers.length === 0 || refData.items.length === 0 ? (
-            <div className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 text-xs text-[var(--text-secondary)]">
+            <div className="rounded-md border border-hairline bg-surface p-6 text-xs text-pebble">
               {st.composer.noEligibleMaster}
             </div>
           ) : (
-            <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-              <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+            <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+              <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
                 {editingOrderId
                   ? editingRevNumber > 1
                     ? `${st.composer.titleEditAmendment} (${st.tables.revPrefix} ${editingRevNumber})`
@@ -824,7 +824,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
               <form onSubmit={handleSaveDraft} className="space-y-4 p-4">
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                   <label className="block space-y-1">
-                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{st.composer.customerLabel}</span>
+                    <span className="block text-xs font-medium text-pebble">{st.composer.customerLabel}</span>
                     <select
                       id="so-ed-customer"
                       value={customerId}
@@ -834,7 +834,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                         const match = refData.customers.find((c) => c.partnerId === cid);
                         if (match) setTermsDays(String(match.defaultPaymentTermsDays));
                       }}
-                      className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                      className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                     >
                       {refData.customers.map((c) => (
                         <option key={c.partnerId} value={c.partnerId}>
@@ -844,31 +844,31 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                     </select>
                   </label>
                   <label className="block space-y-1">
-                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{st.composer.orderDateLabel}</span>
+                    <span className="block text-xs font-medium text-pebble">{st.composer.orderDateLabel}</span>
                     <input
                       id="so-ed-order-date"
                       type="date"
                       required
                       value={orderDate}
                       onChange={(e) => setOrderDate(e.target.value)}
-                      className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                      className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{st.composer.requestedDateLabel}</span>
+                    <span className="block text-xs font-medium text-pebble">{st.composer.requestedDateLabel}</span>
                     <input
                       id="so-ed-req-date"
                       type="date"
                       value={requestedDate}
                       onChange={(e) => setRequestedDate(e.target.value)}
-                      className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                      className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                     />
                   </label>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                   <label className="block space-y-1">
-                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{st.composer.termsDaysLabel}</span>
+                    <span className="block text-xs font-medium text-pebble">{st.composer.termsDaysLabel}</span>
                     <input
                       id="so-ed-terms"
                       type="number"
@@ -877,22 +877,22 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                       required
                       value={termsDays}
                       onChange={(e) => setTermsDays(e.target.value)}
-                      className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                      className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{st.composer.customerRefLabel}</span>
+                    <span className="block text-xs font-medium text-pebble">{st.composer.customerRefLabel}</span>
                     <input
                       id="so-ed-cust-ref"
                       type="text"
                       value={customerRef}
                       placeholder={st.composer.customerRefPlaceholder}
                       onChange={(e) => setCustomerRef(e.target.value)}
-                      className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                      className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{st.composer.deliveryAddressLabel}</span>
+                    <span className="block text-xs font-medium text-pebble">{st.composer.deliveryAddressLabel}</span>
                     <input
                       id="so-ed-address"
                       type="text"
@@ -900,7 +900,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                       value={deliveryAddress}
                       placeholder={st.composer.deliveryAddressPlaceholder}
                       onChange={(e) => setDeliveryAddress(e.target.value)}
-                      className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                      className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                     />
                   </label>
                 </div>
@@ -908,39 +908,39 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   {editingRevNumber > 1 ? (
                     <label className="block space-y-1">
-                      <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{st.composer.changeReasonLabel}</span>
+                      <span className="block text-xs font-medium text-pebble">{st.composer.changeReasonLabel}</span>
                       <input
                         id="so-ed-change-reason"
                         type="text"
                         value={changeReason}
                         placeholder={st.composer.changeReasonPlaceholder}
                         onChange={(e) => setChangeReason(e.target.value)}
-                        className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                        className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                       />
                     </label>
                   ) : null}
                   <label className="block space-y-1">
-                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{st.composer.notesLabel}</span>
+                    <span className="block text-xs font-medium text-pebble">{st.composer.notesLabel}</span>
                     <input
                       id="so-ed-notes"
                       type="text"
                       value={notes}
                       placeholder={st.composer.notesPlaceholder}
                       onChange={(e) => setNotes(e.target.value)}
-                      className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                      className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                     />
                   </label>
                 </div>
 
                 {/* Lines Table Editor */}
-                <div className="space-y-2 border-t border-[var(--border-hairline)] pt-3">
+                <div className="space-y-2 border-t border-hairline pt-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-xs font-semibold text-[var(--text-primary)]">{st.composer.linesTitle}</h3>
+                    <h3 className="text-xs font-semibold text-ink">{st.composer.linesTitle}</h3>
                     <button
                       type="button"
                       id="so-add-line-btn"
                       onClick={() => setDraftLines((prev) => [...prev, emptyDraftLine(refData)])}
-                      className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                      className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
                     >
                       <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                       <span>{st.composer.addLineBtn}</span>
@@ -955,10 +955,10 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                       return (
                         <div
                           key={`line-${idx}`}
-                          className="grid grid-cols-1 gap-2 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3 md:grid-cols-12"
+                          className="grid grid-cols-1 gap-2 rounded-sm border border-hairline bg-canvas p-3 md:grid-cols-12"
                         >
                           <label className="block space-y-1 md:col-span-4">
-                            <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{st.composer.colItem}</span>
+                            <span className="block text-xs font-medium text-pebble">{st.composer.colItem}</span>
                             <select
                               id={`so-line-item-${idx}`}
                               value={row.itemId}
@@ -976,7 +976,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                                   ),
                                 );
                               }}
-                              className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                              className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                             >
                               {refData.items.map((it) => (
                                 <option key={it.itemId} value={it.itemId}>
@@ -985,11 +985,11 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                               ))}
                             </select>
                             {avail ? (
-                              <div className="text-[11px] text-[var(--text-secondary)]">
+                              <div className="text-xs text-pebble">
                                 <span>{st.composer.stockOnHandPrefix} </span>
                                 <span className="font-code tabular-nums">{avail.totalValuedOnHandBaseQuantity}</span>
                                 <span> · {st.composer.stockAvailablePrefix} </span>
-                                <span className="font-code font-semibold tabular-nums text-[var(--status-ok-text)]">
+                                <span className="font-code font-semibold tabular-nums text-ok">
                                   {avail.availableBaseQuantity} {itemObj?.baseUomCode}
                                 </span>
                               </div>
@@ -997,7 +997,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           </label>
 
                           <label className="block space-y-1 md:col-span-2">
-                            <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{st.composer.colUom}</span>
+                            <span className="block text-xs font-medium text-pebble">{st.composer.colUom}</span>
                             <select
                               id={`so-line-uom-${idx}`}
                               value={row.orderedUomId}
@@ -1006,7 +1006,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                                   prev.map((l, i) => (i === idx ? { ...l, orderedUomId: e.target.value } : l)),
                                 )
                               }
-                              className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                              className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                             >
                               {uomOpts.map((u) => (
                                 <option key={u.uomId} value={u.uomId}>
@@ -1017,7 +1017,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           </label>
 
                           <label className="block space-y-1 md:col-span-2">
-                            <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{st.composer.colQty}</span>
+                            <span className="block text-xs font-medium text-pebble">{st.composer.colQty}</span>
                             <input
                               id={`so-line-qty-${idx}`}
                               type="number"
@@ -1031,12 +1031,12 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                                   prev.map((l, i) => (i === idx ? { ...l, quantity: e.target.value } : l)),
                                 )
                               }
-                              className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs tabular-nums text-[var(--text-primary)]"
+                              className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                             />
                           </label>
 
                           <label className="block space-y-1 md:col-span-2">
-                            <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{st.composer.colPrice}</span>
+                            <span className="block text-xs font-medium text-pebble">{st.composer.colPrice}</span>
                             <input
                               id={`so-line-price-${idx}`}
                               type="number"
@@ -1050,13 +1050,13 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                                   prev.map((l, i) => (i === idx ? { ...l, unitPrice: e.target.value } : l)),
                                 )
                               }
-                              className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs tabular-nums text-[var(--text-primary)]"
+                              className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                             />
                           </label>
 
                           <div className="flex items-end gap-1.5 md:col-span-2">
                             <label className="block flex-1 space-y-1">
-                              <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{st.composer.colTax}</span>
+                              <span className="block text-xs font-medium text-pebble">{st.composer.colTax}</span>
                               <select
                                 id={`so-line-tax-${idx}`}
                                 value={row.taxCodeId}
@@ -1065,7 +1065,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                                     prev.map((l, i) => (i === idx ? { ...l, taxCodeId: e.target.value } : l)),
                                   )
                                 }
-                                className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                                className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                               >
                                 <option value="">{st.composer.noTaxOption}</option>
                                 {refData.outputTaxCodes.map((tc) => (
@@ -1080,7 +1080,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                                 type="button"
                                 aria-label={st.composer.removeLineBtn}
                                 onClick={() => setDraftLines((prev) => prev.filter((_, i) => i !== idx))}
-                                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)]"
+                                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-hairline bg-surface text-danger hover:bg-danger-wash"
                               >
                                 <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                               </button>
@@ -1093,26 +1093,26 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                 </div>
 
                 {/* Live Totals Strip + Submit */}
-                <div className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] overflow-hidden rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] md:grid-cols-4 md:divide-x md:divide-y-0">
+                <div className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-sm border border-hairline bg-canvas md:grid-cols-4 md:divide-x md:divide-y-0">
                   <div className="p-2.5">
-                    <div className="text-[11px] text-[var(--text-secondary)]">{st.composer.totalBaseQtyLabel}</div>
-                    <div className="font-code text-xs font-bold tabular-nums text-[var(--text-primary)]">{previewTotals.totalBaseQty}</div>
+                    <div className="text-xs text-pebble">{st.composer.totalBaseQtyLabel}</div>
+                    <div className="font-code text-xs font-semibold tabular-nums text-ink">{previewTotals.totalBaseQty}</div>
                   </div>
                   <div className="p-2.5">
-                    <div className="text-[11px] text-[var(--text-secondary)]">{st.composer.subtotalLabel}</div>
-                    <div className="font-code text-xs font-bold tabular-nums text-[var(--text-primary)]">{formatIdr(previewTotals.subtotal)}</div>
+                    <div className="text-xs text-pebble">{st.composer.subtotalLabel}</div>
+                    <div className="font-code text-xs font-semibold tabular-nums text-ink">{formatIdr(previewTotals.subtotal)}</div>
                   </div>
                   <div className="p-2.5">
-                    <div className="text-[11px] text-[var(--text-secondary)]">{st.composer.taxTotalLabel}</div>
-                    <div className="font-code text-xs font-bold tabular-nums text-[var(--text-primary)]">{formatIdr(previewTotals.taxTotal)}</div>
+                    <div className="text-xs text-pebble">{st.composer.taxTotalLabel}</div>
+                    <div className="font-code text-xs font-semibold tabular-nums text-ink">{formatIdr(previewTotals.taxTotal)}</div>
                   </div>
                   <div className="p-2.5">
-                    <div className="text-[11px] text-[var(--text-secondary)]">{st.composer.grandTotalLabel}</div>
-                    <div className="font-code text-sm font-bold tabular-nums text-[var(--text-primary)]">{formatIdr(previewTotals.grandTotal)}</div>
+                    <div className="text-xs text-pebble">{st.composer.grandTotalLabel}</div>
+                    <div className="font-code text-sm font-semibold tabular-nums text-ink">{formatIdr(previewTotals.grandTotal)}</div>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3 text-xs text-[var(--text-secondary)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-xs text-pebble">
                   <span>{st.composer.od09BannerNote}</span>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
@@ -1121,7 +1121,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                         resetEditor();
                         setActiveTab("orders");
                       }}
-                      className="inline-flex min-h-10 items-center whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                      className="inline-flex min-h-10 items-center whitespace-nowrap rounded-sm border border-hairline bg-surface px-3.5 text-xs font-medium text-ink hover:bg-canvas"
                     >
                       {st.composer.resetEditorBtn}
                     </button>
@@ -1129,7 +1129,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                       type="submit"
                       id="so-save-draft-btn"
                       disabled={savingDraft}
-                      className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                      className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                     >
                       <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                       <span>{savingDraft ? st.composer.saving : st.composer.saveDraftCta}</span>
@@ -1145,16 +1145,16 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       {/* TAB 3: FOUR-EYES QUEUE */}
       {activeTab === "queue" ? (
         <div id="so-panel-queue" role="tabpanel" aria-labelledby="so-tab-queue">
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {st.tables.queueTitle}
             </div>
             {queueOrders.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--text-secondary)]">{st.tables.emptyQueue}</p>
+              <p className="p-6 text-center text-xs text-pebble">{st.tables.emptyQueue}</p>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="so-queue-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{st.tables.colOrderDoc}</th>
                       <th scope="col" className="py-2 md:px-2">{st.tables.colCustomerRef}</th>
@@ -1162,39 +1162,39 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                       <th scope="col" className="py-2 md:pl-2 md:pr-4 text-right">{st.tables.colAction}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {queueOrders.map((so) => (
                       <tr key={so.salesOrderId} className="block p-3 md:table-row md:p-0">
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{st.tables.colOrderDoc}</span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{st.tables.colOrderDoc}</span>
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {so.soNumber ?? so.draftCode}
                           </div>
-                          <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">{so.orderDate}</div>
+                          <div className="font-code text-xs tabular-nums text-pebble">{so.orderDate}</div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{st.tables.colCustomerRef}</span>
-                          <div className="font-medium text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{st.tables.colCustomerRef}</span>
+                          <div className="font-medium text-ink">
                             <span className="font-code">{so.customerCode}</span> · {so.customerName}
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">{so.deliveryAddressSnapshot}</div>
+                          <div className="text-xs text-pebble">{so.deliveryAddressSnapshot}</div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{st.tables.colRevisionAmount}</span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{st.tables.colRevisionAmount}</span>
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {formatIdr(so.pendingGrandTotalAmount ?? so.currentGrandTotalAmount)}
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="text-xs text-pebble">
                             {st.tables.revPrefix} <span className="font-code tabular-nums">{so.latestRevisionNumber}</span>
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{st.tables.colAction}</span>
+                          <span className="block font-medium text-pebble md:hidden">{st.tables.colAction}</span>
                           <button
                             type="button"
                             data-testid={`queue-open-${so.soNumber ?? so.draftCode}`}
                             onClick={() => openOrderDetail(so.salesOrderId)}
-                            className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+                            className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline"
                           >
                             <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                             <span>{st.tables.detailCta}</span>

@@ -40,7 +40,7 @@ type TabKey = "billable" | "invoices" | "receivables";
 function BillingStatusBadge({ status, label }: { status: string; label: string }) {
   if (status === "POSTED" || status === "SETTLED") {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-ok-text)]">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
         <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
         <span>{label}</span>
       </span>
@@ -48,7 +48,7 @@ function BillingStatusBadge({ status, label }: { status: string; label: string }
   }
   if (status === "SUBMITTED" || status === "OPEN" || status === "PARTIALLY_SETTLED") {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-warn-text)]">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
         <Clock className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
         <span>{label}</span>
       </span>
@@ -56,14 +56,14 @@ function BillingStatusBadge({ status, label }: { status: string; label: string }
   }
   if (status === "CANCELLED" || status === "CREDITED") {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-danger-text)]">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-danger-wash px-2.5 py-1 text-xs font-semibold text-danger">
         <XCircle className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
         <span>{label}</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline bg-surface px-2.5 py-1 text-xs font-semibold text-pebble">
       <FileSpreadsheet className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
       <span>{label}</span>
     </span>
@@ -358,8 +358,8 @@ export default function BillingPage() {
 
   if (loading) {
     return (
-      <div className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-        <p className="text-sm text-[var(--text-secondary)]">{bt.loading}</p>
+      <div className="rounded-md border border-hairline bg-surface p-6">
+        <p className="text-sm text-pebble">{bt.loading}</p>
       </div>
     );
   }
@@ -368,13 +368,13 @@ export default function BillingPage() {
     return (
       <div
         role="alert"
-        className="rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] p-6"
+        className="rounded-md border border-hairline bg-surface p-6"
       >
-        <div className="flex items-start gap-3 text-[var(--status-danger-text)]">
+        <div className="flex items-start gap-3 text-danger">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <div>
             <h1 className="text-base font-semibold">{bt.accessDeniedHeading}</h1>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">{bt.accessDeniedBody}</p>
+            <p className="mt-1 text-sm text-pebble">{bt.accessDeniedBody}</p>
           </div>
         </div>
       </div>
@@ -386,13 +386,13 @@ export default function BillingPage() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">{bt.heading}</h1>
-          <p className="mt-1 max-w-3xl text-xs text-[var(--text-secondary)]">{bt.lead}</p>
+          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">{bt.heading}</h1>
+          <p className="mt-1 max-w-3xl text-xs text-pebble">{bt.lead}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/w/${tenantId}/${entityId}`}
-            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{bt.backToEntityLink}</span>
@@ -401,7 +401,7 @@ export default function BillingPage() {
             type="button"
             onClick={() => void handleRefresh()}
             disabled={refreshing}
-            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.75} aria-hidden="true" />
             <span>{refreshing ? bt.refreshing : bt.refreshButton}</span>
@@ -413,16 +413,16 @@ export default function BillingPage() {
       {!hasAnyAction ? (
         <div
           id="bil-readonly-banner"
-          className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 py-3 text-xs text-[var(--text-secondary)]"
+          className="flex items-start gap-2.5 rounded-md border border-hairline bg-canvas px-4 py-3 text-xs text-pebble"
         >
-          <Eye className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
+          <Eye className="mt-0.5 h-4 w-4 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <span>{bt.readOnlyBanner}</span>
         </div>
       ) : null}
 
       {/* OD-07 / OD-09 Policy Banner */}
-      <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs text-[var(--status-warn-text)]">
+      <section className="overflow-hidden rounded-md bg-warn-wash">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs text-warn">
           <div className="flex items-start gap-2">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span className="font-medium">{bt.od07PolicyBanner}</span>
@@ -430,7 +430,7 @@ export default function BillingPage() {
           <button
             type="button"
             onClick={() => setShowPolicy((v) => !v)}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
           >
             <span>{showPolicy ? bt.policyToggleHide : bt.policyToggleShow}</span>
             {showPolicy ? (
@@ -441,22 +441,22 @@ export default function BillingPage() {
           </button>
         </div>
         {showPolicy ? (
-          <div className="grid grid-cols-1 divide-y divide-[var(--status-warn-border)] border-t border-[var(--status-warn-border)] bg-[var(--bg-surface)] md:grid-cols-4 md:divide-x md:divide-y-0">
+          <div className="grid grid-cols-1 divide-y divide-hairline border-t border-hairline bg-surface md:grid-cols-4 md:divide-x md:divide-y-0">
             <div className="p-3.5">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{bt.policyCards.rule1Title}</div>
-              <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">{bt.policyCards.rule1Body}</p>
+              <div className="text-xs font-semibold text-ink">{bt.policyCards.rule1Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{bt.policyCards.rule1Body}</p>
             </div>
             <div className="p-3.5">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{bt.policyCards.rule2Title}</div>
-              <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">{bt.policyCards.rule2Body}</p>
+              <div className="text-xs font-semibold text-ink">{bt.policyCards.rule2Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{bt.policyCards.rule2Body}</p>
             </div>
             <div className="p-3.5">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{bt.policyCards.rule3Title}</div>
-              <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">{bt.policyCards.rule3Body}</p>
+              <div className="text-xs font-semibold text-ink">{bt.policyCards.rule3Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{bt.policyCards.rule3Body}</p>
             </div>
             <div className="p-3.5">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{bt.policyCards.rule4Title}</div>
-              <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">{bt.policyCards.rule4Body}</p>
+              <div className="text-xs font-semibold text-ink">{bt.policyCards.rule4Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{bt.policyCards.rule4Body}</p>
             </div>
           </div>
         ) : null}
@@ -464,13 +464,13 @@ export default function BillingPage() {
 
       {/* Errors */}
       {loadError ? (
-        <div role="alert" className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-xs text-[var(--status-danger-text)]">
+        <div role="alert" className="flex items-start gap-2 rounded-sm bg-danger-wash px-3.5 py-3 text-xs text-danger">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{loadError}</span>
         </div>
       ) : null}
       {actionError ? (
-        <div id="bil-action-error" role="alert" className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-xs text-[var(--status-danger-text)]">
+        <div id="bil-action-error" role="alert" className="flex items-start gap-2 rounded-sm bg-danger-wash px-3.5 py-3 text-xs text-danger">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{actionError}</span>
         </div>
@@ -479,29 +479,29 @@ export default function BillingPage() {
       {/* 4-Metric Hairline KPI Strip */}
       <section
         aria-label={bt.statsAriaLabel}
-        className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:grid-cols-2 md:grid-cols-4 md:divide-x md:divide-y-0"
+        className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-md border border-hairline bg-surface sm:grid-cols-2 md:grid-cols-4 md:divide-x md:divide-y-0"
       >
         <div className="p-3.5">
-          <div className="text-[11px] font-medium text-[var(--text-secondary)]">{bt.stats.unbilledDispatchedQty}</div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-medium text-pebble">{bt.stats.unbilledDispatchedQty}</div>
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {data?.stats.unbilledDispatchedBaseQty ?? 0}
           </div>
         </div>
         <div className="p-3.5">
-          <div className="text-[11px] font-medium text-[var(--text-secondary)]">{bt.stats.openDraftInvoicesCount}</div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-medium text-pebble">{bt.stats.openDraftInvoicesCount}</div>
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {data?.stats.openDraftInvoicesCount ?? 0}
           </div>
         </div>
         <div className="p-3.5">
-          <div className="text-[11px] font-medium text-[var(--text-secondary)]">{bt.stats.postedRevenueNetTotal}</div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-medium text-pebble">{bt.stats.postedRevenueNetTotal}</div>
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {formatIdr(data?.stats.postedRevenueNetTotal ?? 0)}
           </div>
         </div>
         <div className="p-3.5">
-          <div className="text-[11px] font-medium text-[var(--text-secondary)]">{bt.stats.openReceivablesTotal}</div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-medium text-pebble">{bt.stats.openReceivablesTotal}</div>
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {formatIdr(data?.stats.openReceivablesTotal ?? 0)}
           </div>
         </div>
@@ -511,9 +511,9 @@ export default function BillingPage() {
       {draftTarget && canDraft ? (
         <section
           id="bil-draft-drawer"
-          className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)]"
+          className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {bt.billablePanel.drawerTitlePrefix}{" "}
               <span className="font-code whitespace-nowrap">{draftTarget.shipmentNumber}</span> ·{" "}
@@ -523,7 +523,7 @@ export default function BillingPage() {
               type="button"
               id="bil-draft-cancel-btn"
               onClick={() => setDraftTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
             >
               {bt.billablePanel.cancelBtn}
             </button>
@@ -531,7 +531,7 @@ export default function BillingPage() {
           <form onSubmit={handleSubmitDraft} className="space-y-3 p-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
               <label className="block space-y-1 md:col-span-3">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {bt.billablePanel.invoiceDateLabel}
                 </span>
                 <input
@@ -540,11 +540,11 @@ export default function BillingPage() {
                   required
                   value={invoiceDate}
                   onChange={(e) => setInvoiceDate(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </label>
               <label className="block space-y-1 md:col-span-3">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {bt.billablePanel.dueDateLabel}
                 </span>
                 <input
@@ -553,18 +553,18 @@ export default function BillingPage() {
                   required
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </label>
               <label className="block space-y-1 md:col-span-3">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {bt.billablePanel.taxCodeLabel}
                 </span>
                 <select
                   id="bil-draft-tax"
                   value={selectedTaxCodeId}
                   onChange={(e) => setSelectedTaxCodeId(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 >
                   {taxCodes.map((tc) => (
                     <option key={tc.taxCodeId} value={tc.taxCodeId}>
@@ -574,7 +574,7 @@ export default function BillingPage() {
                 </select>
               </label>
               <label className="block space-y-1 md:col-span-3">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {bt.billablePanel.billQtyLabel} ({bt.billablePanel.maxPrefix}{" "}
                   {draftTarget.remainingBillableBaseQuantity} {draftTarget.baseUomCode})
                 </span>
@@ -587,11 +587,11 @@ export default function BillingPage() {
                   required
                   value={draftQty}
                   onChange={(e) => setDraftQty(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </label>
               <label className="block space-y-1 md:col-span-6">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {bt.billablePanel.evidenceRefLabel}
                 </span>
                 <input
@@ -600,11 +600,11 @@ export default function BillingPage() {
                   value={draftEvidenceRef}
                   placeholder={bt.billablePanel.evidenceRefPlaceholder}
                   onChange={(e) => setDraftEvidenceRef(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
               <label className="block space-y-1 md:col-span-6">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {bt.billablePanel.notesLabel}
                 </span>
                 <input
@@ -613,30 +613,30 @@ export default function BillingPage() {
                   value={draftNotes}
                   placeholder={bt.billablePanel.notesPlaceholder}
                   onChange={(e) => setDraftNotes(e.target.value)}
-                  className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
               <div className="flex flex-wrap items-center gap-4 text-xs">
                 <span>
-                  <span className="text-[var(--text-secondary)]">{bt.billablePanel.previewSubtotal}: </span>
-                  <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                  <span className="text-pebble">{bt.billablePanel.previewSubtotal}: </span>
+                  <span className="font-code font-semibold tabular-nums text-ink">
                     {formatIdr(draftPreview.subtotal)}
                   </span>
                 </span>
                 <span>
-                  <span className="text-[var(--text-secondary)]">
+                  <span className="text-pebble">
                     {bt.billablePanel.previewTax} ({draftPreview.rate}%):{" "}
                   </span>
-                  <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                  <span className="font-code font-semibold tabular-nums text-ink">
                     {formatIdr(draftPreview.tax)}
                   </span>
                 </span>
                 <span>
-                  <span className="text-[var(--text-secondary)]">{bt.billablePanel.previewGrandTotal}: </span>
-                  <span className="font-code font-bold tabular-nums text-[var(--accent-primary)]">
+                  <span className="text-pebble">{bt.billablePanel.previewGrandTotal}: </span>
+                  <span className="font-code font-semibold tabular-nums text-ink">
                     {formatIdr(draftPreview.grand)}
                   </span>
                 </span>
@@ -645,7 +645,7 @@ export default function BillingPage() {
                 type="submit"
                 id="bil-draft-submit-btn"
                 disabled={creatingDraft || !selectedTaxCodeId}
-                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
               >
                 <FileSpreadsheet className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{creatingDraft ? bt.billablePanel.creatingDraft : bt.billablePanel.submitDraftCta}</span>
@@ -659,9 +659,9 @@ export default function BillingPage() {
       {postTarget && canPost ? (
         <section
           id="bil-post-drawer"
-          className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)]"
+          className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {bt.invoicesPanel.postDrawerTitlePrefix}{" "}
               <span className="font-code whitespace-nowrap">{postTarget.invoiceNumber}</span> (
@@ -671,40 +671,40 @@ export default function BillingPage() {
               type="button"
               id="bil-post-cancel-btn"
               onClick={() => setPostTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
             >
               {bt.billablePanel.cancelBtn}
             </button>
           </div>
           <form onSubmit={handleConfirmPost} className="space-y-3 p-4">
-            <div className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3 py-2 text-xs text-[var(--status-warn-text)]">
+            <div className="flex items-start gap-2 rounded-sm bg-warn-wash px-3.5 py-3 text-xs text-warn">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>{bt.invoicesPanel.postWarningBanner}</span>
             </div>
 
-            <div className="divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)] text-xs">
-              <div className="py-1.5 text-[11px] font-semibold text-[var(--text-secondary)]">
+            <div className="divide-y divide-hairline border-y border-hairline text-xs">
+              <div className="py-1.5 text-xs font-semibold text-pebble">
                 {bt.invoicesPanel.postPreviewHeader} ({postTarget.taxCodeSnapshot})
               </div>
               <div className="flex items-center justify-between py-1.5 font-code tabular-nums">
                 <span>{bt.invoicesPanel.glPreviewDrAr}</span>
-                <span className="font-bold text-[var(--text-primary)]">{formatIdr(postTarget.grandTotalAmount)}</span>
+                <span className="font-semibold text-ink">{formatIdr(postTarget.grandTotalAmount)}</span>
               </div>
               <div className="flex items-center justify-between py-1.5 font-code tabular-nums">
                 <span>{bt.invoicesPanel.glPreviewCrRevenue}</span>
-                <span className="text-[var(--text-primary)]">{formatIdr(postTarget.subtotalAmount)}</span>
+                <span className="text-ink">{formatIdr(postTarget.subtotalAmount)}</span>
               </div>
               {Number(postTarget.taxAmount) > 0 ? (
                 <div className="flex items-center justify-between py-1.5 font-code tabular-nums">
                   <span>{bt.invoicesPanel.glPreviewCrOutputVat} ({postTarget.taxCodeSnapshot})</span>
-                  <span className="text-[var(--text-primary)]">{formatIdr(postTarget.taxAmount)}</span>
+                  <span className="text-ink">{formatIdr(postTarget.taxAmount)}</span>
                 </div>
               ) : null}
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
               <label className="block space-y-1 md:col-span-8">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {bt.invoicesPanel.postEvidenceLabel}
                 </span>
                 <input
@@ -714,7 +714,7 @@ export default function BillingPage() {
                   value={postEvidenceRef}
                   placeholder={bt.invoicesPanel.postEvidencePlaceholder}
                   onChange={(e) => setPostEvidenceRef(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
               <div className="flex items-end justify-end md:col-span-4">
@@ -722,7 +722,7 @@ export default function BillingPage() {
                   type="submit"
                   id="bil-post-confirm-btn"
                   disabled={postingInvoice || (postTarget.requiresTaxEvidenceSnapshot && !postEvidenceRef.trim())}
-                  className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                  className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                 >
                   <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   <span>{postingInvoice ? bt.invoicesPanel.posting : bt.invoicesPanel.confirmPostCta}</span>
@@ -737,9 +737,9 @@ export default function BillingPage() {
       {creditTarget && canPost ? (
         <section
           id="bil-credit-drawer"
-          className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)]"
+          className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {bt.invoicesPanel.creditDrawerTitlePrefix}{" "}
               <span className="font-code whitespace-nowrap">{creditTarget.invoiceNumber}</span>
@@ -748,7 +748,7 @@ export default function BillingPage() {
               type="button"
               id="bil-credit-cancel-btn"
               onClick={() => setCreditTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
             >
               {bt.billablePanel.cancelBtn}
             </button>
@@ -756,7 +756,7 @@ export default function BillingPage() {
           <form onSubmit={handleConfirmCredit} className="space-y-3 p-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
               <label className="block space-y-1 md:col-span-3">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {bt.invoicesPanel.creditDateLabel}
                 </span>
                 <input
@@ -765,11 +765,11 @@ export default function BillingPage() {
                   required
                   value={creditDate}
                   onChange={(e) => setCreditDate(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </label>
               <label className="block space-y-1 md:col-span-4">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {bt.invoicesPanel.creditEvidenceLabel}
                 </span>
                 <input
@@ -779,11 +779,11 @@ export default function BillingPage() {
                   value={creditEvidenceRef}
                   placeholder={bt.invoicesPanel.creditEvidencePlaceholder}
                   onChange={(e) => setCreditEvidenceRef(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
               <label className="block space-y-1 md:col-span-5">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {bt.invoicesPanel.creditNotesLabel}
                 </span>
                 <input
@@ -792,25 +792,25 @@ export default function BillingPage() {
                   value={creditNotes}
                   placeholder={bt.invoicesPanel.creditNotesPlaceholder}
                   onChange={(e) => setCreditNotes(e.target.value)}
-                  className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
             </div>
 
-            <div className="divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)]">
+            <div className="divide-y divide-hairline border-t border-hairline">
               {creditTarget.lines
                 .filter((l) => Number(l.remainingCreditableBaseQuantity) > 0)
                 .map((l, idx) => (
                   <div key={l.invoiceLineId} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
                     <div>
-                      <span className="font-code font-bold text-[var(--text-primary)]">{l.itemCode}</span> ·{" "}
+                      <span className="font-code font-semibold text-ink">{l.itemCode}</span> ·{" "}
                       <span>{l.itemName}</span>{" "}
-                      <span className="font-code text-[var(--text-secondary)]">
+                      <span className="font-code text-pebble">
                         ({bt.invoicesPanel.creditMaxPrefix} {l.remainingCreditableBaseQuantity} {l.baseUomCode})
                       </span>
                     </div>
                     <label className="inline-flex items-center gap-2">
-                      <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+                      <span className="text-xs font-medium text-pebble">
                         {bt.invoicesPanel.creditQtyLabel}
                       </span>
                       <input
@@ -824,19 +824,19 @@ export default function BillingPage() {
                         onChange={(e) =>
                           setCreditQtys((prev) => ({ ...prev, [l.invoiceLineId]: e.target.value }))
                         }
-                        className="font-code min-h-9 w-28 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                        className="font-code min-h-10 w-28 rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                       />
                     </label>
                   </div>
                 ))}
             </div>
 
-            <div className="flex justify-end border-t border-[var(--border-hairline)] pt-3">
+            <div className="flex justify-end border-t border-hairline pt-3">
               <button
                 type="submit"
                 id="bil-credit-submit-btn"
                 disabled={postingCredit}
-                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
               >
                 <RotateCcw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{postingCredit ? bt.invoicesPanel.postingCredit : bt.invoicesPanel.confirmCreditCta}</span>
@@ -850,7 +850,7 @@ export default function BillingPage() {
       <div
         role="tablist"
         aria-label={bt.tabListLabel}
-        className="flex flex-nowrap items-center gap-1 overflow-x-auto border-b border-[var(--border-hairline)]"
+        className="flex flex-nowrap items-center gap-x-5 overflow-x-auto border-b border-hairline"
       >
         <button
           type="button"
@@ -859,10 +859,10 @@ export default function BillingPage() {
           aria-selected={activeTab === "billable"}
           aria-controls="bil-panel-billable"
           onClick={() => setActiveTab("billable")}
-          className={`min-h-10 shrink-0 whitespace-nowrap rounded-t-[var(--radius-sm)] px-3.5 text-xs font-semibold ${
+          className={`-mb-px min-h-10 shrink-0 whitespace-nowrap px-1 text-[13px] font-semibold ${
             activeTab === "billable"
-              ? "border-b-2 border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--accent-primary)]"
-              : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+              ? "border-b-2 border-cobalt text-ink"
+              : "border-b-2 border-transparent text-pebble hover:text-ink"
           }`}
         >
           {bt.tabs.billable} ({billableLines.length})
@@ -874,10 +874,10 @@ export default function BillingPage() {
           aria-selected={activeTab === "invoices"}
           aria-controls="bil-panel-invoices"
           onClick={() => setActiveTab("invoices")}
-          className={`min-h-10 shrink-0 whitespace-nowrap rounded-t-[var(--radius-sm)] px-3.5 text-xs font-semibold ${
+          className={`-mb-px min-h-10 shrink-0 whitespace-nowrap px-1 text-[13px] font-semibold ${
             activeTab === "invoices"
-              ? "border-b-2 border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--accent-primary)]"
-              : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+              ? "border-b-2 border-cobalt text-ink"
+              : "border-b-2 border-transparent text-pebble hover:text-ink"
           }`}
         >
           {bt.tabs.invoices} ({invoices.length})
@@ -889,10 +889,10 @@ export default function BillingPage() {
           aria-selected={activeTab === "receivables"}
           aria-controls="bil-panel-receivables"
           onClick={() => setActiveTab("receivables")}
-          className={`min-h-10 shrink-0 whitespace-nowrap rounded-t-[var(--radius-sm)] px-3.5 text-xs font-semibold ${
+          className={`-mb-px min-h-10 shrink-0 whitespace-nowrap px-1 text-[13px] font-semibold ${
             activeTab === "receivables"
-              ? "border-b-2 border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--accent-primary)]"
-              : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+              ? "border-b-2 border-cobalt text-ink"
+              : "border-b-2 border-transparent text-pebble hover:text-ink"
           }`}
         >
           {bt.tabs.receivables} ({receivables.length})
@@ -902,16 +902,16 @@ export default function BillingPage() {
       {/* TAB 1: BILLABLE SHIPMENTS */}
       {activeTab === "billable" ? (
         <div id="bil-panel-billable" role="tabpanel" aria-labelledby="bil-tab-billable">
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {bt.billablePanel.title}
             </div>
             {billableLines.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--text-secondary)]">{bt.billablePanel.empty}</p>
+              <p className="p-6 text-center text-xs text-pebble">{bt.billablePanel.empty}</p>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="bil-shipments-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{bt.billablePanel.colShipmentSo}</th>
                       <th scope="col" className="py-2 md:px-2">{bt.billablePanel.colCustomerItem}</th>
@@ -922,62 +922,62 @@ export default function BillingPage() {
                       ) : null}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {billableLines.map((line) => (
                       <tr key={line.shipmentLineId} className="block p-3 md:table-row md:p-0">
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {bt.billablePanel.colShipmentSo}
                           </span>
-                          <div className="font-code whitespace-nowrap font-bold tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code whitespace-nowrap font-semibold tabular-nums text-ink">
                             {line.shipmentNumber}
                           </div>
-                          <div className="font-code flex flex-wrap gap-x-1.5 text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code flex flex-wrap gap-x-1.5 text-xs tabular-nums text-pebble">
                             <span className="whitespace-nowrap">{line.dispatchDate}</span>
                             <span className="whitespace-nowrap">{line.salesOrderNumber}</span>
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {bt.billablePanel.colCustomerItem}
                           </span>
-                          <div className="font-medium text-[var(--text-primary)]">
+                          <div className="font-medium text-ink">
                             <span className="font-code">{line.customerCode}</span> · {line.customerName}
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="text-xs text-pebble">
                             <span className="font-code font-semibold">{line.itemCode}</span> · {line.itemName}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {bt.billablePanel.colCapacity}
                           </span>
-                          <div className="font-code tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code tabular-nums text-ink">
                             {bt.billablePanel.shippedPrefix} {line.dispatchedBaseQuantity} {line.baseUomCode} ·{" "}
                             {bt.billablePanel.billedPrefix} {line.alreadyBilledBaseQuantity}
                           </div>
-                          <div className="font-code text-[11px] font-bold tabular-nums text-[var(--status-ok-text)]">
+                          <div className="font-code text-xs font-semibold tabular-nums text-ok">
                             {bt.billablePanel.eligiblePrefix} {line.remainingBillableBaseQuantity} {line.baseUomCode}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {bt.billablePanel.colUnitPrice}
                           </span>
-                          <div className="font-code whitespace-nowrap font-semibold tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code whitespace-nowrap font-semibold tabular-nums text-ink">
                             {formatUnitCostIdr(line.unitPricePerBase)}
                           </div>
                         </td>
                         {canDraft ? (
                           <td className="block py-1 md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="block font-medium text-pebble md:hidden">
                               {bt.billablePanel.colAction}
                             </span>
                             <button
                               type="button"
                               data-testid={`draft-inv-${line.shipmentNumber}-${line.lineageLineKey}`}
                               onClick={() => openDraftDrawer(line)}
-                              className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+                              className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline"
                             >
                               <FileSpreadsheet className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                               <span>{bt.billablePanel.draftInvoiceBtn}</span>
@@ -997,16 +997,16 @@ export default function BillingPage() {
       {/* TAB 2: INVOICES & CREDIT NOTES */}
       {activeTab === "invoices" ? (
         <div id="bil-panel-invoices" role="tabpanel" aria-labelledby="bil-tab-invoices">
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {bt.invoicesPanel.title}
             </div>
             {invoices.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--text-secondary)]">{bt.invoicesPanel.empty}</p>
+              <p className="p-6 text-center text-xs text-pebble">{bt.invoicesPanel.empty}</p>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="bil-invoices-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{bt.invoicesPanel.colDocType}</th>
                       <th scope="col" className="py-2 md:px-2">{bt.invoicesPanel.colCustomerSo}</th>
@@ -1018,7 +1018,7 @@ export default function BillingPage() {
                       ) : null}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {invoices.map((inv) => {
                       const canSubmitRow = canDraft && inv.status === "DRAFT" && inv.documentType === "INVOICE";
                       const canCancelRow = canDraft && (inv.status === "DRAFT" || inv.status === "SUBMITTED");
@@ -1033,68 +1033,68 @@ export default function BillingPage() {
                       return (
                         <tr key={inv.invoiceId} className="block p-3 md:table-row md:p-0">
                           <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="block font-medium text-pebble md:hidden">
                               {bt.invoicesPanel.colDocType}
                             </span>
-                            <div className="font-code whitespace-nowrap font-bold tabular-nums text-[var(--text-primary)]">
+                            <div className="font-code whitespace-nowrap font-semibold tabular-nums text-ink">
                               {inv.invoiceNumber}
                             </div>
-                            <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+                            <div className="text-xs font-medium text-pebble">
                               {bt.docTypeLabels[inv.documentType] ?? inv.documentType}
                             </div>
-                            <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--text-secondary)]">
+                            <div className="font-code whitespace-nowrap text-xs tabular-nums text-pebble">
                               {inv.invoiceDate}
                             </div>
                             {inv.originalInvoiceNumber ? (
-                              <div className="font-code whitespace-nowrap text-[11px] text-[var(--status-danger-text)]">
+                              <div className="font-code whitespace-nowrap text-xs text-danger">
                                 {bt.invoicesPanel.creditOfPrefix} {inv.originalInvoiceNumber}
                               </div>
                             ) : null}
                           </td>
 
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="block font-medium text-pebble md:hidden">
                               {bt.invoicesPanel.colCustomerSo}
                             </span>
-                            <div className="font-medium text-[var(--text-primary)]">
+                            <div className="font-medium text-ink">
                               <span className="font-code">{inv.customerCode}</span> · {inv.customerName}
                             </div>
-                            <div className="font-code whitespace-nowrap text-[11px] text-[var(--text-secondary)]">
+                            <div className="font-code whitespace-nowrap text-xs text-pebble">
                               {inv.salesOrderNumber}
                             </div>
                           </td>
 
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="block font-medium text-pebble md:hidden">
                               {bt.invoicesPanel.colTaxEvidence}
                             </span>
-                            <div className="font-code whitespace-nowrap font-semibold text-[var(--text-primary)]">
+                            <div className="font-code whitespace-nowrap font-semibold text-ink">
                               {inv.taxCodeSnapshot} ({inv.taxRatePercentSnapshot}%)
                             </div>
                             {inv.taxEvidenceReference ? (
-                              <div className="font-code text-[11px] text-[var(--text-secondary)]">
+                              <div className="font-code text-xs text-pebble">
                                 {bt.invoicesPanel.evidencePrefix} {inv.taxEvidenceReference}
                               </div>
                             ) : null}
                           </td>
 
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="block font-medium text-pebble md:hidden">
                               {bt.invoicesPanel.colAmounts}
                             </span>
-                            <div className="font-code whitespace-nowrap font-bold tabular-nums text-[var(--text-primary)]">
+                            <div className="font-code whitespace-nowrap font-semibold tabular-nums text-ink">
                               {formatIdr(inv.grandTotalAmount)}
                             </div>
-                            <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--text-secondary)]">
+                            <div className="font-code whitespace-nowrap text-xs tabular-nums text-pebble">
                               {bt.invoicesPanel.subtotalPrefix} {formatIdr(inv.subtotalAmount)}
                             </div>
-                            <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--text-secondary)]">
+                            <div className="font-code whitespace-nowrap text-xs tabular-nums text-pebble">
                               {bt.invoicesPanel.taxPrefix} {formatIdr(inv.taxAmount)}
                             </div>
                           </td>
 
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="block font-medium text-pebble md:hidden">
                               {bt.invoicesPanel.colStatusLedger}
                             </span>
                             <div>
@@ -1104,7 +1104,7 @@ export default function BillingPage() {
                               />
                             </div>
                             {inv.glJournalNumber ? (
-                              <div className="font-code mt-0.5 whitespace-nowrap text-[11px] tabular-nums text-[var(--text-secondary)]">
+                              <div className="font-code mt-0.5 whitespace-nowrap text-xs tabular-nums text-pebble">
                                 {bt.invoicesPanel.journalPrefix} {inv.glJournalNumber}
                               </div>
                             ) : null}
@@ -1114,7 +1114,7 @@ export default function BillingPage() {
                             <td className={`${rowHasAction ? "block py-1" : "hidden"} md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right`}>
                               {rowHasAction ? (
                                 <>
-                                  <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                                  <span className="block font-medium text-pebble md:hidden">
                                     {bt.invoicesPanel.colAction}
                                   </span>
                                   <div className="mt-1 flex flex-wrap items-center justify-start gap-1.5 md:mt-0 md:justify-end">
@@ -1124,7 +1124,7 @@ export default function BillingPage() {
                                         data-testid={`submit-inv-${inv.invoiceNumber}`}
                                         disabled={busyInvoiceId === inv.invoiceId}
                                         onClick={() => void handleSubmitToFinance(inv)}
-                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-2.5 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm bg-ink px-2.5 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                                       >
                                         <Send className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                                         <span>{bt.invoicesPanel.submitBtn}</span>
@@ -1135,7 +1135,7 @@ export default function BillingPage() {
                                         type="button"
                                         data-testid={`open-post-${inv.invoiceNumber}`}
                                         onClick={() => openPostDrawer(inv)}
-                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-2.5 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm bg-ink px-2.5 text-xs font-semibold text-canvas hover:bg-inkline"
                                       >
                                         <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                                         <span>{bt.invoicesPanel.postBtn}</span>
@@ -1147,7 +1147,7 @@ export default function BillingPage() {
                                         data-testid={`cancel-inv-${inv.invoiceNumber}`}
                                         disabled={busyInvoiceId === inv.invoiceId}
                                         onClick={() => void handleCancelDraft(inv)}
-                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
                                       >
                                         <span>{bt.invoicesPanel.cancelBtn}</span>
                                       </button>
@@ -1157,7 +1157,7 @@ export default function BillingPage() {
                                         type="button"
                                         data-testid={`open-credit-${inv.invoiceNumber}`}
                                         onClick={() => openCreditDrawer(inv)}
-                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
                                       >
                                         <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                                         <span>{bt.invoicesPanel.creditBtn}</span>
@@ -1182,16 +1182,16 @@ export default function BillingPage() {
       {/* TAB 3: AR SUBLEDGER */}
       {activeTab === "receivables" ? (
         <div id="bil-panel-receivables" role="tabpanel" aria-labelledby="bil-tab-receivables">
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {bt.receivablesPanel.title}
             </div>
             {receivables.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--text-secondary)]">{bt.receivablesPanel.empty}</p>
+              <p className="p-6 text-center text-xs text-pebble">{bt.receivablesPanel.empty}</p>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="bil-ar-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{bt.receivablesPanel.colArDoc}</th>
                       <th scope="col" className="py-2 md:px-2">{bt.receivablesPanel.colCustomer}</th>
@@ -1201,61 +1201,61 @@ export default function BillingPage() {
                       <th scope="col" className="py-2 md:pl-2 md:pr-4">{bt.receivablesPanel.colStatusGl}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {receivables.map((ar) => (
                       <tr key={ar.receivableId} className="block p-3 md:table-row md:p-0">
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {bt.receivablesPanel.colArDoc}
                           </span>
-                          <div className="font-code whitespace-nowrap font-bold tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code whitespace-nowrap font-semibold tabular-nums text-ink">
                             {ar.receivableNumber}
                           </div>
-                          <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code whitespace-nowrap text-xs tabular-nums text-pebble">
                             {ar.invoiceNumber}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {bt.receivablesPanel.colCustomer}
                           </span>
-                          <div className="font-medium text-[var(--text-primary)]">
+                          <div className="font-medium text-ink">
                             <span className="font-code">{ar.customerCode}</span> · {ar.customerName}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {bt.receivablesPanel.colDates}
                           </span>
-                          <div className="font-code whitespace-nowrap tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code whitespace-nowrap tabular-nums text-ink">
                             {ar.invoiceDate}
                           </div>
-                          <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code whitespace-nowrap text-xs tabular-nums text-pebble">
                             {bt.receivablesPanel.duePrefix} {ar.dueDate}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {bt.receivablesPanel.colOriginalCredited}
                           </span>
-                          <div className="font-code whitespace-nowrap tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code whitespace-nowrap tabular-nums text-ink">
                             {bt.receivablesPanel.originalPrefix} {formatIdr(ar.originalAmount)}
                           </div>
-                          <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code whitespace-nowrap text-xs tabular-nums text-pebble">
                             {bt.receivablesPanel.creditedPrefix} {formatIdr(ar.creditedAmount)} ·{" "}
                             {bt.receivablesPanel.receivedPrefix} {formatIdr(ar.receivedAmount)}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {bt.receivablesPanel.colOpenBalance}
                           </span>
-                          <div className="font-code whitespace-nowrap font-bold tabular-nums text-[var(--accent-primary)]">
+                          <div className="font-code whitespace-nowrap font-semibold tabular-nums text-ink">
                             {formatIdr(ar.openAmount)}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-2 md:pr-4">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {bt.receivablesPanel.colStatusGl}
                           </span>
                           <div>
@@ -1264,7 +1264,7 @@ export default function BillingPage() {
                               label={bt.arStatusLabels[ar.status] ?? ar.status}
                             />
                           </div>
-                          <div className="font-code mt-0.5 whitespace-nowrap text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code mt-0.5 whitespace-nowrap text-xs tabular-nums text-pebble">
                             {ar.glJournalNumber}
                           </div>
                         </td>

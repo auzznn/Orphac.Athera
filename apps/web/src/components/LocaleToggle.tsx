@@ -3,7 +3,7 @@
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import type { SupportedLocale } from "@/lib/i18n/messages";
 
-export function LocaleToggle() {
+export function LocaleToggle({ vertical = false }: { vertical?: boolean }) {
   const { locale, setLocale, t } = useLocale();
 
   const options: { value: SupportedLocale; short: string; label: string }[] = [
@@ -13,7 +13,9 @@ export function LocaleToggle() {
 
   return (
     <div
-      className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5"
+      className={`inline-flex rounded-sm border border-hairline bg-surface p-[3px] ${
+        vertical ? "flex-col items-stretch" : "items-center"
+      }`}
       role="group"
       aria-label={t.localeLabel}
     >
@@ -26,10 +28,8 @@ export function LocaleToggle() {
             onClick={() => setLocale(opt.value)}
             aria-label={opt.label}
             aria-pressed={active}
-            className={`min-h-9 min-w-10 rounded-[3px] px-2.5 text-xs font-semibold tracking-wide transition-colors ${
-              active
-                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-                : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+            className={`min-h-9 min-w-10 rounded-xs px-2.5 text-xs font-semibold transition-colors ${
+              active ? "bg-cobalt-wash text-ink" : "text-pebble hover:text-ink"
             }`}
           >
             {opt.short}

@@ -451,9 +451,9 @@ export default function PayablesPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-        <div className="h-4 w-56 animate-pulse rounded bg-[var(--bg-chrome)]" />
-        <p className="mt-3 text-sm text-[var(--text-secondary)]">{t.shell.loadingSession}</p>
+      <div className="mx-auto max-w-5xl rounded-md border border-hairline bg-surface p-6">
+        <div className="h-4 w-56 animate-pulse rounded-xs bg-canvas" />
+        <p className="mt-3 text-sm text-pebble">{t.shell.loadingSession}</p>
       </div>
     );
   }
@@ -462,19 +462,19 @@ export default function PayablesPage() {
     return (
       <section
         data-testid="ap-access-denied"
-        className="mx-auto max-w-3xl rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] p-6"
+        className="mx-auto max-w-3xl rounded-md border border-hairline bg-surface p-6"
       >
-        <div className="flex items-start gap-3 text-[var(--status-danger-text)]">
+        <div className="flex items-start gap-3 text-danger">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <div>
-            <h1 className="text-base font-semibold text-[var(--text-primary)]">{pt.accessDeniedTitle}</h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">{pt.accessDeniedBody}</p>
+            <h1 className="text-base font-semibold text-ink">{pt.accessDeniedTitle}</h1>
+            <p className="mt-1.5 text-sm leading-relaxed text-pebble">{pt.accessDeniedBody}</p>
           </div>
         </div>
         <div className="mt-5">
           <Link
             href={`/w/${tenantId}/${entityId}`}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{pt.backToOverview}</span>
@@ -486,19 +486,19 @@ export default function PayablesPage() {
 
   if (loadError) {
     return (
-      <section className="mx-auto max-w-3xl rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] p-6">
-        <div className="flex items-start gap-3 text-[var(--status-danger-text)]">
+      <section className="mx-auto max-w-3xl rounded-md border border-hairline bg-surface p-6">
+        <div className="flex items-start gap-3 text-danger">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <div>
-            <h1 className="text-base font-semibold text-[var(--text-primary)]">{pt.loadErrorTitle}</h1>
-            <p className="mt-1.5 text-sm text-[var(--text-secondary)]">{loadError}</p>
+            <h1 className="text-base font-semibold text-ink">{pt.loadErrorTitle}</h1>
+            <p className="mt-1.5 text-sm text-pebble">{loadError}</p>
           </div>
         </div>
         <div className="mt-4">
           <button
             type="button"
             onClick={() => void loadData(false)}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-ink)]"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-3.5 text-xs font-semibold text-canvas"
           >
             <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{pt.retryButton}</span>
@@ -515,16 +515,16 @@ export default function PayablesPage() {
         <div>
           <Link
             href={`/w/${tenantId}/${entityId}`}
-            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-[var(--accent-primary)] hover:underline"
+            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-cobalt-deep hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{pt.backToOverview}</span>
           </Link>
-          <h1 className="mt-1 text-xl font-bold tracking-tight text-[var(--text-primary)]">
+          <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.02em] text-ink">
             {pt.pageTitle}
           </h1>
           {workspace ? (
-            <p className="font-code mt-0.5 text-xs text-[var(--text-secondary)]">
+            <p className="font-code mt-0.5 text-xs text-pebble">
               {workspace.tenant.code} · {workspace.entity.code} ({workspace.entity.name}) ·{" "}
               {workspace.entity.functionalCurrencyCode}
             </p>
@@ -536,7 +536,7 @@ export default function PayablesPage() {
             type="button"
             onClick={() => void loadData(true)}
             disabled={refreshing}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.75} aria-hidden="true" />
             <span>{pt.refreshButton}</span>
@@ -547,7 +547,7 @@ export default function PayablesPage() {
               type="button"
               id="ap-new-bill-btn"
               onClick={handleOpenNewComposer}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-sm bg-ink px-3.5 text-xs font-semibold text-canvas hover:bg-inkline"
             >
               <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               <span>{pt.newBillButton}</span>
@@ -561,7 +561,7 @@ export default function PayablesPage() {
         <div
           data-testid="ap-readonly-banner"
           role="status"
-          className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3.5 py-2.5 text-xs text-[var(--status-warn-text)]"
+          className="flex items-start gap-2.5 rounded-sm bg-warn-wash px-3.5 py-3 text-xs text-warn"
         >
           <Eye className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{pt.readOnlyBanner}</span>
@@ -570,7 +570,7 @@ export default function PayablesPage() {
 
       <div
         data-testid="ap-od03-governance-banner"
-        className="rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3.5 py-2.5 text-xs text-[var(--status-warn-text)]"
+        className="rounded-sm bg-warn-wash px-3.5 py-2.5 text-xs text-warn"
       >
         <div className="flex items-start gap-2">
           <Scale className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -584,28 +584,28 @@ export default function PayablesPage() {
 
       {/* 4-Metric Hairline Strip */}
       {overview ? (
-        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--border-hairline)] sm:grid-cols-2 lg:grid-cols-4">
-          <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-            <p className="text-xs font-medium text-[var(--text-secondary)]">{pt.stats.openPayableLiability}</p>
-            <p className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-hairline bg-hairline sm:grid-cols-2 lg:grid-cols-4">
+          <div className="bg-surface px-4 py-3.5">
+            <p className="text-xs font-medium text-pebble">{pt.stats.openPayableLiability}</p>
+            <p className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
               {formatIdr(overview.openPayableTotalIdr)}
             </p>
           </div>
-          <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-            <p className="text-xs font-medium text-[var(--text-secondary)]">{pt.stats.openGrniPool}</p>
-            <p className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="bg-surface px-4 py-3.5">
+            <p className="text-xs font-medium text-pebble">{pt.stats.openGrniPool}</p>
+            <p className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
               {formatIdr(overview.openGrniBalanceIdr)}
             </p>
           </div>
-          <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-            <p className="text-xs font-medium text-[var(--text-secondary)]">{pt.stats.pendingApprovalBills}</p>
-            <p className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="bg-surface px-4 py-3.5">
+            <p className="text-xs font-medium text-pebble">{pt.stats.pendingApprovalBills}</p>
+            <p className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
               {String(overview.pendingApprovalBillCount)}
             </p>
           </div>
-          <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-            <p className="text-xs font-medium text-[var(--text-secondary)]">{pt.stats.blockedPayables}</p>
-            <p className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="bg-surface px-4 py-3.5">
+            <p className="text-xs font-medium text-pebble">{pt.stats.blockedPayables}</p>
+            <p className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
               {String(overview.blockedPayableCount)}
             </p>
           </div>
@@ -616,7 +616,7 @@ export default function PayablesPage() {
       <div
         role="tablist"
         aria-label={pt.tabListLabel}
-        className="grid grid-cols-1 gap-1.5 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1 sm:flex sm:flex-wrap"
+        className="flex flex-wrap gap-x-5 border-b border-hairline"
       >
         {(
           [
@@ -633,10 +633,10 @@ export default function PayablesPage() {
             role="tab"
             aria-selected={activeTab === key}
             onClick={() => setActiveTab(key)}
-            className={`min-h-9 rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-xs font-medium transition-colors sm:text-center ${
+            className={`min-h-10 -mb-px px-1 pb-2 pt-1 text-left text-[13px] font-semibold sm:text-center ${
               activeTab === key
-                ? "border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)] hover:text-[var(--text-primary)]"
+                ? "border-b-2 border-cobalt text-ink"
+                : "border-b-2 border-transparent text-pebble hover:text-ink"
             }`}
           >
             {label}
@@ -648,12 +648,12 @@ export default function PayablesPage() {
       {composerOpen && canManage ? (
         <section
           id="ap-bill-composer"
-          className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+          className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
             <div className="flex items-center gap-2">
-              <CreditCard className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+              <CreditCard className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+              <h2 className="text-sm font-semibold text-ink">
                 {editingBillState ? `${pt.composer.titleEditPrefix}: ${editingBillState.draftLabel}` : pt.composer.titleNew}
               </h2>
             </div>
@@ -663,16 +663,16 @@ export default function PayablesPage() {
                 setComposerOpen(false);
                 setEditingBillState(null);
               }}
-              className="min-h-9 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="min-h-9 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
             >
               {pt.composer.cancelButton}
             </button>
           </div>
 
-          <form onSubmit={handleSaveDraft} className="divide-y divide-[var(--border-hairline)]">
+          <form onSubmit={handleSaveDraft} className="divide-y divide-hairline">
             <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
               <label className="block space-y-1 sm:col-span-2">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {pt.composer.poSelectLabel}
                 </span>
                 <select
@@ -684,7 +684,7 @@ export default function PayablesPage() {
                     const first = poGroups.find((g) => g.purchaseOrderId === poId)?.lines[0];
                     if (first) seedComposerFromLine(first);
                   }}
-                  className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 >
                   <option value="" disabled>
                     {pt.composer.emptyPoOption}
@@ -698,7 +698,7 @@ export default function PayablesPage() {
               </label>
 
               <label className="block space-y-1 sm:col-span-2">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {pt.composer.accrualLineSelectLabel}
                 </span>
                 <select
@@ -708,7 +708,7 @@ export default function PayablesPage() {
                     const chosen = accrualLinesForPo.find((l) => l.receiptAccrualLineId === e.target.value);
                     if (chosen) seedComposerFromLine(chosen);
                   }}
-                  className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 >
                   <option value="" disabled>
                     {pt.composer.emptyAccrualOption}
@@ -725,7 +725,7 @@ export default function PayablesPage() {
               </label>
 
               <label className="block space-y-1">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {pt.composer.vendorInvoiceLabel}
                 </span>
                 <input
@@ -735,12 +735,12 @@ export default function PayablesPage() {
                   placeholder="INV-VND-2026-001"
                   value={vendorInvoiceNo}
                   onChange={(e) => setVendorInvoiceNo(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {pt.composer.taxInvoiceLabel}
                 </span>
                 <input
@@ -749,12 +749,12 @@ export default function PayablesPage() {
                   placeholder="010.001-26.00000001"
                   value={taxInvoiceNo}
                   onChange={(e) => setTaxInvoiceNo(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {pt.composer.invoiceDateLabel}
                 </span>
                 <input
@@ -762,12 +762,12 @@ export default function PayablesPage() {
                   type="date"
                   value={invoiceDate}
                   onChange={(e) => setInvoiceDate(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {pt.composer.dueDateLabel}
                 </span>
                 <input
@@ -775,12 +775,12 @@ export default function PayablesPage() {
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {pt.composer.billedQtyLabel}
                 </span>
                 <input
@@ -790,12 +790,12 @@ export default function PayablesPage() {
                   required
                   value={billedQty}
                   onChange={(e) => setBilledQty(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {pt.composer.invoiceUnitPriceLabel}
                 </span>
                 <input
@@ -805,19 +805,19 @@ export default function PayablesPage() {
                   required
                   value={invoiceUnitPrice}
                   onChange={(e) => setInvoiceUnitPrice(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {pt.composer.ppnCodeLabel}
                 </span>
                 <select
                   id="ap-composer-ppn"
                   value={ppnTaxCodeId}
                   onChange={(e) => setPpnTaxCodeId(e.target.value)}
-                  className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 >
                   <option value="" disabled>
                     {pt.composer.selectOptionPlaceholder}
@@ -831,14 +831,14 @@ export default function PayablesPage() {
               </label>
 
               <label className="block space-y-1">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {pt.composer.pphCodeLabel}
                 </span>
                 <select
                   id="ap-composer-pph"
                   value={withholdingTaxCodeId}
                   onChange={(e) => setWithholdingTaxCodeId(e.target.value)}
-                  className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 >
                   <option value="">{pt.composer.noneOption}</option>
                   {pphTaxOptions.map((tx) => (
@@ -850,7 +850,7 @@ export default function PayablesPage() {
               </label>
 
               <div className="space-y-1 sm:col-span-2">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {pt.composer.declaredGrossLabel}
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -861,14 +861,14 @@ export default function PayablesPage() {
                     required
                     value={declaredGross}
                     onChange={(e) => setDeclaredGross(e.target.value)}
-                    className="font-code min-h-9 flex-1 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                    className="font-code min-h-10 flex-1 rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                   />
                   {previewResult ? (
                     <button
                       type="button"
                       id="ap-sync-gross-btn"
                       onClick={() => setDeclaredGross(String(previewResult.computedGrossTotal))}
-                      className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                      className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
                     >
                       {pt.composer.syncComputedGrossButton} ({formatIdr(previewResult.computedGrossTotal)})
                     </button>
@@ -877,7 +877,7 @@ export default function PayablesPage() {
               </div>
 
               <label className="block space-y-1">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {pt.composer.withholdingSlipLabel}
                 </span>
                 <input
@@ -885,12 +885,12 @@ export default function PayablesPage() {
                   type="text"
                   value={withholdingSlipRef}
                   onChange={(e) => setWithholdingSlipRef(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {pt.composer.postingDateLabel}
                 </span>
                 <input
@@ -898,23 +898,23 @@ export default function PayablesPage() {
                   type="date"
                   value={previewPostingDate}
                   onChange={(e) => setPreviewPostingDate(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </label>
             </div>
 
             {chosenAccrualLine ? (
-              <div className="bg-[var(--bg-subtle)] px-4 py-2 text-xs text-[var(--text-secondary)]">
-                <span className="font-code font-semibold text-[var(--text-primary)]">
+              <div className="bg-canvas px-4 py-2 text-xs text-pebble">
+                <span className="font-code font-semibold text-ink">
                   {chosenAccrualLine.itemCode}
                 </span>
                 {" · "}
                 {pt.micro.poolOnHandShort}:{" "}
-                <span className="font-code tabular-nums text-[var(--text-primary)]">
+                <span className="font-code tabular-nums text-ink">
                   {formatQuantityValue(chosenAccrualLine.currentPoolOnHandQty, locale)} {chosenAccrualLine.baseUomCode}
                 </span>{" "}
                 ({formatIdr(chosenAccrualLine.currentPoolCarryingValue)}) · {pt.micro.unbilledGrniShort}:{" "}
-                <span className="font-code tabular-nums text-[var(--text-primary)]">
+                <span className="font-code tabular-nums text-ink">
                   {formatQuantityValue(chosenAccrualLine.remainingUnbilledBaseQty, locale)}{" "}
                   {chosenAccrualLine.baseUomCode}
                 </span>
@@ -926,7 +926,7 @@ export default function PayablesPage() {
                 <div
                   role="alert"
                   data-testid="ap-composer-error"
-                  className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-xs text-[var(--status-danger-text)]"
+                  className="flex items-start gap-2 rounded-sm bg-danger-wash px-3.5 py-3 text-xs text-danger"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                   <span>{composerError}</span>
@@ -941,9 +941,9 @@ export default function PayablesPage() {
                   id="ap-preview-match-btn"
                   disabled={previewBusy || !selectedAccrualLineId || !ppnTaxCodeId}
                   onClick={() => void handleRunPreview()}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
                 >
-                  <Scale className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
+                  <Scale className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
                   <span>{previewBusy ? pt.composer.previewBusy : pt.composer.previewButton}</span>
                 </button>
 
@@ -951,7 +951,7 @@ export default function PayablesPage() {
                   type="submit"
                   id="ap-save-draft-btn"
                   disabled={saveBusy || !selectedAccrualLineId || !ppnTaxCodeId || !vendorInvoiceNo.trim()}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                 >
                   <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   <span>
@@ -964,15 +964,15 @@ export default function PayablesPage() {
                 </button>
               </div>
               {previewIsStale ? (
-                <p className="text-xs font-medium text-[var(--status-warn-text)]">{pt.composer.stalePreviewNotice}</p>
+                <p className="text-xs font-medium text-warn">{pt.composer.stalePreviewNotice}</p>
               ) : null}
             </div>
 
             {/* Live Three-Way Match Comparison + GL Preview */}
             {previewResult ? (
-              <div data-testid="ap-live-match-preview" className="divide-y divide-[var(--border-hairline)]">
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-subtle)] px-4 py-2.5">
-                  <span className="text-xs font-semibold text-[var(--text-primary)]">{pt.composer.previewTitle}</span>
+              <div data-testid="ap-live-match-preview" className="divide-y divide-hairline">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-canvas px-4 py-2.5">
+                  <span className="text-xs font-semibold text-ink">{pt.composer.previewTitle}</span>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <MatchStatusBadge
                       status={previewResult.overallMatchStatus}
@@ -994,34 +994,34 @@ export default function PayablesPage() {
                 </div>
 
                 {previewResult.blockingReasons.length > 0 ? (
-                  <div className="px-4 py-2.5 text-xs text-[var(--status-danger-text)]">
+                  <div className="px-4 py-2.5 text-xs text-danger">
                     {previewResult.blockingReasons.join(" | ")}
                   </div>
                 ) : null}
 
                 {/* Stock-Coverage Split Metric Band */}
-                <div className="grid grid-cols-1 gap-px bg-[var(--border-hairline)] sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="bg-[var(--bg-surface)] px-4 py-2.5">
-                    <p className="text-[11px] font-medium text-[var(--text-secondary)]">{pt.composer.coveredStockLabel}</p>
-                    <p className="font-code mt-0.5 text-sm font-bold tabular-nums text-[var(--text-primary)]">
+                <div className="grid grid-cols-1 gap-px bg-hairline sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="bg-surface px-4 py-2.5">
+                    <p className="text-xs font-medium text-pebble">{pt.composer.coveredStockLabel}</p>
+                    <p className="font-code mt-0.5 text-sm font-semibold tabular-nums text-ink">
                       {formatIdr(previewResult.totalInventoryAdjAmount)}
                     </p>
                   </div>
-                  <div className="bg-[var(--bg-surface)] px-4 py-2.5">
-                    <p className="text-[11px] font-medium text-[var(--text-secondary)]">{pt.composer.uncoveredPpvLabel}</p>
-                    <p className="font-code mt-0.5 text-sm font-bold tabular-nums text-[var(--text-primary)]">
+                  <div className="bg-surface px-4 py-2.5">
+                    <p className="text-xs font-medium text-pebble">{pt.composer.uncoveredPpvLabel}</p>
+                    <p className="font-code mt-0.5 text-sm font-semibold tabular-nums text-ink">
                       {formatIdr(previewResult.totalPnlVarianceAmount)}
                     </p>
                   </div>
-                  <div className="bg-[var(--bg-surface)] px-4 py-2.5">
-                    <p className="text-[11px] font-medium text-[var(--text-secondary)]">{pt.composer.bdDiffLabel}</p>
-                    <p className="font-code mt-0.5 text-sm font-bold tabular-nums text-[var(--text-primary)]">
+                  <div className="bg-surface px-4 py-2.5">
+                    <p className="text-xs font-medium text-pebble">{pt.composer.bdDiffLabel}</p>
+                    <p className="font-code mt-0.5 text-sm font-semibold tabular-nums text-ink">
                       {formatIdr(previewResult.bdWriteOffAmount)}
                     </p>
                   </div>
-                  <div className="bg-[var(--bg-surface)] px-4 py-2.5">
-                    <p className="text-[11px] font-medium text-[var(--text-secondary)]">{pt.composer.netApLabel}</p>
-                    <p className="font-code mt-0.5 text-sm font-bold tabular-nums text-[var(--accent-primary)]">
+                  <div className="bg-surface px-4 py-2.5">
+                    <p className="text-xs font-medium text-pebble">{pt.composer.netApLabel}</p>
+                    <p className="font-code mt-0.5 text-sm font-semibold tabular-nums text-ink">
                       {formatIdr(previewResult.netPayableAmount)}
                     </p>
                   </div>
@@ -1029,8 +1029,8 @@ export default function PayablesPage() {
 
                 {/* Comparison Grid */}
                 <div className="md:overflow-x-auto">
-                  <table className="w-full border-collapse text-left text-xs">
-                    <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <table className="w-full border-collapse text-left text-[13px]">
+                    <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                       <tr>
                         <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.composer.colOrderedAcceptedOpen}</th>
                         <th scope="col" className="py-2 md:px-2 text-right">{pt.composer.colBilledPrice}</th>
@@ -1038,54 +1038,54 @@ export default function PayablesPage() {
                         <th scope="col" className="py-2 md:pl-2 md:pr-4 text-right">{pt.composer.colTaxes}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[var(--border-hairline)]">
+                    <tbody className="divide-y divide-hairline">
                       {previewResult.lines.map((line) => (
                         <tr key={line.receiptAccrualLineId} className="block p-3 md:table-row md:p-0">
                           <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="block font-medium text-pebble md:hidden">
                               {pt.composer.colOrderedAcceptedOpen}
                             </span>
-                            <div className="font-semibold text-[var(--text-primary)]">
+                            <div className="font-semibold text-ink">
                               <span className="font-code">{line.itemCode}</span> — {line.itemName}
                             </div>
-                            <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                            <div className="font-code text-xs tabular-nums text-pebble">
                               PO {formatQuantityValue(line.orderedBaseQty, locale)} @ {formatUnitCostIdr(line.poUnitPriceFunctional)} · {pt.micro.openShort}:{" "}
                               {formatQuantityValue(line.remainingUnbilledBaseQty, locale)} · {pt.micro.poolOnHandShort}:{" "}
                               {formatQuantityValue(line.currentPoolOnHandQty, locale)}
                             </div>
                           </td>
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="block font-medium text-pebble md:hidden">
                               {pt.composer.colBilledPrice}
                             </span>
-                            <div className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                            <div className="font-code font-semibold tabular-nums text-ink">
                               {formatQuantityValue(line.billedBaseQuantity, locale)} {line.baseUomCode} @{" "}
                               {formatUnitCostIdr(line.invoiceUnitPriceBase)}
                             </div>
-                            <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                            <div className="font-code text-xs tabular-nums text-pebble">
                               {pt.micro.netShort} {formatIdr(line.lineNetAmount)} (GRNI {formatIdr(line.grniClearAmount)})
                             </div>
                           </td>
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="block font-medium text-pebble md:hidden">
                               {pt.composer.colVarianceSplit}
                             </span>
-                            <div className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                            <div className="font-code font-semibold tabular-nums text-ink">
                               {pt.micro.inv1300Short}: {formatIdr(line.inventoryAdjustmentAmount)} · {pt.micro.ppv5200Short}: {formatIdr(line.pnlVarianceAmount)}
                             </div>
-                            <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                            <div className="font-code text-xs tabular-nums text-pebble">
                               {pt.composer.projectedCostLabel}: {formatUnitCostIdr(line.projectedMovingAvgCost)}
                             </div>
                           </td>
                           <td className="block py-1 md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="block font-medium text-pebble md:hidden">
                               {pt.composer.colTaxes}
                             </span>
-                            <div className="font-code tabular-nums text-[var(--text-primary)]">
+                            <div className="font-code tabular-nums text-ink">
                               {line.ppnTaxCodeSnapshot}: {formatIdr(line.ppnTaxAmount)}
                             </div>
                             {line.withholdingTaxCodeSnapshot ? (
-                              <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                              <div className="font-code text-xs tabular-nums text-pebble">
                                 {line.withholdingTaxCodeSnapshot}:{" "}
                                 <span className="whitespace-nowrap">-{formatIdr(line.withholdingTaxAmount)}</span>
                               </div>
@@ -1100,36 +1100,36 @@ export default function PayablesPage() {
                 {/* Journal Preview */}
                 {previewResult.journalPreview.length > 0 ? (
                   <div>
-                    <div className="bg-[var(--bg-subtle)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]">
+                    <div className="bg-canvas px-4 py-2 text-xs font-semibold text-ink">
                       {pt.composer.journalPreviewTitle}
                     </div>
-                    <table className="w-full border-collapse text-left text-xs">
-                      <thead className="hidden border-y border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                    <table className="w-full border-collapse text-left text-[13px]">
+                      <thead className="hidden border-y border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                         <tr>
                           <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.composer.colJournalSide}</th>
                           <th scope="col" className="py-2 md:px-2">{pt.composer.colJournalAccount}</th>
                           <th scope="col" className="py-2 md:pl-2 md:pr-4 text-right">{pt.composer.colJournalAmount}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[var(--border-hairline)]">
+                      <tbody className="divide-y divide-hairline">
                         {previewResult.journalPreview.map((jLine, idx) => (
                           <tr key={`${jLine.accountCode}-${idx}`} className="block p-3 md:table-row md:p-0">
-                            <td className="block py-1 font-semibold text-[var(--text-primary)] md:table-cell md:w-24 md:py-2 md:pl-4 md:pr-2">
-                              <span className="mr-1.5 font-medium text-[var(--text-secondary)] md:hidden">
+                            <td className="block py-1 font-semibold text-ink md:table-cell md:w-24 md:py-2 md:pl-4 md:pr-2">
+                              <span className="mr-1.5 font-medium text-pebble md:hidden">
                                 {pt.composer.colJournalSide}:
                               </span>
                               {jLine.side === "DEBIT" ? pt.composer.sideDebit : pt.composer.sideCredit}
                             </td>
                             <td className="block py-1 md:table-cell md:py-2 md:px-2">
-                              <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                              <span className="block font-medium text-pebble md:hidden">
                                 {pt.composer.colJournalAccount}
                               </span>
-                              <span className="font-code font-semibold text-[var(--text-primary)]">{jLine.accountCode}</span>{" "}
-                              <span className="text-[var(--text-secondary)]">— {jLine.accountName}</span>
-                              <div className="text-[11px] text-[var(--text-secondary)]">{jLine.description}</div>
+                              <span className="font-code font-semibold text-ink">{jLine.accountCode}</span>{" "}
+                              <span className="text-pebble">— {jLine.accountName}</span>
+                              <div className="text-xs text-pebble">{jLine.description}</div>
                             </td>
-                            <td className="block py-1 font-code font-bold tabular-nums text-[var(--text-primary)] md:table-cell md:py-2 md:pl-2 md:pr-4 md:text-right">
-                              <span className="mr-1.5 font-sans font-medium text-[var(--text-secondary)] md:hidden">
+                            <td className="block py-1 font-code font-semibold tabular-nums text-ink md:table-cell md:py-2 md:pl-2 md:pr-4 md:text-right">
+                              <span className="mr-1.5 font-sans font-medium text-pebble md:hidden">
                                 {pt.composer.colJournalAmount}:
                               </span>
                               {formatIdr(jLine.amount)}
@@ -1149,11 +1149,11 @@ export default function PayablesPage() {
       {/* Tab 1: Supplier Bills + Detail Sheet */}
       {activeTab === "bills" && overview ? (
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+          <div className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-                <h2 className="text-xs font-semibold text-[var(--text-primary)]">{pt.billsCardTitle}</h2>
+                <ShieldCheck className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+                <h2 className="text-xs font-semibold text-ink">{pt.billsCardTitle}</h2>
               </div>
               <input
                 id="ap-search-input"
@@ -1162,19 +1162,19 @@ export default function PayablesPage() {
                 placeholder={pt.filterSearchPlaceholder}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="min-h-9 w-full max-w-xs rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                className="min-h-10 w-full max-w-xs rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               />
             </div>
 
             {filteredBills.length === 0 ? (
               <div className="p-6 text-center">
-                <p className="text-sm font-semibold text-[var(--text-primary)]">{pt.emptyBillsTitle}</p>
-                <p className="mt-1 text-xs text-[var(--text-secondary)]">{pt.emptyBillsBody}</p>
+                <p className="text-sm font-semibold text-ink">{pt.emptyBillsTitle}</p>
+                <p className="mt-1 text-xs text-pebble">{pt.emptyBillsBody}</p>
               </div>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ap-bills-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.detail.headerRef}</th>
                       <th scope="col" className="py-2 md:px-2">{pt.detail.headerVendor}</th>
@@ -1184,38 +1184,38 @@ export default function PayablesPage() {
                       <th scope="col" className="py-2 md:pl-2 md:pr-4 text-right">{pt.detail.colAction}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {filteredBills.map((b) => {
                       const isSelected = selectedBillDetail?.bill.supplierBillId === b.supplierBillId;
                       return (
                         <tr
                           key={b.supplierBillId}
                           className={`block p-3 md:table-row md:p-0 ${
-                            isSelected ? "bg-[var(--accent-tint)]" : "hover:bg-[var(--bg-subtle)]"
+                            isSelected ? "bg-cobalt-wash" : "hover:bg-canvas"
                           }`}
                         >
                           <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="block font-medium text-pebble md:hidden">
                               {pt.detail.headerRef}
                             </span>
-                            <div className="font-code font-bold text-[var(--text-primary)]">
+                            <div className="font-code font-semibold text-ink">
                               {b.billNumber ?? b.draftCode}
                             </div>
-                            <div className="font-code text-[11px] text-[var(--text-secondary)]">
+                            <div className="font-code text-xs text-pebble">
                               {b.poNumber} · {b.supplierInvoiceNumber}
                             </div>
                           </td>
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="block font-medium text-pebble md:hidden">
                               {pt.detail.headerVendor}
                             </span>
-                            <div className="font-medium text-[var(--text-primary)]">{b.supplierLegalName}</div>
-                            <div className="font-code text-[11px] text-[var(--text-secondary)]">
+                            <div className="font-medium text-ink">{b.supplierLegalName}</div>
+                            <div className="font-code text-xs text-pebble">
                               {b.invoiceDate} → {b.dueDate}
                             </div>
                           </td>
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                            <span className="mb-1 block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="mb-1 block font-medium text-pebble md:hidden">
                               {pt.detail.headerMatchStatus}
                             </span>
                             <div className="flex flex-wrap gap-1.5">
@@ -1230,18 +1230,18 @@ export default function PayablesPage() {
                             </div>
                           </td>
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="block font-medium text-pebble md:hidden">
                               {pt.detail.headerTotals}
                             </span>
-                            <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                            <div className="font-code font-semibold tabular-nums text-ink">
                               {formatIdr(b.netPayableAmount)}
                             </div>
-                            <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                            <div className="font-code text-xs tabular-nums text-pebble">
                               {pt.micro.varShort}: {formatIdr(b.totalPriceVarianceAmount)}
                             </div>
                           </td>
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                            <span className="mb-1 block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="mb-1 block font-medium text-pebble md:hidden">
                               {pt.detail.headerPaymentBlock}
                             </span>
                             <PaymentBlockBadge
@@ -1253,10 +1253,10 @@ export default function PayablesPage() {
                             <button
                               type="button"
                               onClick={() => void handleOpenBillDetail(b.supplierBillId)}
-                              className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-[var(--radius-sm)] px-3 text-xs font-semibold ${
+                              className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-sm px-3 text-xs font-semibold ${
                                 isSelected
-                                  ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-                                  : "border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                                  ? "bg-cobalt-wash text-ink"
+                                  : "border border-hairline bg-surface text-ink hover:bg-canvas"
                               }`}
                             >
                               {isSelected ? pt.detail.activeDetailButton : pt.detail.openDetailButton}
@@ -1299,19 +1299,19 @@ export default function PayablesPage() {
 
       {/* Tab 2: Open GRNI Queue */}
       {activeTab === "grniQueue" && overview ? (
-        <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-          <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+        <div className="overflow-hidden rounded-md border border-hairline bg-surface">
+          <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
             {pt.grniQueueCardTitle}
           </div>
           {overview.eligibleAccrualLines.length === 0 ? (
             <div className="p-6 text-center">
-              <p className="text-sm font-semibold text-[var(--text-primary)]">{pt.emptyGrniTitle}</p>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">{pt.emptyGrniBody}</p>
+              <p className="text-sm font-semibold text-ink">{pt.emptyGrniTitle}</p>
+              <p className="mt-1 text-xs text-pebble">{pt.emptyGrniBody}</p>
             </div>
           ) : (
             <div className="md:overflow-x-auto">
               <table id="ap-grni-table" className="w-full border-collapse text-left text-xs">
-                <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.composer.accrualLineSelectLabel}</th>
                     <th scope="col" className="py-2 md:px-2">{pt.detail.headerVendor}</th>
@@ -1319,40 +1319,40 @@ export default function PayablesPage() {
                     <th scope="col" className="py-2 md:pl-2 md:pr-4 text-right">{pt.createBillAction}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border-hairline)]">
+                <tbody className="divide-y divide-hairline">
                   {overview.eligibleAccrualLines.map((line) => (
                     <tr key={line.receiptAccrualLineId} className="block p-3 md:table-row md:p-0">
                       <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                        <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="block font-medium text-pebble md:hidden">
                           {pt.composer.accrualLineSelectLabel}
                         </span>
-                        <div className="font-code font-bold text-[var(--text-primary)]">
+                        <div className="font-code font-semibold text-ink">
                           {line.accrualNumber} · {line.itemCode}
                         </div>
-                        <div className="text-[11px] text-[var(--text-secondary)]">
+                        <div className="text-xs text-pebble">
                           {line.itemName} · PO <span className="font-code">{line.poNumber}</span> · GRN{" "}
                           <span className="font-code">{line.receiptNumber}</span>
                         </div>
                       </td>
                       <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                        <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="block font-medium text-pebble md:hidden">
                           {pt.detail.headerVendor}
                         </span>
-                        <div className="font-medium text-[var(--text-primary)]">{line.supplierName}</div>
-                        <div className="font-code text-[11px] text-[var(--text-secondary)]">
+                        <div className="font-medium text-ink">{line.supplierName}</div>
+                        <div className="font-code text-xs text-pebble">
                           {line.supplierCode} · {line.receiptPostingDate}
                         </div>
                       </td>
                       <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                        <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="block font-medium text-pebble md:hidden">
                           {pt.composer.colOrderedAcceptedOpen}
                         </span>
-                        <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                        <div className="font-code font-semibold tabular-nums text-ink">
                           {formatQuantityValue(line.remainingUnbilledBaseQty, locale)} /{" "}
                           {formatQuantityValue(line.acceptedBaseQty, locale)} {line.baseUomCode} @{" "}
                           {formatUnitCostIdr(line.unitCostBase)}
                         </div>
-                        <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                        <div className="font-code text-xs tabular-nums text-pebble">
                           {formatIdr(line.remainingOpenLineAmount)} ({pt.micro.poolOnHandShort}:{" "}
                           {formatQuantityValue(line.currentPoolOnHandQty, locale)} {line.baseUomCode})
                         </div>
@@ -1362,7 +1362,7 @@ export default function PayablesPage() {
                           <button
                             type="button"
                             onClick={() => seedComposerFromLine(line)}
-                            className="inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+                            className="inline-flex min-h-9 items-center gap-1 rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline"
                           >
                             <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                             <span>{pt.createBillAction}</span>
@@ -1381,19 +1381,19 @@ export default function PayablesPage() {
       {/* Tab 3: AP Subledger & Price Adjustments */}
       {activeTab === "subledger" && overview ? (
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <div className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.subledgerCardTitle}
             </div>
             {overview.payables.length === 0 ? (
               <div className="p-6 text-center">
-                <p className="text-sm font-semibold text-[var(--text-primary)]">{pt.emptyPayablesTitle}</p>
-                <p className="mt-1 text-xs text-[var(--text-secondary)]">{pt.emptyPayablesBody}</p>
+                <p className="text-sm font-semibold text-ink">{pt.emptyPayablesTitle}</p>
+                <p className="mt-1 text-xs text-pebble">{pt.emptyPayablesBody}</p>
               </div>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ap-subledger-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.detail.headerRef}</th>
                       <th scope="col" className="py-2 md:px-2">{pt.detail.headerVendor}</th>
@@ -1401,51 +1401,53 @@ export default function PayablesPage() {
                       <th scope="col" className="py-2 md:pl-2 md:pr-4 text-right">{pt.detail.headerPaymentBlock}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {overview.payables.map((p) => (
                       <tr key={p.payableItemId} className="block p-3 md:table-row md:p-0">
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {pt.detail.headerRef}
                           </span>
-                          <div className="font-code font-bold text-[var(--text-primary)]">{p.payableNumber}</div>
-                          <div className="font-code text-[11px] text-[var(--text-secondary)]">
+                          <div className="font-code font-semibold text-ink">{p.payableNumber}</div>
+                          <div className="font-code text-xs text-pebble">
                             Bill {p.billNumber} · GL {p.glJournalNumber}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {pt.detail.headerVendor}
                           </span>
-                          <div className="font-medium text-[var(--text-primary)]">{p.supplierLegalName}</div>
-                          <div className="font-code text-[11px] text-[var(--text-secondary)]">
+                          <div className="font-medium text-ink">{p.supplierLegalName}</div>
+                          <div className="font-code text-xs text-pebble">
                             {pt.micro.invShort}: {p.supplierInvoiceNumber} · {pt.micro.dueShort}: {p.dueDate}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {pt.detail.headerTotals}
                           </span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {pt.micro.openShort}: {formatIdr(p.remainingOpenAmount)}
                           </div>
                           {Number(p.paidAmount ?? 0) > 0 ? (
-                            <div className="font-code text-[11px] font-medium tabular-nums text-[var(--status-ok-text)]">
-                              {pt.payableStatusLabels.PAID ?? "Paid"}: -{formatIdr(p.paidAmount ?? 0)}
+                            <div className="font-code text-xs font-medium tabular-nums">
+                              <span className="text-ok">{pt.payableStatusLabels.PAID ?? "Paid"}:</span>{" "}
+                              <span className="text-ink">-{formatIdr(p.paidAmount ?? 0)}</span>
                             </div>
                           ) : null}
                           {Number(p.creditedAmount ?? 0) > 0 ? (
-                            <div className="font-code text-[11px] font-medium tabular-nums text-[var(--status-ok-text)]">
-                              {t.returns.creditedShort}: -{formatIdr(p.creditedAmount ?? 0)}
+                            <div className="font-code text-xs font-medium tabular-nums">
+                              <span className="text-ok">{t.returns.creditedShort}:</span>{" "}
+                              <span className="text-ink">-{formatIdr(p.creditedAmount ?? 0)}</span>
                             </div>
                           ) : null}
-                          <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code text-xs tabular-nums text-pebble">
                             {pt.micro.netShort} {formatIdr(p.netPayableAmount)} ({pt.micro.whtShort}{" "}
                             <span className="whitespace-nowrap">-{formatIdr(p.withholdingTaxAmount)}</span>)
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right">
-                          <span className="mb-1 block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="mb-1 block font-medium text-pebble md:hidden">
                             {pt.detail.headerPaymentBlock}
                           </span>
                           <div className="flex flex-wrap gap-1.5 md:justify-end">
@@ -1467,27 +1469,27 @@ export default function PayablesPage() {
             )}
           </div>
 
-          <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <div className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.priceAdjustmentsTitle}
             </div>
             {overview.recentPriceAdjustments.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[var(--text-secondary)]">{pt.emptyPriceAdjustments}</div>
+              <div className="p-6 text-center text-xs text-pebble">{pt.emptyPriceAdjustments}</div>
             ) : (
-              <div className="divide-y divide-[var(--border-hairline)]">
+              <div className="divide-y divide-hairline">
                 {overview.recentPriceAdjustments.map((adj) => (
                   <div key={adj.adjustmentId} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
                     <div>
-                      <span className="font-code font-bold text-[var(--text-primary)]">
+                      <span className="font-code font-semibold text-ink">
                         {adj.billNumber} · {adj.itemCode}
                       </span>
-                      <span className="ml-2 text-[var(--text-secondary)]">
+                      <span className="ml-2 text-pebble">
                         {adj.postingDate} · GL {adj.glJournalNumber} · {pt.micro.coveredShort}{" "}
                         {formatQuantityValue(adj.coveredBaseQuantity, locale)} /{" "}
                         {formatQuantityValue(adj.billedBaseQuantity, locale)}
                       </span>
                     </div>
-                    <div className="font-code tabular-nums text-[var(--text-primary)]">
+                    <div className="font-code tabular-nums text-ink">
                       {pt.micro.inv1300Short}: {formatIdr(adj.inventoryAdjustmentAmount)} · {pt.micro.ppv5200Short}: {formatIdr(adj.pnlVarianceAmount)} · {pt.micro.macShort}{" "}
                       {formatUnitCostIdr(adj.previousMovingAverageCost)} → {formatUnitCostIdr(adj.newMovingAverageCost)}
                     </div>
@@ -1502,46 +1504,46 @@ export default function PayablesPage() {
       {/* Tab 4: Match & Tax Policy */}
       {activeTab === "policyTax" && overview ? (
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <div className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.policySectionTitle}
             </div>
-            <div className="divide-y divide-[var(--border-hairline)] px-4 text-xs">
+            <div className="divide-y divide-hairline px-4 text-xs">
               <div className="flex flex-wrap justify-between gap-2 py-2.5">
-                <span className="text-[var(--text-secondary)]">{overview.activeMatchPolicy.code}</span>
-                <span className="font-semibold text-[var(--text-primary)]">{overview.activeMatchPolicy.name}</span>
+                <span className="text-pebble">{overview.activeMatchPolicy.code}</span>
+                <span className="font-semibold text-ink">{overview.activeMatchPolicy.name}</span>
               </div>
               <div className="grid grid-cols-1 gap-2 py-2.5 sm:grid-cols-3">
-                <div className="font-code tabular-nums text-[var(--text-primary)]">
+                <div className="font-code tabular-nums text-ink">
                   {pt.micro.ppToleranceShort}: {String(overview.activeMatchPolicy.ppTolerancePercent)}% /{" "}
                   {formatIdr(overview.activeMatchPolicy.ppToleranceAmount)}
                 </div>
-                <div className="font-code tabular-nums text-[var(--text-primary)]">
+                <div className="font-code tabular-nums text-ink">
                   {pt.micro.dqToleranceShort}: {String(overview.activeMatchPolicy.dqTolerancePercent)}% /{" "}
                   {String(overview.activeMatchPolicy.dqToleranceBaseQty)}
                 </div>
-                <div className="font-code tabular-nums text-[var(--text-primary)]">
+                <div className="font-code tabular-nums text-ink">
                   {pt.micro.bdLimitShort}: {formatIdr(overview.activeMatchPolicy.bdWriteOffLimitAmount)}
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <div className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.taxTableTitle}
             </div>
-            <div className="divide-y divide-[var(--border-hairline)]">
-              <div className="bg-[var(--status-warn-bg)] px-4 py-2 text-xs text-[var(--status-warn-text)]">
+            <div className="divide-y divide-hairline">
+              <div className="bg-warn-wash px-4 py-2 text-xs text-warn">
                 {pt.od07TaxDisclaimer}
               </div>
               {overview.taxCodes.map((tx) => (
                 <div key={tx.taxCodeId} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
                   <div>
-                    <span className="font-code font-bold text-[var(--text-primary)]">{tx.code}</span>{" "}
-                    <span className="text-[var(--text-secondary)]">— {tx.name}</span>
+                    <span className="font-code font-semibold text-ink">{tx.code}</span>{" "}
+                    <span className="text-pebble">— {tx.name}</span>
                   </div>
-                  <div className="font-code tabular-nums text-[var(--text-primary)]">
+                  <div className="font-code tabular-nums text-ink">
                     {pt.taxFamilyLabels[tx.taxFamily] ?? tx.taxFamily} · {String(tx.nominalRatePercent)}% ({tx.taxableBaseRatioNumerator}/{tx.taxableBaseRatioDenominator}) · {pt.micro.effectiveShort} {tx.effectiveFrom}
                   </div>
                 </div>

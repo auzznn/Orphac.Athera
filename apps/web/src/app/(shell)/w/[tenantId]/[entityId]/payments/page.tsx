@@ -421,9 +421,9 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
   if (loading) {
     return (
       <div className="mx-auto max-w-5xl space-y-4">
-        <div className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-          <div className="h-5 w-64 animate-pulse rounded bg-[var(--bg-chrome)]" />
-          <div className="mt-3 h-4 w-96 animate-pulse rounded bg-[var(--bg-subtle)]" />
+        <div className="rounded-md border border-hairline bg-surface p-6">
+          <div className="h-5 w-64 animate-pulse rounded-xs bg-canvas" />
+          <div className="mt-3 h-4 w-96 animate-pulse rounded-xs bg-canvas" />
         </div>
       </div>
     );
@@ -434,16 +434,16 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
       <div className="mx-auto max-w-3xl">
         <div
           role="alert"
-          className="rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] p-6"
+          className="rounded-md border border-hairline bg-surface p-6"
         >
           <div className="flex items-start gap-2.5">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-danger-text)]" strokeWidth={1.75} aria-hidden="true" />
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-danger" strokeWidth={1.75} aria-hidden="true" />
             <div>
-              <h1 className="text-base font-semibold text-[var(--text-primary)]">{t.entitySheet.forbiddenTitle}</h1>
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">{t.entitySheet.forbiddenBody}</p>
+              <h1 className="text-base font-semibold text-ink">{t.entitySheet.forbiddenTitle}</h1>
+              <p className="mt-1 text-sm text-pebble">{t.entitySheet.forbiddenBody}</p>
               <Link
                 href={`/w/${tenantId}/${entityId}`}
-                className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+                className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline"
               >
                 <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{pt.backToOverview}</span>
@@ -460,14 +460,14 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
       <div className="mx-auto max-w-3xl">
         <div
           role="alert"
-          className="rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] p-6"
+          className="rounded-md border border-hairline bg-surface p-6"
         >
-          <h1 className="text-base font-semibold text-[var(--text-primary)]">{pt.loadErrorTitle}</h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">{loadError ?? t.login.errors.upstream_unavailable}</p>
+          <h1 className="text-base font-semibold text-ink">{pt.loadErrorTitle}</h1>
+          <p className="mt-1 text-sm text-pebble">{loadError ?? t.login.errors.upstream_unavailable}</p>
           <button
             type="button"
             onClick={() => loadData(false)}
-            className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+            className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline"
           >
             <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             <span>{pt.retryButton}</span>
@@ -482,9 +482,9 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
       {/* Header */}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">{pt.pageTitle}</h1>
-          <p className="mt-1 max-w-3xl text-sm text-[var(--text-secondary)]">{pt.lead}</p>
-          <div className="mt-2 font-code text-xs tabular-nums text-[var(--text-muted)]">
+          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">{pt.pageTitle}</h1>
+          <p className="mt-1 max-w-3xl text-sm text-pebble">{pt.lead}</p>
+          <div className="mt-2 font-code text-xs tabular-nums text-pebble">
             {workspace.tenant.code} · {workspace.entity.code} ({workspace.entity.functionalCurrencyCode}) ·{" "}
             {formatJakartaDateTime(overview.serverTimestampUtc, locale)}
           </div>
@@ -492,14 +492,14 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/w/${tenantId}/${entityId}`}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{pt.backToOverview}</span>
           </Link>
           <Link
             href={`/w/${tenantId}/${entityId}/payables`}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
           >
             <CreditCard className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{pt.openPayablesLink}</span>
@@ -509,7 +509,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
             id="pay-refresh-btn"
             onClick={() => loadData(true)}
             disabled={refreshing}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.75} aria-hidden="true" />
             <span>{pt.refreshButton}</span>
@@ -522,7 +522,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
         <div
           id="pay-readonly-banner"
           role="status"
-          className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3.5 py-2.5 text-xs text-[var(--status-warn-text)]"
+          className="flex items-start gap-2 rounded-sm bg-warn-wash px-3.5 py-3 text-xs text-warn"
         >
           <Eye className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{pt.readOnlyBanner}</span>
@@ -530,8 +530,8 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
       ) : null}
 
       {/* OD-06 & OD-02 Governance Strip (flat, collapsible) */}
-      <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--status-warn-bg)] px-4 py-2.5 text-xs text-[var(--status-warn-text)] md:flex-nowrap">
+      <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-warn-wash px-4 py-2.5 text-xs text-warn md:flex-nowrap">
           <div className="flex items-start gap-2">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>{pt.od06PolicyBanner}</span>
@@ -541,7 +541,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
             id="pay-stages-toggle"
             aria-expanded={stagesOpen}
             onClick={() => setStagesOpen((v) => !v)}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
           >
             <span>{stagesOpen ? pt.policyToggleHide : pt.policyToggleShow}</span>
             {stagesOpen ? (
@@ -553,22 +553,22 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
         </div>
 
         {stagesOpen ? (
-          <div className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)] md:grid-cols-4 md:divide-x md:divide-y-0">
+          <div className="grid grid-cols-1 divide-y divide-hairline border-t border-hairline md:grid-cols-4 md:divide-x md:divide-y-0">
             <div className="p-3">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{pt.stageCards.stage1Title}</div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{pt.stageCards.stage1Body}</p>
+              <div className="text-xs font-semibold text-ink">{pt.stageCards.stage1Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{pt.stageCards.stage1Body}</p>
             </div>
             <div className="p-3">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{pt.stageCards.stage2Title}</div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{pt.stageCards.stage2Body}</p>
+              <div className="text-xs font-semibold text-ink">{pt.stageCards.stage2Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{pt.stageCards.stage2Body}</p>
             </div>
             <div className="p-3">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{pt.stageCards.stage3Title}</div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{pt.stageCards.stage3Body}</p>
+              <div className="text-xs font-semibold text-ink">{pt.stageCards.stage3Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{pt.stageCards.stage3Body}</p>
             </div>
             <div className="p-3">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{pt.stageCards.stage4Title}</div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{pt.stageCards.stage4Body}</p>
+              <div className="text-xs font-semibold text-ink">{pt.stageCards.stage4Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{pt.stageCards.stage4Body}</p>
             </div>
           </div>
         ) : null}
@@ -577,33 +577,33 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
       {/* 4-Metric Hairline KPI Strip */}
       <section
         aria-label={pt.statsAriaLabel}
-        className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] md:grid-cols-4 md:divide-x md:divide-y-0"
+        className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-md border border-hairline bg-surface md:grid-cols-4 md:divide-x md:divide-y-0"
       >
         <div className="p-3.5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">{pt.stats.openPayablesTotal}</div>
-          <div className="mt-1 font-code text-base font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-medium text-pebble">{pt.stats.openPayablesTotal}</div>
+          <div className="mt-1 font-code text-base font-semibold tabular-nums text-ink">
             {formatIdr(kpis.openPayablesTotal)}
           </div>
         </div>
         <div className="p-3.5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">{pt.stats.pendingReleaseTotal}</div>
-          <div className="mt-1 font-code text-base font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-medium text-pebble">{pt.stats.pendingReleaseTotal}</div>
+          <div className="mt-1 font-code text-base font-semibold tabular-nums text-ink">
             {formatIdr(kpis.pendingReleaseTotal)}
           </div>
         </div>
         <div className="p-3.5">
-          <div className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--text-secondary)]">
+          <div className="flex items-center justify-between gap-2 text-xs font-medium text-pebble">
             <span>{pt.stats.outboundClearingOpen}</span>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <span className="font-code text-base font-bold tabular-nums text-[var(--text-primary)]">
+            <span className="font-code text-base font-semibold tabular-nums text-ink">
               {formatIdr(kpis.outboundClearingOpen)}
             </span>
             <span
-              className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-1.5 py-0.5 text-[11px] font-medium ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                 overview.clearingProof.isReconciled
-                  ? "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-text)]"
-                  : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]"
+                  ? "bg-ok-wash text-ok"
+                  : "bg-danger-wash text-danger"
               }`}
             >
               {overview.clearingProof.isReconciled ? (
@@ -616,8 +616,8 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
           </div>
         </div>
         <div className="p-3.5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">{pt.stats.reconciledBankTotal}</div>
-          <div className="mt-1 font-code text-base font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-medium text-pebble">{pt.stats.reconciledBankTotal}</div>
+          <div className="mt-1 font-code text-base font-semibold tabular-nums text-ink">
             {formatIdr(kpis.reconciledTotal)}
           </div>
         </div>
@@ -627,7 +627,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
         <div
           id="pay-action-error"
           role="alert"
-          className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3.5 py-2.5 text-xs text-[var(--status-danger-text)]"
+          className="flex items-start gap-2 rounded-sm bg-danger-wash px-3.5 py-3 text-xs text-danger"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{actionError}</span>
@@ -652,7 +652,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
 
       {/* Tabs Strip */}
       <div className="space-y-2">
-        <div role="tablist" aria-label={pt.tabListLabel} className="flex flex-wrap items-center gap-1 border-b border-[var(--border-hairline)]">
+        <div role="tablist" aria-label={pt.tabListLabel} className="flex flex-wrap items-center gap-x-5 border-b border-hairline">
           <button
             type="button"
             role="tab"
@@ -660,10 +660,10 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
             aria-selected={activeTab === "payments"}
             aria-controls="pay-panel-payments"
             onClick={() => setActiveTab("payments")}
-            className={`min-h-10 rounded-t-[var(--radius-sm)] px-3.5 text-xs font-semibold ${
+            className={`-mb-px min-h-10 px-1 text-[13px] font-semibold ${
               activeTab === "payments"
-                ? "border-b-2 border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--accent-primary)]"
-                : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+                ? "border-b-2 border-cobalt text-ink"
+                : "border-b-2 border-transparent text-pebble hover:text-ink"
             }`}
           >
             {pt.tabs.payments}
@@ -675,10 +675,10 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
             aria-selected={activeTab === "reconciliation"}
             aria-controls="pay-panel-reconciliation"
             onClick={() => setActiveTab("reconciliation")}
-            className={`min-h-10 rounded-t-[var(--radius-sm)] px-3.5 text-xs font-semibold ${
+            className={`-mb-px min-h-10 px-1 text-[13px] font-semibold ${
               activeTab === "reconciliation"
-                ? "border-b-2 border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--accent-primary)]"
-                : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+                ? "border-b-2 border-cobalt text-ink"
+                : "border-b-2 border-transparent text-pebble hover:text-ink"
             }`}
           >
             {pt.tabs.reconciliation}
@@ -690,10 +690,10 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
             aria-selected={activeTab === "accounts"}
             aria-controls="pay-panel-accounts"
             onClick={() => setActiveTab("accounts")}
-            className={`min-h-10 rounded-t-[var(--radius-sm)] px-3.5 text-xs font-semibold ${
+            className={`-mb-px min-h-10 px-1 text-[13px] font-semibold ${
               activeTab === "accounts"
-                ? "border-b-2 border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--accent-primary)]"
-                : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+                ? "border-b-2 border-cobalt text-ink"
+                : "border-b-2 border-transparent text-pebble hover:text-ink"
             }`}
           >
             {pt.tabs.accounts}
@@ -708,7 +708,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                 id="pay-composer-toggle"
                 aria-expanded={composerOpen}
                 onClick={() => setComposerOpen((v) => !v)}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline"
               >
                 <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span>{composerOpen ? pt.composer.toggleClose : pt.composer.toggleOpen}</span>
@@ -720,7 +720,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                 id="pay-import-toggle"
                 aria-expanded={importOpen}
                 onClick={() => setImportOpen((v) => !v)}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
               >
                 <Upload className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span>{importOpen ? pt.statementImport.toggleClose : pt.statementImport.toggleOpen}</span>
@@ -734,26 +734,26 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
       {activeTab === "payments" ? (
         <div id="pay-panel-payments" role="tabpanel" aria-labelledby="pay-tab-payments" className="space-y-5">
           {composerOpen && canPrepare ? (
-            <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-              <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+            <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+              <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
                 {pt.composer.title}
               </div>
               {eligibleOpenPayables.length === 0 ? (
-                <p className="p-4 text-xs text-[var(--text-secondary)]">{pt.composer.noOpenPayables}</p>
+                <p className="p-4 text-xs text-pebble">{pt.composer.noOpenPayables}</p>
               ) : overview.bankAccounts.filter((b) => b.status === "ACTIVE").length === 0 ? (
-                <p className="p-4 text-xs text-[var(--text-secondary)]">{pt.composer.noActiveBankAccounts}</p>
+                <p className="p-4 text-xs text-pebble">{pt.composer.noActiveBankAccounts}</p>
               ) : (
                 <form onSubmit={handleCreateProposal} className="space-y-3 p-4">
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                     <label className="block space-y-1">
-                      <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                      <span className="block text-xs font-medium text-pebble">
                         {pt.composer.bankAccountLabel}
                       </span>
                       <select
                         id="pay-comp-bank"
                         value={compBankId}
                         onChange={(e) => setCompBankId(e.target.value)}
-                        className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                        className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                       >
                         {overview.bankAccounts
                           .filter((b) => b.status === "ACTIVE")
@@ -766,7 +766,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                     </label>
 
                     <label className="block space-y-1">
-                      <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                      <span className="block text-xs font-medium text-pebble">
                         {pt.composer.payableLabel}
                       </span>
                       <select
@@ -778,7 +778,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                           const hit = eligibleOpenPayables.find((x) => x.payableItemId === nextId);
                           if (hit) setCompAmount(String(hit.remainingOpenAmount));
                         }}
-                        className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                        className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                       >
                         {eligibleOpenPayables.map((pay) => (
                           <option key={pay.payableItemId} value={pay.payableItemId}>
@@ -789,7 +789,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                     </label>
 
                     <label className="block space-y-1">
-                      <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                      <span className="block text-xs font-medium text-pebble">
                         {pt.composer.allocatedAmountLabel}
                       </span>
                       <input
@@ -799,14 +799,14 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         min="1"
                         value={compAmount}
                         onChange={(e) => setCompAmount(e.target.value)}
-                        className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                        className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                       />
                     </label>
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                     <label className="block space-y-1">
-                      <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                      <span className="block text-xs font-medium text-pebble">
                         {pt.composer.beneficiaryBankLabel}
                       </span>
                       <input
@@ -816,11 +816,11 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         value={compBenBank}
                         placeholder="PT Bank Mandiri (Persero) Tbk"
                         onChange={(e) => setCompBenBank(e.target.value)}
-                        className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                        className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                      <span className="block text-xs font-medium text-pebble">
                         {pt.composer.beneficiaryAccountLabel}
                       </span>
                       <input
@@ -830,11 +830,11 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         value={compBenAccount}
                         placeholder="122-000-4455-889"
                         onChange={(e) => setCompBenAccount(e.target.value)}
-                        className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                        className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                      <span className="block text-xs font-medium text-pebble">
                         {pt.composer.beneficiaryHolderLabel}
                       </span>
                       <input
@@ -844,21 +844,21 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         value={compBenHolder}
                         placeholder="PT Sumber Makmur Kemasan"
                         onChange={(e) => setCompBenHolder(e.target.value)}
-                        className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                        className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                       />
                     </label>
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                     <label className="block space-y-1">
-                      <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                      <span className="block text-xs font-medium text-pebble">
                         {pt.composer.paymentMethodLabel}
                       </span>
                       <select
                         id="pay-comp-method"
                         value={compMethod}
                         onChange={(e) => setCompMethod(e.target.value)}
-                        className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                        className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                       >
                         <option value="BANK_TRANSFER_IDR">{pt.methodLabels.BANK_TRANSFER_IDR}</option>
                         <option value="CLEARING_RTGS">{pt.methodLabels.CLEARING_RTGS}</option>
@@ -866,7 +866,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                       </select>
                     </label>
                     <label className="block space-y-1">
-                      <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                      <span className="block text-xs font-medium text-pebble">
                         {pt.composer.paymentDateLabel}
                       </span>
                       <input
@@ -874,11 +874,11 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         type="date"
                         value={compDate}
                         onChange={(e) => setCompDate(e.target.value)}
-                        className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                        className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                      <span className="block text-xs font-medium text-pebble">
                         {pt.composer.notesLabel}
                       </span>
                       <input
@@ -886,18 +886,18 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         type="text"
                         value={compNotes}
                         onChange={(e) => setCompNotes(e.target.value)}
-                        className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                        className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                       />
                     </label>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3 text-xs text-[var(--text-secondary)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-xs text-pebble">
                     <span>{pt.composer.previewSimulationWarning}</span>
                     <button
                       type="submit"
                       id="pay-create-submit"
                       disabled={creatingProposal || !selectedPayable}
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                     >
                       <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                       <span>{creatingProposal ? pt.composer.creating : pt.composer.submitCreate}</span>
@@ -909,16 +909,16 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
           ) : null}
 
           {/* Payments Table */}
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.tables.paymentsTitle}
             </div>
             {overview.payments.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--text-secondary)]">{pt.tables.emptyPayments}</p>
+              <p className="p-6 text-center text-xs text-pebble">{pt.tables.emptyPayments}</p>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="pay-payments-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.tables.colPaymentRef}</th>
                       <th scope="col" className="py-2 md:px-2">{pt.tables.colSupplierBank}</th>
@@ -927,52 +927,52 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                       <th scope="col" className="py-2 md:pl-2 md:pr-4 text-right">{pt.tables.colActions}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {overview.payments.map((pay) => (
                       <tr key={pay.supplierPaymentId} className="block p-3 md:table-row md:p-0">
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {pt.tables.colPaymentRef}
                           </span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {pay.paymentNumber ?? pay.draftCode}
                           </div>
-                          <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code text-xs tabular-nums text-pebble">
                             {pay.paymentDate}
                             {pay.latestInstructionCode ? ` · ${pay.latestInstructionCode}` : ""}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {pt.tables.colSupplierBank}
                           </span>
-                          <div className="font-medium text-[var(--text-primary)]">{pay.supplierLegalName}</div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="font-medium text-ink">{pay.supplierLegalName}</div>
+                          <div className="text-xs text-pebble">
                             <span className="font-code">{pay.bankAccountCode}</span> → {pay.beneficiaryBankName} (
                             <span className="font-code tabular-nums">{pay.beneficiaryAccountNumber}</span>)
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {pt.tables.colStageAmount}
                           </span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {formatIdr(pay.totalAllocatedAmount)}
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="text-xs text-pebble">
                             <span>{pt.clearingOpenShort} </span>
                             <span className="font-code tabular-nums">{formatIdr(pay.remainingClearingAmount)}</span>
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {pt.tables.colClearingJournal}
                           </span>
                           <div className="flex flex-wrap items-center gap-1.5">
                             <PaymentStatusBadge status={pay.status} label={pt.statusLabels[pay.status] ?? pay.status} />
                           </div>
                           {pay.releaseJournalNumber ? (
-                            <div className="mt-0.5 font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                            <div className="mt-0.5 font-code text-xs tabular-nums text-pebble">
                               {pay.releaseJournalNumber}
                             </div>
                           ) : null}
@@ -982,7 +982,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                             type="button"
                             data-testid={`open-payment-${pay.paymentNumber ?? pay.draftCode}`}
                             onClick={() => openPaymentDetail(pay.supplierPaymentId)}
-                            className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                            className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
                           >
                             <FileText className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                             <span>{pt.tables.openDetailCta}</span>
@@ -997,58 +997,58 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
           </section>
 
           {/* Open Payables Summary */}
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.tables.openPayablesTitle}
             </div>
             {overview.openPayables.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--text-secondary)]">{pt.tables.emptyOpenPayables}</p>
+              <p className="p-6 text-center text-xs text-pebble">{pt.tables.emptyOpenPayables}</p>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="pay-open-payables-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.tables.colPayable}</th>
                       <th scope="col" className="py-2 md:px-2">{pt.tables.colInvoiceDue}</th>
                       <th scope="col" className="py-2 md:pl-2 md:pr-4 text-right">{pt.tables.colBalance}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {overview.openPayables.map((apItem) => (
                       <tr key={apItem.payableItemId} className="block p-3 md:table-row md:p-0">
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {pt.tables.colPayable}
                           </span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {apItem.payableNumber}
                           </div>
-                          <div className="text-xs text-[var(--text-secondary)]">
+                          <div className="text-xs text-pebble">
                             {apItem.supplierCode} · {apItem.supplierLegalName}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {pt.tables.colInvoiceDue}
                           </span>
-                          <div className="font-code tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code tabular-nums text-ink">
                             {apItem.supplierInvoiceNumber}
                           </div>
-                          <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code text-xs tabular-nums text-pebble">
                             {apItem.dueDate}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {pt.tables.colBalance}
                           </span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {formatIdr(apItem.remainingOpenAmount)}
                           </div>
                           {Number(apItem.paidAmount) > 0 ? (
-                            <div className="text-[11px] text-[var(--status-ok-text)]">
-                              <span>{pt.paidShort} </span>
-                              <span className="font-code tabular-nums">{formatIdr(apItem.paidAmount)}</span>
+                            <div className="text-xs">
+                              <span className="text-ok">{pt.paidShort} </span>
+                              <span className="font-code tabular-nums text-ink">{formatIdr(apItem.paidAmount)}</span>
                             </div>
                           ) : null}
                         </td>
@@ -1066,21 +1066,21 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
       {activeTab === "reconciliation" ? (
         <div id="pay-panel-reconciliation" role="tabpanel" aria-labelledby="pay-tab-reconciliation" className="space-y-5">
           {importOpen && canReconcile ? (
-            <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-              <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+            <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+              <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
                 {pt.statementImport.title}
               </div>
               <form onSubmit={handleImportStatement} className="space-y-3 p-4">
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
                   <label className="block space-y-1">
-                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                    <span className="block text-xs font-medium text-pebble">
                       {pt.statementImport.bankAccountLabel}
                     </span>
                     <select
                       id="pay-import-bank"
                       value={stmtBankId}
                       onChange={(e) => setStmtBankId(e.target.value)}
-                      className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                      className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                     >
                       {overview.bankAccounts.map((b) => (
                         <option key={b.bankAccountId} value={b.bankAccountId}>
@@ -1090,7 +1090,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                     </select>
                   </label>
                   <label className="block space-y-1">
-                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                    <span className="block text-xs font-medium text-pebble">
                       {pt.statementImport.statementRefLabel}
                     </span>
                     <input
@@ -1100,11 +1100,11 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                       value={stmtRef}
                       placeholder="BCA-STMT-2026-11-19"
                       onChange={(e) => setStmtRef(e.target.value)}
-                      className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                      className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                    <span className="block text-xs font-medium text-pebble">
                       {pt.statementImport.statementDateLabel}
                     </span>
                     <input
@@ -1112,12 +1112,12 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                       type="date"
                       value={stmtDate}
                       onChange={(e) => setStmtDate(e.target.value)}
-                      className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                      className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                     />
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <label className="block space-y-1">
-                      <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                      <span className="block text-xs font-medium text-pebble">
                         {pt.statementImport.openingBalLabel}
                       </span>
                       <input
@@ -1126,11 +1126,11 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         value={stmtOpenBal}
                         placeholder="500000000"
                         onChange={(e) => setStmtOpenBal(e.target.value)}
-                        className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs tabular-nums text-[var(--text-primary)]"
+                        className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                      <span className="block text-xs font-medium text-pebble">
                         {pt.statementImport.closingBalLabel}
                       </span>
                       <input
@@ -1139,14 +1139,14 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         value={stmtCloseBal}
                         placeholder="498890000"
                         onChange={(e) => setStmtCloseBal(e.target.value)}
-                        className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs tabular-nums text-[var(--text-primary)]"
+                        className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                       />
                     </label>
                   </div>
                 </div>
 
                 <label className="block space-y-1">
-                  <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                  <span className="block text-xs font-medium text-pebble">
                     {pt.statementImport.csvLabel}
                   </span>
                   <textarea
@@ -1156,9 +1156,9 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                     value={stmtCsv}
                     placeholder={"ValueDate,Direction,Amount,BankReference,Counterparty,Description\n2026-11-19,DEBIT,1110000,TRF-BCA-20261119-01,PT SUMBER MAKMUR KEMASAN,TRANSFER KELUAR INV-JKT-S11-01"}
                     onChange={(e) => setStmtCsv(e.target.value)}
-                    className="font-code w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2.5 text-xs leading-relaxed text-[var(--text-primary)]"
+                    className="font-code w-full rounded-sm border border-control bg-surface p-2.5 text-sm leading-relaxed text-ink"
                   />
-                  <span className="block text-[11px] text-[var(--text-muted)]">{pt.statementImport.csvHelper}</span>
+                  <span className="block text-xs text-pebble">{pt.statementImport.csvHelper}</span>
                 </label>
 
                 <div className="flex justify-end">
@@ -1166,7 +1166,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                     type="submit"
                     id="pay-import-submit"
                     disabled={importingStmt}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                   >
                     <Upload className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                     <span>{importingStmt ? pt.statementImport.importing : pt.statementImport.importCta}</span>
@@ -1180,9 +1180,9 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
           {matchingLine && canReconcile ? (
             <section
               id="pay-reconcile-drawer"
-              className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+              className="overflow-hidden rounded-md border border-hairline bg-surface"
             >
-              <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+              <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
                 {pt.reconcilePanel.matchAction}:{" "}
                 <span className="font-code tabular-nums">
                   {matchingLine.bankReference} · {formatIdr(matchingLine.unmatchedAmount)}
@@ -1190,7 +1190,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
               </div>
               <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-3">
                 <label className="block space-y-1">
-                  <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                  <span className="block text-xs font-medium text-pebble">
                     {pt.reconcilePanel.targetPaymentLabel}
                   </span>
                   <select
@@ -1204,7 +1204,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         setRecAmount(String(Math.min(Number(matchingLine.unmatchedAmount), Number(payObj.remainingClearingAmount))));
                       }
                     }}
-                    className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                    className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                   >
                     {overview.payments
                       .filter(
@@ -1222,7 +1222,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                  <span className="block text-xs font-medium text-pebble">
                     {pt.reconcilePanel.matchAmountLabel}
                   </span>
                   <input
@@ -1232,12 +1232,12 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                     min="1"
                     value={recAmount}
                     onChange={(e) => setRecAmount(e.target.value)}
-                    className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                    className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                  <span className="block text-xs font-medium text-pebble">
                     {pt.reconcilePanel.postingDateLabel}
                   </span>
                   <input
@@ -1245,15 +1245,15 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                     type="date"
                     value={recDate}
                     onChange={(e) => setRecDate(e.target.value)}
-                    className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                    className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                   />
                 </label>
               </div>
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-hairline)] px-4 py-3">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline px-4 py-3">
                 <button
                   type="button"
                   onClick={() => setMatchingLine(null)}
-                  className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                  className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
                 >
                   {pt.reconcilePanel.cancelMatch}
                 </button>
@@ -1262,7 +1262,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                   id="pay-reconcile-confirm-btn"
                   disabled={reconciling || !recPaymentId}
                   onClick={handleConfirmReconcile}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                 >
                   <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   <span>{reconciling ? pt.reconcilePanel.matching : pt.reconcilePanel.confirmMatch}</span>
@@ -1272,16 +1272,16 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
           ) : null}
 
           {/* Bank Statement Lines Staging Table */}
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.tables.statementLinesTitle}
             </div>
             {overview.statementLines.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--text-secondary)]">{pt.tables.emptyStatementLines}</p>
+              <p className="p-6 text-center text-xs text-pebble">{pt.tables.emptyStatementLines}</p>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="pay-statement-lines-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.tables.colLineRef}</th>
                       <th scope="col" className="py-2 md:px-2 text-right">{pt.tables.colDirectionAmt}</th>
@@ -1289,34 +1289,34 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                       <th scope="col" className="py-2 md:pl-2 md:pr-4 text-right">{pt.tables.colReconcileAction}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {overview.statementLines.map((line) => (
                       <tr key={line.bankStatementLineId} className="block p-3 md:table-row md:p-0">
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {pt.tables.colLineRef}
                           </span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {line.bankReference} · {line.valueDate}
                           </div>
-                          <div className="text-xs text-[var(--text-secondary)]">
+                          <div className="text-xs text-pebble">
                             {line.statementNumber} ({line.bankAccountCode}) · {line.description}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {pt.tables.colDirectionAmt}
                           </span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {line.direction} · {formatIdr(line.amount)}
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="text-xs text-pebble">
                             <span>{pt.openShort} </span>
                             <span className="font-code tabular-nums">{formatIdr(line.unmatchedAmount)}</span>
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {pt.tables.colMatchStatus}
                           </span>
                           <PaymentStatusBadge
@@ -1333,7 +1333,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                               type="button"
                               data-testid={`reconcile-line-${line.bankReference}`}
                               onClick={() => beginReconcileLine(line)}
-                              className="inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+                              className="inline-flex min-h-9 items-center gap-1 rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                               <span>{pt.reconcilePanel.matchAction}</span>
@@ -1349,16 +1349,16 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
           </section>
 
           {/* Posted Matches Table */}
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.tables.matchesTitle}
             </div>
             {overview.matches.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--text-secondary)]">{pt.tables.emptyMatches}</p>
+              <p className="p-6 text-center text-xs text-pebble">{pt.tables.emptyMatches}</p>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="pay-matches-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.tables.colMatchNo}</th>
                       <th scope="col" className="py-2 md:px-2">{pt.tables.colMatchedDocs}</th>
@@ -1366,34 +1366,34 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                       <th scope="col" className="py-2 md:pl-2 md:pr-4 text-right">{pt.tables.colReverseAction}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {overview.matches.map((m) => (
                       <tr key={m.bankPaymentMatchId} className="block p-3 md:table-row md:p-0">
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {pt.tables.colMatchNo}
                           </span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">{m.matchNumber}</div>
-                          <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">{m.postingDate}</div>
+                          <div className="font-code font-semibold tabular-nums text-ink">{m.matchNumber}</div>
+                          <div className="font-code text-xs tabular-nums text-pebble">{m.postingDate}</div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {pt.tables.colMatchedDocs}
                           </span>
-                          <div className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {m.paymentDisplayNumber} ↔ {m.bankReference}
                           </div>
-                          <div className="font-code text-[11px] text-[var(--text-secondary)]">{m.statementNumber}</div>
+                          <div className="font-code text-xs text-pebble">{m.statementNumber}</div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {pt.tables.colMatchGl}
                           </span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {formatIdr(m.matchedAmount)}
                           </div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-1.5 md:justify-end">
-                            <span className="font-code text-[11px] text-[var(--text-secondary)]">
+                            <span className="font-code text-xs text-pebble">
                               {m.clearingGlJournalNumber}
                             </span>
                             <PaymentStatusBadge status={m.status} label={pt.matchStatusLabels[m.status] ?? m.status} />
@@ -1406,7 +1406,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                               id={`pay-reverse-match-${m.matchNumber}`}
                               disabled={reversingId === m.bankPaymentMatchId}
                               onClick={() => handleReverseMatch(m.bankPaymentMatchId)}
-                              className="inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] disabled:opacity-60"
+                              className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-danger hover:bg-danger-wash disabled:opacity-60"
                             >
                               <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                               <span>
@@ -1431,36 +1431,36 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
       {activeTab === "accounts" ? (
         <div id="pay-panel-accounts" role="tabpanel" aria-labelledby="pay-tab-accounts" className="space-y-5">
           {/* Live 1120 Proof Table */}
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-              <h2 className="text-xs font-semibold text-[var(--text-primary)]">{pt.bankConfig.clearingProofTitle}</h2>
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+              <h2 className="text-xs font-semibold text-ink">{pt.bankConfig.clearingProofTitle}</h2>
               <PaymentStatusBadge
                 status={overview.clearingProof.isReconciled ? "RECONCILED" : "BANK_REJECTED"}
                 label={overview.clearingProof.isReconciled ? pt.proofReconciled : pt.proofMismatch}
               />
             </div>
-            <div className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] md:grid-cols-4 md:divide-x md:divide-y-0">
+            <div className="grid grid-cols-1 divide-y divide-hairline md:grid-cols-4 md:divide-x md:divide-y-0">
               <div className="p-3.5">
-                <div className="text-xs text-[var(--text-secondary)]">{pt.bankConfig.glClearingBalance}</div>
-                <div className="mt-1 font-code text-sm font-bold tabular-nums text-[var(--text-primary)]">
+                <div className="text-xs text-pebble">{pt.bankConfig.glClearingBalance}</div>
+                <div className="mt-1 font-code text-sm font-semibold tabular-nums text-ink">
                   {formatIdr(overview.clearingProof.glOutboundClearingCreditNetBalance)}
                 </div>
               </div>
               <div className="p-3.5">
-                <div className="text-xs text-[var(--text-secondary)]">{pt.bankConfig.subledgerClearingBalance}</div>
-                <div className="mt-1 font-code text-sm font-bold tabular-nums text-[var(--text-primary)]">
+                <div className="text-xs text-pebble">{pt.bankConfig.subledgerClearingBalance}</div>
+                <div className="mt-1 font-code text-sm font-semibold tabular-nums text-ink">
                   {formatIdr(overview.clearingProof.subledgerOpenClearingBalance)}
                 </div>
               </div>
               <div className="p-3.5">
-                <div className="text-xs text-[var(--text-secondary)]">{pt.bankConfig.discrepancyLabel}</div>
-                <div className="mt-1 font-code text-sm font-bold tabular-nums text-[var(--text-primary)]">
+                <div className="text-xs text-pebble">{pt.bankConfig.discrepancyLabel}</div>
+                <div className="mt-1 font-code text-sm font-semibold tabular-nums text-ink">
                   {formatIdr(overview.clearingProof.discrepancyAmount)}
                 </div>
               </div>
               <div className="p-3.5">
-                <div className="text-xs text-[var(--text-secondary)]">{pt.bankConfig.glCashBalance}</div>
-                <div className="mt-1 font-code text-sm font-bold tabular-nums text-[var(--text-primary)]">
+                <div className="text-xs text-pebble">{pt.bankConfig.glCashBalance}</div>
+                <div className="mt-1 font-code text-sm font-semibold tabular-nums text-ink">
                   {formatIdr(overview.clearingProof.glMainOperatingBankNetBalance)}
                 </div>
               </div>
@@ -1468,28 +1468,28 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
           </section>
 
           {/* Bank Accounts Table */}
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.tables.bankAccountsTitle}
             </div>
             {overview.bankAccounts.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--text-secondary)]">{pt.tables.emptyBankAccounts}</p>
+              <p className="p-6 text-center text-xs text-pebble">{pt.tables.emptyBankAccounts}</p>
             ) : (
-              <div className="divide-y divide-[var(--border-hairline)]">
+              <div className="divide-y divide-hairline">
                 {overview.bankAccounts.map((b) => (
                   <div key={b.bankAccountId} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs">
                     <div>
-                      <div className="font-semibold text-[var(--text-primary)]">
-                        <span className="font-code font-bold">{b.accountCode}</span> · {b.bankName} (
+                      <div className="font-semibold text-ink">
+                        <span className="font-code font-semibold">{b.accountCode}</span> · {b.bankName} (
                         <span className="font-code tabular-nums">{b.accountNumber}</span>)
                       </div>
-                      <div className="text-[var(--text-secondary)]">
+                      <div className="text-pebble">
                         {b.branchName ? `${b.branchName} · ` : ""}
                         {b.accountHolderName}
                       </div>
                     </div>
                     <div className="md:text-right">
-                      <div className="text-[11px] text-[var(--text-secondary)]">
+                      <div className="text-xs text-pebble">
                         <span>{pt.glCashPrefix} </span>
                         <span className="font-code">{b.glAccountCode}</span>
                         <span> · {pt.glClearingPrefix} </span>
@@ -1510,75 +1510,75 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
 
           {/* Add/Configure Bank Account Form */}
           {canConfigureBank ? (
-            <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-              <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+            <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+              <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
                 {pt.bankConfig.title}
               </div>
               <form onSubmit={handleSaveBankAccount} className="space-y-3 p-4">
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                   <label className="block space-y-1">
-                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{pt.bankConfig.accountCodeLabel}</span>
+                    <span className="block text-xs font-medium text-pebble">{pt.bankConfig.accountCodeLabel}</span>
                     <input
                       type="text"
                       required
                       value={bankCode}
                       placeholder="BRI-IDR-002"
                       onChange={(e) => setBankCode(e.target.value)}
-                      className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                      className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{pt.bankConfig.bankNameLabel}</span>
+                    <span className="block text-xs font-medium text-pebble">{pt.bankConfig.bankNameLabel}</span>
                     <input
                       type="text"
                       required
                       value={bankName}
                       placeholder="PT Bank Rakyat Indonesia (Persero) Tbk"
                       onChange={(e) => setBankName(e.target.value)}
-                      className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                      className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{pt.bankConfig.accountNumberLabel}</span>
+                    <span className="block text-xs font-medium text-pebble">{pt.bankConfig.accountNumberLabel}</span>
                     <input
                       type="text"
                       required
                       value={accountNumber}
                       placeholder="020-60100-4455-301"
                       onChange={(e) => setAccountNumber(e.target.value)}
-                      className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                      className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                     />
                   </label>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
                   <label className="block space-y-1">
-                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{pt.bankConfig.branchNameLabel}</span>
+                    <span className="block text-xs font-medium text-pebble">{pt.bankConfig.branchNameLabel}</span>
                     <input
                       type="text"
                       value={branchName}
                       placeholder="KC Jakarta Gatot Subroto"
                       onChange={(e) => setBranchName(e.target.value)}
-                      className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                      className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{pt.bankConfig.holderNameLabel}</span>
+                    <span className="block text-xs font-medium text-pebble">{pt.bankConfig.holderNameLabel}</span>
                     <input
                       type="text"
                       required
                       value={holderName}
                       placeholder="PT Nusantara Distribusi Jakarta"
                       onChange={(e) => setHolderName(e.target.value)}
-                      className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                      className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{pt.bankConfig.glCashLabel}</span>
+                    <span className="block text-xs font-medium text-pebble">{pt.bankConfig.glCashLabel}</span>
                     <select
                       value={glCashId}
                       onChange={(e) => setGlCashId(e.target.value)}
-                      className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                      className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                     >
                       {overview.cashAndClearingAccounts
                         .filter((a) => a.accountCategory === "CASH_BANK")
@@ -1590,11 +1590,11 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                     </select>
                   </label>
                   <label className="block space-y-1">
-                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{pt.bankConfig.glClearingLabel}</span>
+                    <span className="block text-xs font-medium text-pebble">{pt.bankConfig.glClearingLabel}</span>
                     <select
                       value={glClearingId}
                       onChange={(e) => setGlClearingId(e.target.value)}
-                      className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                      className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                     >
                       {overview.cashAndClearingAccounts
                         .filter((a) => a.accountCategory === "BANK_OUTBOUND_CLEARING")
@@ -1611,7 +1611,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                   <button
                     type="submit"
                     disabled={savingBank}
-                    className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+                    className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
                   >
                     {savingBank ? pt.bankConfig.saving : pt.bankConfig.saveCta}
                   </button>

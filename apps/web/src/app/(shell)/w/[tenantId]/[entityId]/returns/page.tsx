@@ -574,12 +574,12 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="h-8 w-64 animate-pulse rounded-[var(--radius-sm)] bg-[var(--bg-chrome)]" />
+        <div className="h-8 w-64 animate-pulse rounded-sm bg-canvas" />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[0, 1, 2, 3].map((idx) => (
             <div
               key={idx}
-              className="h-20 animate-pulse rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+              className="h-20 animate-pulse rounded-md border border-hairline bg-surface"
             />
           ))}
         </div>
@@ -591,18 +591,18 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
     return (
       <div
         role="alert"
-        className="rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] p-6"
+        className="rounded-md border border-hairline bg-surface p-6"
       >
-        <div className="flex items-start gap-3 text-[var(--status-danger-text)]">
+        <div className="flex items-start gap-3 text-danger">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <div>
-            <h1 className="text-base font-semibold text-[var(--text-primary)]">{rt.loadErrorTitle}</h1>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            <h1 className="text-base font-semibold text-ink">{rt.loadErrorTitle}</h1>
+            <p className="mt-1 text-sm text-pebble">
               {rt.errors.insufficient_entity_permission}
             </p>
             <Link
               href={`/w/${tenantId}/${entityId}`}
-              className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
             >
               <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>{rt.backToOverview}</span>
@@ -617,19 +617,19 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
     return (
       <div
         role="alert"
-        className="rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] p-6"
+        className="rounded-md border border-hairline bg-surface p-6"
       >
-        <div className="flex items-start gap-3 text-[var(--status-danger-text)]">
+        <div className="flex items-start gap-3 text-danger">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <div>
-            <h1 className="text-base font-semibold text-[var(--text-primary)]">{rt.loadErrorTitle}</h1>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            <h1 className="text-base font-semibold text-ink">{rt.loadErrorTitle}</h1>
+            <p className="mt-1 text-sm text-pebble">
               {loadError ?? t.login.errors.upstream_unavailable}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+              className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-sm bg-ink px-3.5 text-xs font-semibold text-canvas hover:bg-inkline"
             >
               <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>{rt.retryButton}</span>
@@ -647,15 +647,15 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         <div>
           <Link
             href={`/w/${tenantId}/${entityId}`}
-            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-pebble hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{rt.backToOverview}</span>
           </Link>
-          <h1 className="mt-1 text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+          <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.02em] text-ink">
             {rt.pageTitle}
           </h1>
-          <p className="mt-1 max-w-3xl text-sm text-[var(--text-secondary)]">{rt.lead}</p>
+          <p className="mt-1 max-w-3xl text-sm text-pebble">{rt.lead}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -665,7 +665,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             aria-expanded={matrixOpen}
             aria-controls="ret-matrix-panel"
             onClick={() => setMatrixOpen((prev) => !prev)}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
           >
             {matrixOpen ? (
               <ChevronUp className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -678,7 +678,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             type="button"
             onClick={reload}
             disabled={refreshing}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
@@ -693,7 +693,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       {/* OD-05 & OD-07 Policy Governance Strip */}
       <div
         data-testid="ret-governance-banner"
-        className="rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3.5 py-2.5 text-xs text-[var(--status-warn-text)]"
+        className="rounded-sm bg-warn-wash px-3.5 py-2.5 text-xs text-warn"
       >
         <div className="flex items-start gap-2">
           <RotateCcw className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -709,9 +709,9 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         <div
           data-testid="returns-readonly-banner"
           role="status"
-          className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs text-[var(--text-secondary)]"
+          className="flex items-start gap-2 rounded-sm border border-hairline bg-canvas px-3.5 py-2.5 text-xs text-pebble"
         >
-          <Eye className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-primary)]" strokeWidth={1.75} aria-hidden="true" />
+          <Eye className="mt-0.5 h-4 w-4 shrink-0 text-ink" strokeWidth={1.75} aria-hidden="true" />
           <span>{rt.readOnlyBanner}</span>
         </div>
       ) : null}
@@ -721,7 +721,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         <div
           data-testid="ret-replacement-success"
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-3.5 py-2.5 text-xs text-[var(--status-ok-text)]"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-ok-wash px-3.5 py-2.5 text-xs text-ok"
         >
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -731,7 +731,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           </div>
           <Link
             href={`/w/${tenantId}/${entityId}/receiving`}
-            className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--status-ok-text)] hover:bg-[var(--bg-chrome)]"
+            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ok hover:bg-canvas"
           >
             {t.shell.navItems.receiving} →
           </Link>
@@ -742,15 +742,15 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       {matrixOpen ? (
         <section
           id="ret-matrix-panel"
-          className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+          className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-            <ShieldCheck className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-            <h2 className="text-xs font-semibold text-[var(--text-primary)]">{rt.matrixTitle}</h2>
+          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <ShieldCheck className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+            <h2 className="text-xs font-semibold text-ink">{rt.matrixTitle}</h2>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] md:table-header-group">
+            <table className="w-full border-collapse text-left text-[13px]">
+              <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                 <tr>
                   <th scope="col" className="py-2 pl-4 pr-2 font-semibold">{rt.colMatrixCode}</th>
                   <th scope="col" className="py-2 px-2 font-semibold">{rt.colMatrixCase}</th>
@@ -760,43 +760,43 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   <th scope="col" className="py-2 pl-2 pr-4 font-semibold">{rt.colMatrixDisposition}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border-hairline)]">
+              <tbody className="divide-y divide-hairline">
                 {overview.matrixRules.map((rule) => {
                   const localizedRule = rt.matrixRulesByCode[rule.matrixCode];
                   return (
                     <tr key={rule.matrixCode} className="block p-3 md:table-row md:p-0">
                       <td className="block py-1 md:table-cell md:py-2 md:pl-4 md:pr-2">
-                        <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="block font-medium text-pebble md:hidden">
                           {rt.colMatrixCode}
                         </span>
-                        <span className="font-code font-bold text-[var(--text-primary)]">{rule.matrixCode}</span>
+                        <span className="font-code font-semibold text-ink">{rule.matrixCode}</span>
                       </td>
-                      <td className="block py-1 text-[11px] text-[var(--text-primary)] md:table-cell md:py-2 md:px-2">
-                        <span className="block text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                      <td className="block py-1 text-xs text-ink md:table-cell md:py-2 md:px-2">
+                        <span className="block text-xs font-medium text-pebble md:hidden">
                           {rt.colMatrixCase}
                         </span>
                         {rt.caseTypeLabels[rule.returnCaseType] ?? rule.returnCaseType}
                       </td>
-                      <td className="block py-1 text-[11px] text-[var(--text-secondary)] md:table-cell md:py-2 md:px-2">
-                        <span className="block text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                      <td className="block py-1 text-xs text-pebble md:table-cell md:py-2 md:px-2">
+                        <span className="block text-xs font-medium text-pebble md:hidden">
                           {rt.colMatrixResolution}
                         </span>
                         {localizedRule?.resolution ?? rule.resolutionMode}
                       </td>
-                      <td className="block py-1 text-[var(--text-secondary)] md:table-cell md:py-2 md:px-2">
-                        <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                      <td className="block py-1 text-pebble md:table-cell md:py-2 md:px-2">
+                        <span className="block font-medium text-pebble md:hidden">
                           {rt.colMatrixPrecondition}
                         </span>
                         {localizedRule?.precondition ?? rule.precondition}
                       </td>
-                      <td className="block py-1 text-[var(--text-primary)] md:table-cell md:py-2 md:px-2">
-                        <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                      <td className="block py-1 text-ink md:table-cell md:py-2 md:px-2">
+                        <span className="block font-medium text-pebble md:hidden">
                           {rt.colMatrixEffect}
                         </span>
                         {localizedRule?.effect ?? rule.accountingAndStockEffect}
                       </td>
                       <td className="block py-1 md:table-cell md:py-2 md:pl-2 md:pr-4">
-                        <span className="mb-1 block font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="mb-1 block font-medium text-pebble md:hidden">
                           {rt.colMatrixDisposition}
                         </span>
                         <DispositionBadge
@@ -814,36 +814,36 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       ) : null}
 
       {/* 4-Metric Hairline KPI Strip */}
-      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--border-hairline)] sm:grid-cols-2 lg:grid-cols-4">
-        <div className="bg-[var(--bg-surface)] p-4">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">{rt.stats.pendingApprovalCount}</div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-hairline bg-hairline sm:grid-cols-2 lg:grid-cols-4">
+        <div className="bg-surface p-4">
+          <div className="text-xs font-medium text-pebble">{rt.stats.pendingApprovalCount}</div>
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {String(overview.pendingApprovalCount)}
           </div>
         </div>
-        <div className="bg-[var(--bg-surface)] p-4">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">{rt.stats.openReplacementCount}</div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
-            {String(overview.openReplacementCount)} <span className="font-sans text-xs font-medium text-[var(--text-secondary)]">{rt.kpiUnits.rpaShort}</span> ·{" "}
-            <span className="text-sm font-semibold text-[var(--text-secondary)]">
+        <div className="bg-surface p-4">
+          <div className="text-xs font-medium text-pebble">{rt.stats.openReplacementCount}</div>
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
+            {String(overview.openReplacementCount)} <span className="font-sans text-xs font-medium text-pebble">{rt.kpiUnits.rpaShort}</span> ·{" "}
+            <span className="text-sm font-semibold text-pebble">
               {formatQuantityValue(overview.openReplacementUnitsTotal, locale)}{" "}
               <span className="font-sans text-xs font-medium">{rt.kpiUnits.unitShort}</span>
             </span>
           </div>
         </div>
-        <div className="bg-[var(--bg-surface)] p-4">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
+        <div className="bg-surface p-4">
+          <div className="text-xs font-medium text-pebble">
             {rt.stats.unbilledGrniReversedTotal}
           </div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {formatIdr(overview.unbilledGrniReversedTotalIdr)}
           </div>
         </div>
-        <div className="bg-[var(--bg-surface)] p-4">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
+        <div className="bg-surface p-4">
+          <div className="text-xs font-medium text-pebble">
             {rt.stats.supplierCreditNotesTotal}
           </div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {formatIdr(overview.supplierCreditNotesTotalIdr)}
           </div>
         </div>
@@ -854,12 +854,12 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         <section
           id="ret-composer"
           ref={composerRef}
-          className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+          className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
             <div className="flex items-center gap-2">
-              <Plus className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-              <h2 className="text-xs font-semibold text-[var(--text-primary)]">
+              <Plus className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+              <h2 className="text-xs font-semibold text-ink">
                 {rt.composer.title}
                 {editingDraftCode ? ` · ${editingDraftCode}` : ""}
               </h2>
@@ -871,30 +871,30 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 setEditingReturnId(null);
                 setEditingDraftCode(null);
               }}
-              className="inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
             >
               <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>{rt.composer.closeButton}</span>
             </button>
           </div>
 
-          <form onSubmit={handleSaveDraft} className="divide-y divide-[var(--border-hairline)]">
+          <form onSubmit={handleSaveDraft} className="divide-y divide-hairline">
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
               <div>
-                <span className="font-medium text-[var(--text-secondary)]">{rt.composer.sourceSummaryLabel}: </span>
-                <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                <span className="font-medium text-pebble">{rt.composer.sourceSummaryLabel}: </span>
+                <span className="font-code font-semibold tabular-nums text-ink">
                   {composerSource.sourceLabel} · {composerSource.itemCode}
                 </span>
-                <span className="text-[var(--text-primary)]"> — {composerSource.itemName}</span>
+                <span className="text-ink"> — {composerSource.itemName}</span>
               </div>
-              <span className="font-semibold text-[var(--text-primary)]">
+              <span className="font-semibold text-ink">
                 {rt.caseTypeLabels[composerSource.returnCaseType] ?? composerSource.returnCaseType}
               </span>
             </div>
 
             <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
               <label className="block space-y-1">
-                <span className="block text-xs font-medium text-[var(--text-primary)]">
+                <span className="block text-xs font-medium text-ink">
                   {rt.composer.resolutionModeLabel}
                 </span>
                 <select
@@ -904,7 +904,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     setResolutionMode(e.target.value);
                     setPreviewResult(null);
                   }}
-                  className="min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 >
                   <option value="CLOSE_WITHOUT_REPLACEMENT">
                     {rt.resolutionModeLabels.CLOSE_WITHOUT_REPLACEMENT}
@@ -915,7 +915,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               </label>
 
               <label className="block space-y-1">
-                <span className="block text-xs font-medium text-[var(--text-primary)]">
+                <span className="block text-xs font-medium text-ink">
                   {rt.composer.returnDateLabel}
                 </span>
                 <input
@@ -927,19 +927,19 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     setPreviewResult(null);
                   }}
                   required
-                  className="font-code min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="block text-xs font-medium text-[var(--text-primary)]">
+                <span className="block text-xs font-medium text-ink">
                   {rt.composer.reasonCodeLabel}
                 </span>
                 <select
                   id="ret-composer-reason"
                   value={reasonCode}
                   onChange={(e) => setReasonCode(e.target.value)}
-                  className="min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 >
                   {Object.entries(rt.reasonCodeLabels).map(([code, label]) => (
                     <option key={code} value={code}>
@@ -950,7 +950,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               </label>
 
               <label className="block space-y-1">
-                <span className="block text-xs font-medium text-[var(--text-primary)]">
+                <span className="block text-xs font-medium text-ink">
                   {rt.composer.lineQtyLabel} ({composerSource.baseUomCode})
                 </span>
                 <input
@@ -965,12 +965,12 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     setPreviewResult(null);
                   }}
                   required
-                  className="font-code min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="block text-xs font-medium text-[var(--text-primary)]">
+                <span className="block text-xs font-medium text-ink">
                   {rt.composer.taxReturnNoteLabel}
                 </span>
                 <input
@@ -982,15 +982,15 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     setPreviewResult(null);
                   }}
                   placeholder={rt.composer.taxReturnNotePlaceholder}
-                  className="font-code min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
-                <span className="block text-[11px] text-[var(--text-secondary)]">
+                <span className="block text-xs text-pebble">
                   {rt.composer.taxReturnNoteHint}
                 </span>
               </label>
 
               <label className="block space-y-1">
-                <span className="block text-xs font-medium text-[var(--text-primary)]">
+                <span className="block text-xs font-medium text-ink">
                   {rt.composer.carrierRefLabel}
                 </span>
                 <input
@@ -999,13 +999,13 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   value={carrierRef}
                   onChange={(e) => setCarrierRef(e.target.value)}
                   placeholder={rt.composer.carrierRefPlaceholder}
-                  className="font-code min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
 
               {composerSource.stockLocations.length > 0 ? (
                 <label className="block space-y-1 sm:col-span-2">
-                  <span className="block text-xs font-medium text-[var(--text-primary)]">
+                  <span className="block text-xs font-medium text-ink">
                     {rt.composer.stockLocationLabel}
                   </span>
                   <select
@@ -1015,7 +1015,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       setSelectedLocationKey(e.target.value);
                       setPreviewResult(null);
                     }}
-                    className="font-code min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                    className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                   >
                     {composerSource.stockLocations.map((loc) => (
                       <option key={makeLocationKey(loc)} value={makeLocationKey(loc)}>
@@ -1027,13 +1027,13 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   </select>
                 </label>
               ) : (
-                <div className="flex items-center text-xs text-[var(--text-secondary)] sm:col-span-2">
+                <div className="flex items-center text-xs text-pebble sm:col-span-2">
                   {rt.composer.noLocationNeeded}
                 </div>
               )}
 
               <label className="block space-y-1">
-                <span className="block text-xs font-medium text-[var(--text-primary)]">
+                <span className="block text-xs font-medium text-ink">
                   {rt.composer.notesLabel}
                 </span>
                 <input
@@ -1042,7 +1042,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder={rt.composer.notesPlaceholder}
-                  className="min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
             </div>
@@ -1051,7 +1051,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               <div className="px-4 py-3">
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-xs text-[var(--status-danger-text)]"
+                  className="flex items-start gap-2 rounded-sm bg-danger-wash px-3.5 py-3 text-xs text-danger"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                   <span>{composerError}</span>
@@ -1064,10 +1064,10 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               <div data-testid="ret-live-preview" className="space-y-3 px-4 py-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-[var(--text-primary)]">
+                    <span className="text-xs font-semibold text-ink">
                       {rt.composer.previewTitle}
                     </span>
-                    <span className="font-code text-xs font-bold text-[var(--text-primary)]">
+                    <span className="font-code text-xs font-semibold text-ink">
                       {previewResult.matrixCode}
                     </span>
                     <DispositionBadge
@@ -1075,7 +1075,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       label={rt.dispositionLabels[previewResult.disposition] ?? previewResult.disposition}
                     />
                   </div>
-                  <span className="text-[11px] text-[var(--text-secondary)]">
+                  <span className="text-xs text-pebble">
                     {previewResult.isPeriodOpen ? rt.composer.previewPeriodOpen : rt.composer.previewPeriodClosed}
                   </span>
                 </div>
@@ -1084,7 +1084,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   <div
                     role="alert"
                     data-testid="ret-preview-blocked-banner"
-                    className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-xs text-[var(--status-danger-text)]"
+                    className="flex items-start gap-2 rounded-sm bg-danger-wash px-3.5 py-3 text-xs text-danger"
                   >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                     <div>
@@ -1100,80 +1100,80 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   const previewBlocked = previewResult.disposition !== "SUPPORTED";
                   return (
                     <>
-                      <div className="-mx-4 grid grid-cols-2 gap-px border-y border-[var(--border-hairline)] bg-[var(--border-hairline)] sm:grid-cols-3 lg:grid-cols-6">
-                        <div className="bg-[var(--bg-surface)] px-4 py-2.5">
-                          <div className="text-[11px] text-[var(--text-secondary)]">{rt.composer.previewInventoryCredit}</div>
-                          <div className="font-code text-xs font-bold tabular-nums text-[var(--text-primary)]">
+                      <div className="-mx-4 grid grid-cols-2 gap-px border-y border-hairline bg-hairline sm:grid-cols-3 lg:grid-cols-6">
+                        <div className="bg-surface px-4 py-2.5">
+                          <div className="text-xs text-pebble">{rt.composer.previewInventoryCredit}</div>
+                          <div className="font-code text-xs font-semibold tabular-nums text-ink">
                             {formatIdr(previewBlocked ? 0 : previewResult.totalInventoryCreditAmount)}
                           </div>
                         </div>
-                        <div className="bg-[var(--bg-surface)] px-4 py-2.5">
-                          <div className="text-[11px] text-[var(--text-secondary)]">{rt.composer.previewGrniReversal}</div>
-                          <div className="font-code text-xs font-bold tabular-nums text-[var(--text-primary)]">
+                        <div className="bg-surface px-4 py-2.5">
+                          <div className="text-xs text-pebble">{rt.composer.previewGrniReversal}</div>
+                          <div className="font-code text-xs font-semibold tabular-nums text-ink">
                             {formatIdr(previewBlocked ? 0 : previewResult.totalGrniReversalAmount)}
                           </div>
                         </div>
-                        <div className="bg-[var(--bg-surface)] px-4 py-2.5">
-                          <div className="text-[11px] text-[var(--text-secondary)]">{rt.composer.previewCreditSubtotal}</div>
-                          <div className="font-code text-xs font-bold tabular-nums text-[var(--text-primary)]">
+                        <div className="bg-surface px-4 py-2.5">
+                          <div className="text-xs text-pebble">{rt.composer.previewCreditSubtotal}</div>
+                          <div className="font-code text-xs font-semibold tabular-nums text-ink">
                             {formatIdr(previewBlocked ? 0 : previewResult.totalCreditSubtotalAmount)}
                           </div>
                         </div>
-                        <div className="bg-[var(--bg-surface)] px-4 py-2.5">
-                          <div className="text-[11px] text-[var(--text-secondary)]">{rt.composer.previewPpnReversal}</div>
-                          <div className="font-code text-xs font-bold tabular-nums text-[var(--text-primary)]">
+                        <div className="bg-surface px-4 py-2.5">
+                          <div className="text-xs text-pebble">{rt.composer.previewPpnReversal}</div>
+                          <div className="font-code text-xs font-semibold tabular-nums text-ink">
                             {formatIdr(previewBlocked ? 0 : previewResult.totalPpnReversalAmount)}
                           </div>
                         </div>
-                        <div className="bg-[var(--bg-surface)] px-4 py-2.5">
-                          <div className="text-[11px] text-[var(--text-secondary)]">{rt.composer.previewCreditTotal}</div>
-                          <div className="font-code text-xs font-bold tabular-nums text-[var(--text-primary)]">
+                        <div className="bg-surface px-4 py-2.5">
+                          <div className="text-xs text-pebble">{rt.composer.previewCreditTotal}</div>
+                          <div className="font-code text-xs font-semibold tabular-nums text-ink">
                             {formatIdr(previewBlocked ? 0 : previewResult.totalCreditNoteAmount)}
                           </div>
                         </div>
-                        <div className="bg-[var(--bg-surface)] px-4 py-2.5">
-                          <div className="text-[11px] text-[var(--text-secondary)]">{rt.composer.previewPpvDifference}</div>
-                          <div className="font-code text-xs font-bold tabular-nums text-[var(--text-primary)]">
+                        <div className="bg-surface px-4 py-2.5">
+                          <div className="text-xs text-pebble">{rt.composer.previewPpvDifference}</div>
+                          <div className="font-code text-xs font-semibold tabular-nums text-ink">
                             {formatIdr(previewBlocked ? 0 : previewResult.totalPpvDifferenceAmount)}
                           </div>
                         </div>
                       </div>
 
                       {previewBlocked ? (
-                        <p className="text-xs text-[var(--status-danger-text)]">{rt.composer.previewBlockedGlNotice}</p>
+                        <p className="text-xs text-danger">{rt.composer.previewBlockedGlNotice}</p>
                       ) : previewResult.journalPreview.length > 0 ? (
                         <div className="overflow-x-auto">
-                          <table className="w-full border-collapse text-left text-xs">
-                            <thead className="hidden border-y border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] md:table-header-group">
+                          <table className="w-full border-collapse text-left text-[13px]">
+                            <thead className="hidden border-y border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                               <tr>
                                 <th scope="col" className="py-1.5 pl-2 pr-2 font-semibold">{rt.composer.journalPreviewTitle}</th>
                                 <th scope="col" className="py-1.5 px-2 text-right font-semibold">{rt.composer.colDebit}</th>
                                 <th scope="col" className="py-1.5 pl-2 pr-2 text-right font-semibold">{rt.composer.colCredit}</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[var(--border-hairline)]">
+                            <tbody className="divide-y divide-hairline">
                               {previewResult.journalPreview.map((j, idx) => (
                                 <tr key={`${j.side}-${j.accountCode}-${idx}`} className="block py-2 md:table-row md:py-0">
                                   <td className="block py-0.5 md:table-cell md:py-1.5 md:pl-2 md:pr-2">
-                                    <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                                    <span className="block font-medium text-pebble md:hidden">
                                       {rt.composer.journalPreviewTitle}
                                     </span>
-                                    <span className="font-code font-semibold text-[var(--text-primary)]">{j.accountCode}</span>{" "}
-                                    <span className="text-[var(--text-secondary)]">{j.accountName}</span>
+                                    <span className="font-code font-semibold text-ink">{j.accountCode}</span>{" "}
+                                    <span className="text-pebble">{j.accountName}</span>
                                   </td>
                                   <td className="block py-0.5 md:table-cell md:py-1.5 md:px-2 md:text-right">
-                                    <span className="mr-2 font-medium text-[var(--text-secondary)] md:hidden">
+                                    <span className="mr-2 font-medium text-pebble md:hidden">
                                       {rt.composer.colDebit}:
                                     </span>
-                                    <span className="font-code tabular-nums text-[var(--text-primary)]">
+                                    <span className="font-code tabular-nums text-ink">
                                       {j.side === "DEBIT" ? formatIdr(j.amount) : "—"}
                                     </span>
                                   </td>
                                   <td className="block py-0.5 md:table-cell md:py-1.5 md:pl-2 md:pr-2 md:text-right">
-                                    <span className="mr-2 font-medium text-[var(--text-secondary)] md:hidden">
+                                    <span className="mr-2 font-medium text-pebble md:hidden">
                                       {rt.composer.colCredit}:
                                     </span>
-                                    <span className="font-code tabular-nums text-[var(--text-primary)]">
+                                    <span className="font-code tabular-nums text-ink">
                                       {j.side === "CREDIT" ? formatIdr(j.amount) : "—"}
                                     </span>
                                   </td>
@@ -1189,13 +1189,13 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               </div>
             ) : null}
 
-            <div className="flex flex-wrap items-center gap-2.5 bg-[var(--bg-subtle)]/50 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2.5 bg-canvas/50 px-4 py-3">
               <button
                 type="button"
                 id="ret-preview-btn"
                 disabled={previewBusy || saveBusy}
                 onClick={handleRunPreview}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
               >
                 <span>{previewBusy ? rt.composer.previewBusy : rt.composer.previewButton}</span>
               </button>
@@ -1205,8 +1205,8 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 disabled={saveBusy || previewBusy}
                 className={
                   previewResult && previewResult.disposition !== "SUPPORTED"
-                    ? "inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
-                    : "inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                    ? "inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-4 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                    : "inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                 }
               >
                 <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -1228,39 +1228,39 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         <section
           id="ret-replacement-modal"
           ref={rpaModalRef}
-          className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+          className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
             <div>
-              <h2 className="text-xs font-semibold text-[var(--text-primary)]">
+              <h2 className="text-xs font-semibold text-ink">
                 {rt.replacementModal.title} ·{" "}
                 <span className="font-code tabular-nums">{activeRpa.authorizationNumber}</span>
               </h2>
-              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{rt.replacementModal.subtitle}</p>
+              <p className="mt-0.5 text-xs text-pebble">{rt.replacementModal.subtitle}</p>
             </div>
             <button
               type="button"
               onClick={() => setActiveRpa(null)}
-              className="inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
             >
               <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>{rt.replacementModal.cancelButton}</span>
             </button>
           </div>
 
-          <form onSubmit={handleSubmitReplacementArrival} className="divide-y divide-[var(--border-hairline)]">
+          <form onSubmit={handleSubmitReplacementArrival} className="divide-y divide-hairline">
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
               <div>
-                <span className="font-code font-bold text-[var(--text-primary)]">{activeRpa.itemCode}</span> —{" "}
-                <span className="text-[var(--text-primary)]">{activeRpa.itemName}</span> ·{" "}
+                <span className="font-code font-semibold text-ink">{activeRpa.itemCode}</span> —{" "}
+                <span className="text-ink">{activeRpa.itemName}</span> ·{" "}
                 {rt.replacementModal.remainingEntitlementLabel}:{" "}
-                <span className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                <span className="font-code font-semibold tabular-nums text-ink">
                   {formatQuantityValue(activeRpa.remainingBaseQuantity, locale)} {activeRpa.baseUomCode}
                 </span>
               </div>
-              <div className="text-[11px] text-[var(--text-secondary)]">
+              <div className="text-xs text-pebble">
                 {rt.replacementModal.authorizedCostLabel}:{" "}
-                <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                <span className="font-code font-semibold tabular-nums text-ink">
                   {formatUnitCostIdr(activeRpa.authorizedInventoryUnitCostBase)}
                 </span>
                 {" · "}
@@ -1270,7 +1270,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
             <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
               <label className="block space-y-1">
-                <span className="block text-xs font-medium text-[var(--text-primary)]">
+                <span className="block text-xs font-medium text-ink">
                   {rt.replacementModal.receivedQtyLabel} ({activeRpa.baseUomCode})
                 </span>
                 <input
@@ -1282,11 +1282,11 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   value={rpaQty}
                   onChange={(e) => setRpaQty(e.target.value)}
                   required
-                  className="font-code min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="block text-xs font-medium text-[var(--text-primary)]">
+                <span className="block text-xs font-medium text-ink">
                   {rt.replacementModal.receivedDateLabel}
                 </span>
                 <input
@@ -1295,11 +1295,11 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   value={rpaDate}
                   onChange={(e) => setRpaDate(e.target.value)}
                   required
-                  className="font-code min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="block text-xs font-medium text-[var(--text-primary)]">
+                <span className="block text-xs font-medium text-ink">
                   {rt.replacementModal.deliveryNoteLabel}
                 </span>
                 <input
@@ -1309,11 +1309,11 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   onChange={(e) => setRpaDeliveryNote(e.target.value)}
                   placeholder={rt.replacementModal.deliveryNotePlaceholder}
                   required
-                  className="font-code min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="block text-xs font-medium text-[var(--text-primary)]">
+                <span className="block text-xs font-medium text-ink">
                   {rt.replacementModal.stationLabel}
                 </span>
                 <input
@@ -1323,11 +1323,11 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   onChange={(e) => setRpaStation(e.target.value)}
                   placeholder={rt.replacementModal.stationPlaceholder}
                   required
-                  className="min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
               <label className="block space-y-1 sm:col-span-2">
-                <span className="block text-xs font-medium text-[var(--text-primary)]">
+                <span className="block text-xs font-medium text-ink">
                   {rt.replacementModal.vehicleRefLabel}
                 </span>
                 <input
@@ -1335,11 +1335,11 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   type="text"
                   value={rpaVehicleRef}
                   onChange={(e) => setRpaVehicleRef(e.target.value)}
-                  className="font-code min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
               <label className="block space-y-1 sm:col-span-2">
-                <span className="block text-xs font-medium text-[var(--text-primary)]">
+                <span className="block text-xs font-medium text-ink">
                   {rt.replacementModal.notesLabel}
                 </span>
                 <input
@@ -1347,16 +1347,16 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   type="text"
                   value={rpaNotes}
                   onChange={(e) => setRpaNotes(e.target.value)}
-                  className="min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
-              <label className="flex min-h-9 items-center gap-2 text-xs text-[var(--text-primary)] sm:col-span-4">
+              <label className="flex min-h-9 items-center gap-2 text-xs text-ink sm:col-span-4">
                 <input
                   id="ret-rpa-inspect"
                   type="checkbox"
                   checked={rpaFlagInspect}
                   onChange={(e) => setRpaFlagInspect(e.target.checked)}
-                  className="h-4 w-4 accent-[var(--accent-primary)]"
+                  className="h-4 w-4 accent-ink"
                 />
                 <span>{rt.replacementModal.flagInspectionLabel}</span>
               </label>
@@ -1366,7 +1366,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               <div className="px-4 py-3">
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-xs text-[var(--status-danger-text)]"
+                  className="flex items-start gap-2 rounded-sm bg-danger-wash px-3.5 py-3 text-xs text-danger"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                   <span>{rpaError}</span>
@@ -1374,12 +1374,12 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               </div>
             ) : null}
 
-            <div className="flex flex-wrap items-center gap-2.5 bg-[var(--bg-subtle)]/50 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2.5 bg-canvas/50 px-4 py-3">
               <button
                 type="submit"
                 id="ret-rpa-submit-btn"
                 disabled={rpaBusy}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
               >
                 <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{rpaBusy ? rt.replacementModal.submitBusy : rt.replacementModal.submitButton}</span>
@@ -1393,7 +1393,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       <div
         role="tablist"
         aria-label={rt.tabListLabel}
-        className="flex flex-wrap items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1.5"
+        className="flex flex-wrap gap-x-5 border-b border-hairline"
       >
         {(["queued", "returns", "replacements", "credits"] as ReturnsTab[]).map((tabKey) => {
           const isActive = activeTab === tabKey;
@@ -1417,14 +1417,14 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               id={`ret-tab-${tabKey}`}
               data-testid={`tab-${tabKey}`}
               onClick={() => setActiveTab(tabKey)}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] px-3 text-xs font-semibold ${
+              className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${
                 isActive
-                  ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)] hover:text-[var(--text-primary)]"
+                  ? "border-b-2 border-cobalt text-ink"
+                  : "border-b-2 border-transparent text-pebble hover:text-ink"
               }`}
             >
               <span>{rt.tabs[tabKey]}</span>
-              <span className="font-code text-[11px] tabular-nums opacity-85">({String(count)})</span>
+              <span className="font-code text-xs tabular-nums opacity-85">({String(count)})</span>
             </button>
           );
         })}
@@ -1440,19 +1440,19 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       {activeTab === "queued" ? (
         <div className="space-y-4">
           {/* M1 Unvalued Dock Rejections */}
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {rt.subQueues.m1Unvalued}
             </div>
             {overview.queuedUnvaluedRejections.length === 0 ? (
               <div className="p-6 text-center">
-                <p className="text-xs font-semibold text-[var(--text-primary)]">{rt.emptyUnvaluedTitle}</p>
-                <p className="mt-1 text-xs text-[var(--text-secondary)]">{rt.emptyUnvaluedBody}</p>
+                <p className="text-xs font-semibold text-ink">{rt.emptyUnvaluedTitle}</p>
+                <p className="mt-1 text-xs text-pebble">{rt.emptyUnvaluedBody}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table id="ret-queue-m1-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2.5 pl-4 pr-2 font-semibold">{rt.colSourceDoc}</th>
                       <th scope="col" className="py-2.5 px-2 font-semibold">{rt.colItemAndPo}</th>
@@ -1461,39 +1461,39 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       <th scope="col" className="py-2.5 pl-2 pr-4 text-right font-semibold">{rt.colAction}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {overview.queuedUnvaluedRejections.map((row) => (
                       <tr key={row.goodsReceiptLineId} className="block p-3 md:table-row md:p-0">
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colSourceDoc}</span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{rt.colSourceDoc}</span>
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {row.receiptNumber}
                           </div>
-                          <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code text-xs tabular-nums text-pebble">
                             {row.receivedDate} · {row.supplierCode}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colItemAndPo}</span>
-                          <div className="font-semibold text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{rt.colItemAndPo}</span>
+                          <div className="font-semibold text-ink">
                             <span className="font-code">{row.itemCode}</span> — {row.itemName}
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="text-xs text-pebble">
                             <span className="font-code tabular-nums">{row.poNumber}</span> · {row.supplierLegalName}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colQtyEligible}</span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{rt.colQtyEligible}</span>
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {formatQuantityValue(row.eligibleQuantity, locale)} {row.baseUomCode}
                           </div>
-                          <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code text-xs tabular-nums text-pebble">
                             / {formatQuantityValue(row.dockRejectedBaseQuantity, locale)} {row.baseUomCode}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colUnitCostPrice}</span>
-                          <div className="font-code tabular-nums text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{rt.colUnitCostPrice}</span>
+                          <div className="font-code tabular-nums text-ink">
                             {formatUnitCostIdr(row.authorizedUnitCostBase)}
                           </div>
                         </td>
@@ -1503,7 +1503,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                               type="button"
                               id={`ret-prepare-m1-${row.goodsReceiptLineId}`}
                               onClick={() => openComposerFromM1(row)}
-                              className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
                             >
                               {rt.prepareReturnButton}
                             </button>
@@ -1518,19 +1518,19 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           </section>
 
           {/* M2 Valued Unbilled Receipts (GRNI) */}
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {rt.subQueues.m2Unbilled}
             </div>
             {overview.queuedValuedUnbilledLines.length === 0 ? (
               <div className="p-6 text-center">
-                <p className="text-xs font-semibold text-[var(--text-primary)]">{rt.emptyUnbilledTitle}</p>
-                <p className="mt-1 text-xs text-[var(--text-secondary)]">{rt.emptyUnbilledBody}</p>
+                <p className="text-xs font-semibold text-ink">{rt.emptyUnbilledTitle}</p>
+                <p className="mt-1 text-xs text-pebble">{rt.emptyUnbilledBody}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table id="ret-queue-m2-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2.5 pl-4 pr-2 font-semibold">{rt.colSourceDoc}</th>
                       <th scope="col" className="py-2.5 px-2 font-semibold">{rt.colItemAndPo}</th>
@@ -1539,43 +1539,43 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       <th scope="col" className="py-2.5 pl-2 pr-4 text-right font-semibold">{rt.colAction}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {overview.queuedValuedUnbilledLines.map((row) => (
                       <tr key={row.receiptAccrualLineId} className="block p-3 md:table-row md:p-0">
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colSourceDoc}</span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{rt.colSourceDoc}</span>
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {row.accrualNumber}
                           </div>
-                          <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code text-xs tabular-nums text-pebble">
                             {row.receiptNumber} · {row.accrualPostingDate}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colItemAndPo}</span>
-                          <div className="font-semibold text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{rt.colItemAndPo}</span>
+                          <div className="font-semibold text-ink">
                             <span className="font-code">{row.itemCode}</span> — {row.itemName}
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="text-xs text-pebble">
                             <span className="font-code tabular-nums">{row.poNumber}</span> · {row.supplierLegalName}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colQtyEligible}</span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{rt.colQtyEligible}</span>
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {formatQuantityValue(row.eligibleQuantity, locale)} {row.baseUomCode}
                           </div>
-                          <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code text-xs tabular-nums text-pebble">
                             {rt.micro.grniOpenShort} {formatQuantityValue(row.remainingUnbilledBaseQuantity, locale)} ·{" "}
                             {rt.micro.poolShort} {formatQuantityValue(row.poolValuedBaseQuantity, locale)}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colUnitCostPrice}</span>
-                          <div className="font-code tabular-nums text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{rt.colUnitCostPrice}</span>
+                          <div className="font-code tabular-nums text-ink">
                             {formatUnitCostIdr(row.receiptUnitCostBase)}
                           </div>
-                          <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code text-xs tabular-nums text-pebble">
                             MAC {formatUnitCostIdr(row.poolMovingAverageCost)}
                           </div>
                         </td>
@@ -1586,7 +1586,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                               id={`ret-prepare-m2-${row.receiptAccrualLineId}`}
                               disabled={Number(row.eligibleQuantity) <= 0}
                               onClick={() => openComposerFromM2(row)}
-                              className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:cursor-not-allowed disabled:opacity-50"
+                              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               {rt.prepareReturnButton}
                             </button>
@@ -1601,19 +1601,19 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           </section>
 
           {/* M3 Valued Billed Invoices (AP Credit Note Queue + M5/M6 Blocks) */}
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {rt.subQueues.m3Billed}
             </div>
             {overview.queuedValuedBilledLines.length === 0 ? (
               <div className="p-6 text-center">
-                <p className="text-xs font-semibold text-[var(--text-primary)]">{rt.emptyBilledTitle}</p>
-                <p className="mt-1 text-xs text-[var(--text-secondary)]">{rt.emptyBilledBody}</p>
+                <p className="text-xs font-semibold text-ink">{rt.emptyBilledTitle}</p>
+                <p className="mt-1 text-xs text-pebble">{rt.emptyBilledBody}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table id="ret-queue-m3-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2.5 pl-4 pr-2 font-semibold">{rt.colSourceDoc}</th>
                       <th scope="col" className="py-2.5 px-2 font-semibold">{rt.colItemAndPo}</th>
@@ -1622,40 +1622,40 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       <th scope="col" className="py-2.5 pl-2 pr-4 text-right font-semibold">{rt.colAction}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {overview.queuedValuedBilledLines.map((row) => {
                       const isSupported = row.matrixStatusCode === "M3";
                       return (
                         <tr key={row.supplierBillLineId} className="block p-3 md:table-row md:p-0">
                           <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colSourceDoc}</span>
-                            <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                            <span className="block font-medium text-pebble md:hidden">{rt.colSourceDoc}</span>
+                            <div className="font-code font-semibold tabular-nums text-ink">
                               {row.billNumber}
                             </div>
-                            <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                            <div className="font-code text-xs tabular-nums text-pebble">
                               {row.supplierInvoiceNumber} · {row.payableNumber}
                             </div>
                           </td>
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colItemAndPo}</span>
-                            <div className="font-semibold text-[var(--text-primary)]">
+                            <span className="block font-medium text-pebble md:hidden">{rt.colItemAndPo}</span>
+                            <div className="font-semibold text-ink">
                               <span className="font-code">{row.itemCode}</span> — {row.itemName}
                             </div>
-                            <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                            <div className="font-code text-xs tabular-nums text-pebble">
                               @ {formatUnitCostIdr(row.invoiceUnitPriceBase)} · {row.ppnTaxCodeSnapshot}
                             </div>
                           </td>
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colQtyEligible}</span>
-                            <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                            <span className="block font-medium text-pebble md:hidden">{rt.colQtyEligible}</span>
+                            <div className="font-code font-semibold tabular-nums text-ink">
                               {formatQuantityValue(row.remainingCreditableQuantity, locale)} {row.baseUomCode}
                             </div>
-                            <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                            <div className="font-code text-xs tabular-nums text-pebble">
                               / {formatQuantityValue(row.billedBaseQuantity, locale)} {row.baseUomCode}
                             </div>
                           </td>
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colMatrixState}</span>
+                            <span className="block font-medium text-pebble md:hidden">{rt.colMatrixState}</span>
                             <div className="flex flex-col items-start gap-1">
                               <DispositionBadge
                                 disposition={isSupported ? "SUPPORTED" : "BLOCKED_POLICY_OD05"}
@@ -1666,7 +1666,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                                 }`}
                               />
                               {row.matrixBlockReason ? (
-                                <span className="text-[11px] text-[var(--status-danger-text)]">
+                                <span className="text-xs text-danger">
                                   {rt.errors[row.matrixBlockReason] ?? row.matrixBlockReason}
                                 </span>
                               ) : null}
@@ -1679,7 +1679,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                                 id={`ret-prepare-m3-${row.supplierBillLineId}`}
                                 disabled={!isSupported}
                                 onClick={() => openComposerFromM3(row)}
-                                className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:cursor-not-allowed disabled:opacity-50"
+                                className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 {rt.prepareReturnButton}
                               </button>
@@ -1698,19 +1698,19 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
       {/* TAB 2: Return Authorizations (SRN) */}
       {activeTab === "returns" ? (
-        <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-          <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+        <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+          <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
             {rt.tabs.returns}
           </div>
           {overview.returns.length === 0 ? (
             <div className="p-6 text-center">
-              <p className="text-xs font-semibold text-[var(--text-primary)]">{rt.emptyReturnsTitle}</p>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">{rt.emptyReturnsBody}</p>
+              <p className="text-xs font-semibold text-ink">{rt.emptyReturnsTitle}</p>
+              <p className="mt-1 text-xs text-pebble">{rt.emptyReturnsBody}</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table id="ret-returns-table" className="w-full border-collapse text-left text-xs">
-                <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] md:table-header-group">
+                <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="py-2.5 pl-4 pr-2 font-semibold">{rt.colReturnNumber}</th>
                     <th scope="col" className="py-2.5 px-2 font-semibold">{rt.colCaseAndMode}</th>
@@ -1719,59 +1719,59 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     <th scope="col" className="py-2.5 pl-2 pr-4 text-right font-semibold">{rt.colAction}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border-hairline)]">
+                <tbody className="divide-y divide-hairline">
                   {overview.returns.map((ret) => {
                     const isViewing = selectedDetail?.returnHeader.supplierReturnId === ret.supplierReturnId;
                     return (
                       <tr
                         key={ret.supplierReturnId}
-                        className={`block p-3 md:table-row md:p-0 ${isViewing ? "bg-[var(--bg-subtle)]" : ""}`}
+                        className={`block p-3 md:table-row md:p-0 ${isViewing ? "bg-cobalt-wash" : ""}`}
                       >
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colReturnNumber}</span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{rt.colReturnNumber}</span>
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {ret.returnNumber ?? ret.draftCode}
                           </div>
-                          <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code text-xs tabular-nums text-pebble">
                             {ret.returnDate} · {ret.poNumberSnapshot}
                             {ret.billNumberSnapshot ? ` · ${ret.billNumberSnapshot}` : ""}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colCaseAndMode}</span>
-                          <div className="font-medium text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{rt.colCaseAndMode}</span>
+                          <div className="font-medium text-ink">
                             {rt.caseTypeLabels[ret.returnCaseType] ?? ret.returnCaseType}
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="text-xs text-pebble">
                             {rt.resolutionModeLabels[ret.resolutionMode] ?? ret.resolutionMode}
                             {ret.taxReturnNoteNumber ? ` · NR ${ret.taxReturnNoteNumber}` : ""}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colAmounts}</span>
-                          <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <span className="block font-medium text-pebble md:hidden">{rt.colAmounts}</span>
+                          <div className="font-code font-semibold tabular-nums text-ink">
                             {formatQuantityValue(ret.totalReturnedBaseQuantity, locale)} {rt.micro.qtyShort} ·{" "}
                             {rt.micro.invShort} {formatIdr(ret.totalInventoryCreditAmount)}
                           </div>
-                          <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code text-xs tabular-nums text-pebble">
                             {rt.micro.grniShort} {formatIdr(ret.totalGrniReversalAmount)} · {rt.micro.creditShort}{" "}
                             {formatIdr(ret.totalCreditNoteAmount)}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colStatus}</span>
+                          <span className="block font-medium text-pebble md:hidden">{rt.colStatus}</span>
                           <div className="flex flex-wrap items-center gap-1.5">
                             <ReturnStatusBadge
                               status={ret.status}
                               label={rt.statusLabels[ret.status] ?? ret.status}
                             />
                             {ret.creditNumber ? (
-                              <span className="font-code text-[11px] font-semibold text-[var(--status-ok-text)]">
+                              <span className="font-code text-xs font-semibold text-ok">
                                 {ret.creditNumber}
                               </span>
                             ) : null}
                           </div>
-                          <div className="font-code mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                          <div className="font-code mt-0.5 text-xs text-pebble">
                             {ret.submittedByEmail ?? "—"}
                           </div>
                         </td>
@@ -1779,10 +1779,10 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           <button
                             type="button"
                             onClick={() => handleOpenDetail(ret.supplierReturnId)}
-                            className={`inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border px-3 text-xs font-semibold ${
+                            className={`inline-flex min-h-9 items-center rounded-sm border px-3 text-xs font-semibold ${
                               isViewing
-                                ? "border-[var(--accent-primary)] bg-[var(--accent-tint)] text-[var(--accent-primary)]"
-                                : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                                ? "border-cobalt-line bg-cobalt-wash text-ink"
+                                : "border-hairline bg-surface text-ink hover:bg-canvas"
                             }`}
                           >
                             {isViewing ? rt.activeDetailButton : rt.openDetailButton}
@@ -1800,19 +1800,19 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
       {/* TAB 3: Replacement Entitlements (RPA) */}
       {activeTab === "replacements" ? (
-        <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-          <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+        <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+          <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
             {rt.tabs.replacements}
           </div>
           {overview.replacementAuthorizations.length === 0 ? (
             <div className="p-6 text-center">
-              <p className="text-xs font-semibold text-[var(--text-primary)]">{rt.emptyReplacementsTitle}</p>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">{rt.emptyReplacementsBody}</p>
+              <p className="text-xs font-semibold text-ink">{rt.emptyReplacementsTitle}</p>
+              <p className="mt-1 text-xs text-pebble">{rt.emptyReplacementsBody}</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table id="ret-replacements-table" className="w-full border-collapse text-left text-xs">
-                <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] md:table-header-group">
+                <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="py-2.5 pl-4 pr-2 font-semibold">{rt.colRpaNumber}</th>
                     <th scope="col" className="py-2.5 px-2 font-semibold">{rt.colItemAndPo}</th>
@@ -1822,49 +1822,49 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     <th scope="col" className="py-2.5 pl-2 pr-4 text-right font-semibold">{rt.colAction}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border-hairline)]">
+                <tbody className="divide-y divide-hairline">
                   {overview.replacementAuthorizations.map((rpa) => (
                     <tr key={rpa.replacementAuthorizationId} className="block p-3 md:table-row md:p-0">
                       <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                        <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colRpaNumber}</span>
-                        <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                        <span className="block font-medium text-pebble md:hidden">{rt.colRpaNumber}</span>
+                        <div className="font-code font-semibold tabular-nums text-ink">
                           {rpa.authorizationNumber}
                         </div>
-                        <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                        <div className="font-code text-xs tabular-nums text-pebble">
                           {rpa.returnNumber} · {formatJakartaDateTime(rpa.createdAtUtc, locale)}
                         </div>
                       </td>
                       <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                        <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colItemAndPo}</span>
-                        <div className="font-semibold text-[var(--text-primary)]">
+                        <span className="block font-medium text-pebble md:hidden">{rt.colItemAndPo}</span>
+                        <div className="font-semibold text-ink">
                           <span className="font-code">{rpa.itemCode}</span> — {rpa.itemName}
                         </div>
-                        <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                        <div className="font-code text-xs tabular-nums text-pebble">
                           {rpa.poNumber}
                         </div>
                       </td>
                       <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                        <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colRpaEntitlement}</span>
-                        <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                        <span className="block font-medium text-pebble md:hidden">{rt.colRpaEntitlement}</span>
+                        <div className="font-code font-semibold tabular-nums text-ink">
                           {formatQuantityValue(rpa.remainingBaseQuantity, locale)} /{" "}
                           {formatQuantityValue(rpa.authorizedBaseQuantity, locale)} {rpa.baseUomCode}
                         </div>
-                        <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                        <div className="font-code text-xs tabular-nums text-pebble">
                           {rt.micro.delivShort} {formatQuantityValue(rpa.deliveredBaseQuantity, locale)} ·{" "}
                           {rt.micro.accShort} {formatQuantityValue(rpa.acceptedBaseQuantity, locale)}
                         </div>
                       </td>
                       <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                        <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colRpaCost}</span>
-                        <div className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                        <span className="block font-medium text-pebble md:hidden">{rt.colRpaCost}</span>
+                        <div className="font-code font-semibold tabular-nums text-ink">
                           {formatUnitCostIdr(rpa.authorizedInventoryUnitCostBase)}
                         </div>
-                        <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                        <div className="font-code text-xs tabular-nums text-pebble">
                           {rt.micro.apDeltaShort}: {formatIdr(rpa.commercialIncrementalUnitPrice)}
                         </div>
                       </td>
                       <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                        <span className="mb-1 block font-medium text-[var(--text-secondary)] md:hidden">{rt.colStatus}</span>
+                        <span className="mb-1 block font-medium text-pebble md:hidden">{rt.colStatus}</span>
                         <RpaStatusBadge
                           status={rpa.status}
                           label={rt.rpaStatusLabels[rpa.status] ?? rpa.status}
@@ -1878,7 +1878,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                             type="button"
                             id={`ret-receive-rpa-${rpa.replacementAuthorizationId}`}
                             onClick={() => openReceiveReplacement(rpa.replacementAuthorizationId)}
-                            className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
                           >
                             {rt.receiveReplacementButton}
                           </button>
@@ -1895,19 +1895,19 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
       {/* TAB 4: AP Supplier Credit Notes (SCN) */}
       {activeTab === "credits" ? (
-        <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-          <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+        <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+          <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
             {rt.tabs.credits}
           </div>
           {overview.supplierCredits.length === 0 ? (
             <div className="p-6 text-center">
-              <p className="text-xs font-semibold text-[var(--text-primary)]">{rt.emptyCreditsTitle}</p>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">{rt.emptyCreditsBody}</p>
+              <p className="text-xs font-semibold text-ink">{rt.emptyCreditsTitle}</p>
+              <p className="mt-1 text-xs text-pebble">{rt.emptyCreditsBody}</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table id="ret-credits-table" className="w-full border-collapse text-left text-xs">
-                <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] md:table-header-group">
+                <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="py-2.5 pl-4 pr-2 font-semibold">{rt.colCreditNumber}</th>
                     <th scope="col" className="py-2.5 px-2 font-semibold">{rt.colNotaRetur}</th>
@@ -1915,34 +1915,34 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     <th scope="col" className="py-2.5 pl-2 pr-4 text-right font-semibold">{rt.colPostedRefs}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border-hairline)]">
+                <tbody className="divide-y divide-hairline">
                   {overview.supplierCredits.map((credit) => (
                     <tr key={credit.supplierCreditId} className="block p-3 md:table-row md:p-0">
                       <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                        <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colCreditNumber}</span>
-                        <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                        <span className="block font-medium text-pebble md:hidden">{rt.colCreditNumber}</span>
+                        <div className="font-code font-semibold tabular-nums text-ink">
                           {credit.creditNumber}
                         </div>
-                        <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                        <div className="font-code text-xs tabular-nums text-pebble">
                           {credit.returnNumber} · {rt.micro.billShort} {credit.billNumber} · {rt.micro.payableShort}{" "}
                           {credit.payableNumber}
                         </div>
                       </td>
                       <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                        <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colNotaRetur}</span>
-                        <div className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                        <span className="block font-medium text-pebble md:hidden">{rt.colNotaRetur}</span>
+                        <div className="font-code font-semibold tabular-nums text-ink">
                           {credit.taxReturnNoteNumber ?? "—"}
                         </div>
-                        <div className="text-[11px] text-[var(--text-secondary)]">
+                        <div className="text-xs text-pebble">
                           {credit.supplierLegalName}
                         </div>
                       </td>
                       <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                        <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colCreditBreakdown}</span>
-                        <div className="font-code font-bold tabular-nums text-[var(--status-ok-text)]">
+                        <span className="block font-medium text-pebble md:hidden">{rt.colCreditBreakdown}</span>
+                        <div className="font-code font-semibold tabular-nums text-ink">
                           Dr 2100: {formatIdr(credit.totalCreditAmount)}
                         </div>
-                        <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                        <div className="font-code text-xs tabular-nums text-pebble">
                           <span>
                             {rt.micro.baseShort} {formatIdr(credit.subtotalCreditAmount)} · PPN{" "}
                             {formatIdr(credit.ppnReversalAmount)}
@@ -1956,11 +1956,11 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         </div>
                       </td>
                       <td className="block py-1 md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right">
-                        <span className="block font-medium text-[var(--text-secondary)] md:hidden">{rt.colPostedRefs}</span>
-                        <div className="font-code whitespace-nowrap font-semibold tabular-nums text-[var(--text-primary)]">
+                        <span className="block font-medium text-pebble md:hidden">{rt.colPostedRefs}</span>
+                        <div className="font-code whitespace-nowrap font-semibold tabular-nums text-ink">
                           {credit.journalNumber}
                         </div>
-                        <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--text-secondary)]">
+                        <div className="font-code whitespace-nowrap text-xs tabular-nums text-pebble">
                           {credit.movementNumber} · {credit.postingDate}
                         </div>
                       </td>

@@ -49,34 +49,34 @@ function InvitationAcceptanceForm() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div className="border-b border-[var(--border-hairline)] pb-4">
-        <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+      <div className="border-b border-hairline pb-4">
+        <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">
           {t.invitations.heading}
         </h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+        <p className="mt-1 text-sm text-pebble">
           {t.invitations.lead}
         </p>
       </div>
 
       {accepted ? (
-        <section className="rounded-[var(--radius-md)] border border-[var(--status-ok-border)] bg-[var(--bg-surface)] p-6">
+        <section className="rounded-md border border-hairline bg-surface p-6">
           <div className="flex items-start gap-3">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-text)]">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-ok-wash text-ok">
               <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </span>
             <div className="space-y-2">
-              <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              <h2 className="text-base font-semibold text-ink">
                 {t.invitations.successTitle} —{" "}
                 <span className="font-code">{accepted.tenantCode} · {accepted.entityCode}</span>
               </h2>
-              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p className="text-sm leading-relaxed text-pebble">
                 {t.invitations.successBody}
               </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {accepted.grantedPermissions.map((perm) => (
                   <span
                     key={perm}
-                    className="font-code rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs text-[var(--text-secondary)]"
+                    className="font-code rounded-sm border border-hairline bg-canvas px-2 py-0.5 text-xs text-pebble"
                   >
                     {perm}
                   </span>
@@ -85,10 +85,10 @@ function InvitationAcceptanceForm() {
             </div>
           </div>
 
-          <div className="mt-5 border-t border-[var(--border-hairline)] pt-4">
+          <div className="mt-5 border-t border-hairline pt-4">
             <Link
               href={`/w/${accepted.tenantId}/${accepted.legalEntityId}`}
-              className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-sm font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+              className="inline-flex min-h-10 items-center gap-2 rounded-sm bg-ink px-4 text-sm font-semibold text-canvas hover:bg-inkline"
             >
               <span>{t.invitations.enterGrantedEntity}</span>
               <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -96,10 +96,10 @@ function InvitationAcceptanceForm() {
           </div>
         </section>
       ) : (
-        <section className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-          <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-            <KeyRound className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-            <h2 className="text-xs font-semibold text-[var(--text-primary)]">
+        <section className="rounded-md border border-hairline bg-surface">
+          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <KeyRound className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+            <h2 className="text-xs font-semibold text-ink">
               {t.invitations.cardTitle}
             </h2>
           </div>
@@ -108,7 +108,7 @@ function InvitationAcceptanceForm() {
             {errorMsg ? (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3.5 py-2.5 text-sm text-[var(--status-danger-text)]"
+                className="flex items-start gap-2.5 rounded-sm bg-danger-wash px-3.5 py-3 text-sm text-danger"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span>{errorMsg}</span>
@@ -116,7 +116,7 @@ function InvitationAcceptanceForm() {
             ) : null}
 
             <div>
-              <label htmlFor="invitation-token" className="block text-xs font-semibold text-[var(--text-primary)]">
+              <label htmlFor="invitation-token" className="block text-xs font-semibold text-ink">
                 {t.invitations.tokenLabel}
               </label>
               <input
@@ -130,12 +130,12 @@ function InvitationAcceptanceForm() {
                   setTokenError(null);
                 }}
                 placeholder={t.invitations.tokenPlaceholder}
-                className={`font-code mt-1.5 h-11 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] ${
-                  tokenError ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                className={`font-code mt-1.5 h-11 w-full rounded-sm border bg-surface px-3 text-sm text-ink ${
+                  tokenError ? "border-danger" : "border-control"
                 }`}
               />
               {tokenError ? (
-                <p id="invitation-token-error" role="alert" className="mt-1.5 text-xs text-[var(--status-danger-text)]">
+                <p id="invitation-token-error" role="alert" className="mt-1.5 text-xs text-danger">
                   {tokenError}
                 </p>
               ) : null}
@@ -144,7 +144,7 @@ function InvitationAcceptanceForm() {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-sm font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+              className="inline-flex min-h-10 items-center justify-center rounded-sm bg-ink px-4 text-sm font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
             >
               {submitting ? t.invitations.submitBusy : t.invitations.submitButton}
             </button>

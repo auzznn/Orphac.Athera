@@ -159,9 +159,9 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
 
   if (loading && !detail) {
     return (
-      <div className="mx-auto max-w-5xl rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-        <div className="h-5 w-56 animate-pulse rounded bg-[var(--bg-chrome)]" />
-        <p className="mt-3 text-sm text-[var(--text-secondary)]">{t.entitySheet.loadingEntity}</p>
+      <div className="mx-auto max-w-5xl rounded-md border border-hairline bg-surface p-6">
+        <div className="h-5 w-56 animate-pulse rounded-xs bg-canvas" />
+        <p className="mt-3 text-sm text-pebble">{t.entitySheet.loadingEntity}</p>
       </div>
     );
   }
@@ -175,16 +175,16 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
       <div className="mx-auto max-w-2xl">
         <section
           role="alert"
-          className={`rounded-[var(--radius-md)] border bg-[var(--bg-surface)] p-6 ${
-            isForbidden ? "border-[var(--status-warn-border)]" : "border-[var(--status-danger-border)]"
+          className={`rounded-md border bg-surface p-6 ${
+            isForbidden ? "border-hairline" : "border-hairline"
           }`}
         >
           <div className="flex items-start gap-3">
             <span
-              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border ${
+              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border ${
                 isForbidden
-                  ? "border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn-text)]"
-                  : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]"
+                  ? "bg-warn-wash text-warn"
+                  : "bg-danger-wash text-danger"
               }`}
             >
               {isForbidden ? (
@@ -194,14 +194,14 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
               )}
             </span>
             <div className="space-y-2">
-              <h1 className="text-lg font-semibold text-[var(--text-primary)]">
+              <h1 className="text-base font-semibold text-ink">
                 {isForbidden
                   ? t.entitySheet.forbiddenTitle
                   : isNotFound
                     ? t.entitySheet.unavailableTitle
                     : t.shell.errorHeading}
               </h1>
-              <p className="text-sm text-[var(--text-secondary)]">
+              <p className="text-sm text-pebble">
                 {isForbidden
                   ? t.entitySheet.forbiddenBody
                   : isNotFound
@@ -210,7 +210,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
               </p>
             </div>
           </div>
-          <div className="mt-5 flex flex-wrap gap-3 border-t border-[var(--border-hairline)] pt-4">
+          <div className="mt-5 flex flex-wrap gap-3 border-t border-hairline pt-4">
             {!isForbidden && !isNotFound ? (
               <button
                 type="button"
@@ -218,7 +218,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                   setLoading(true);
                   setReloadNonce((n) => n + 1);
                 }}
-                className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 text-sm font-semibold text-[var(--accent-primary-ink)]"
+                className="inline-flex min-h-10 items-center gap-2 rounded-sm bg-ink px-3.5 text-sm font-semibold text-canvas"
               >
                 <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{t.shell.errorRetry}</span>
@@ -226,7 +226,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
             ) : null}
             <Link
               href="/workspaces"
-              className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-10 items-center gap-2 rounded-sm border border-hairline bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-canvas"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               <span>{t.entitySheet.returnWorkspaces}</span>
@@ -242,13 +242,13 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline pb-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">
             {t.approvals.heading}
           </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+          <p className="mt-1 text-sm text-pebble">
+            <span className="font-code font-semibold tabular-nums text-ink">
               {detail.tenant.code} · {detail.entity.code}
             </span>
             {" — "}
@@ -258,7 +258,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
 
         <Link
           href={`/w/${tenantId}/${entityId}`}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>{detail.entity.code}</span>
@@ -268,7 +268,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
       {actionError ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-sm text-[var(--status-danger-text)]"
+          className="flex items-start gap-2.5 rounded-sm bg-danger-wash px-3.5 py-3 text-sm text-danger"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{actionError}</span>
@@ -276,22 +276,22 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
       ) : null}
 
       {canRequest ? (
-        <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-          <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-            <Send className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-            <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.approvals.requestCardTitle}</h2>
+        <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <Send className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+            <h2 className="text-xs font-semibold text-ink">{t.approvals.requestCardTitle}</h2>
           </div>
 
           <form onSubmit={handleSubmitRequest} noValidate className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-12">
             <div className="sm:col-span-4">
-              <label htmlFor="approval-policy" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="approval-policy" className="block text-xs font-semibold text-pebble">
                 {t.approvals.policyLabel}
               </label>
               <select
                 id="approval-policy"
                 value={policyCode}
                 onChange={(e) => setPolicyCode(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               >
                 {data.policies.map((p) => (
                   <option key={p.policyId} value={p.policyCode}>
@@ -302,14 +302,14 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
             </div>
 
             <div className="sm:col-span-3">
-              <label htmlFor="approval-permission" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="approval-permission" className="block text-xs font-semibold text-pebble">
                 {t.approvals.permissionLabel}
               </label>
               <select
                 id="approval-permission"
                 value={permissionCode}
                 onChange={(e) => setPermissionCode(e.target.value)}
-                className="font-code mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                className="font-code mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               >
                 {REQUESTABLE_PERMISSIONS.map((perm) => (
                   <option key={perm} value={perm}>
@@ -320,7 +320,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
             </div>
 
             <div className="sm:col-span-5">
-              <label htmlFor="approval-reason" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="approval-reason" className="block text-xs font-semibold text-pebble">
                 {t.approvals.reasonLabel}
               </label>
               <input
@@ -334,12 +334,12 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                   setReasonFieldError(null);
                 }}
                 placeholder={t.approvals.reasonPlaceholder}
-                className={`mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] ${
-                  reasonFieldError ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                className={`mt-1.5 h-10 w-full rounded-sm border bg-surface px-3 text-sm text-ink ${
+                  reasonFieldError ? "border-danger" : "border-control"
                 }`}
               />
               {reasonFieldError ? (
-                <p id="approval-reason-error" role="alert" className="mt-1 text-xs text-[var(--status-danger-text)]">
+                <p id="approval-reason-error" role="alert" className="mt-1 text-xs text-danger">
                   {reasonFieldError}
                 </p>
               ) : null}
@@ -349,7 +349,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-sm font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-2 rounded-sm bg-ink px-4 text-sm font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
               >
                 <span>{submitting ? t.approvals.submitBusy : t.approvals.submitButton}</span>
               </button>
@@ -358,18 +358,18 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
         </section>
       ) : null}
 
-      <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-          <ShieldCheck className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-          <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.approvals.casesCardTitle}</h2>
+      <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+        <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <ShieldCheck className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+          <h2 className="text-xs font-semibold text-ink">{t.approvals.casesCardTitle}</h2>
         </div>
 
         {data.cases.length === 0 ? (
-          <p className="p-6 text-sm text-[var(--text-secondary)]">{t.approvals.emptyCases}</p>
+          <p className="p-6 text-sm text-pebble">{t.approvals.emptyCases}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-secondary)] md:table-header-group">
+            <table className="w-full border-collapse text-left text-[13px]">
+              <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                 <tr>
                   <th scope="col" className="px-4 py-2.5">{t.approvals.colCase}</th>
                   <th scope="col" className="px-4 py-2.5">{t.approvals.colRequester}</th>
@@ -387,61 +387,61 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                   const needsMfaSetup = isPending && canDecide && !isSelf && item.requiresApproverMfa && !currentUser.mfaEnabled;
 
                   const statusClass = isApproved
-                    ? "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-text)]"
+                    ? "bg-ok-wash text-ok"
                     : isPending
-                      ? "border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn-text)]"
-                      : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]";
+                      ? "bg-warn-wash text-warn"
+                      : "bg-danger-wash text-danger";
 
                   return (
                     <tr
                       key={item.caseId}
-                      className="block border-b border-[var(--border-hairline)] p-4 last:border-b-0 md:table-row md:p-0"
+                      className="block border-b border-hairline p-4 last:border-b-0 md:table-row md:p-0"
                     >
                       <td className="block pb-2 md:table-cell md:px-4 md:py-3 md:align-top">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-code text-xs font-semibold text-[var(--text-primary)]">
+                          <span className="font-code text-xs font-semibold text-ink">
                             {item.targetPermissionCode}
                           </span>
                           {item.requiresApproverMfa ? (
-                            <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--status-warn-text)]">
-                              <Clock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
+                              <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                               <span>{t.approvals.mfaRequiredTag}</span>
                             </span>
                           ) : null}
                         </div>
-                        <p className="mt-1 text-sm text-[var(--text-primary)]">{item.requestReason}</p>
-                        <p className="font-code mt-0.5 text-xs text-[var(--text-muted)]">{item.policyCode}</p>
+                        <p className="mt-1 text-sm text-ink">{item.requestReason}</p>
+                        <p className="font-code mt-0.5 text-xs text-pebble">{item.policyCode}</p>
                       </td>
 
                       <td className="block pb-2 md:table-cell md:px-4 md:py-3 md:align-top">
-                        <span className="mb-0.5 block text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="mb-0.5 block text-xs font-medium text-pebble md:hidden">
                           {t.approvals.colRequester}
                         </span>
-                        <p className="text-xs font-medium text-[var(--text-primary)]">{item.requestedByName}</p>
-                        <p className="font-code text-xs tabular-nums text-[var(--text-secondary)]">
+                        <p className="text-xs font-medium text-ink">{item.requestedByName}</p>
+                        <p className="font-code text-xs tabular-nums text-pebble">
                           {formatJakartaDateTime(item.requestedAtUtc, locale)}
                         </p>
                         {item.decidedByName ? (
-                          <div className="mt-1.5 border-t border-[var(--border-hairline)] pt-1.5 text-xs text-[var(--text-secondary)]">
+                          <div className="mt-1.5 border-t border-hairline pt-1.5 text-xs text-pebble">
                             <p>
                               {t.approvals.decidedPrefix}:{" "}
-                              <span className="font-medium text-[var(--text-primary)]">{item.decidedByName}</span>
+                              <span className="font-medium text-ink">{item.decidedByName}</span>
                             </p>
                             {item.decidedAtUtc ? (
-                              <p className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                              <p className="font-code text-xs tabular-nums text-pebble">
                                 {formatJakartaDateTime(item.decidedAtUtc, locale)}
                               </p>
                             ) : null}
-                            <p className="text-[var(--text-primary)]">{item.decisionReason}</p>
+                            <p className="text-ink">{item.decisionReason}</p>
                           </div>
                         ) : null}
                       </td>
 
                       <td className="block pb-2 md:table-cell md:px-4 md:py-3 md:align-top">
-                        <span className="mb-1 block text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="mb-1 block text-xs font-medium text-pebble md:hidden">
                           {t.approvals.colStatus}
                         </span>
-                        <span className={`inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold ${statusClass}`}>
+                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass}`}>
                           {isApproved ? (
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                           ) : isPending ? (
@@ -465,14 +465,14 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                         } md:px-4 md:py-3 md:align-top`}
                       >
                         {isPending && isSelf ? (
-                          <div className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2.5 py-2 text-xs text-[var(--status-warn-text)]">
+                          <div className="flex items-start gap-2 rounded-sm bg-warn-wash px-3.5 py-3 text-xs text-warn">
                             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                             <span>{t.approvals.selfApprovalNotice}</span>
                           </div>
                         ) : isPending && canDecide ? (
                           <div className="space-y-2">
                             {needsMfaSetup ? (
-                              <div className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2.5 py-2 text-xs text-[var(--status-warn-text)]">
+                              <div className="flex items-start gap-2 rounded-sm bg-warn-wash px-3.5 py-3 text-xs text-warn">
                                 <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                                 <div>
                                   <p>{t.approvals.mfaEnrollPrompt}</p>
@@ -499,15 +499,15 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                   });
                                 }}
                                 placeholder={t.approvals.decisionReasonPlaceholder}
-                                className={`h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] ${
-                                  rowFieldErr ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                                className={`h-9 w-full rounded-sm border bg-surface px-2.5 text-xs text-ink ${
+                                  rowFieldErr ? "border-danger" : "border-control"
                                 }`}
                               />
                               {rowFieldErr ? (
                                 <p
                                   id={`decision-err-${item.caseId}`}
                                   role="alert"
-                                  className="mt-1 text-xs text-[var(--status-danger-text)]"
+                                  className="mt-1 text-xs text-danger"
                                 >
                                   {rowFieldErr}
                                 </p>
@@ -519,7 +519,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                 disabled={isDecidingRow || needsMfaSetup}
                                 aria-label={`${t.approvals.approveButton} (${item.targetPermissionCode} — ${item.requestedByName})`}
                                 onClick={() => handleDecision(item.caseId, "APPROVED")}
-                                className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                                className="inline-flex min-h-9 items-center rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                               >
                                 {isDecidingRow && decidingAction.decision === "APPROVED"
                                   ? t.approvals.decidingBusy
@@ -530,7 +530,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                 disabled={isDecidingRow || needsMfaSetup}
                                 aria-label={`${t.approvals.rejectButton} (${item.targetPermissionCode} — ${item.requestedByName})`}
                                 onClick={() => handleDecision(item.caseId, "REJECTED")}
-                                className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] disabled:opacity-60"
+                                className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-danger hover:bg-danger-wash disabled:opacity-60"
                               >
                                 {isDecidingRow && decidingAction.decision === "REJECTED"
                                   ? t.approvals.decidingBusy
@@ -539,7 +539,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                             </div>
                           </div>
                         ) : (
-                          <span className="text-xs text-[var(--text-muted)]">—</span>
+                          <span className="text-xs text-pebble">—</span>
                         )}
                       </td>
                     </tr>

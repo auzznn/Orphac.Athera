@@ -28,7 +28,7 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 export function SalesStatusBadge({ status, label }: { status: string; label: string }) {
   if (status === "APPROVED" || status === "FULLY_DISPATCHED") {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-ok-text)]">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span>{label}</span>
       </span>
@@ -36,7 +36,7 @@ export function SalesStatusBadge({ status, label }: { status: string; label: str
   }
   if (status === "REJECTED" || status === "CANCELLED") {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-danger-text)]">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-danger-wash px-2.5 py-1 text-xs font-semibold text-danger">
         <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span>{label}</span>
       </span>
@@ -44,14 +44,14 @@ export function SalesStatusBadge({ status, label }: { status: string; label: str
   }
   if (status === "SUPERSEDED" || status === "CLOSED" || status === "SHORT_CLOSED") {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline bg-surface px-2.5 py-1 text-xs font-semibold text-pebble">
         <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span>{label}</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-warn-text)]">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
       <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
       <span>{label}</span>
     </span>
@@ -189,13 +189,13 @@ export function SalesOrderDetailSheet({
     <section
       id="so-detail-sheet"
       aria-label={dt.titlePrefix}
-      className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)]"
+      className="overflow-hidden rounded-md border border-hairline bg-surface"
     >
       {/* Top Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-          <h2 className="font-code text-sm font-bold tabular-nums text-[var(--text-primary)]">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+          <h2 className="font-code text-sm font-semibold tabular-nums text-ink">
             {detail.soNumber ?? detail.draftCode}
           </h2>
           <SalesStatusBadge
@@ -210,13 +210,13 @@ export function SalesOrderDetailSheet({
 
         <div className="flex flex-wrap items-center gap-2">
           {detail.revisions.length > 1 ? (
-            <label className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+            <label className="inline-flex items-center gap-1.5 text-xs text-pebble">
               <span>{dt.selectRevLabel}</span>
               <select
                 id="so-rev-select"
                 value={activeRev.revisionId}
                 onChange={(e) => setSelectedRevId(e.target.value)}
-                className="font-code min-h-9 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                className="font-code min-h-10 rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               >
                 {detail.revisions.map((r) => (
                   <option key={r.revisionId} value={r.revisionId}>
@@ -231,7 +231,7 @@ export function SalesOrderDetailSheet({
             id="so-detail-close"
             onClick={onClose}
             aria-label={dt.closeLabel}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-hairline bg-surface text-ink hover:bg-canvas"
           >
             <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -239,40 +239,40 @@ export function SalesOrderDetailSheet({
       </div>
 
       {/* Header 3-Column Hairline Grid */}
-      <div className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] border-b border-[var(--border-hairline)] md:grid-cols-3 md:divide-x md:divide-y-0">
+      <div className="grid grid-cols-1 divide-y divide-hairline border-b border-hairline md:grid-cols-3 md:divide-x md:divide-y-0">
         <div className="p-3.5">
-          <div className="text-[11px] font-semibold text-[var(--text-secondary)]">{dt.headerCustomer}</div>
-          <div className="mt-1 text-xs font-medium text-[var(--text-primary)]">
-            <span className="font-code font-bold">{activeRev.customerCodeSnapshot}</span> · {activeRev.customerLegalNameSnapshot}
+          <div className="text-xs font-semibold text-pebble">{dt.headerCustomer}</div>
+          <div className="mt-1 text-xs font-medium text-ink">
+            <span className="font-code font-semibold">{activeRev.customerCodeSnapshot}</span> · {activeRev.customerLegalNameSnapshot}
           </div>
-          <div className="mt-0.5 text-xs text-[var(--text-secondary)]">{activeRev.deliveryAddressSnapshot}</div>
+          <div className="mt-0.5 text-xs text-pebble">{activeRev.deliveryAddressSnapshot}</div>
           {activeRev.customerNpwpSnapshot ? (
-            <div className="mt-1 font-code text-[11px] tabular-nums text-[var(--text-muted)]">
+            <div className="mt-1 font-code text-xs tabular-nums text-pebble">
               NPWP {activeRev.customerNpwpSnapshot}
             </div>
           ) : null}
         </div>
 
         <div className="p-3.5">
-          <div className="text-[11px] font-semibold text-[var(--text-secondary)]">{dt.headerScheduleTerms}</div>
-          <div className="mt-1 text-xs text-[var(--text-primary)]">
+          <div className="text-xs font-semibold text-pebble">{dt.headerScheduleTerms}</div>
+          <div className="mt-1 text-xs text-ink">
             <span className="font-code tabular-nums">{activeRev.orderDate}</span> ·{" "}
             <span className="font-code tabular-nums">{activeRev.paymentTermsDays}</span> {dt.termsSuffix}
           </div>
           {activeRev.requestedDeliveryDate ? (
-            <div className="mt-0.5 text-xs text-[var(--text-secondary)]">
+            <div className="mt-0.5 text-xs text-pebble">
               <span>{dt.requestedPrefix} </span>
               <span className="font-code tabular-nums">{activeRev.requestedDeliveryDate}</span>
             </div>
           ) : null}
           {activeRev.customerReference ? (
-            <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+            <div className="mt-0.5 text-xs text-pebble">
               <span>{dt.refPrefix} </span>
               <span className="font-code">{activeRev.customerReference}</span>
             </div>
           ) : null}
           {activeRev.approval ? (
-            <div className="mt-1 text-[11px] text-[var(--text-muted)]">
+            <div className="mt-1 text-xs text-pebble">
               <span>{st.tables.submittedByPrefix} </span>
               <span className="font-code">{activeRev.approval.requestedByEmail}</span>
               {activeRev.approval.decidedByEmail ? (
@@ -286,17 +286,17 @@ export function SalesOrderDetailSheet({
         </div>
 
         <div className="p-3.5">
-          <div className="text-[11px] font-semibold text-[var(--text-secondary)]">{dt.headerAmounts}</div>
-          <div className="mt-1 font-code text-sm font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-semibold text-pebble">{dt.headerAmounts}</div>
+          <div className="mt-1 font-code text-sm font-semibold tabular-nums text-ink">
             {formatIdr(activeRev.grandTotalAmount)}
           </div>
-          <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+          <div className="mt-0.5 text-xs text-pebble">
             <span>{dt.subtotalPrefix} </span>
             <span className="font-code tabular-nums">{formatIdr(activeRev.subtotalAmount)}</span>
             <span> · {dt.taxPrefix} </span>
             <span className="font-code tabular-nums">{formatIdr(activeRev.outputTaxTotalAmount)}</span>
           </div>
-          <div className="mt-1 font-code text-[11px] text-[var(--text-muted)]" title={activeRev.snapshotHash}>
+          <div className="mt-1 font-code text-xs text-pebble" title={activeRev.snapshotHash}>
             {dt.hashLabel}: {activeRev.snapshotHash.slice(0, 16)}…
           </div>
         </div>
@@ -305,14 +305,14 @@ export function SalesOrderDetailSheet({
       {/* Body Sections */}
       <div className="space-y-4 p-4">
         {activeRev.status === "DRAFT" ? (
-          <div className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3 py-2 text-xs text-[var(--status-warn-text)]">
+          <div className="flex items-start gap-2 rounded-sm bg-warn-wash px-3.5 py-3 text-xs text-warn">
             <Clock className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>{dt.approvalBannerDraft}</span>
           </div>
         ) : null}
 
         {activeRev.status === "PENDING_APPROVAL" ? (
-          <div className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3 py-2 text-xs text-[var(--status-warn-text)]">
+          <div className="flex items-start gap-2 rounded-sm bg-warn-wash px-3.5 py-3 text-xs text-warn">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>{dt.approvalBannerPending}</span>
           </div>
@@ -321,7 +321,7 @@ export function SalesOrderDetailSheet({
         {actionError ? (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-xs text-[var(--status-danger-text)]"
+            className="flex items-start gap-2 rounded-sm bg-danger-wash px-3.5 py-3 text-xs text-danger"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>{actionError}</span>
@@ -330,10 +330,10 @@ export function SalesOrderDetailSheet({
 
         {/* Lines Table */}
         <div>
-          <h3 className="mb-2 text-xs font-semibold text-[var(--text-primary)]">{dt.linesTitle}</h3>
-          <div className="overflow-hidden rounded-[var(--radius-sm)] border border-[var(--border-hairline)] md:overflow-x-auto">
+          <h3 className="mb-2 text-xs font-semibold text-ink">{dt.linesTitle}</h3>
+          <div className="overflow-hidden rounded-sm border border-hairline md:overflow-x-auto">
             <table id="so-detail-lines-table" className="w-full border-collapse text-left text-xs">
-              <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+              <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                 <tr>
                   <th scope="col" className="py-2 md:pl-3 md:pr-2">{dt.colLineItem}</th>
                   <th scope="col" className="py-2 md:px-2">{dt.colLineQtyBase}</th>
@@ -341,24 +341,24 @@ export function SalesOrderDetailSheet({
                   <th scope="col" className="py-2 md:pl-2 md:pr-3 text-right">{dt.colLineTotal}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border-hairline)]">
+              <tbody className="divide-y divide-hairline">
                 {activeRev.lines.map((line) => (
                   <tr key={line.soLineId} className="block p-3 md:table-row md:p-0">
                     <td className="block py-1 md:table-cell md:py-2 md:pl-3 md:pr-2">
-                      <span className="block font-medium text-[var(--text-secondary)] md:hidden">{dt.colLineItem}</span>
-                      <div className="font-medium text-[var(--text-primary)]">
-                        <span className="font-code font-bold">{line.itemCodeSnapshot}</span> · {line.itemNameSnapshot}
+                      <span className="block font-medium text-pebble md:hidden">{dt.colLineItem}</span>
+                      <div className="font-medium text-ink">
+                        <span className="font-code font-semibold">{line.itemCodeSnapshot}</span> · {line.itemNameSnapshot}
                       </div>
                       {line.lineDescription ? (
-                        <div className="text-[11px] text-[var(--text-secondary)]">{line.lineDescription}</div>
+                        <div className="text-xs text-pebble">{line.lineDescription}</div>
                       ) : null}
                     </td>
                     <td className="block py-1 md:table-cell md:py-2 md:px-2">
-                      <span className="block font-medium text-[var(--text-secondary)] md:hidden">{dt.colLineQtyBase}</span>
-                      <div className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                      <span className="block font-medium text-pebble md:hidden">{dt.colLineQtyBase}</span>
+                      <div className="font-code font-semibold tabular-nums text-ink">
                         {line.orderedQuantity} {line.orderedUomCodeSnapshot}
                       </div>
-                      <div className="text-[11px] text-[var(--text-secondary)]">
+                      <div className="text-xs text-pebble">
                         <span>{st.tables.baseQtyShort} </span>
                         <span className="font-code tabular-nums">
                           {line.orderedBaseQuantity} {line.baseUomCodeSnapshot}
@@ -366,9 +366,9 @@ export function SalesOrderDetailSheet({
                       </div>
                     </td>
                     <td className="block py-1 md:table-cell md:py-2 md:px-2 md:text-right">
-                      <span className="block font-medium text-[var(--text-secondary)] md:hidden">{dt.colLinePriceTax}</span>
-                      <div className="font-code tabular-nums text-[var(--text-primary)]">{formatIdr(line.unitPrice)}</div>
-                      <div className="text-[11px] text-[var(--text-secondary)]">
+                      <span className="block font-medium text-pebble md:hidden">{dt.colLinePriceTax}</span>
+                      <div className="font-code tabular-nums text-ink">{formatIdr(line.unitPrice)}</div>
+                      <div className="text-xs text-pebble">
                         {line.taxCodeSnapshot ? (
                           <span>
                             <span className="font-code">{line.taxCodeSnapshot}</span> ({formatIdr(line.taxAmount)})
@@ -379,8 +379,8 @@ export function SalesOrderDetailSheet({
                       </div>
                     </td>
                     <td className="block py-1 md:table-cell md:py-2 md:pl-2 md:pr-3 md:text-right">
-                      <span className="block font-medium text-[var(--text-secondary)] md:hidden">{dt.colLineTotal}</span>
-                      <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                      <span className="block font-medium text-pebble md:hidden">{dt.colLineTotal}</span>
+                      <div className="font-code font-semibold tabular-nums text-ink">
                         {formatIdr(line.lineTotalAmount)}
                       </div>
                     </td>
@@ -395,28 +395,28 @@ export function SalesOrderDetailSheet({
         {activeRev.diffFromBaseline ? (
           <div
             id="so-revision-diff"
-            className="overflow-hidden rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)]"
+            className="overflow-hidden rounded-sm border border-hairline bg-canvas"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-3 py-2 text-xs font-semibold text-ink">
               <span>
                 {dt.diffTitle} ({st.tables.revPrefix} {activeRev.diffFromBaseline.baselineRevisionNumber} →{" "}
                 {st.tables.revPrefix} {activeRev.diffFromBaseline.targetRevisionNumber})
               </span>
-              <span className="font-code tabular-nums text-[var(--accent-primary)]">
+              <span className="font-code tabular-nums text-ink">
                 {dt.diffGrandTotalDelta}: {formatIdr(activeRev.diffFromBaseline.grandTotalDelta)} ·{" "}
                 {dt.diffBaseQtyDelta}: {activeRev.diffFromBaseline.orderedBaseQtyDelta}
               </span>
             </div>
             <div className="space-y-2 p-3 text-xs">
               {activeRev.diffFromBaseline.headerChanges.length === 0 ? (
-                <p className="text-[var(--text-secondary)]">{dt.diffNoHeaderChanges}</p>
+                <p className="text-pebble">{dt.diffNoHeaderChanges}</p>
               ) : (
                 <div className="space-y-1">
-                  <div className="font-semibold text-[var(--text-secondary)]">{dt.diffHeaderTitle}</div>
+                  <div className="font-semibold text-pebble">{dt.diffHeaderTitle}</div>
                   {activeRev.diffFromBaseline.headerChanges.map((hc, idx) => (
-                    <div key={`${hc.fieldKey}-${idx}`} className="text-[var(--text-primary)]">
+                    <div key={`${hc.fieldKey}-${idx}`} className="text-ink">
                       <span className="font-semibold">{dt.diffFieldNames[hc.fieldKey] ?? hc.fieldKey}: </span>
-                      <span className="text-[var(--text-muted)] line-through">{hc.previousValue ?? "—"}</span>
+                      <span className="text-pebble line-through">{hc.previousValue ?? "—"}</span>
                       {" → "}
                       <span>{hc.currentValue ?? "—"}</span>
                     </div>
@@ -424,19 +424,19 @@ export function SalesOrderDetailSheet({
                 </div>
               )}
 
-              <div className="divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)] pt-2">
+              <div className="divide-y divide-hairline border-t border-hairline pt-2">
                 {activeRev.diffFromBaseline.lineChanges.map((lc) => (
                   <div key={lc.lineageLineKey} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
                     <div>
-                      <span className="font-code font-bold text-[var(--text-primary)]">{lc.lineageLineKey}</span>{" "}
-                      <span className="rounded bg-[var(--bg-surface)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                      <span className="font-code font-semibold text-ink">{lc.lineageLineKey}</span>{" "}
+                      <span className="rounded-xs bg-surface px-1.5 py-0.5 text-xs font-medium text-pebble">
                         {dt.diffChangeLabels[lc.changeKind] ?? lc.changeKind}
                       </span>{" "}
-                      <span className="font-code text-[var(--text-primary)]">
+                      <span className="font-code text-ink">
                         {lc.currentItemCode ?? lc.previousItemCode}
                       </span>
                     </div>
-                    <div className="font-code tabular-nums text-[var(--text-secondary)]">
+                    <div className="font-code tabular-nums text-pebble">
                       {lc.previousQuantity ?? 0} {lc.previousUomCode ?? ""} → {lc.currentQuantity ?? 0}{" "}
                       {lc.currentUomCode ?? ""} ({formatIdr(lc.currentSubtotal ?? 0)})
                     </div>
@@ -449,12 +449,12 @@ export function SalesOrderDetailSheet({
 
         {/* State Actions */}
         {activeRev.status === "DRAFT" && canManage ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
             <button
               type="button"
               id="so-edit-draft-btn"
               onClick={() => onEditDraft(detail, activeRev)}
-              className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas"
             >
               <Edit3 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               <span>{dt.editDraftCta}</span>
@@ -464,7 +464,7 @@ export function SalesOrderDetailSheet({
               id="so-submit-btn"
               disabled={busy !== null}
               onClick={handleSubmit}
-              className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+              className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
             >
               <Send className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               <span>{busy === "submit" ? dt.submitting : dt.submitCta}</span>
@@ -473,23 +473,23 @@ export function SalesOrderDetailSheet({
         ) : null}
 
         {activeRev.status === "PENDING_APPROVAL" ? (
-          <div className="space-y-3 border-t border-[var(--border-hairline)] pt-3">
+          <div className="space-y-3 border-t border-hairline pt-3">
             {isSelfActor ? (
               <div
                 id="so-sod-notice"
                 data-testid="so-sod-notice"
                 role="status"
-                className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3 py-2 text-xs text-[var(--status-warn-text)]"
+                className="flex items-start gap-2 rounded-sm bg-warn-wash px-3.5 py-3 text-xs text-warn"
               >
                 <Lock className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span>{dt.sodHint}</span>
               </div>
             ) : !canApprove ? (
-              <p className="text-xs text-[var(--text-secondary)]">{dt.noApprovePermHint}</p>
+              <p className="text-xs text-pebble">{dt.noApprovePermHint}</p>
             ) : (
               <div className="space-y-2.5">
                 <label className="block space-y-1">
-                  <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                  <span className="block text-xs font-medium text-pebble">
                     {dt.decisionReasonLabel}
                   </span>
                   <input
@@ -498,7 +498,7 @@ export function SalesOrderDetailSheet({
                     value={decisionReason}
                     placeholder={dt.decisionReasonPlaceholder}
                     onChange={(e) => setDecisionReason(e.target.value)}
-                    className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                    className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                   />
                 </label>
                 <div className="flex flex-wrap items-center justify-end gap-2">
@@ -507,7 +507,7 @@ export function SalesOrderDetailSheet({
                     id="so-reject-btn"
                     disabled={busy !== null || !decisionReason.trim()}
                     onClick={() => handleDecide("REJECTED")}
-                    className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] disabled:opacity-60"
+                    className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-danger hover:bg-danger-wash disabled:opacity-60"
                   >
                     <XCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                     <span>{busy === "reject" ? dt.deciding : dt.rejectCta}</span>
@@ -517,7 +517,7 @@ export function SalesOrderDetailSheet({
                     id="so-approve-btn"
                     disabled={busy !== null || !decisionReason.trim()}
                     onClick={() => handleDecide("APPROVED")}
-                    className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                    className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                   >
                     <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                     <span>{busy === "approve" ? dt.deciding : dt.approveCta}</span>
@@ -529,11 +529,11 @@ export function SalesOrderDetailSheet({
         ) : null}
 
         {detail.status === "APPROVED" && !hasOpenRevision && canManage ? (
-          <div className="space-y-3 border-t border-[var(--border-hairline)] pt-3">
-            <h3 className="text-xs font-semibold text-[var(--text-primary)]">{dt.amendTitle}</h3>
+          <div className="space-y-3 border-t border-hairline pt-3">
+            <h3 className="text-xs font-semibold text-ink">{dt.amendTitle}</h3>
             <div className="flex flex-wrap items-end gap-3">
               <label className="block min-w-[240px] flex-1 space-y-1">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {dt.amendReasonLabel}
                 </span>
                 <input
@@ -542,7 +542,7 @@ export function SalesOrderDetailSheet({
                   value={amendReason}
                   placeholder={dt.amendReasonPlaceholder}
                   onChange={(e) => setAmendReason(e.target.value)}
-                  className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
               <button
@@ -550,7 +550,7 @@ export function SalesOrderDetailSheet({
                 id="so-amend-btn"
                 disabled={busy !== null || !amendReason.trim()}
                 onClick={handleCreateAmendment}
-                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
               >
                 <FilePlus2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{busy === "amend" ? dt.amending : dt.amendCta}</span>
@@ -560,11 +560,11 @@ export function SalesOrderDetailSheet({
         ) : null}
 
         {detail.status !== "CLOSED" && detail.status !== "CANCELLED" && canManage ? (
-          <div className="space-y-2.5 border-t border-[var(--border-hairline)] pt-3">
-            <h3 className="text-xs font-semibold text-[var(--text-primary)]">{dt.closeOrCancelTitle}</h3>
+          <div className="space-y-2.5 border-t border-hairline pt-3">
+            <h3 className="text-xs font-semibold text-ink">{dt.closeOrCancelTitle}</h3>
             <div className="flex flex-wrap items-end gap-3">
               <label className="block min-w-[240px] flex-1 space-y-1">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {dt.closeOrCancelReasonLabel}
                 </span>
                 <input
@@ -573,7 +573,7 @@ export function SalesOrderDetailSheet({
                   value={closeReason}
                   placeholder={dt.closeOrCancelReasonPlaceholder}
                   onChange={(e) => setCloseReason(e.target.value)}
-                  className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
               {detail.status === "APPROVED" && !hasOpenRevision ? (
@@ -582,7 +582,7 @@ export function SalesOrderDetailSheet({
                   id="so-close-btn"
                   disabled={busy !== null || !closeReason.trim()}
                   onClick={() => handleCloseOrCancel(true)}
-                  className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+                  className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
                 >
                   <Lock className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                   <span>{busy === "close" ? dt.processingAction : dt.closeCta}</span>
@@ -593,7 +593,7 @@ export function SalesOrderDetailSheet({
                 id="so-cancel-btn"
                 disabled={busy !== null || !closeReason.trim()}
                 onClick={() => handleCloseOrCancel(false)}
-                className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] disabled:opacity-60"
+                className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-danger hover:bg-danger-wash disabled:opacity-60"
               >
                 <XCircle className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span>{busy === "cancel" ? dt.processingAction : dt.cancelCta}</span>
@@ -602,7 +602,7 @@ export function SalesOrderDetailSheet({
           </div>
         ) : null}
 
-        <div className="border-t border-[var(--border-hairline)] pt-2 text-[11px] text-[var(--text-muted)]">
+        <div className="border-t border-hairline pt-2 text-xs text-pebble">
           <span className="font-code">{formatJakartaDateTime(detail.updatedAtUtc, locale)}</span>
         </div>
       </div>

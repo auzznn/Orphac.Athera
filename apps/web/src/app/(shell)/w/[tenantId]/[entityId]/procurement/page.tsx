@@ -126,23 +126,23 @@ function formatScaled6Qty(scaled6: bigint, locale: "id-ID" | "en-US", maxDecimal
 function StatusBadge({ status, label }: { status: string; label: string }) {
   const style =
     status === "APPROVED" || status === "FULLY_RECEIVED" || status === "ADDED"
-      ? "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-text)]"
+      ? "bg-ok-wash text-ok"
       : status === "REJECTED" || status === "CANCELLED" || status === "REMOVED"
-        ? "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]"
+        ? "bg-danger-wash text-danger"
         : status === "SUPERSEDED" || status === "NOT_APPLICABLE" || status === "NOT_RECEIVED" || status === "UNCHANGED"
-          ? "border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
-          : "border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn-text)]";
+          ? "border border-hairline bg-surface text-pebble"
+          : "bg-warn-wash text-warn";
 
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border px-2 py-0.5 text-[11px] font-semibold ${style}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${style}`}>
       {status === "APPROVED" || status === "FULLY_RECEIVED" || status === "ADDED" ? (
-        <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
       ) : status === "REJECTED" || status === "CANCELLED" || status === "REMOVED" ? (
-        <AlertCircle className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
       ) : status === "SUPERSEDED" || status === "UNCHANGED" ? (
-        <Lock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
       ) : (
-        <Clock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
       )}
       <span>{label}</span>
     </span>
@@ -805,11 +805,11 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline pb-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">{pt.pageTitle}</h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">{pt.pageTitle}</h1>
+          <p className="mt-1 text-sm text-pebble">
+            <span className="font-code font-semibold tabular-nums text-ink">
               {detail.tenant.code} · {detail.entity.code} · {detail.entity.functionalCurrencyCode}
             </span>
           </p>
@@ -817,7 +817,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
         <Link
           href={`/w/${tenantId}/${entityId}`}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>
@@ -829,22 +829,22 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       {isReadOnly ? (
         <div
           role="status"
-          className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-4 py-3 text-sm text-[var(--status-warn-text)]"
+          className="flex items-start gap-2.5 rounded-sm bg-warn-wash px-3.5 py-3 text-sm text-warn"
         >
           <Lock className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{pt.readOnlyBanner}</span>
         </div>
       ) : null}
 
-      <div className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" strokeWidth={1.75} aria-hidden="true" />
+      <div className="flex items-start gap-2 rounded-sm border border-hairline bg-canvas px-4 py-2.5 text-xs text-pebble">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
         <span>{pt.governanceNotice}</span>
       </div>
 
       {loadError ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-sm text-[var(--status-danger-text)]"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-danger-wash px-4 py-3 text-sm text-danger"
         >
           <div className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -853,7 +853,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
           <button
             type="button"
             onClick={handleRetryLoad}
-            className="min-h-9 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] px-3 text-xs font-semibold"
+            className="min-h-9 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold"
           >
             {pt.retryButton}
           </button>
@@ -873,10 +873,10 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             tabIndex={activeTab === "list" ? 0 : -1}
             onClick={() => setActiveTab("list")}
             onKeyDown={(e) => handleTabKeyDown(e, "list")}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border px-3 text-xs font-semibold ${
+            className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${
               activeTab === "list"
-                ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-                : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+                ? "border-b-2 border-cobalt text-ink"
+                : "border-b-2 border-transparent text-pebble hover:text-ink"
             }`}
           >
             <ShoppingCart className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -899,10 +899,10 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
               setActiveTab("editor");
             }}
             onKeyDown={(e) => handleTabKeyDown(e, "editor")}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border px-3 text-xs font-semibold ${
+            className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${
               activeTab === "editor"
-                ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-                : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+                ? "border-b-2 border-cobalt text-ink"
+                : "border-b-2 border-transparent text-pebble hover:text-ink"
             }`}
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -913,18 +913,18 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
       {activeTab === "list" ? (
         <div role="tabpanel" aria-labelledby="tab-po-list" className="space-y-6">
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-canvas px-4 py-2.5">
               <div className="flex items-center gap-2">
-                <ShoppingCart className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-                <h2 className="text-xs font-semibold text-[var(--text-primary)]">{pt.poListHeading}</h2>
+                <ShoppingCart className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+                <h2 className="text-xs font-semibold text-ink">{pt.poListHeading}</h2>
               </div>
-              <span className="font-code text-xs tabular-nums text-[var(--text-secondary)]">{poList.length}</span>
+              <span className="font-code text-xs tabular-nums text-pebble">{poList.length}</span>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:grid-cols-12">
+            <div className="grid grid-cols-1 gap-3 border-b border-hairline bg-surface p-4 sm:grid-cols-12">
               <div className="relative sm:col-span-8">
-                <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.75} aria-hidden="true" />
+                <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
                 <input
                   id="po-search"
                   type="text"
@@ -932,7 +932,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   onChange={(e) => void handleFilterChange(e.target.value, statusFilter)}
                   placeholder={pt.searchPlaceholder}
                   aria-label={pt.searchPlaceholder}
-                  className="min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] pl-9 pr-3 text-sm text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface pl-9 pr-3 text-sm text-ink"
                 />
               </div>
               <div className="sm:col-span-4">
@@ -941,7 +941,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   value={statusFilter}
                   onChange={(e) => void handleFilterChange(searchText, e.target.value)}
                   aria-label={pt.allStatusesOption}
-                  className="min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 >
                   <option value="">{pt.allStatusesOption}</option>
                   {["DRAFT", "PENDING_APPROVAL", "APPROVED", "CLOSED", "CANCELLED"].map((st) => (
@@ -954,11 +954,11 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             </div>
 
             {poList.length === 0 ? (
-              <p className="px-4 py-8 text-center text-sm text-[var(--text-secondary)]">{pt.emptyList}</p>
+              <p className="px-4 py-8 text-center text-sm text-pebble">{pt.emptyList}</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-sm">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-xs font-semibold text-[var(--text-secondary)] md:table-header-group">
+                <table className="w-full border-collapse text-left text-[13px]">
+                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="px-2.5 py-2.5 pl-4">{pt.colPoNumber}</th>
                       <th scope="col" className="px-2.5 py-2.5">{pt.colSupplier}</th>
@@ -985,56 +985,56 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                       return (
                         <tr
                           key={po.purchaseOrderId}
-                          className={`block border-b border-[var(--border-hairline)] px-4 py-3 last:border-b-0 md:table-row md:px-0 md:py-0 ${
-                            isSelected ? "bg-[var(--bg-subtle)]" : ""
+                          className={`block border-b border-hairline px-4 py-3 last:border-b-0 md:table-row md:px-0 md:py-0 ${
+                            isSelected ? "bg-cobalt-wash" : ""
                           }`}
                         >
                           <td className="block py-1 md:table-cell md:px-2.5 md:py-3 md:pl-4">
-                            <span className="block text-[11px] text-[var(--text-muted)] md:hidden">{pt.colPoNumber}</span>
-                            <div className="font-code whitespace-nowrap text-xs font-semibold tabular-nums text-[var(--text-primary)]">
+                            <span className="block text-xs text-pebble md:hidden">{pt.colPoNumber}</span>
+                            <div className="font-code whitespace-nowrap text-xs font-semibold tabular-nums text-ink">
                               {po.poNumber ?? po.draftCode}
                             </div>
                             {po.poNumber ? (
-                              <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--text-muted)]">
+                              <div className="font-code whitespace-nowrap text-xs tabular-nums text-pebble">
                                 {po.draftCode}
                               </div>
                             ) : null}
                           </td>
                           <td className="block py-1 md:table-cell md:px-2.5 md:py-3">
-                            <span className="block text-[11px] text-[var(--text-muted)] md:hidden">{pt.colSupplier}</span>
-                            <div className="font-medium text-[var(--text-primary)]">
+                            <span className="block text-xs text-pebble md:hidden">{pt.colSupplier}</span>
+                            <div className="font-medium text-ink">
                               <span className="font-code whitespace-nowrap text-xs tabular-nums">{po.supplierCode}</span> ·{" "}
                               {po.supplierName}
                             </div>
-                            <div className="text-xs text-[var(--text-secondary)]">{po.deliveryDestination}</div>
+                            <div className="text-xs text-pebble">{po.deliveryDestination}</div>
                           </td>
                           <td className="block py-1 md:table-cell md:px-2.5 md:py-3">
-                            <span className="block text-[11px] text-[var(--text-muted)] md:hidden">{pt.colDates}</span>
-                            <div className="font-code whitespace-nowrap text-xs tabular-nums text-[var(--text-primary)]">{po.orderDate}</div>
-                            <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--text-muted)]">
+                            <span className="block text-xs text-pebble md:hidden">{pt.colDates}</span>
+                            <div className="font-code whitespace-nowrap text-xs tabular-nums text-ink">{po.orderDate}</div>
+                            <div className="font-code whitespace-nowrap text-xs tabular-nums text-pebble">
                               {po.paymentTermsDays} {pt.termsDaysSuffix}
                             </div>
                           </td>
                           <td className="block py-1 md:table-cell md:px-2.5 md:py-3">
-                            <span className="block text-[11px] text-[var(--text-muted)] md:hidden">{pt.colRevision}</span>
-                            <div className="font-code whitespace-nowrap text-xs tabular-nums text-[var(--text-primary)]">
+                            <span className="block text-xs text-pebble md:hidden">{pt.colRevision}</span>
+                            <div className="font-code whitespace-nowrap text-xs tabular-nums text-ink">
                               {pt.revisionPrefix} {Number(po.currentApprovedRevisionNumber) > 0 ? po.currentApprovedRevisionNumber : po.latestRevisionNumber}/{po.latestRevisionNumber}
                             </div>
                             {po.hasOpenRevision && Number(po.currentApprovedRevisionNumber) > 0 ? (
-                              <div className="whitespace-nowrap text-[11px] font-medium text-[var(--status-warn-text)]">{pt.openDraftBadge}</div>
+                              <div className="whitespace-nowrap text-xs font-medium text-warn">{pt.openDraftBadge}</div>
                             ) : null}
                           </td>
                           <td className="block py-1 md:table-cell md:px-2.5 md:py-3 md:text-right">
-                            <span className="block text-[11px] text-[var(--text-muted)] md:hidden">{pt.colTotals}</span>
-                            <div className="font-code text-xs font-semibold tabular-nums text-[var(--text-primary)]">
+                            <span className="block text-xs text-pebble md:hidden">{pt.colTotals}</span>
+                            <div className="font-code text-xs font-semibold tabular-nums text-ink">
                               {formatMoney(po.currentGrandTotalAmount, locale)}
                             </div>
-                            <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--text-muted)]">
+                            <div className="font-code whitespace-nowrap text-xs tabular-nums text-pebble">
                               {formatQty(po.currentOrderedBaseQuantity, locale)} · {formatQty(po.remainingOpenBaseQuantity, locale)} {pt.openQtySuffix}
                             </div>
                           </td>
                           <td className="block py-1 md:table-cell md:px-2.5 md:py-3">
-                            <span className="block text-[11px] text-[var(--text-muted)] md:hidden">{pt.colStatus}</span>
+                            <span className="block text-xs text-pebble md:hidden">{pt.colStatus}</span>
                             <div className="flex flex-wrap gap-1">
                               <StatusBadge status={po.status} label={pt.poStatusLabels[po.status] ?? po.status} />
                               <StatusBadge
@@ -1047,7 +1047,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             <button
                               type="button"
                               onClick={() => void handleInspectPo(po.purchaseOrderId)}
-                              className="inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                              className="inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
                             >
                               {actionText}
                             </button>
@@ -1062,64 +1062,64 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
           </section>
 
           {!selectedPo ? (
-            <div className="rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-4 text-xs text-[var(--text-secondary)]">
+            <div className="rounded-sm border border-hairline bg-canvas px-4 py-4 text-xs text-pebble">
               {pt.selectPoPrompt}
             </div>
           ) : selectedRevision ? (
             <section
               id="po-detail-sheet"
-              className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)]"
+              className="overflow-hidden rounded-md border border-hairline bg-surface"
             >
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-3">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-canvas px-4 py-3">
                 <div>
-                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                  <h2 className="text-sm font-semibold text-ink">
                     {pt.detailHeadingPrefix} —{" "}
                     <span className="font-code tabular-nums">{selectedPo.poNumber ?? selectedPo.draftCode}</span>
                   </h2>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-pebble">
                     <span>
-                      <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">{selectedPo.supplierCode}</span> ·{" "}
+                      <span className="font-code font-semibold tabular-nums text-ink">{selectedPo.supplierCode}</span> ·{" "}
                       {selectedPo.supplierName}
                     </span>
                     <span>·</span>
                     <StatusBadge status={selectedPo.status} label={pt.poStatusLabels[selectedPo.status] ?? selectedPo.status} />
                   </div>
                 </div>
-                <div className="space-y-0.5 text-left text-xs text-[var(--text-secondary)] sm:text-right">
+                <div className="space-y-0.5 text-left text-xs text-pebble sm:text-right">
                   <div>
                     <span>{pt.snapshotHashLabel} </span>
-                    <span className="font-code tabular-nums text-[var(--text-primary)]">
+                    <span className="font-code tabular-nums text-ink">
                       {selectedRevision.snapshotHash.slice(0, 16)}…
                     </span>
                   </div>
-                  <div className="font-code text-[11px] tabular-nums text-[var(--text-muted)]">
+                  <div className="font-code text-xs tabular-nums text-pebble">
                     {formatJakartaDateTime(selectedPo.updatedAtUtc, locale)} WIB
                   </div>
                 </div>
               </div>
 
               {/* Commitment Summary (Derived in S05; Zero Valued Stock) */}
-              <div className="grid grid-cols-2 gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 border-b border-hairline bg-surface px-4 py-3 sm:grid-cols-4">
                 <div>
-                  <div className="text-[11px] text-[var(--text-muted)]">{pt.orderedBaseLabel}</div>
-                  <div className="font-code mt-0.5 text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                  <div className="text-xs text-pebble">{pt.orderedBaseLabel}</div>
+                  <div className="font-code mt-0.5 text-sm font-semibold tabular-nums text-ink">
                     {formatQty(selectedPo.approvedOrderedBaseQuantity, locale)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-[var(--text-muted)]">{pt.acceptedBaseLabel}</div>
-                  <div className="font-code mt-0.5 text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                  <div className="text-xs text-pebble">{pt.acceptedBaseLabel}</div>
+                  <div className="font-code mt-0.5 text-sm font-semibold tabular-nums text-ink">
                     {formatQty(selectedPo.acceptedBaseQuantityTotal, locale)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-[var(--text-muted)]">{pt.remainingOpenLabel}</div>
-                  <div className="font-code mt-0.5 text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                  <div className="text-xs text-pebble">{pt.remainingOpenLabel}</div>
+                  <div className="font-code mt-0.5 text-sm font-semibold tabular-nums text-ink">
                     {formatQty(selectedPo.remainingOpenBaseQuantity, locale)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-[var(--text-muted)]">{pt.receivingProgressLabel}</div>
+                  <div className="text-xs text-pebble">{pt.receivingProgressLabel}</div>
                   <div className="mt-1">
                     <StatusBadge
                       status={selectedPo.receivingProgress}
@@ -1130,9 +1130,9 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
               </div>
 
               {/* Revision Switcher */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4 py-2.5">
-                <span className="text-xs font-semibold text-[var(--text-secondary)]">{pt.revisionHistoryLabel}</span>
-                <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-4 py-2.5">
+                <span className="text-xs font-semibold text-pebble">{pt.revisionHistoryLabel}</span>
+                <div className="inline-flex flex-wrap gap-0.5 rounded-sm border border-hairline bg-surface p-[3px]">
                   {selectedPo.revisions.map((rev) => {
                     const isRevActive = rev.revisionId === selectedRevision.revisionId;
                     return (
@@ -1141,10 +1141,10 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                         type="button"
                         aria-pressed={isRevActive}
                         onClick={() => setSelectedRevisionId(rev.revisionId)}
-                        className={`inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-[var(--radius-sm)] border px-3 text-xs font-semibold ${
+                        className={`inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-xs px-3 text-xs font-semibold ${
                           isRevActive
-                            ? "border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-primary)] ring-1 ring-[var(--border-strong)]"
-                            : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+                            ? "bg-cobalt-wash text-ink"
+                            : "text-pebble hover:text-ink"
                         }`}
                       >
                         <span className="font-code tabular-nums">
@@ -1161,14 +1161,14 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
               </div>
 
               {/* Commercial Snapshot Metadata */}
-              <div className="grid grid-cols-1 gap-3 border-b border-[var(--border-hairline)] px-4 py-3 text-xs sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 border-b border-hairline px-4 py-3 text-xs sm:grid-cols-3">
                 <div>
-                  <span className="text-[var(--text-muted)]">{pt.destinationLabel} </span>
-                  <span className="font-medium text-[var(--text-primary)]">{selectedRevision.deliveryDestination}</span>
+                  <span className="text-pebble">{pt.destinationLabel} </span>
+                  <span className="font-medium text-ink">{selectedRevision.deliveryDestination}</span>
                 </div>
                 <div>
-                  <span className="text-[var(--text-muted)]">{pt.termsLabel} </span>
-                  <span className="font-code font-medium tabular-nums text-[var(--text-primary)]">
+                  <span className="text-pebble">{pt.termsLabel} </span>
+                  <span className="font-code font-medium tabular-nums text-ink">
                     {selectedRevision.paymentTermsDays} {pt.termsDaysSuffix}
                   </span>
                 </div>
@@ -1180,20 +1180,20 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                 </div>
                 {selectedRevision.changeReason ? (
                   <div className="sm:col-span-3">
-                    <span className="text-[var(--text-muted)]">{pt.changeReasonLabel} </span>
-                    <span className="font-medium text-[var(--text-primary)]">{selectedRevision.changeReason}</span>
+                    <span className="text-pebble">{pt.changeReasonLabel} </span>
+                    <span className="font-medium text-ink">{selectedRevision.changeReason}</span>
                   </div>
                 ) : null}
                 {selectedRevision.approval ? (
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)] sm:col-span-3">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-pebble sm:col-span-3">
                     <span>
                       {pt.submittedByLabel}{" "}
-                      <span className="font-code tabular-nums text-[var(--text-primary)]">{selectedRevision.approval.requestedByEmail}</span>
+                      <span className="font-code tabular-nums text-ink">{selectedRevision.approval.requestedByEmail}</span>
                     </span>
                     {selectedRevision.approval.decidedByEmail ? (
                       <span>
                         {pt.decidedByLabel}{" "}
-                        <span className="font-code tabular-nums text-[var(--text-primary)]">{selectedRevision.approval.decidedByEmail}</span>
+                        <span className="font-code tabular-nums text-ink">{selectedRevision.approval.decidedByEmail}</span>
                         {selectedRevision.approval.decisionReason ? ` — “${selectedRevision.approval.decisionReason}”` : ""}
                       </span>
                     ) : null}
@@ -1202,13 +1202,13 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
               </div>
 
               {/* Revision Lines Table */}
-              <div className="border-b border-[var(--border-hairline)]">
-                <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]">
+              <div className="border-b border-hairline">
+                <div className="border-b border-hairline bg-canvas px-4 py-2 text-xs font-semibold text-ink">
                   {pt.lineTableHeading}
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full border-collapse text-left text-xs">
-                    <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <table className="w-full border-collapse text-left text-[13px]">
+                    <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                       <tr>
                         <th scope="col" className="px-4 py-2">{pt.colLineNo}</th>
                         <th scope="col" className="px-4 py-2">{pt.colItem}</th>
@@ -1223,37 +1223,37 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                       {selectedRevision.lines.map((line) => (
                         <tr
                           key={line.poLineId}
-                          className="block border-b border-[var(--border-hairline)] px-4 py-2.5 last:border-b-0 md:table-row md:px-0 md:py-0"
+                          className="block border-b border-hairline px-4 py-2.5 last:border-b-0 md:table-row md:px-0 md:py-0"
                         >
-                          <td className="font-code block py-0.5 tabular-nums text-[var(--text-muted)] md:table-cell md:px-4 md:py-2.5">
+                          <td className="font-code block py-0.5 tabular-nums text-pebble md:table-cell md:px-4 md:py-2.5">
                             {line.lineNumber} ({line.lineageLineKey})
                           </td>
                           <td className="block py-0.5 md:table-cell md:px-4 md:py-2.5">
-                            <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">{line.itemCodeSnapshot}</span>{" "}
-                            <span className="text-[var(--text-primary)]">{line.itemNameSnapshot}</span>
-                            <div className="text-[11px] text-[var(--text-muted)]">
+                            <span className="font-code font-semibold tabular-nums text-ink">{line.itemCodeSnapshot}</span>{" "}
+                            <span className="text-ink">{line.itemNameSnapshot}</span>
+                            <div className="text-xs text-pebble">
                               {pt.itemKindLabels[line.itemKindSnapshot] ?? line.itemKindSnapshot}
                               {line.lineDescription ? ` · ${line.lineDescription}` : ""}
                             </div>
                           </td>
                           <td className="font-code block py-0.5 tabular-nums md:table-cell md:px-4 md:py-2.5 md:text-right">
-                            <span className="mr-1 font-sans text-[11px] text-[var(--text-muted)] md:hidden">{pt.colQtyUom}:</span>
+                            <span className="mr-1 font-sans text-xs text-pebble md:hidden">{pt.colQtyUom}:</span>
                             <span className="whitespace-nowrap">
                               {formatQty(line.orderedQuantity, locale)} {line.orderedUomCodeSnapshot}
                             </span>
                           </td>
-                          <td className="font-code block py-0.5 tabular-nums text-[var(--text-secondary)] md:table-cell md:px-4 md:py-2.5 md:text-right">
-                            <span className="mr-1 font-sans text-[11px] text-[var(--text-muted)] md:hidden">{pt.colBaseConversion}:</span>
+                          <td className="font-code block py-0.5 tabular-nums text-pebble md:table-cell md:px-4 md:py-2.5 md:text-right">
+                            <span className="mr-1 font-sans text-xs text-pebble md:hidden">{pt.colBaseConversion}:</span>
                             <span className="whitespace-nowrap">
                               {formatQty(line.orderedBaseQuantity, locale)} {line.baseUomCodeSnapshot}
                             </span>
                           </td>
                           <td className="font-code block py-0.5 tabular-nums md:table-cell md:px-4 md:py-2.5 md:text-right">
-                            <span className="mr-1 font-sans text-[11px] text-[var(--text-muted)] md:hidden">{pt.colUnitPrice}:</span>
+                            <span className="mr-1 font-sans text-xs text-pebble md:hidden">{pt.colUnitPrice}:</span>
                             {formatMoney(line.unitPrice, locale)}
                           </td>
-                          <td className="font-code block py-0.5 tabular-nums text-[var(--text-secondary)] md:table-cell md:px-4 md:py-2.5 md:text-right">
-                            <span className="mr-1 font-sans text-[11px] text-[var(--text-muted)] md:hidden">{pt.colTax}:</span>
+                          <td className="font-code block py-0.5 tabular-nums text-pebble md:table-cell md:px-4 md:py-2.5 md:text-right">
+                            <span className="mr-1 font-sans text-xs text-pebble md:hidden">{pt.colTax}:</span>
                             {line.taxCodeSnapshot ? (
                               <span className="inline-flex flex-col md:items-end">
                                 <span className="whitespace-nowrap">{line.taxCodeSnapshot}</span>
@@ -1263,8 +1263,8 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                               "—"
                             )}
                           </td>
-                          <td className="font-code block py-0.5 font-semibold tabular-nums text-[var(--text-primary)] md:table-cell md:px-4 md:py-2.5 md:text-right">
-                            <span className="mr-1 font-sans text-[11px] text-[var(--text-muted)] md:hidden">{pt.colLineTotal}:</span>
+                          <td className="font-code block py-0.5 font-semibold tabular-nums text-ink md:table-cell md:px-4 md:py-2.5 md:text-right">
+                            <span className="mr-1 font-sans text-xs text-pebble md:hidden">{pt.colLineTotal}:</span>
                             {formatMoney(line.lineSubtotalAmount, locale)}
                           </td>
                         </tr>
@@ -1273,24 +1273,24 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   </table>
                 </div>
 
-                <div className="grid grid-cols-1 gap-1.5 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-x-6 sm:gap-y-1">
+                <div className="grid grid-cols-1 gap-1.5 border-t border-hairline bg-canvas px-4 py-2.5 text-xs sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-x-6 sm:gap-y-1">
                   <div className="flex items-center justify-between gap-3 sm:block">
-                    <span className="text-[var(--text-secondary)]">{pt.subtotalLabel} </span>
-                    <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">{formatMoney(selectedRevision.subtotalAmount, locale)}</span>
+                    <span className="text-pebble">{pt.subtotalLabel} </span>
+                    <span className="font-code font-semibold tabular-nums text-ink">{formatMoney(selectedRevision.subtotalAmount, locale)}</span>
                   </div>
                   <div className="flex items-center justify-between gap-3 sm:block">
-                    <span className="text-[var(--text-secondary)]">{pt.ppnTotalLabel} </span>
-                    <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">{formatMoney(selectedRevision.ppnTaxTotalAmount, locale)}</span>
+                    <span className="text-pebble">{pt.ppnTotalLabel} </span>
+                    <span className="font-code font-semibold tabular-nums text-ink">{formatMoney(selectedRevision.ppnTaxTotalAmount, locale)}</span>
                   </div>
                   {Number(selectedRevision.withholdingTaxTotalAmount) > 0 ? (
                     <div className="flex items-center justify-between gap-3 sm:block">
-                      <span className="text-[var(--text-secondary)]">{pt.whtTotalLabel} </span>
-                      <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">{formatMoney(selectedRevision.withholdingTaxTotalAmount, locale)}</span>
+                      <span className="text-pebble">{pt.whtTotalLabel} </span>
+                      <span className="font-code font-semibold tabular-nums text-ink">{formatMoney(selectedRevision.withholdingTaxTotalAmount, locale)}</span>
                     </div>
                   ) : null}
-                  <div className="flex items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-1.5 sm:block sm:border-t-0 sm:pt-0">
-                    <span className="font-semibold text-[var(--text-primary)]">{pt.grandTotalLabel} </span>
-                    <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                  <div className="flex items-center justify-between gap-3 border-t border-hairline pt-1.5 sm:block sm:border-t-0 sm:pt-0">
+                    <span className="font-semibold text-ink">{pt.grandTotalLabel} </span>
+                    <span className="font-code font-semibold tabular-nums text-ink">
                       {formatMoney(selectedRevision.grandTotalAmount, locale)}
                     </span>
                   </div>
@@ -1299,14 +1299,14 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
               {/* Approval Comparison Diff vs Baseline Revision */}
               {selectedRevision.diffFromBaseline && selectedRevision.diffFromBaseline.baselineRevisionNumber != null ? (
-                <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-3 text-xs">
+                <div className="border-b border-hairline bg-canvas px-4 py-3 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
-                      <GitCompare className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
+                    <div className="flex items-center gap-1.5 font-semibold text-ink">
+                      <GitCompare className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
                       <span>
                         {pt.diffHeading} (<span className="font-code tabular-nums">{pt.revisionPrefix} {selectedRevision.diffFromBaseline.baselineRevisionNumber}</span>
                       </span>
-                      <ArrowRight className="h-3.5 w-3.5 text-[var(--text-muted)]" strokeWidth={1.75} aria-hidden="true" />
+                      <ArrowRight className="h-3.5 w-3.5 text-pebble" strokeWidth={1.75} aria-hidden="true" />
                       <span className="font-code tabular-nums">
                         {pt.revisionPrefix} {selectedRevision.diffFromBaseline.targetRevisionNumber})
                       </span>
@@ -1314,13 +1314,13 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                     <div className="flex flex-wrap gap-4">
                       <span>
                         {pt.diffTotalDeltaLabel}{" "}
-                        <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                        <span className="font-code font-semibold tabular-nums text-ink">
                           {formatSignedMoneyDelta(selectedRevision.diffFromBaseline.grandTotalDelta, locale)}
                         </span>
                       </span>
                       <span>
                         {pt.diffBaseQtyDeltaLabel}{" "}
-                        <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                        <span className="font-code font-semibold tabular-nums text-ink">
                           {Number(selectedRevision.diffFromBaseline.orderedBaseQtyDelta) > 0 ? "+" : ""}
                           {formatQty(selectedRevision.diffFromBaseline.orderedBaseQtyDelta, locale)}
                         </span>
@@ -1329,25 +1329,25 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   </div>
 
                   {selectedRevision.diffFromBaseline.headerChanges.length === 0 ? (
-                    <p className="mt-2 text-[var(--text-secondary)]">{pt.diffNoHeaderChanges}</p>
+                    <p className="mt-2 text-pebble">{pt.diffNoHeaderChanges}</p>
                   ) : (
                     <ul className="mt-2 space-y-1">
                       {selectedRevision.diffFromBaseline.headerChanges.map((hc) => (
                         <li key={hc.fieldKey} className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-semibold text-[var(--text-primary)]">
+                          <span className="font-semibold text-ink">
                             {pt.headerFieldLabels[hc.fieldKey] ?? hc.fieldKey}:
                           </span>
-                          <span className="font-code tabular-nums text-[var(--text-muted)] line-through">{hc.previousValue ?? "—"}</span>
-                          <ArrowRight className="h-3 w-3 text-[var(--text-muted)]" strokeWidth={1.75} aria-hidden="true" />
-                          <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">{hc.currentValue ?? "—"}</span>
+                          <span className="font-code tabular-nums text-pebble line-through">{hc.previousValue ?? "—"}</span>
+                          <ArrowRight className="h-3 w-3 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+                          <span className="font-code font-semibold tabular-nums text-ink">{hc.currentValue ?? "—"}</span>
                         </li>
                       ))}
                     </ul>
                   )}
 
-                  <div className="mt-2.5 overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-                    <table className="w-full border-collapse text-left text-xs">
-                      <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[11px] text-[var(--text-secondary)] md:table-header-group">
+                  <div className="mt-2.5 overflow-x-auto rounded-sm border border-hairline bg-surface">
+                    <table className="w-full border-collapse text-left text-[13px]">
+                      <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                         <tr>
                           <th scope="col" className="px-2.5 py-1.5 pl-3">{pt.colDiffLineKey}</th>
                           <th scope="col" className="px-2.5 py-1.5">{pt.colDiffChange}</th>
@@ -1360,29 +1360,29 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                         {selectedRevision.diffFromBaseline.lineChanges.map((lc) => {
                           const rowHighlight =
                             lc.changeKind === "MODIFIED"
-                              ? "bg-[var(--status-warn-bg)]/45"
+                              ? "bg-warn-wash/45"
                               : lc.changeKind === "ADDED"
-                                ? "bg-[var(--status-ok-bg)]/45"
+                                ? "bg-ok-wash/45"
                                 : lc.changeKind === "REMOVED"
-                                  ? "bg-[var(--status-danger-bg)]/45"
+                                  ? "bg-danger-wash/45"
                                   : "";
                           return (
                             <tr
                               key={lc.lineageLineKey}
-                              className={`block border-b border-[var(--border-hairline)] px-3 py-2 last:border-b-0 md:table-row md:px-0 md:py-0 ${rowHighlight}`}
+                              className={`block border-b border-hairline px-3 py-2 last:border-b-0 md:table-row md:px-0 md:py-0 ${rowHighlight}`}
                             >
                               <td className="font-code block py-0.5 font-semibold tabular-nums md:table-cell md:px-2.5 md:py-2 md:pl-3">
                                 {lc.lineageLineKey}
                               </td>
                               <td className="block py-0.5 md:table-cell md:px-2.5 md:py-2">
-                                <span className="mr-1 font-normal text-[var(--text-muted)] md:hidden">{pt.colDiffChange}:</span>
+                                <span className="mr-1 font-normal text-pebble md:hidden">{pt.colDiffChange}:</span>
                                 <StatusBadge
                                   status={lc.changeKind}
                                   label={pt.diffChangeLabels[lc.changeKind] ?? lc.changeKind}
                                 />
                               </td>
-                              <td className="font-code block py-0.5 tabular-nums text-[var(--text-secondary)] md:table-cell md:px-2.5 md:py-2">
-                                <span className="mr-1 font-sans text-[11px] text-[var(--text-muted)] md:hidden">{pt.colDiffPrevious}:</span>
+                              <td className="font-code block py-0.5 tabular-nums text-pebble md:table-cell md:px-2.5 md:py-2">
+                                <span className="mr-1 font-sans text-xs text-pebble md:hidden">{pt.colDiffPrevious}:</span>
                                 {lc.previousItemCode ? (
                                   <span>
                                     <span className="whitespace-nowrap">{lc.previousItemCode}</span> ·{" "}
@@ -1395,8 +1395,8 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                                   "—"
                                 )}
                               </td>
-                              <td className="font-code block py-0.5 tabular-nums text-[var(--text-primary)] md:table-cell md:px-2.5 md:py-2">
-                                <span className="mr-1 font-sans text-[11px] text-[var(--text-muted)] md:hidden">{pt.colDiffCurrent}:</span>
+                              <td className="font-code block py-0.5 tabular-nums text-ink md:table-cell md:px-2.5 md:py-2">
+                                <span className="mr-1 font-sans text-xs text-pebble md:hidden">{pt.colDiffCurrent}:</span>
                                 {lc.currentItemCode ? (
                                   <span>
                                     <span className="whitespace-nowrap">{lc.currentItemCode}</span> ·{" "}
@@ -1409,11 +1409,11 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                                   "—"
                                 )}
                               </td>
-                              <td className="font-code block py-0.5 font-semibold tabular-nums text-[var(--text-primary)] md:table-cell md:px-2.5 md:py-2 md:pr-3 md:text-right">
-                                <span className="mr-1 font-sans text-[11px] font-normal text-[var(--text-muted)] md:hidden">{pt.colDiffSubtotal}:</span>
+                              <td className="font-code block py-0.5 font-semibold tabular-nums text-ink md:table-cell md:px-2.5 md:py-2 md:pr-3 md:text-right">
+                                <span className="mr-1 font-sans text-xs font-normal text-pebble md:hidden">{pt.colDiffSubtotal}:</span>
                                 {lc.previousSubtotal != null && lc.currentSubtotal != null ? (
                                   <span className="inline-flex flex-col md:items-end">
-                                    <span className="text-[11px] font-normal text-[var(--text-muted)]">{formatMoney(lc.previousSubtotal, locale)} →</span>
+                                    <span className="text-xs font-normal text-pebble">{formatMoney(lc.previousSubtotal, locale)} →</span>
                                     <span>{formatMoney(lc.currentSubtotal, locale)}</span>
                                   </span>
                                 ) : lc.currentSubtotal != null ? (
@@ -1435,9 +1435,9 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
               {/* Four-Eyes & Commitment Control Panel */}
               {!isReadOnly ? (
-                <div className="space-y-4 border-t border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-4">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
-                    <FileCheck2 className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
+                <div className="space-y-4 border-t border-hairline bg-surface px-4 py-4">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                    <FileCheck2 className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
                     <span>{pt.stickyBarHeading}</span>
                   </div>
 
@@ -1447,7 +1447,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                       <div
                         role="status"
                         data-testid="po-self-approval-blocked"
-                        className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3 py-2.5 text-xs text-[var(--status-warn-text)]"
+                        className="flex items-start gap-2 rounded-sm bg-warn-wash px-3.5 py-3 text-xs text-warn"
                       >
                         <Lock className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         <span>{pt.selfApprovalBlockedBanner}</span>
@@ -1459,11 +1459,11 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           e.preventDefault();
                           void handleDecideRevision("APPROVED");
                         }}
-                        className="space-y-2.5 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3"
+                        className="space-y-2.5 rounded-sm border border-hairline bg-canvas p-3"
                       >
-                        <p className="text-xs text-[var(--text-secondary)]">{pt.pendingApprovalNote}</p>
+                        <p className="text-xs text-pebble">{pt.pendingApprovalNote}</p>
                         <div>
-                          <label htmlFor="po-decision-reason" className="block text-xs font-medium text-[var(--text-primary)]">
+                          <label htmlFor="po-decision-reason" className="block text-xs font-medium text-ink">
                             {pt.decisionReasonLabel}
                           </label>
                           <input
@@ -1474,8 +1474,8 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             placeholder={pt.decisionReasonPlaceholder}
                             aria-invalid={Boolean(decisionError)}
                             aria-describedby={decisionError ? "po-decision-error" : undefined}
-                            className={`mt-1 min-h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm ${
-                              decisionError ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                            className={`mt-1 min-h-10 w-full rounded-sm border bg-surface px-3 text-sm ${
+                              decisionError ? "border-danger" : "border-control"
                             }`}
                           />
                         </div>
@@ -1483,7 +1483,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           <div
                             id="po-decision-error"
                             role="alert"
-                            className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-xs text-[var(--status-danger-text)]"
+                            className="flex items-center gap-2 rounded-sm bg-danger-wash px-3.5 py-3 text-xs text-danger"
                           >
                             <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                             <span>{decisionError}</span>
@@ -1493,7 +1493,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           <button
                             type="submit"
                             disabled={decisionBusy !== null}
-                            className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                            className="inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                             <span>{decisionBusy === "APPROVED" ? pt.approveRevisionBusy : pt.approveRevisionButton}</span>
@@ -1502,7 +1502,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             type="button"
                             disabled={decisionBusy !== null}
                             onClick={() => void handleDecideRevision("REJECTED")}
-                            className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] disabled:opacity-60"
+                            className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-danger hover:bg-danger-wash disabled:opacity-60"
                           >
                             <AlertCircle className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                             <span>{decisionBusy === "REJECTED" ? pt.rejectRevisionBusy : pt.rejectRevisionButton}</span>
@@ -1512,7 +1512,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                     ) : (
                       <div
                         role="status"
-                        className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3 py-2.5 text-xs text-[var(--status-warn-text)]"
+                        className="flex items-start gap-2 rounded-sm bg-warn-wash px-3.5 py-3 text-xs text-warn"
                       >
                         <Clock className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         <span>{pt.pendingApprovalNote}</span>
@@ -1527,7 +1527,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                         <div
                           id="po-submit-error"
                           role="alert"
-                          className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-xs text-[var(--status-danger-text)]"
+                          className="flex items-center gap-2 rounded-sm bg-danger-wash px-3.5 py-3 text-xs text-danger"
                         >
                           <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                           <span>{submitError}</span>
@@ -1537,7 +1537,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                         <button
                           type="button"
                           onClick={() => loadRevisionIntoEditor(selectedPo, selectedRevision)}
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                          className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
                         >
                           <span>{pt.editDraftButton}</span>
                         </button>
@@ -1545,7 +1545,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           type="button"
                           disabled={submitBusy}
                           onClick={() => void handleSubmitExistingDraft(selectedPo.purchaseOrderId, selectedRevision.revisionId)}
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                          className="inline-flex min-h-9 items-center gap-1.5 rounded-sm bg-ink px-3.5 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                         >
                           <FileCheck2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                           <span>{submitBusy ? pt.submitRevisionBusy : pt.submitRevisionButton}</span>
@@ -1563,9 +1563,9 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           e.preventDefault();
                           void handleCreateAmendment();
                         }}
-                        className="space-y-2 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3"
+                        className="space-y-2 rounded-sm border border-hairline bg-canvas p-3"
                       >
-                        <label htmlFor="po-amendment-reason" className="block text-xs font-semibold text-[var(--text-primary)]">
+                        <label htmlFor="po-amendment-reason" className="block text-xs font-semibold text-ink">
                           {pt.amendmentHeading}
                         </label>
                         <input
@@ -1577,19 +1577,19 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           aria-label={pt.amendmentReasonLabel}
                           aria-invalid={Boolean(amendError)}
                           aria-describedby={amendError ? "po-amendment-error" : undefined}
-                          className={`min-h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-xs ${
-                            amendError ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                          className={`min-h-9 w-full rounded-sm border bg-surface px-3 text-xs ${
+                            amendError ? "border-danger" : "border-control"
                           }`}
                         />
                         {amendError ? (
-                          <div id="po-amendment-error" role="alert" className="text-xs text-[var(--status-danger-text)]">
+                          <div id="po-amendment-error" role="alert" className="text-xs text-danger">
                             {amendError}
                           </div>
                         ) : null}
                         <button
                           type="submit"
                           disabled={amendBusy}
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+                          className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
                         >
                           <GitCompare className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                           <span>{amendBusy ? pt.createAmendmentBusy : pt.createAmendmentButton}</span>
@@ -1603,9 +1603,9 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             e.preventDefault();
                             void handleShortClose();
                           }}
-                          className="space-y-2 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3"
+                          className="space-y-2 rounded-sm border border-hairline bg-canvas p-3"
                         >
-                          <label htmlFor="po-close-reason" className="block text-xs font-semibold text-[var(--text-primary)]">
+                          <label htmlFor="po-close-reason" className="block text-xs font-semibold text-ink">
                             {pt.shortCloseHeading}
                           </label>
                           <input
@@ -1617,19 +1617,19 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             aria-label={pt.closeReasonLabel}
                             aria-invalid={Boolean(closeError)}
                             aria-describedby={closeError ? "po-close-error" : undefined}
-                            className={`min-h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-xs ${
-                              closeError ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                            className={`min-h-9 w-full rounded-sm border bg-surface px-3 text-xs ${
+                              closeError ? "border-danger" : "border-control"
                             }`}
                           />
                           {closeError ? (
-                            <div id="po-close-error" role="alert" className="text-xs text-[var(--status-danger-text)]">
+                            <div id="po-close-error" role="alert" className="text-xs text-danger">
                               {closeError}
                             </div>
                           ) : null}
                           <button
                             type="submit"
                             disabled={closeBusy}
-                            className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3 text-xs font-semibold text-[var(--status-warn-text)] disabled:opacity-60"
+                            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-warn hover:bg-warn-wash disabled:opacity-60"
                           >
                             <Lock className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                             <span>{closeBusy ? pt.shortCloseBusy : pt.shortCloseButton}</span>
@@ -1641,7 +1641,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
                   {canManage && selectedPo.status !== "CLOSED" && selectedPo.status !== "CANCELLED" ? (
                     Number(selectedPo.downstreamReferenceCount) > 0 || Number(selectedPo.acceptedBaseQuantityTotal) > 0 ? (
-                      <p className="text-xs text-[var(--text-secondary)]">{pt.cancelBlockedNote}</p>
+                      <p className="text-xs text-pebble">{pt.cancelBlockedNote}</p>
                     ) : (
                       <form
                         noValidate
@@ -1649,12 +1649,12 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           e.preventDefault();
                           void handleCancelPo();
                         }}
-                        className="space-y-2 border-t border-[var(--border-hairline)] pt-3"
+                        className="space-y-2 border-t border-hairline pt-3"
                       >
-                        <h3 className="text-xs font-semibold text-[var(--text-primary)]">{pt.cancelPoHeading}</h3>
+                        <h3 className="text-xs font-semibold text-ink">{pt.cancelPoHeading}</h3>
                         <div className="flex flex-wrap items-end gap-2">
                           <div className="min-w-[220px] flex-1">
-                            <label htmlFor="po-cancel-reason" className="block text-xs font-medium text-[var(--text-secondary)]">
+                            <label htmlFor="po-cancel-reason" className="block text-xs font-medium text-pebble">
                               {pt.cancelReasonLabel}
                             </label>
                             <input
@@ -1665,22 +1665,22 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                               placeholder={pt.cancelReasonPlaceholder}
                               aria-invalid={Boolean(cancelError)}
                               aria-describedby={cancelError ? "po-cancel-error" : undefined}
-                              className={`mt-1 min-h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-xs ${
-                                cancelError ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                              className={`mt-1 min-h-9 w-full rounded-sm border bg-surface px-3 text-xs ${
+                                cancelError ? "border-danger" : "border-control"
                               }`}
                             />
                           </div>
                           <button
                             type="submit"
                             disabled={cancelBusy}
-                            className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] disabled:opacity-60"
+                            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-danger hover:bg-danger-wash disabled:opacity-60"
                           >
                             <Ban className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                             <span>{cancelBusy ? pt.cancelPoBusy : pt.cancelPoButton}</span>
                           </button>
                         </div>
                         {cancelError ? (
-                          <div id="po-cancel-error" role="alert" className="w-full text-xs text-[var(--status-danger-text)]">
+                          <div id="po-cancel-error" role="alert" className="w-full text-xs text-danger">
                             {cancelError}
                           </div>
                         ) : null}
@@ -1689,7 +1689,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   ) : null}
 
                   {selectedPo.status === "CLOSED" || selectedPo.status === "CANCELLED" ? (
-                    <p className="rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+                    <p className="rounded-sm border border-hairline bg-canvas px-3 py-2 text-xs text-pebble">
                       {pt.terminalPoControlNote}
                     </p>
                   ) : null}
@@ -1706,10 +1706,10 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
               e.preventDefault();
               void handleSaveOrSubmitEditor(true);
             }}
-            className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+            className="overflow-hidden rounded-md border border-hairline bg-surface"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-              <h2 className="text-xs font-semibold text-[var(--text-primary)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+              <h2 className="text-xs font-semibold text-ink">
                 {editingPoId
                   ? `${pt.editorEditDraftTitle} · ${editingPoNumber ?? ""}`
                   : pt.editorCreateTitle}
@@ -1720,7 +1720,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   resetEditorForNewDraft();
                   setActiveTab("list");
                 }}
-                className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
               >
                 {pt.cancelEditorButton}
               </button>
@@ -1728,7 +1728,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
             <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-12">
               <div className="sm:col-span-6">
-                <label htmlFor="po-supplier" className="block text-xs font-medium text-[var(--text-secondary)]">
+                <label htmlFor="po-supplier" className="block text-xs font-medium text-pebble">
                   {pt.supplierLabel}
                 </label>
                 <select
@@ -1744,8 +1744,8 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   }}
                   aria-invalid={editorError?.field === "supplier"}
                   aria-describedby={editorError?.field === "supplier" ? "po-editor-error" : undefined}
-                  className={`mt-1 min-h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm ${
-                    editorError?.field === "supplier" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                  className={`mt-1 min-h-10 w-full rounded-sm border bg-surface px-3 text-sm ${
+                    editorError?.field === "supplier" ? "border-danger" : "border-control"
                   }`}
                 >
                   <option value="">{pt.selectSupplierOption}</option>
@@ -1758,7 +1758,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
               </div>
 
               <div className="sm:col-span-3">
-                <label htmlFor="po-order-date" className="block text-xs font-medium text-[var(--text-secondary)]">
+                <label htmlFor="po-order-date" className="block text-xs font-medium text-pebble">
                   {pt.orderDateLabel}
                 </label>
                 <input
@@ -1768,14 +1768,14 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   onChange={(e) => setOrderDate(e.target.value)}
                   aria-invalid={editorError?.field === "orderDate"}
                   aria-describedby={editorError?.field === "orderDate" ? "po-editor-error" : undefined}
-                  className={`font-code mt-1 min-h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm ${
-                    editorError?.field === "orderDate" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                  className={`font-code mt-1 min-h-10 w-full rounded-sm border bg-surface px-3 text-sm ${
+                    editorError?.field === "orderDate" ? "border-danger" : "border-control"
                   }`}
                 />
               </div>
 
               <div className="sm:col-span-3">
-                <label htmlFor="po-expected-date" className="block text-xs font-medium text-[var(--text-secondary)]">
+                <label htmlFor="po-expected-date" className="block text-xs font-medium text-pebble">
                   {pt.expectedDateLabel}
                 </label>
                 <input
@@ -1785,14 +1785,14 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   onChange={(e) => setExpectedDate(e.target.value)}
                   aria-invalid={editorError?.field === "expectedDate"}
                   aria-describedby={editorError?.field === "expectedDate" ? "po-editor-error" : undefined}
-                  className={`font-code mt-1 min-h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm ${
-                    editorError?.field === "expectedDate" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                  className={`font-code mt-1 min-h-10 w-full rounded-sm border bg-surface px-3 text-sm ${
+                    editorError?.field === "expectedDate" ? "border-danger" : "border-control"
                   }`}
                 />
               </div>
 
               <div className="sm:col-span-5">
-                <label htmlFor="po-destination" className="block text-xs font-medium text-[var(--text-secondary)]">
+                <label htmlFor="po-destination" className="block text-xs font-medium text-pebble">
                   {pt.destinationInputLabel}
                 </label>
                 <input
@@ -1803,14 +1803,14 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   placeholder={pt.destinationPlaceholder}
                   aria-invalid={editorError?.field === "destination"}
                   aria-describedby={editorError?.field === "destination" ? "po-editor-error" : undefined}
-                  className={`mt-1 min-h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm ${
-                    editorError?.field === "destination" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                  className={`mt-1 min-h-10 w-full rounded-sm border bg-surface px-3 text-sm ${
+                    editorError?.field === "destination" ? "border-danger" : "border-control"
                   }`}
                 />
               </div>
 
               <div className="sm:col-span-3">
-                <label htmlFor="po-terms" className="block whitespace-nowrap text-xs font-medium text-[var(--text-secondary)]">
+                <label htmlFor="po-terms" className="block whitespace-nowrap text-xs font-medium text-pebble">
                   {pt.termsInputLabel}
                 </label>
                 <input
@@ -1822,21 +1822,21 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   onChange={(e) => setTermsDays(e.target.value)}
                   aria-invalid={editorError?.field === "terms"}
                   aria-describedby={editorError?.field === "terms" ? "po-editor-error" : undefined}
-                  className={`font-code mt-1 min-h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-right text-sm tabular-nums ${
-                    editorError?.field === "terms" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                  className={`font-code mt-1 min-h-10 w-full rounded-sm border bg-surface px-3 text-right text-sm tabular-nums ${
+                    editorError?.field === "terms" ? "border-danger" : "border-control"
                   }`}
                 />
               </div>
 
               <div className="sm:col-span-4">
-                <label htmlFor="po-tolerance" className="block text-xs font-medium text-[var(--text-secondary)]">
+                <label htmlFor="po-tolerance" className="block text-xs font-medium text-pebble">
                   {pt.toleranceSelectLabel}
                 </label>
                 <select
                   id="po-tolerance"
                   value={toleranceId}
                   onChange={(e) => setToleranceId(e.target.value)}
-                  className="mt-1 min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+                  className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm"
                 >
                   {(refData?.tolerancePolicies ?? []).map((pol) => (
                     <option key={pol.policyId} value={pol.policyId}>
@@ -1848,7 +1848,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
               {editingPoId ? (
                 <div className="sm:col-span-6">
-                  <label htmlFor="po-change-reason" className="block text-xs font-medium text-[var(--text-secondary)]">
+                  <label htmlFor="po-change-reason" className="block text-xs font-medium text-pebble">
                     {pt.editorChangeReasonLabel}
                   </label>
                   <input
@@ -1857,13 +1857,13 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                     value={changeReason}
                     onChange={(e) => setChangeReason(e.target.value)}
                     placeholder={pt.editorChangeReasonPlaceholder}
-                    className="mt-1 min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+                    className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm"
                   />
                 </div>
               ) : null}
 
               <div className={editingPoId ? "sm:col-span-6" : "sm:col-span-12"}>
-                <label htmlFor="po-notes" className="block text-xs font-medium text-[var(--text-secondary)]">
+                <label htmlFor="po-notes" className="block text-xs font-medium text-pebble">
                   {pt.editorNotesLabel}
                 </label>
                 <input
@@ -1872,14 +1872,14 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   value={editorNotes}
                   onChange={(e) => setEditorNotes(e.target.value)}
                   placeholder={pt.editorNotesPlaceholder}
-                  className="mt-1 min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+                  className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm"
                 />
               </div>
             </div>
 
-            <div className="space-y-3 border-t border-[var(--border-hairline)] p-4">
+            <div className="space-y-3 border-t border-hairline p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-[var(--text-primary)]">{pt.linesSectionHeading}</h3>
+                <h3 className="text-xs font-semibold text-ink">{pt.linesSectionHeading}</h3>
                 <button
                   type="button"
                   onClick={() => {
@@ -1898,7 +1898,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                       },
                     ]);
                   }}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
                 >
                   <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                   <span>{pt.addLineButton}</span>
@@ -1913,10 +1913,10 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                 return (
                   <div
                     key={line.key}
-                    className="grid grid-cols-1 gap-2 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3 sm:grid-cols-12"
+                    className="grid grid-cols-1 gap-2 rounded-sm border border-hairline bg-canvas p-3 sm:grid-cols-12"
                   >
                     <div className="sm:col-span-4">
-                      <label htmlFor={`po-line-item-${idx}`} className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                      <label htmlFor={`po-line-item-${idx}`} className="block text-xs font-medium text-pebble">
                         {pt.lineItemLabel} #{idx + 1}
                       </label>
                       <select
@@ -1932,7 +1932,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             ),
                           );
                         }}
-                        className="mt-1 min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs"
+                        className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm"
                       >
                         <option value="">{pt.selectItemOption}</option>
                         {(refData?.items ?? []).map((item) => (
@@ -1944,7 +1944,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label htmlFor={`po-line-uom-${idx}`} className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                      <label htmlFor={`po-line-uom-${idx}`} className="block text-xs font-medium text-pebble">
                         {pt.lineUomLabel}
                       </label>
                       <select
@@ -1956,7 +1956,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             prev.map((row, rIdx) => (rIdx === idx ? { ...row, orderedUomId: nextUom } : row)),
                           );
                         }}
-                        className="font-code mt-1 min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs"
+                        className="font-code mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm"
                       >
                         {uoms.map((u) => (
                           <option key={u.uomId} value={u.uomId}>
@@ -1967,7 +1967,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label htmlFor={`po-line-qty-${idx}`} className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                      <label htmlFor={`po-line-qty-${idx}`} className="block text-xs font-medium text-pebble">
                         {pt.lineQtyLabel}
                       </label>
                       <input
@@ -1981,12 +1981,12 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             prev.map((row, rIdx) => (rIdx === idx ? { ...row, orderedQuantity: val } : row)),
                           );
                         }}
-                        className="font-code mt-1 min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-right text-xs tabular-nums"
+                        className="font-code mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-right text-sm tabular-nums"
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label htmlFor={`po-line-price-${idx}`} className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                      <label htmlFor={`po-line-price-${idx}`} className="block text-xs font-medium text-pebble">
                         {pt.linePriceLabel}
                       </label>
                       <input
@@ -2000,12 +2000,12 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             prev.map((row, rIdx) => (rIdx === idx ? { ...row, unitPrice: val } : row)),
                           );
                         }}
-                        className="font-code mt-1 min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-right text-xs tabular-nums"
+                        className="font-code mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-right text-sm tabular-nums"
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label htmlFor={`po-line-tax-${idx}`} className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                      <label htmlFor={`po-line-tax-${idx}`} className="block text-xs font-medium text-pebble">
                         {pt.lineTaxLabel}
                       </label>
                       <select
@@ -2017,7 +2017,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             prev.map((row, rIdx) => (rIdx === idx ? { ...row, taxCodeId: nextTax } : row)),
                           );
                         }}
-                        className="font-code mt-1 min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs"
+                        className="font-code mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm"
                       >
                         <option value="">{pt.noTaxOption}</option>
                         {(refData?.taxCodes ?? []).map((tc) => (
@@ -2041,12 +2041,12 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                         }}
                         placeholder={pt.lineDescPlaceholder}
                         aria-label={`${pt.lineDescLabel} #${idx + 1}`}
-                        className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs"
+                        className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm"
                       />
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:col-span-3 sm:justify-end">
-                      <span className="font-code tabular-nums text-[var(--text-secondary)]">
+                      <span className="font-code tabular-nums text-pebble">
                         {formatScaled6Qty(preview?.baseQtyScaled6 ?? 0n, locale)} {preview?.baseUomCode ?? ""} ·{" "}
                         {formatMoney(preview?.subtotalIdr ?? 0n, locale)}
                       </span>
@@ -2055,7 +2055,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           type="button"
                           onClick={() => setDraftLines((prev) => prev.filter((_, rIdx) => rIdx !== idx))}
                           aria-label={`${pt.removeLineButton} #${idx + 1}`}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)]"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-sm border border-hairline bg-surface text-danger hover:bg-danger-wash"
                         >
                           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                         </button>
@@ -2065,26 +2065,26 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                 );
               })}
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2.5 text-xs">
-                <span className="text-[var(--text-secondary)]">{pt.od01NoticeLine}</span>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-hairline bg-canvas px-3 py-2.5 text-xs">
+                <span className="text-pebble">{pt.od01NoticeLine}</span>
                 <div className="flex flex-wrap gap-4" data-testid="po-editor-totals">
                   <span>
                     {pt.subtotalLabel}{" "}
-                    <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">{formatMoney(editorTotals.subtotalIdr, locale)}</span>
+                    <span className="font-code font-semibold tabular-nums text-ink">{formatMoney(editorTotals.subtotalIdr, locale)}</span>
                   </span>
                   <span>
                     {pt.ppnTotalLabel}{" "}
-                    <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">{formatMoney(editorTotals.ppnIdr, locale)}</span>
+                    <span className="font-code font-semibold tabular-nums text-ink">{formatMoney(editorTotals.ppnIdr, locale)}</span>
                   </span>
                   {editorTotals.whtIdr > 0n ? (
                     <span>
                       {pt.whtTotalLabel}{" "}
-                      <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">{formatMoney(editorTotals.whtIdr, locale)}</span>
+                      <span className="font-code font-semibold tabular-nums text-ink">{formatMoney(editorTotals.whtIdr, locale)}</span>
                     </span>
                   ) : null}
                   <span>
                     {pt.grandTotalLabel}{" "}
-                    <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                    <span className="font-code font-semibold tabular-nums text-ink">
                       {formatMoney(editorTotals.grandTotalIdr, locale)}
                     </span>
                   </span>
@@ -2095,7 +2095,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                 <div
                   id="po-editor-error"
                   role="alert"
-                  className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-xs text-[var(--status-danger-text)]"
+                  className="flex items-center gap-2 rounded-sm bg-danger-wash px-3.5 py-3 text-xs text-danger"
                 >
                   <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                   <span>{editorError.message}</span>
@@ -2106,7 +2106,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                 <button
                   type="submit"
                   disabled={editorBusy}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                 >
                   <FileCheck2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   <span>{editorBusy ? pt.editorBusy : pt.saveAndSubmitButton}</span>
@@ -2115,7 +2115,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   type="button"
                   disabled={editorBusy}
                   onClick={() => void handleSaveOrSubmitEditor(false)}
-                  className="inline-flex min-h-10 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+                  className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
                 >
                   <span>{pt.saveDraftOnlyButton}</span>
                 </button>

@@ -84,38 +84,38 @@ export default function SessionHomePage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div className="border-b border-[var(--border-hairline)] pb-4">
-        <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+      <div className="border-b border-hairline pb-4">
+        <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">
           {t.shell.sessionHeading}
         </h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+        <p className="mt-1 text-sm text-pebble">
           {t.shell.sessionLead}
         </p>
       </div>
 
-      <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-          <ShieldCheck className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-          <span className="text-xs font-semibold text-[var(--text-primary)]">
+      <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+        <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <ShieldCheck className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+          <span className="text-xs font-semibold text-ink">
             {t.shell.recordCardTitle}
           </span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
+          <table className="w-full border-collapse text-left text-[13px]">
             <tbody>
               {rows.map((row) => (
                 <tr
                   key={row.label}
-                  className="block border-b border-[var(--border-hairline)] py-2 last:border-b-0 sm:table-row sm:py-0"
+                  className="block border-b border-hairline py-2 last:border-b-0 sm:table-row sm:py-0"
                 >
                   <th
                     scope="row"
-                    className="block px-4 pb-0.5 pt-1 text-xs font-medium text-[var(--text-secondary)] sm:table-cell sm:w-60 sm:py-3 sm:text-sm"
+                    className="block px-4 pb-0.5 pt-1 text-xs font-medium text-pebble sm:table-cell sm:w-60 sm:py-3 sm:text-sm"
                   >
                     {row.label}
                   </th>
                   <td
-                    className={`block px-4 pb-1 pt-0.5 text-[var(--text-primary)] sm:table-cell sm:py-3 ${
+                    className={`block px-4 pb-1 pt-0.5 text-ink sm:table-cell sm:py-3 ${
                       row.mono ? "font-code tabular-nums text-[13px]" : "font-medium"
                     }`}
                   >
@@ -128,17 +128,17 @@ export default function SessionHomePage() {
         </div>
       </section>
 
-      <section className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
+      <section className="rounded-md border border-hairline bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <KeyRound className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
+            <KeyRound className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
             <div>
-              <h2 className="text-sm font-semibold text-[var(--text-primary)]">{t.mfa.cardTitle}</h2>
-              <p className="text-xs text-[var(--text-secondary)]">{t.mfa.description}</p>
+              <h2 className="text-sm font-semibold text-ink">{t.mfa.cardTitle}</h2>
+              <p className="text-xs text-pebble">{t.mfa.description}</p>
             </div>
           </div>
           {mfaEnabled ? (
-            <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--status-ok-text)]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>{t.mfa.enabledBadge}</span>
             </span>
@@ -147,7 +147,7 @@ export default function SessionHomePage() {
               type="button"
               onClick={handleStartMfaSetup}
               disabled={mfaBusy}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
             >
               <span>{mfaBusy ? t.mfa.setupBusy : t.mfa.setupButton}</span>
             </button>
@@ -155,22 +155,22 @@ export default function SessionHomePage() {
         </div>
 
         {mfaError ? (
-          <p role="alert" className="mt-3 text-xs font-medium text-[var(--status-danger-text)]">
+          <p role="alert" className="mt-3 text-xs font-medium text-danger">
             {mfaError}
           </p>
         ) : null}
 
         {mfaSetup && !mfaEnabled ? (
-          <form onSubmit={handleVerifyMfa} className="mt-4 space-y-3 border-t border-[var(--border-hairline)] pt-4">
+          <form onSubmit={handleVerifyMfa} className="mt-4 space-y-3 border-t border-hairline pt-4">
             <div>
-              <p className="text-xs font-medium text-[var(--text-secondary)]">{t.mfa.sharedKeyLabel}</p>
-              <p className="font-code mt-1 break-all rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]">
+              <p className="text-xs font-medium text-pebble">{t.mfa.sharedKeyLabel}</p>
+              <p className="font-code mt-1 break-all rounded-sm border border-hairline bg-canvas px-3 py-2 text-xs font-semibold text-ink">
                 {mfaSetup.sharedKey}
               </p>
             </div>
             <div className="flex flex-wrap items-end gap-3">
               <div>
-                <label htmlFor="mfa-code" className="block text-xs font-medium text-[var(--text-secondary)]">
+                <label htmlFor="mfa-code" className="block text-xs font-medium text-pebble">
                   {t.mfa.codeLabel}
                 </label>
                 <input
@@ -185,12 +185,12 @@ export default function SessionHomePage() {
                     setMfaCodeError(null);
                   }}
                   placeholder={t.mfa.codePlaceholder}
-                  className={`font-code mt-1 h-10 w-44 rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] ${
-                    mfaCodeError ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                  className={`font-code mt-1 h-10 w-44 rounded-sm border bg-surface px-3 text-sm text-ink ${
+                    mfaCodeError ? "border-danger" : "border-control"
                   }`}
                 />
                 {mfaCodeError ? (
-                  <p id="mfa-code-error" role="alert" className="mt-1 text-xs text-[var(--status-danger-text)]">
+                  <p id="mfa-code-error" role="alert" className="mt-1 text-xs text-danger">
                     {mfaCodeError}
                   </p>
                 ) : null}
@@ -198,7 +198,7 @@ export default function SessionHomePage() {
               <button
                 type="submit"
                 disabled={mfaBusy}
-                className="inline-flex min-h-10 items-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center rounded-sm bg-ink px-3.5 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
               >
                 {mfaBusy ? t.mfa.verifyBusy : t.mfa.verifyButton}
               </button>
@@ -207,29 +207,29 @@ export default function SessionHomePage() {
         ) : null}
       </section>
 
-      <section className="grid grid-cols-1 gap-4 border-t border-[var(--border-hairline)] pt-5 md:grid-cols-2">
-        <div className="rounded-[var(--radius-md)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] p-4">
+      <section className="grid grid-cols-1 gap-4 border-t border-hairline pt-5 md:grid-cols-2">
+        <div className="rounded-md border border-hairline bg-surface p-4">
           <div className="flex items-start gap-2.5">
-            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-warn-text)]" strokeWidth={1.75} aria-hidden="true" />
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
             <div>
-              <h2 className="text-sm font-semibold text-[var(--status-warn-text)]">
+              <h2 className="text-sm font-semibold text-ink">
                 {t.shell.boundaryTitle}
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-[var(--status-warn-text)]">
+              <p className="mt-1 text-sm leading-relaxed text-pebble">
                 {t.shell.boundaryBody}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
+        <div className="flex flex-col justify-between rounded-md border border-hairline bg-surface p-4">
           <div className="flex items-start gap-2.5">
-            <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
+            <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
             <div>
-              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+              <h2 className="text-sm font-semibold text-ink">
                 {t.shell.nextStepHeading}
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-1 text-sm leading-relaxed text-pebble">
                 {hasWorkspaces ? t.shell.nextStepBodyActive : t.shell.nextStepBodyEmpty}
               </p>
             </div>
@@ -237,7 +237,7 @@ export default function SessionHomePage() {
           <div className="mt-4 flex flex-wrap gap-2.5">
             <Link
               href="/workspaces"
-              className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 text-sm font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+              className="inline-flex min-h-10 items-center gap-2 rounded-sm bg-ink px-3.5 text-sm font-semibold text-canvas hover:bg-inkline"
             >
               <span>{t.shell.openDirectoryCta}</span>
               <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -245,7 +245,7 @@ export default function SessionHomePage() {
             {!hasWorkspaces ? (
               <Link
                 href="/invitations"
-                className="inline-flex min-h-10 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-canvas"
               >
                 {t.workspaces.openInvitationCta}
               </Link>

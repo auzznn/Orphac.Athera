@@ -11,6 +11,7 @@
 - Ponytail skill availability: AVAILABLE (`v5.3.3` `full`).
 - Impeccable skill availability: AVAILABLE (`v4.9.1`).
 - First Owner acceptance document: NOT SIGNED (S00–S18 PO acceptance packets staged under `docs/evidence/S00/README.md` through `docs/evidence/S18/README.md`, consolidated in `docs/evidence/S18/PO-FOUR-PILLAR-ACCEPTANCE-PACKET.md` and `docs/handover/ENGINEERING_AND_OPERATIONAL_HANDOVER.md`).
+- Design language: orphac Athera identity (2026-11-23, `DESIGN.md` + `../design/athera/PRODUCT.md`, V1 sidebar shell from `../design/athera/app.html`) supersedes the 2026-11-21 sage board. **Brand migration (web only): CODE_COMPLETE, ENGINEERING_PASS, PO_ACCEPTANCE_PENDING** — tokens, fonts, logo, app shell and page restyle in `apps/web`; typecheck/lint/50 vitest/build/31 e2e pass; [record](../design/brand-migration.md), [evidence](../evidence/brand-migration/README.md). No business behaviour changed; no Ask Athera/AI code exists. Pinned S00–S18 screenshots still show the previous teal system (new-identity re-shots are under `docs/evidence/brand-migration/e2e-screenshots/`). `.impeccable/design.json` is stale against DESIGN.md.
 
 | Slice | Implementation | Engineering verification | PO acceptance | SHA | Blocker / evidence |
 |---|---|---|---|---|---|

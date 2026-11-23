@@ -69,15 +69,13 @@ export default function LoginPage() {
   const securityIcons = [KeyRound, ShieldCheck, Building2];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <header className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <header className="border-b border-hairline bg-surface">
         <div className="flex h-12 items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]">
-              <ShieldCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            <span className="text-sm font-semibold tracking-tight sm:text-base">{t.appName}</span>
-            <span className="hidden rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-chrome)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)] sm:inline-block">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/athera-lockup.svg" alt={t.appName} width={132} height={28} className="h-[22px] w-auto" />
+            <span className="hidden rounded-sm border border-hairline bg-canvas px-2 py-0.5 text-xs font-medium text-pebble sm:inline-block">
               {t.envLabel}
             </span>
           </div>
@@ -86,12 +84,12 @@ export default function LoginPage() {
       </header>
 
       <main className="grid flex-1 grid-cols-1 lg:grid-cols-12">
-        <section className="order-1 flex flex-col justify-center bg-[var(--bg-surface)] px-6 py-8 sm:px-12 sm:py-12 lg:order-2 lg:col-span-7">
+        <section className="order-1 flex flex-col justify-center bg-surface px-6 py-8 sm:px-12 sm:py-12 lg:order-2 lg:col-span-7">
           <div className="mx-auto w-full max-w-md">
-            <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-2xl">
+            <h1 className="font-display text-[1.75rem] font-medium tracking-[-0.02em] text-ink">
               {t.login.heading}
             </h1>
-            <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+            <p className="mt-1.5 text-sm text-pebble">
               {t.login.subtitle}
             </p>
 
@@ -99,7 +97,7 @@ export default function LoginPage() {
               <div
                 id="login-error-banner"
                 role="alert"
-                className="mt-5 flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3.5 py-3 text-sm text-[var(--status-danger-text)]"
+                className="mt-5 flex items-start gap-2.5 rounded-sm bg-danger-wash px-3.5 py-3 text-sm text-danger"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span>{resolvedErrorMessage}</span>
@@ -108,7 +106,7 @@ export default function LoginPage() {
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-[var(--text-primary)]">
+                <label htmlFor="email" className="block text-sm font-medium text-ink">
                   {t.login.emailLabel}
                 </label>
                 <input
@@ -125,12 +123,12 @@ export default function LoginPage() {
                   placeholder={t.login.emailPlaceholder}
                   aria-invalid={emailInvalid ? "true" : "false"}
                   aria-describedby={resolvedErrorMessage ? "login-error-banner" : undefined}
-                  className="mt-1.5 block min-h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] aria-[invalid=true]:border-[var(--status-danger-text)]"
+                  className="mt-1.5 block min-h-11 w-full rounded-sm border border-control bg-surface px-3 py-2 text-sm text-ink placeholder:text-pebble aria-[invalid=true]:border-danger"
                 />
               </div>
 
               <div>
-                <label htmlFor="password" className="block text-sm font-medium text-[var(--text-primary)]">
+                <label htmlFor="password" className="block text-sm font-medium text-ink">
                   {t.login.passwordLabel}
                 </label>
                 <div className="relative mt-1.5">
@@ -147,13 +145,13 @@ export default function LoginPage() {
                     }}
                     aria-invalid={passwordInvalid ? "true" : "false"}
                     aria-describedby={resolvedErrorMessage ? "login-error-banner" : undefined}
-                    className="block min-h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] py-2 pl-3 pr-12 text-sm text-[var(--text-primary)] aria-[invalid=true]:border-[var(--status-danger-text)]"
+                    className="block min-h-11 w-full rounded-sm border border-control bg-surface py-2 pl-3 pr-12 text-sm text-ink aria-[invalid=true]:border-danger"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? t.login.hidePassword : t.login.showPassword}
-                    className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+                    className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-sm text-pebble hover:bg-canvas"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -171,9 +169,9 @@ export default function LoginPage() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent-primary)]"
+                  className="h-4 w-4 rounded-xs border-control accent-ink"
                 />
-                <label htmlFor="rememberMe" className="text-sm text-[var(--text-secondary)]">
+                <label htmlFor="rememberMe" className="text-sm text-pebble">
                   {t.login.rememberLabel}
                 </label>
               </div>
@@ -182,7 +180,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-primary-ink)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-sm bg-ink px-4 py-2.5 text-sm font-semibold text-canvas transition-colors hover:bg-inkline disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? t.login.submitBusy : t.login.submitIdle}
                 </button>
@@ -191,18 +189,18 @@ export default function LoginPage() {
           </div>
         </section>
 
-        <aside className="order-2 flex flex-col justify-between border-t border-[var(--border-hairline)] bg-[var(--bg-chrome)] px-6 py-8 sm:px-10 sm:py-12 lg:order-1 lg:col-span-5 lg:border-r lg:border-t-0">
+        <aside className="order-2 flex flex-col justify-between border-t border-hairline bg-canvas px-6 py-8 sm:px-10 sm:py-12 lg:order-1 lg:col-span-5 lg:border-r lg:border-t-0">
           <div className="mx-auto w-full max-w-md lg:mx-0">
-            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+            <h2 className="text-base font-semibold text-ink">
               {t.login.securityNoteTitle}
             </h2>
-            <ul className="mt-4 divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)] text-sm leading-relaxed text-[var(--text-secondary)]">
+            <ul className="mt-4 divide-y divide-hairline border-y border-hairline text-sm leading-relaxed text-pebble">
               {t.login.securityPoints.map((point, index) => {
                 const Icon = securityIcons[index] ?? ShieldCheck;
                 return (
                   <li key={point} className="flex items-start gap-3 py-3.5">
                     <Icon
-                      className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-pebble"
                       strokeWidth={1.75}
                       aria-hidden="true"
                     />
@@ -213,11 +211,11 @@ export default function LoginPage() {
             </ul>
           </div>
 
-          <div className="mx-auto mt-8 w-full max-w-md border-t border-[var(--border-hairline)] pt-4 lg:mx-0">
-            <p className="text-xs font-semibold text-[var(--text-primary)]">
+          <div className="mx-auto mt-8 w-full max-w-md border-t border-hairline pt-4 lg:mx-0">
+            <p className="text-xs font-semibold text-ink">
               {t.login.demoHintTitle}
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-1 text-xs leading-relaxed text-pebble">
               {t.login.demoHintBody}
             </p>
           </div>

@@ -46,7 +46,7 @@ test.describe("S00 Authenticated Vertical Path", () => {
     await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
 
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("banner").getByText("Rina Utami (Demo Procurement)")).toBeVisible();
+    await expect(page.getByRole("complementary").getByText("Rina Utami (Demo Procurement)")).toBeVisible();
     await expect(page.getByRole("cell", { name: "Rina Utami (Demo Procurement)" })).toBeVisible();
     await expect(page.getByRole("cell", { name: "ACTIVE_WORKSPACES" })).toBeVisible();
 

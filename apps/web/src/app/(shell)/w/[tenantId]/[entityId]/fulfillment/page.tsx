@@ -49,7 +49,7 @@ function FulfillmentStatusBadge({ status, label }: { status: string; label: stri
     status === "FULLY_RESERVED"
   ) {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-ok-text)]">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span>{label}</span>
       </span>
@@ -57,14 +57,14 @@ function FulfillmentStatusBadge({ status, label }: { status: string; label: stri
   }
   if (status === "RELEASED" || status === "CANCELLED" || status === "SHORT_CLOSED") {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline bg-surface px-2.5 py-1 text-xs font-semibold text-pebble">
         <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span>{label}</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-warn-text)]">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
       <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
       <span>{label}</span>
     </span>
@@ -450,8 +450,8 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-          <p className="text-sm text-[var(--text-secondary)]">{ft.loading}</p>
+        <div className="rounded-md border border-hairline bg-surface p-6">
+          <p className="text-sm text-pebble">{ft.loading}</p>
         </div>
       </div>
     );
@@ -461,13 +461,13 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
     return (
       <div
         role="alert"
-        className="rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] p-6"
+        className="rounded-md border border-hairline bg-surface p-6"
       >
-        <div className="flex items-start gap-3 text-[var(--status-danger-text)]">
+        <div className="flex items-start gap-3 text-danger">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <div>
-            <h1 className="text-base font-semibold text-[var(--text-primary)]">{ft.accessDeniedHeading}</h1>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">{ft.accessDeniedBody}</p>
+            <h1 className="text-base font-semibold text-ink">{ft.accessDeniedHeading}</h1>
+            <p className="mt-1 text-sm text-pebble">{ft.accessDeniedBody}</p>
           </div>
         </div>
       </div>
@@ -478,7 +478,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
     return (
       <div
         role="alert"
-        className="rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] p-6 text-sm text-[var(--status-danger-text)]"
+        className="rounded-md border border-hairline bg-surface p-6 text-sm text-danger"
       >
         {loadError ?? t.login.errors.upstream_unavailable}
       </div>
@@ -491,9 +491,9 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
       <header className="space-y-2">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">{ft.heading}</h1>
-            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[var(--text-secondary)]">{ft.lead}</p>
-            <div className="mt-1.5 font-code text-[11px] tabular-nums text-[var(--text-muted)]">
+            <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">{ft.heading}</h1>
+            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-pebble">{ft.lead}</p>
+            <div className="mt-1.5 font-code text-xs tabular-nums text-pebble">
               {workspace.tenant.code} · {workspace.entity.code} ({workspace.entity.functionalCurrencyCode}) ·{" "}
               {formatJakartaDateTime(workspace.serverTimestampUtc, locale)}
             </div>
@@ -502,7 +502,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/w/${tenantId}/${entityId}`}
-              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
             >
               <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>{ft.backToEntityLink}</span>
@@ -512,7 +512,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
               id="ful-refresh-btn"
               disabled={refreshing}
               onClick={() => void loadData(true)}
-              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
@@ -530,7 +530,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
         <div
           id="ful-readonly-banner"
           role="status"
-          className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3.5 py-2.5 text-xs text-[var(--status-warn-text)]"
+          className="flex items-start gap-2.5 rounded-sm bg-warn-wash px-3.5 py-3 text-xs text-warn"
         >
           <Lock className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{ft.readOnlyBanner}</span>
@@ -538,8 +538,8 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
       ) : null}
 
       {/* OD-10 & OD-09 Governance Strip */}
-      <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--status-warn-border)] bg-[var(--bg-surface)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--status-warn-bg)] px-4 py-2.5 text-xs text-[var(--status-warn-text)] md:flex-nowrap">
+      <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-warn-wash px-4 py-2.5 text-xs text-warn md:flex-nowrap">
           <div className="flex items-start gap-2">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>{ft.od10PolicyBanner}</span>
@@ -549,7 +549,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
             id="ful-policy-toggle"
             aria-expanded={policyOpen}
             onClick={() => setPolicyOpen((v) => !v)}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
           >
             <span>{policyOpen ? ft.policyToggleHide : ft.policyToggleShow}</span>
             {policyOpen ? (
@@ -561,22 +561,22 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
         </div>
 
         {policyOpen ? (
-          <div className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)] md:grid-cols-4 md:divide-x md:divide-y-0">
+          <div className="grid grid-cols-1 divide-y divide-hairline border-t border-hairline md:grid-cols-4 md:divide-x md:divide-y-0">
             <div className="p-3">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{ft.policyCards.rule1Title}</div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{ft.policyCards.rule1Body}</p>
+              <div className="text-xs font-semibold text-ink">{ft.policyCards.rule1Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{ft.policyCards.rule1Body}</p>
             </div>
             <div className="p-3">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{ft.policyCards.rule2Title}</div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{ft.policyCards.rule2Body}</p>
+              <div className="text-xs font-semibold text-ink">{ft.policyCards.rule2Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{ft.policyCards.rule2Body}</p>
             </div>
             <div className="p-3">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{ft.policyCards.rule3Title}</div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{ft.policyCards.rule3Body}</p>
+              <div className="text-xs font-semibold text-ink">{ft.policyCards.rule3Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{ft.policyCards.rule3Body}</p>
             </div>
             <div className="p-3">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">{ft.policyCards.rule4Title}</div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{ft.policyCards.rule4Body}</p>
+              <div className="text-xs font-semibold text-ink">{ft.policyCards.rule4Title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-pebble">{ft.policyCards.rule4Body}</p>
             </div>
           </div>
         ) : null}
@@ -585,29 +585,29 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
       {/* 4-Metric Hairline KPI Strip */}
       <section
         aria-label={ft.statsAriaLabel}
-        className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] md:grid-cols-4 md:divide-x md:divide-y-0"
+        className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-md border border-hairline bg-surface md:grid-cols-4 md:divide-x md:divide-y-0"
       >
         <div className="p-3.5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">{ft.stats.openOrderRemainingBaseQty}</div>
-          <div className="mt-1 font-code text-base font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-medium text-pebble">{ft.stats.openOrderRemainingBaseQty}</div>
+          <div className="mt-1 font-code text-base font-semibold tabular-nums text-ink">
             {kpis.openRemainingQty}
           </div>
         </div>
         <div className="p-3.5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">{ft.stats.activeReservedBaseQty}</div>
-          <div className="mt-1 font-code text-base font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-medium text-pebble">{ft.stats.activeReservedBaseQty}</div>
+          <div className="mt-1 font-code text-base font-semibold tabular-nums text-ink">
             {kpis.activeReservedQty}
           </div>
         </div>
         <div className="p-3.5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">{ft.stats.pickedReadyToDispatchBaseQty}</div>
-          <div className="mt-1 font-code text-base font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-medium text-pebble">{ft.stats.pickedReadyToDispatchBaseQty}</div>
+          <div className="mt-1 font-code text-base font-semibold tabular-nums text-ink">
             {kpis.pickedReadyQty}
           </div>
         </div>
         <div className="p-3.5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">{ft.stats.totalDispatchedCogsAmount}</div>
-          <div className="mt-1 font-code text-base font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="text-xs font-medium text-pebble">{ft.stats.totalDispatchedCogsAmount}</div>
+          <div className="mt-1 font-code text-base font-semibold tabular-nums text-ink">
             {formatIdr(kpis.totalDispatchedCogs)}
           </div>
         </div>
@@ -617,7 +617,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
         <div
           id="ful-action-error"
           role="alert"
-          className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3.5 py-2.5 text-xs text-[var(--status-danger-text)]"
+          className="flex items-start gap-2 rounded-sm bg-danger-wash px-3.5 py-3 text-xs text-danger"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{actionError}</span>
@@ -628,9 +628,9 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
       {reserveTarget && canManage ? (
         <section
           id="ful-reserve-drawer"
-          className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)]"
+          className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {ft.ordersPanel.drawerTitlePrefix}{" "}
               <span className="font-code">{reserveTarget.order.soNumber}</span> ·{" "}
@@ -640,21 +640,21 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
               type="button"
               id="ful-rsv-cancel-btn"
               onClick={() => setReserveTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
             >
               {ft.ordersPanel.cancelDrawerBtn}
             </button>
           </div>
           <form onSubmit={handleSubmitReserve} className="grid grid-cols-1 gap-3 p-4 md:grid-cols-12">
             <label className="block space-y-1 md:col-span-5">
-              <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+              <span className="block text-xs font-medium text-pebble">
                 {ft.ordersPanel.selectLocationLotLabel}
               </span>
               <select
                 id="ful-rsv-balance-select"
                 value={selectedBalanceId}
                 onChange={(e) => setSelectedBalanceId(e.target.value)}
-                className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               >
                 {reserveTarget.line.eligibleLocations.map((b) => (
                   <option key={b.stockLocationBalanceId} value={b.stockLocationBalanceId}>
@@ -666,7 +666,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
               </select>
             </label>
             <label className="block space-y-1 md:col-span-3">
-              <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+              <span className="block text-xs font-medium text-pebble">
                 {ft.ordersPanel.reserveQtyLabel} ({reserveTarget.line.baseUomCode})
               </span>
               <input
@@ -677,11 +677,11 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                 required
                 value={reserveQty}
                 onChange={(e) => setReserveQty(e.target.value)}
-                className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
               />
             </label>
             <label className="block space-y-1 md:col-span-4">
-              <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+              <span className="block text-xs font-medium text-pebble">
                 {ft.ordersPanel.notesLabel}
               </span>
               <input
@@ -690,7 +690,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                 value={reserveNotes}
                 placeholder={ft.ordersPanel.notesPlaceholder}
                 onChange={(e) => setReserveNotes(e.target.value)}
-                className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               />
             </label>
             <div className="flex justify-end md:col-span-12">
@@ -698,7 +698,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                 type="submit"
                 id="ful-rsv-submit-btn"
                 disabled={reserving || !selectedBalanceId}
-                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
               >
                 <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{reserving ? ft.ordersPanel.reserving : ft.ordersPanel.submitReserveCta}</span>
@@ -712,9 +712,9 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
       {dispatchTarget && canManage ? (
         <section
           id="ful-dispatch-drawer"
-          className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)]"
+          className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {ft.picksPanel.dispatchDrawerTitlePrefix}{" "}
               <span className="font-code">{dispatchTarget.pickNumber}</span> (
@@ -724,7 +724,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
               type="button"
               id="ful-disp-cancel-btn"
               onClick={() => setDispatchTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
             >
               {ft.ordersPanel.cancelDrawerBtn}
             </button>
@@ -732,7 +732,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
           <form onSubmit={handleSubmitDispatch} className="space-y-3 p-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
               <label className="block space-y-1">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {ft.picksPanel.dispatchDateLabel}
                 </span>
                 <input
@@ -741,11 +741,11 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                   required
                   value={dispatchDate}
                   onChange={(e) => setDispatchDate(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {ft.picksPanel.deliveryNoteLabel}
                 </span>
                 <input
@@ -755,11 +755,11 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                   value={deliveryNoteRef}
                   placeholder={ft.picksPanel.deliveryNotePlaceholder}
                   onChange={(e) => setDeliveryNoteRef(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {ft.picksPanel.carrierNameLabel}
                 </span>
                 <input
@@ -768,11 +768,11 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                   value={carrierName}
                   placeholder={ft.picksPanel.carrierNamePlaceholder}
                   onChange={(e) => setCarrierName(e.target.value)}
-                  className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {ft.picksPanel.vehicleLabel}
                 </span>
                 <input
@@ -781,28 +781,28 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                   value={vehicleNumber}
                   placeholder={ft.picksPanel.vehiclePlaceholder}
                   onChange={(e) => setVehicleNumber(e.target.value)}
-                  className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </label>
             </div>
 
-            <div className="divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)]">
+            <div className="divide-y divide-hairline border-t border-hairline">
               {dispatchTarget.lines.map((l, idx) => (
                 <div
                   key={l.pickLineId}
                   className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
                 >
                   <div>
-                    <span className="font-code font-bold text-[var(--text-primary)]">{l.itemCode}</span> ·{" "}
+                    <span className="font-code font-semibold text-ink">{l.itemCode}</span> ·{" "}
                     <span>{l.itemName}</span>{" "}
-                    <span className="font-code text-[var(--text-secondary)]">
+                    <span className="font-code text-pebble">
                       ({l.locationCode}
                       {l.lotNumber ? ` · ${ft.ordersPanel.lotPrefix} ${l.lotNumber}` : ""} ·{" "}
                       {ft.picksPanel.maxPrefix} {l.remainingToDispatchBaseQuantity} {l.baseUomCode})
                     </span>
                   </div>
                   <label className="inline-flex items-center gap-2">
-                    <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+                    <span className="text-xs font-medium text-pebble">
                       {ft.picksPanel.dispatchQtyLabel}
                     </span>
                     <input
@@ -819,17 +819,17 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                           [l.pickLineId]: e.target.value,
                         }))
                       }
-                      className="font-code min-h-9 w-28 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                      className="font-code min-h-10 w-28 rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                     />
                   </label>
                 </div>
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
-              <div className="text-xs text-[var(--text-secondary)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
+              <div className="text-xs text-pebble">
                 <span>{ft.picksPanel.projectedCogsPrefix} </span>
-                <span className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                <span className="font-code font-semibold tabular-nums text-ink">
                   {formatIdr(projectedDispatchCogs)}
                 </span>
               </div>
@@ -837,7 +837,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                 type="submit"
                 id="ful-disp-submit-btn"
                 disabled={dispatching || !deliveryNoteRef.trim()}
-                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
               >
                 <Truck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{dispatching ? ft.picksPanel.dispatching : ft.picksPanel.submitDispatchCta}</span>
@@ -851,9 +851,9 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
       {deliverTarget && canManage ? (
         <section
           id="ful-deliver-drawer"
-          className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)]"
+          className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {ft.shipmentsPanel.deliverDrawerTitlePrefix}{" "}
               <span className="font-code">{deliverTarget.shipmentNumber}</span> (
@@ -863,14 +863,14 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
               type="button"
               id="ful-pod-cancel-btn"
               onClick={() => setDeliverTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
             >
               {ft.ordersPanel.cancelDrawerBtn}
             </button>
           </div>
           <form onSubmit={handleSubmitDeliveryConfirmation} className="grid grid-cols-1 gap-3 p-4 md:grid-cols-12">
             <label className="block space-y-1 md:col-span-5">
-              <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+              <span className="block text-xs font-medium text-pebble">
                 {ft.shipmentsPanel.confirmedByLabel}
               </span>
               <input
@@ -880,11 +880,11 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                 value={confirmedByName}
                 placeholder={ft.shipmentsPanel.confirmedByPlaceholder}
                 onChange={(e) => setConfirmedByName(e.target.value)}
-                className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               />
             </label>
             <label className="block space-y-1 md:col-span-4">
-              <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+              <span className="block text-xs font-medium text-pebble">
                 {ft.shipmentsPanel.evidenceRefLabel}
               </span>
               <input
@@ -894,7 +894,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                 value={evidenceReference}
                 placeholder={ft.shipmentsPanel.evidenceRefPlaceholder}
                 onChange={(e) => setEvidenceReference(e.target.value)}
-                className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               />
             </label>
             <div className="flex items-end justify-end md:col-span-3">
@@ -902,7 +902,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                 type="submit"
                 id="ful-pod-submit-btn"
                 disabled={confirmingDelivery || !confirmedByName.trim() || !evidenceReference.trim()}
-                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
               >
                 <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>
@@ -920,7 +920,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
       <div
         role="tablist"
         aria-label={ft.tabListLabel}
-        className="flex flex-nowrap items-center gap-1 overflow-x-auto border-b border-[var(--border-hairline)]"
+        className="flex flex-nowrap items-center gap-x-5 overflow-x-auto border-b border-hairline"
       >
         <button
           type="button"
@@ -929,10 +929,10 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
           aria-selected={activeTab === "orders"}
           aria-controls="ful-panel-orders"
           onClick={() => setActiveTab("orders")}
-          className={`min-h-10 shrink-0 whitespace-nowrap rounded-t-[var(--radius-sm)] px-3.5 text-xs font-semibold ${
+          className={`-mb-px min-h-10 shrink-0 whitespace-nowrap px-1 text-[13px] font-semibold ${
             activeTab === "orders"
-              ? "border-b-2 border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--accent-primary)]"
-              : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+              ? "border-b-2 border-cobalt text-ink"
+              : "border-b-2 border-transparent text-pebble hover:text-ink"
           }`}
         >
           {ft.tabs.orders} ({orders.length})
@@ -944,10 +944,10 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
           aria-selected={activeTab === "picks"}
           aria-controls="ful-panel-picks"
           onClick={() => setActiveTab("picks")}
-          className={`min-h-10 shrink-0 whitespace-nowrap rounded-t-[var(--radius-sm)] px-3.5 text-xs font-semibold ${
+          className={`-mb-px min-h-10 shrink-0 whitespace-nowrap px-1 text-[13px] font-semibold ${
             activeTab === "picks"
-              ? "border-b-2 border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--accent-primary)]"
-              : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+              ? "border-b-2 border-cobalt text-ink"
+              : "border-b-2 border-transparent text-pebble hover:text-ink"
           }`}
         >
           {ft.tabs.reservationsAndPicks} ({reservations.length} / {pickOrders.length})
@@ -959,10 +959,10 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
           aria-selected={activeTab === "shipments"}
           aria-controls="ful-panel-shipments"
           onClick={() => setActiveTab("shipments")}
-          className={`min-h-10 shrink-0 whitespace-nowrap rounded-t-[var(--radius-sm)] px-3.5 text-xs font-semibold ${
+          className={`-mb-px min-h-10 shrink-0 whitespace-nowrap px-1 text-[13px] font-semibold ${
             activeTab === "shipments"
-              ? "border-b-2 border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--accent-primary)]"
-              : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+              ? "border-b-2 border-cobalt text-ink"
+              : "border-b-2 border-transparent text-pebble hover:text-ink"
           }`}
         >
           {ft.tabs.shipments} ({shipments.length})
@@ -972,16 +972,16 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
       {/* TAB 1: SO FULFILLMENT QUEUE */}
       {activeTab === "orders" ? (
         <div id="ful-panel-orders" role="tabpanel" aria-labelledby="ful-tab-orders">
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {ft.ordersPanel.title}
             </div>
             {orders.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--text-secondary)]">{ft.ordersPanel.empty}</p>
+              <p className="p-6 text-center text-xs text-pebble">{ft.ordersPanel.empty}</p>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ful-orders-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{ft.ordersPanel.colSoCustomer}</th>
                       <th scope="col" className="py-2 md:px-2">{ft.ordersPanel.colLineItem}</th>
@@ -992,7 +992,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                       ) : null}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {orders.flatMap((so) =>
                       so.lines.map((line) => {
                         const canReserveLine =
@@ -1002,11 +1002,11 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                         return (
                         <tr key={`${so.salesOrderId}:${line.soLineId}`} className="block p-3 md:table-row md:p-0">
                           <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="block font-medium text-pebble md:hidden">
                               {ft.ordersPanel.colSoCustomer}
                             </span>
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-code whitespace-nowrap font-bold tabular-nums text-[var(--text-primary)]">
+                              <span className="font-code whitespace-nowrap font-semibold tabular-nums text-ink">
                                 {so.soNumber}
                               </span>
                               <SalesStatusBadge
@@ -1014,22 +1014,22 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                                 label={st.fulfillmentLabels[so.fulfillmentProgress] ?? so.fulfillmentProgress}
                               />
                             </div>
-                            <div className="mt-0.5 text-[11px] font-medium text-[var(--text-primary)]">
+                            <div className="mt-0.5 text-xs font-medium text-ink">
                               <span className="font-code">{so.customerCode}</span> · {so.customerName}
                             </div>
-                            <div className="text-[11px] text-[var(--text-secondary)]">
+                            <div className="text-xs text-pebble">
                               {so.deliveryAddressSnapshot}
                             </div>
                           </td>
 
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="block font-medium text-pebble md:hidden">
                               {ft.ordersPanel.colLineItem}
                             </span>
-                            <div className="font-medium text-[var(--text-primary)]">
-                              <span className="font-code font-bold">{line.itemCode}</span> · {line.itemName}
+                            <div className="font-medium text-ink">
+                              <span className="font-code font-semibold">{line.itemCode}</span> · {line.itemName}
                             </div>
-                            <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                            <div className="mt-0.5 text-xs text-pebble">
                               <span className="font-code">{line.lineageLineKey}</span> ·{" "}
                               {ft.ordersPanel.lotPolicyLabels[line.lotTrackingPolicy] ?? line.lotTrackingPolicy} ·{" "}
                               {ft.ordersPanel.avgCostPrefix}{" "}
@@ -1040,29 +1040,29 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                           </td>
 
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="block font-medium text-pebble md:hidden">
                               {ft.ordersPanel.colProgressQty}
                             </span>
-                            <div className="font-code tabular-nums text-[var(--text-primary)]">
+                            <div className="font-code tabular-nums text-ink">
                               {ft.ordersPanel.orderedPrefix}{" "}
-                              <span className="font-bold">{line.orderedBaseQuantity}</span> {line.baseUomCode}
+                              <span className="font-semibold">{line.orderedBaseQuantity}</span> {line.baseUomCode}
                             </div>
-                            <div className="mt-0.5 font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                            <div className="mt-0.5 font-code text-xs tabular-nums text-pebble">
                               {ft.ordersPanel.reservedPrefix} {line.reservedBaseQuantity} ·{" "}
                               {ft.ordersPanel.dispatchedPrefix} {line.dispatchedBaseQuantity} ·{" "}
                               {ft.ordersPanel.remainingReservePrefix}{" "}
-                              <span className="font-bold text-[var(--text-primary)]">
+                              <span className="font-semibold text-ink">
                                 {line.remainingToReserveBaseQuantity}
                               </span>
                             </div>
                           </td>
 
                           <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                            <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="block font-medium text-pebble md:hidden">
                               {ft.ordersPanel.colAvailBins}
                             </span>
                             {line.eligibleLocations.length === 0 ? (
-                              <span className="text-[11px] text-[var(--text-muted)]">
+                              <span className="text-xs text-pebble">
                                 {ft.ordersPanel.noEligibleBins}
                               </span>
                             ) : (
@@ -1070,11 +1070,11 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                                 {line.eligibleLocations.map((b) => (
                                   <div
                                     key={b.stockLocationBalanceId}
-                                    className="font-code text-[11px] tabular-nums text-[var(--text-primary)]"
+                                    className="font-code text-xs tabular-nums text-ink"
                                   >
                                     <span className="font-semibold">{b.locationCode}</span>
                                     {b.lotNumber ? ` (${b.lotNumber})` : ""}:{" "}
-                                    <span className="font-bold text-[var(--status-ok-text)]">
+                                    <span className="font-semibold text-ok">
                                       {b.availableBaseQuantity} {line.baseUomCode}
                                     </span>
                                   </div>
@@ -1087,14 +1087,14 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                             <td className={`${canReserveLine ? "block py-1" : "hidden"} md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right`}>
                               {canReserveLine ? (
                                 <>
-                                  <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                                  <span className="block font-medium text-pebble md:hidden">
                                     {ft.ordersPanel.colAction}
                                   </span>
                                   <button
                                     type="button"
                                     data-testid={`open-reserve-${so.soNumber}-${line.lineageLineKey}`}
                                     onClick={() => openReserveDrawer(so, line)}
-                                    className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+                                    className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline"
                                   >
                                     <PackageCheck className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                                     <span>{ft.ordersPanel.reserveBtn}</span>
@@ -1119,18 +1119,18 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
       {activeTab === "picks" ? (
         <div id="ful-panel-picks" role="tabpanel" aria-labelledby="ful-tab-picks" className="space-y-5">
           {/* Active Reservations */}
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {ft.picksPanel.reservationsTitle}
             </div>
             {reservations.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--text-secondary)]">
+              <p className="p-6 text-center text-xs text-pebble">
                 {ft.picksPanel.emptyReservations}
               </p>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ful-reservations-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{ft.picksPanel.colRsvDoc}</th>
                       <th scope="col" className="py-2 md:px-2">{ft.picksPanel.colSoLineItem}</th>
@@ -1141,16 +1141,16 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                       ) : null}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {reservations.map((rsv) => {
                       const canActOnRsv = canManage && Number(rsv.unallocatedReservedBaseQuantity) > 0;
                       return (
                       <tr key={rsv.stockReservationId} className="block p-3 md:table-row md:p-0">
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {ft.picksPanel.colRsvDoc}
                           </span>
-                          <div className="font-code whitespace-nowrap font-bold tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code whitespace-nowrap font-semibold tabular-nums text-ink">
                             {rsv.reservationNumber}
                           </div>
                           <div className="mt-0.5">
@@ -1161,39 +1161,39 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {ft.picksPanel.colSoLineItem}
                           </span>
-                          <div className="font-code whitespace-nowrap font-bold text-[var(--text-primary)]">{rsv.salesOrderNumber}</div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="font-code whitespace-nowrap font-semibold text-ink">{rsv.salesOrderNumber}</div>
+                          <div className="text-xs text-pebble">
                             <span className="font-code">{rsv.itemCode}</span> · {rsv.itemName}
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {ft.picksPanel.colLocLot}
                           </span>
-                          <div className="font-code text-[var(--text-primary)]">
-                            {rsv.warehouseCode} / <span className="font-bold">{rsv.locationCode}</span>
+                          <div className="font-code text-ink">
+                            {rsv.warehouseCode} / <span className="font-semibold">{rsv.locationCode}</span>
                           </div>
                           {rsv.lotNumber ? (
-                            <div className="font-code text-[11px] text-[var(--text-secondary)]">
+                            <div className="font-code text-xs text-pebble">
                               {ft.ordersPanel.lotPrefix} {rsv.lotNumber}
                             </div>
                           ) : null}
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {ft.picksPanel.colReservedBalances}
                           </span>
-                          <div className="font-code tabular-nums text-[var(--text-primary)]">
-                            RSV: <span className="font-bold">{rsv.reservedBaseQuantity}</span> {rsv.baseUomCode} ·{" "}
+                          <div className="font-code tabular-nums text-ink">
+                            RSV: <span className="font-semibold">{rsv.reservedBaseQuantity}</span> {rsv.baseUomCode} ·{" "}
                             {ft.picksPanel.remainingPrefix} {rsv.remainingReservedBaseQuantity}
                           </div>
-                          <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code text-xs tabular-nums text-pebble">
                             {ft.picksPanel.inPickPrefix} {rsv.allocatedToOpenPickBaseQuantity} ·{" "}
                             {ft.picksPanel.unallocPrefix}{" "}
-                            <span className="font-bold text-[var(--text-primary)]">
+                            <span className="font-semibold text-ink">
                               {rsv.unallocatedReservedBaseQuantity}
                             </span>
                           </div>
@@ -1202,7 +1202,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                           <td className={`${canActOnRsv ? "block py-1" : "hidden"} md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right`}>
                             {canActOnRsv ? (
                               <>
-                                <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                                <span className="block font-medium text-pebble md:hidden">
                                   {ft.picksPanel.colAction}
                                 </span>
                                 <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -1211,7 +1211,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                                     data-testid={`release-rsv-${rsv.reservationNumber}`}
                                     disabled={busyRsvId === rsv.stockReservationId}
                                     onClick={() => void handleReleaseReservation(rsv)}
-                                    className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+                                    className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
                                   >
                                     <Undo2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                                     <span>
@@ -1225,7 +1225,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                                     data-testid={`pick-rsv-${rsv.reservationNumber}`}
                                     disabled={busyRsvId === rsv.stockReservationId}
                                     onClick={() => void handleQuickCreateAndConfirmPick(rsv)}
-                                    className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                                    className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                                   >
                                     <PackageCheck className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                                     <span>
@@ -1249,16 +1249,16 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
           </section>
 
           {/* Warehouse Pick Orders */}
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {ft.picksPanel.picksTitle}
             </div>
             {pickOrders.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--text-secondary)]">{ft.picksPanel.emptyPicks}</p>
+              <p className="p-6 text-center text-xs text-pebble">{ft.picksPanel.emptyPicks}</p>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ful-picks-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{ft.picksPanel.colPickDoc}</th>
                       <th scope="col" className="py-2 md:px-2">{ft.picksPanel.colSoWarehouse}</th>
@@ -1269,7 +1269,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                       ) : null}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {pickOrders.map((po) => {
                       const canConfirmPick = canManage && po.status === "OPEN";
                       const canDispatchPick =
@@ -1278,10 +1278,10 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                       return (
                       <tr key={po.pickOrderId} className="block p-3 md:table-row md:p-0">
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {ft.picksPanel.colPickDoc}
                           </span>
-                          <div className="font-code whitespace-nowrap font-bold tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code whitespace-nowrap font-semibold tabular-nums text-ink">
                             {po.pickNumber}
                           </div>
                           <div className="mt-0.5">
@@ -1292,18 +1292,18 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {ft.picksPanel.colSoWarehouse}
                           </span>
-                          <div className="font-code whitespace-nowrap font-bold text-[var(--text-primary)]">{po.salesOrderNumber}</div>
-                          <div className="font-code text-[11px] text-[var(--text-secondary)]">{po.warehouseCode}</div>
+                          <div className="font-code whitespace-nowrap font-semibold text-ink">{po.salesOrderNumber}</div>
+                          <div className="font-code text-xs text-pebble">{po.warehouseCode}</div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {ft.picksPanel.colPickLines}
                           </span>
                           {po.lines.map((l) => (
-                            <div key={l.pickLineId} className="text-[11px] text-[var(--text-primary)]">
+                            <div key={l.pickLineId} className="text-xs text-ink">
                               <span className="font-code font-semibold">{l.itemCode}</span> @{" "}
                               <span className="font-code">{l.locationCode}</span>
                               {l.lotNumber ? ` (${l.lotNumber})` : ""} —{" "}
@@ -1312,16 +1312,16 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                           ))}
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {ft.picksPanel.colPickQty}
                           </span>
-                          <div className="font-code tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code tabular-nums text-ink">
                             {ft.picksPanel.reqPrefix} {po.totalRequestedBaseQuantity} · {ft.picksPanel.pickedPrefix}{" "}
-                            <span className="font-bold">{po.totalPickedBaseQuantity}</span>
+                            <span className="font-semibold">{po.totalPickedBaseQuantity}</span>
                           </div>
-                          <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code text-xs tabular-nums text-pebble">
                             {ft.picksPanel.dispatchedPrefix} {po.totalDispatchedBaseQuantity} · {ft.picksPanel.remPrefix}{" "}
-                            <span className="font-bold text-[var(--text-primary)]">
+                            <span className="font-semibold text-ink">
                               {po.remainingToDispatchBaseQuantity}
                             </span>
                           </div>
@@ -1330,7 +1330,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                           <td className={`${hasPickAction ? "block py-1" : "hidden"} md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right`}>
                             {hasPickAction ? (
                               <>
-                                <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                                <span className="block font-medium text-pebble md:hidden">
                                   {ft.picksPanel.colAction}
                                 </span>
                                 {canConfirmPick ? (
@@ -1339,7 +1339,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                                     data-testid={`confirm-pick-${po.pickNumber}`}
                                     disabled={busyPickId === po.pickOrderId}
                                     onClick={() => void handleConfirmOpenPick(po)}
-                                    className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                                    className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                                   >
                                     <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                                     <span>
@@ -1353,7 +1353,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                                     type="button"
                                     data-testid={`open-dispatch-${po.pickNumber}`}
                                     onClick={() => openDispatchDrawer(po)}
-                                    className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+                                    className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline"
                                   >
                                     <Truck className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                                     <span>{ft.picksPanel.openDispatchDrawerBtn}</span>
@@ -1377,16 +1377,16 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
       {/* TAB 3: SHIPMENTS, COGS & POD */}
       {activeTab === "shipments" ? (
         <div id="ful-panel-shipments" role="tabpanel" aria-labelledby="ful-tab-shipments">
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {ft.shipmentsPanel.title}
             </div>
             {shipments.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--text-secondary)]">{ft.shipmentsPanel.empty}</p>
+              <p className="p-6 text-center text-xs text-pebble">{ft.shipmentsPanel.empty}</p>
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ful-shipments-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{ft.shipmentsPanel.colShipmentDoc}</th>
                       <th scope="col" className="py-2 md:px-2">{ft.shipmentsPanel.colCustomerDelivery}</th>
@@ -1398,37 +1398,37 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                       ) : null}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {shipments.map((shp) => {
                       const canDeliver = canManage && shp.status === "DISPATCHED";
                       return (
                       <tr key={shp.shipmentId} className="block p-3 md:table-row md:p-0">
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {ft.shipmentsPanel.colShipmentDoc}
                           </span>
-                          <div className="font-code whitespace-nowrap font-bold tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code whitespace-nowrap font-semibold tabular-nums text-ink">
                             {shp.shipmentNumber}
                           </div>
-                          <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code whitespace-nowrap text-xs tabular-nums text-pebble">
                             {shp.dispatchDate}
                           </div>
-                          <div className="font-code flex flex-wrap gap-x-1.5 text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code flex flex-wrap gap-x-1.5 text-xs tabular-nums text-pebble">
                             <span className="whitespace-nowrap">{shp.salesOrderNumber}</span>
                             <span className="whitespace-nowrap">{shp.pickNumber}</span>
                           </div>
                         </td>
 
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {ft.shipmentsPanel.colCustomerDelivery}
                           </span>
-                          <div className="font-medium text-[var(--text-primary)]">
+                          <div className="font-medium text-ink">
                             <span className="font-code">{shp.customerCode}</span> · {shp.customerName}
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="text-xs text-pebble">
                             {ft.shipmentsPanel.sjPrefix}{" "}
-                            <span className="font-code font-semibold text-[var(--text-primary)]">
+                            <span className="font-code font-semibold text-ink">
                               {shp.deliveryNoteReference}
                             </span>
                             {shp.carrierName ? ` · ${shp.carrierName}` : ""}
@@ -1437,13 +1437,13 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                         </td>
 
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {ft.shipmentsPanel.colItemsQty}
                           </span>
                           {shp.lines.map((l) => (
-                            <div key={l.shipmentLineId} className="font-code text-[11px] tabular-nums text-[var(--text-primary)]">
-                              <div className="whitespace-nowrap font-bold">{l.itemCode}</div>
-                              <div className="whitespace-nowrap text-[var(--text-secondary)]">
+                            <div key={l.shipmentLineId} className="font-code text-xs tabular-nums text-ink">
+                              <div className="whitespace-nowrap font-semibold">{l.itemCode}</div>
+                              <div className="whitespace-nowrap text-pebble">
                                 {l.dispatchedBaseQuantity} {l.baseUomCode} @ {l.locationCode}
                                 {l.lotNumber ? ` (${l.lotNumber})` : ""}
                               </div>
@@ -1452,22 +1452,22 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                         </td>
 
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {ft.shipmentsPanel.colCogsLedger}
                           </span>
-                          <div className="font-code whitespace-nowrap font-bold tabular-nums text-[var(--text-primary)]">
+                          <div className="font-code whitespace-nowrap font-semibold tabular-nums text-ink">
                             {formatIdr(shp.totalCogsAmount)}
                           </div>
-                          <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code whitespace-nowrap text-xs tabular-nums text-pebble">
                             {ft.shipmentsPanel.movementPrefix} {shp.stockMovementNumber}
                           </div>
-                          <div className="font-code whitespace-nowrap text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code whitespace-nowrap text-xs tabular-nums text-pebble">
                             {ft.shipmentsPanel.journalPrefix} {shp.glJournalNumber}
                           </div>
                         </td>
 
                         <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                          <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="block font-medium text-pebble md:hidden">
                             {ft.shipmentsPanel.colStatusEvidence}
                           </span>
                           <div>
@@ -1477,9 +1477,9 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                             />
                           </div>
                           {shp.deliveryEvidenceReference ? (
-                            <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                            <div className="mt-0.5 text-xs text-pebble">
                               {ft.shipmentsPanel.podPrefix}{" "}
-                              <span className="font-code font-semibold text-[var(--text-primary)]">
+                              <span className="font-code font-semibold text-ink">
                                 {shp.deliveryEvidenceReference}
                               </span>{" "}
                               ({shp.deliveryConfirmedByName})
@@ -1491,14 +1491,14 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                           <td className={`${canDeliver ? "block py-1" : "hidden"} md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right`}>
                             {canDeliver ? (
                               <>
-                                <span className="block font-medium text-[var(--text-secondary)] md:hidden">
+                                <span className="block font-medium text-pebble md:hidden">
                                   {ft.shipmentsPanel.colAction}
                                 </span>
                                 <button
                                   type="button"
                                   data-testid={`open-deliver-${shp.shipmentNumber}`}
                                   onClick={() => openDeliverDrawer(shp)}
-                                  className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+                                  className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline"
                                 >
                                   <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                                   <span>{ft.shipmentsPanel.openDeliverDrawerBtn}</span>

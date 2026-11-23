@@ -189,9 +189,9 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
   if (loading && !overview) {
     return (
-      <div className="mx-auto max-w-5xl rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-        <div className="h-5 w-56 animate-pulse rounded bg-[var(--bg-chrome)]" />
-        <p className="mt-3 text-sm text-[var(--text-secondary)]">{t.entitySheet.loadingEntity}</p>
+      <div className="mx-auto max-w-5xl rounded-md border border-hairline bg-surface p-6">
+        <div className="h-5 w-56 animate-pulse rounded-xs bg-canvas" />
+        <p className="mt-3 text-sm text-pebble">{t.entitySheet.loadingEntity}</p>
       </div>
     );
   }
@@ -205,16 +205,16 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       <div className="mx-auto max-w-2xl">
         <section
           role="alert"
-          className={`rounded-[var(--radius-md)] border bg-[var(--bg-surface)] p-6 ${
-            isForbidden ? "border-[var(--status-warn-border)]" : "border-[var(--status-danger-border)]"
+          className={`rounded-md border bg-surface p-6 ${
+            isForbidden ? "border-hairline" : "border-hairline"
           }`}
         >
           <div className="flex items-start gap-3">
             <span
-              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border ${
+              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border ${
                 isForbidden
-                  ? "border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn-text)]"
-                  : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]"
+                  ? "bg-warn-wash text-warn"
+                  : "bg-danger-wash text-danger"
               }`}
             >
               {isForbidden ? (
@@ -224,14 +224,14 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
               )}
             </span>
             <div className="space-y-2">
-              <h1 className="text-lg font-semibold text-[var(--text-primary)]">
+              <h1 className="text-base font-semibold text-ink">
                 {isForbidden
                   ? t.entitySheet.forbiddenTitle
                   : isNotFound
                     ? t.entitySheet.unavailableTitle
                     : t.shell.errorHeading}
               </h1>
-              <p className="text-sm text-[var(--text-secondary)]">
+              <p className="text-sm text-pebble">
                 {isForbidden
                   ? t.entitySheet.forbiddenBody
                   : isNotFound
@@ -240,7 +240,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
               </p>
             </div>
           </div>
-          <div className="mt-5 flex flex-wrap gap-3 border-t border-[var(--border-hairline)] pt-4">
+          <div className="mt-5 flex flex-wrap gap-3 border-t border-hairline pt-4">
             {!isForbidden && !isNotFound ? (
               <button
                 type="button"
@@ -248,7 +248,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   setLoading(true);
                   setReloadNonce((n) => n + 1);
                 }}
-                className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 text-sm font-semibold text-[var(--accent-primary-ink)]"
+                className="inline-flex min-h-10 items-center gap-2 rounded-sm bg-ink px-3.5 text-sm font-semibold text-canvas"
               >
                 <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{t.shell.errorRetry}</span>
@@ -256,7 +256,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             ) : null}
             <Link
               href="/workspaces"
-              className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-10 items-center gap-2 rounded-sm border border-hairline bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-canvas"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               <span>{t.entitySheet.returnWorkspaces}</span>
@@ -271,13 +271,13 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline pb-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">
             {t.admin.heading}
           </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+          <p className="mt-1 text-sm text-pebble">
+            <span className="font-code font-semibold tabular-nums text-ink">
               {detail.tenant.code} · {detail.entity.code}
             </span>
             {" — "}
@@ -287,7 +287,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
         <Link
           href={`/w/${tenantId}/${entityId}`}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>{detail.entity.code}</span>
@@ -297,27 +297,27 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       {actionError ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-sm text-[var(--status-danger-text)]"
+          className="flex items-start gap-2.5 rounded-sm bg-danger-wash px-3.5 py-3 text-sm text-danger"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{actionError}</span>
         </div>
       ) : null}
 
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-hairline bg-surface px-4 py-3">
         <div className="flex flex-wrap items-center gap-4 text-xs">
-          <span className="font-semibold text-[var(--text-primary)]">{t.admin.outboxCardTitle}:</span>
-          <span className="inline-flex items-center gap-1.5 text-[var(--status-warn-text)]">
+          <span className="font-semibold text-ink">{t.admin.outboxCardTitle}:</span>
+          <span className="inline-flex items-center gap-1.5 text-warn">
             <Clock className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span className="font-medium">{t.admin.outboxPending}:</span>
             <span className="font-code font-semibold tabular-nums">{overview.outboxSummary.pendingCount}</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[var(--status-ok-text)]">
+          <span className="inline-flex items-center gap-1.5 text-ok">
             <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span className="font-medium">{t.admin.outboxProcessed}:</span>
             <span className="font-code font-semibold tabular-nums">{overview.outboxSummary.processedCount}</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[var(--status-danger-text)]">
+          <span className="inline-flex items-center gap-1.5 text-danger">
             <AlertCircle className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span className="font-medium">{t.admin.outboxFailed}:</span>
             <span className="font-code font-semibold tabular-nums">{overview.outboxSummary.failedCount}</span>
@@ -328,7 +328,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             type="button"
             disabled={dispatchBusy}
             onClick={handleDispatchOutbox}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
           >
             <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{dispatchBusy ? t.admin.dispatchBusy : t.admin.dispatchOutboxButton}</span>
@@ -336,15 +336,15 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
         ) : null}
       </section>
 
-      <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-          <Users className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-          <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.admin.membersCardTitle}</h2>
+      <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+        <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <Users className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+          <h2 className="text-xs font-semibold text-ink">{t.admin.membersCardTitle}</h2>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-secondary)] md:table-header-group">
+          <table className="w-full border-collapse text-left text-[13px]">
+            <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
               <tr>
                 <th scope="col" className="px-4 py-2.5">{t.admin.colMember}</th>
                 <th scope="col" className="px-4 py-2.5">{t.admin.colMembershipState}</th>
@@ -364,29 +364,29 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                 const isGrantBusy = busyGrantUserId === m.userId;
                 const statusText = t.admin.statusLabels[m.membershipStatus] ?? m.membershipStatus;
                 const statusBadge = isActive
-                  ? "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-text)]"
+                  ? "bg-ok-wash text-ok"
                   : m.membershipStatus === "SUSPENDED"
-                    ? "border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn-text)]"
-                    : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]";
+                    ? "bg-warn-wash text-warn"
+                    : "bg-danger-wash text-danger";
 
                 return (
                   <tr
                     key={m.userId}
-                    className="block border-b border-[var(--border-hairline)] p-4 last:border-b-0 md:table-row md:p-0"
+                    className="block border-b border-hairline p-4 last:border-b-0 md:table-row md:p-0"
                   >
                     <td className="block pb-2 md:table-cell md:px-4 md:py-3 md:align-top">
-                      <div className="font-medium text-[var(--text-primary)]">{m.displayName}</div>
-                      <div className="font-code text-xs text-[var(--text-secondary)]">{m.email}</div>
-                      <span className="mt-1 inline-block rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)]">
+                      <div className="font-medium text-ink">{m.displayName}</div>
+                      <div className="font-code text-xs text-pebble">{m.email}</div>
+                      <span className="mt-1 inline-block rounded-sm border border-hairline bg-canvas px-1.5 py-0.5 text-xs text-pebble">
                         {m.mfaEnabled ? t.admin.mfaActiveTag : t.admin.mfaOffTag}
                       </span>
                     </td>
 
                     <td className="block pb-2 md:table-cell md:whitespace-nowrap md:px-4 md:py-3 md:align-top">
-                      <span className="mr-1.5 text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                      <span className="mr-1.5 text-xs font-medium text-pebble md:hidden">
                         {t.admin.colMembershipState}:
                       </span>
-                      <span className={`inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold ${statusBadge}`}>
+                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${statusBadge}`}>
                         {isActive ? (
                           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         ) : (
@@ -397,17 +397,17 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                     </td>
 
                     <td className="block pb-2.5 md:table-cell md:px-4 md:py-3 md:align-top">
-                      <div className="mb-1 text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                      <div className="mb-1 text-xs font-medium text-pebble md:hidden">
                         {t.admin.colGrants}
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {m.permissions.length === 0 ? (
-                          <span className="text-xs text-[var(--text-muted)]">—</span>
+                          <span className="text-xs text-pebble">—</span>
                         ) : (
                           m.permissions.map((perm) => (
                             <span
                               key={perm}
-                              className="font-code rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs text-[var(--text-secondary)]"
+                              className="font-code rounded-sm border border-hairline bg-canvas px-2 py-0.5 text-xs text-pebble"
                             >
                               {perm}
                             </span>
@@ -423,7 +423,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             onChange={(e) =>
                               setSelectedGrantByUser((prev) => ({ ...prev, [m.userId]: e.target.value }))
                             }
-                            className="font-code h-9 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)] disabled:opacity-60"
+                            className="font-code min-h-10 rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:opacity-60"
                           >
                             {remainingPerms.map((p) => (
                               <option key={p} value={p}>
@@ -436,7 +436,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             disabled={isGrantBusy}
                             aria-label={`${t.admin.grantButton} ${selectedCode} (${m.email})`}
                             onClick={() => handleGrantPermission(m.userId, selectedCode)}
-                            className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+                            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
                           >
                             {t.admin.grantButton}
                           </button>
@@ -446,7 +446,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
                     <td className="block md:table-cell md:whitespace-nowrap md:px-4 md:py-3 md:align-top">
                       {isSelf ? (
-                        <span className="text-xs text-[var(--text-muted)]">{t.admin.selfLockedHint}</span>
+                        <span className="text-xs text-pebble">{t.admin.selfLockedHint}</span>
                       ) : canManage && m.membershipStatus !== "REVOKED" ? (
                         <div className="flex flex-wrap gap-2">
                           {isActive ? (
@@ -455,7 +455,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                               disabled={isMemberBusy}
                               aria-label={`${t.admin.suspendButton} (${m.email})`}
                               onClick={() => handleMemberAction(m.userId, "suspend")}
-                              className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--status-warn-text)] hover:bg-[var(--status-warn-bg)] disabled:opacity-60"
+                              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-warn hover:bg-warn-wash disabled:opacity-60"
                             >
                               {t.admin.suspendButton}
                             </button>
@@ -465,13 +465,13 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             disabled={isMemberBusy}
                             aria-label={`${t.admin.revokeButton} (${m.email})`}
                             onClick={() => handleMemberAction(m.userId, "revoke")}
-                            className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] disabled:opacity-60"
+                            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-danger hover:bg-danger-wash disabled:opacity-60"
                           >
                             {t.admin.revokeButton}
                           </button>
                         </div>
                       ) : (
-                        <span className="hidden text-xs text-[var(--text-muted)] md:inline">—</span>
+                        <span className="hidden text-xs text-pebble md:inline">—</span>
                       )}
                     </td>
                   </tr>
@@ -482,16 +482,16 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-          <KeyRound className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-          <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.admin.inviteCardTitle}</h2>
+      <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+        <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <KeyRound className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+          <h2 className="text-xs font-semibold text-ink">{t.admin.inviteCardTitle}</h2>
         </div>
 
         {canManage ? (
-          <form onSubmit={handleCreateInvite} noValidate className="grid grid-cols-1 gap-4 border-b border-[var(--border-hairline)] p-4 sm:grid-cols-12">
+          <form onSubmit={handleCreateInvite} noValidate className="grid grid-cols-1 gap-4 border-b border-hairline p-4 sm:grid-cols-12">
             <div className="sm:col-span-5">
-              <label htmlFor="invite-email" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="invite-email" className="block text-xs font-semibold text-pebble">
                 {t.admin.inviteEmailLabel}
               </label>
               <input
@@ -505,24 +505,24 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                 placeholder={t.admin.inviteEmailPlaceholder}
                 aria-invalid={Boolean(inviteEmailError)}
                 aria-describedby={inviteEmailError ? "invite-email-error" : undefined}
-                className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
+                className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               />
               {inviteEmailError ? (
-                <p id="invite-email-error" role="alert" className="mt-1.5 text-xs text-[var(--status-danger-text)]">
+                <p id="invite-email-error" role="alert" className="mt-1.5 text-xs text-danger">
                   {inviteEmailError}
                 </p>
               ) : null}
             </div>
 
             <div className="sm:col-span-4">
-              <label htmlFor="invite-role" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="invite-role" className="block text-xs font-semibold text-pebble">
                 {t.admin.inviteRoleLabel}
               </label>
               <select
                 id="invite-role"
                 value={inviteRole}
                 onChange={(e) => setInviteRole(e.target.value)}
-                className="font-code mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                className="font-code mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               >
                 {overview.availableRoleTemplates.map((rt) => (
                   <option key={rt} value={rt}>
@@ -533,14 +533,14 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             </div>
 
             <div className="sm:col-span-3">
-              <label htmlFor="invite-expiry" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="invite-expiry" className="block text-xs font-semibold text-pebble">
                 {t.admin.inviteExpiryLabel}
               </label>
               <select
                 id="invite-expiry"
                 value={inviteExpiryHours}
                 onChange={(e) => setInviteExpiryHours(Number(e.target.value))}
-                className="font-code mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                className="font-code mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               >
                 <option value={24}>24</option>
                 <option value={48}>48</option>
@@ -552,7 +552,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
               <button
                 type="submit"
                 disabled={inviteBusy}
-                className="inline-flex min-h-10 items-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-sm font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center rounded-sm bg-ink px-4 text-sm font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
               >
                 {inviteBusy ? t.admin.createInviteBusy : t.admin.createInviteButton}
               </button>
@@ -561,7 +561,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
         ) : null}
 
         {issuedInvite ? (
-          <div className="mx-4 my-3 rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] p-3.5 text-xs text-[var(--status-ok-text)]">
+          <div className="mx-4 my-3 rounded-sm bg-ok-wash p-3.5 text-xs text-ok">
             <div className="flex items-start gap-2">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <div className="min-w-0 flex-1">
@@ -571,7 +571,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                 <p className="mt-1">{t.admin.tokenCreatedNote}</p>
                 <p
                   data-testid="issued-invite-token"
-                  className="font-code mt-2 select-all break-all rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[var(--text-primary)]"
+                  className="font-code mt-2 select-all break-all rounded-sm border border-hairline bg-surface px-2.5 py-1.5 text-ink"
                 >
                   {issuedInvite.inviteToken}
                 </p>
@@ -579,14 +579,14 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   <button
                     type="button"
                     onClick={handleCopyInviteToken}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--status-ok-text)] hover:bg-[var(--bg-chrome)]"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ok hover:bg-canvas"
                   >
                     <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                     <span>{copiedToken ? t.admin.copiedTokenLabel : t.admin.copyTokenButton}</span>
                   </button>
                   <Link
                     href={`/invitations?token=${encodeURIComponent(issuedInvite.inviteToken)}`}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
                   >
                     <span>{t.admin.openRedeemLink}</span>
                     <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -599,8 +599,8 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
         {overview.invitations.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-secondary)] md:table-header-group">
+            <table className="w-full border-collapse text-left text-[13px]">
+              <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                 <tr>
                   <th scope="col" className="px-4 py-2.5">{t.admin.colInviteEmail}</th>
                   <th scope="col" className="px-4 py-2.5">{t.admin.colInviteStatus}</th>
@@ -615,27 +615,27 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   const isInvBusy = busyInviteId === inv.invitationId;
                   const invStatusText = t.admin.statusLabels[inv.status] ?? inv.status;
                   const invBadge = isInvAccepted
-                    ? "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-text)]"
+                    ? "bg-ok-wash text-ok"
                     : isInvPending
-                      ? "border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn-text)]"
-                      : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]";
+                      ? "bg-warn-wash text-warn"
+                      : "bg-danger-wash text-danger";
                   return (
                     <tr
                       key={inv.invitationId}
-                      className="block border-b border-[var(--border-hairline)] p-4 last:border-b-0 md:table-row md:p-0"
+                      className="block border-b border-hairline p-4 last:border-b-0 md:table-row md:p-0"
                     >
                       <td className="block pb-1 md:table-cell md:px-4 md:py-2.5">
-                        <span className="mr-1.5 text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="mr-1.5 text-xs font-medium text-pebble md:hidden">
                           {t.admin.colInviteEmail}:
                         </span>
-                        <div className="font-code text-xs font-semibold text-[var(--text-primary)]">{inv.invitedEmail}</div>
-                        <div className="font-code text-xs text-[var(--text-secondary)]">{inv.roleTemplateCode}</div>
+                        <div className="font-code text-xs font-semibold text-ink">{inv.invitedEmail}</div>
+                        <div className="font-code text-xs text-pebble">{inv.roleTemplateCode}</div>
                       </td>
                       <td className="block pb-1 md:table-cell md:px-4 md:py-2.5">
-                        <span className="mr-1.5 text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="mr-1.5 text-xs font-medium text-pebble md:hidden">
                           {t.admin.colInviteStatus}:
                         </span>
-                        <span className={`inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold ${invBadge}`}>
+                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${invBadge}`}>
                           {isInvAccepted ? (
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                           ) : isInvPending ? (
@@ -646,8 +646,8 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           <span>{invStatusText}</span>
                         </span>
                       </td>
-                      <td className="font-code block pb-2 text-xs tabular-nums text-[var(--text-secondary)] md:table-cell md:px-4 md:py-2.5">
-                        <span className="mr-1.5 font-sans font-medium text-[var(--text-secondary)] md:hidden">
+                      <td className="font-code block pb-2 text-xs tabular-nums text-pebble md:table-cell md:px-4 md:py-2.5">
+                        <span className="mr-1.5 font-sans font-medium text-pebble md:hidden">
                           {t.admin.colInviteExpiry}:
                         </span>
                         <span>{formatJakartaDateTime(inv.expiresAtUtc, locale)}</span>
@@ -659,12 +659,12 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             disabled={isInvBusy}
                             aria-label={`${t.admin.revokeInviteButton} (${inv.invitedEmail})`}
                             onClick={() => handleRevokeInvite(inv.invitationId)}
-                            className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] disabled:opacity-60"
+                            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-danger hover:bg-danger-wash disabled:opacity-60"
                           >
                             {t.admin.revokeInviteButton}
                           </button>
                         ) : (
-                          <span className="hidden text-xs text-[var(--text-muted)] md:inline">—</span>
+                          <span className="hidden text-xs text-pebble md:inline">—</span>
                         )}
                       </td>
                     </tr>
@@ -676,18 +676,18 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
         ) : null}
       </section>
 
-      <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-          <ShieldCheck className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-          <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.admin.auditCardTitle}</h2>
+      <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+        <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <ShieldCheck className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+          <h2 className="text-xs font-semibold text-ink">{t.admin.auditCardTitle}</h2>
         </div>
 
         {overview.auditEvents.length === 0 ? (
-          <p className="p-6 text-sm text-[var(--text-secondary)]">{t.admin.emptyAudit}</p>
+          <p className="p-6 text-sm text-pebble">{t.admin.emptyAudit}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-secondary)] md:table-header-group">
+            <table className="w-full border-collapse text-left text-[13px]">
+              <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                 <tr>
                   <th scope="col" className="px-4 py-2.5">{t.admin.colAuditTime}</th>
                   <th scope="col" className="px-4 py-2.5">{t.admin.colAuditEvent}</th>
@@ -698,23 +698,23 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                 {overview.auditEvents.map((evt) => (
                   <tr
                     key={evt.eventId}
-                    className="block border-b border-[var(--border-hairline)] p-4 last:border-b-0 md:table-row md:p-0"
+                    className="block border-b border-hairline p-4 last:border-b-0 md:table-row md:p-0"
                   >
-                    <td className="font-code block pb-0.5 text-xs tabular-nums text-[var(--text-secondary)] md:table-cell md:whitespace-nowrap md:px-4 md:py-2.5">
-                      <span className="mr-1.5 font-sans font-medium text-[var(--text-secondary)] md:hidden">
+                    <td className="font-code block pb-0.5 text-xs tabular-nums text-pebble md:table-cell md:whitespace-nowrap md:px-4 md:py-2.5">
+                      <span className="mr-1.5 font-sans font-medium text-pebble md:hidden">
                         {t.admin.colAuditTime}:
                       </span>
                       <span>{formatJakartaDateTime(evt.occurredAtUtc, locale)}</span>
                     </td>
                     <td className="block pb-0.5 md:table-cell md:px-4 md:py-2.5">
-                      <span className="mr-1.5 text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                      <span className="mr-1.5 text-xs font-medium text-pebble md:hidden">
                         {t.admin.colAuditEvent}:
                       </span>
-                      <div className="font-code text-xs font-semibold text-[var(--text-primary)]">{evt.eventType}</div>
-                      <div className="font-code text-[11px] text-[var(--text-secondary)]">{evt.actorEmail}</div>
+                      <div className="font-code text-xs font-semibold text-ink">{evt.eventType}</div>
+                      <div className="font-code text-xs text-pebble">{evt.actorEmail}</div>
                     </td>
-                    <td className="block text-sm text-[var(--text-primary)] md:table-cell md:px-4 md:py-2.5">
-                      <span className="mr-1.5 text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                    <td className="block text-sm text-ink md:table-cell md:px-4 md:py-2.5">
+                      <span className="mr-1.5 text-xs font-medium text-pebble md:hidden">
                         {t.admin.colAuditSummary}:
                       </span>
                       <span>{evt.summary}</span>

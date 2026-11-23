@@ -59,14 +59,14 @@ async function fetchItemLedgerAndDetail(
 function PoolStatusBadge({ status, label }: { status: string; label: string }) {
   if (status === "ACTIVE") {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-ok-text)]">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span>{label}</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-danger-text)]">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-danger-wash px-2.5 py-1 text-xs font-semibold text-danger">
       <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
       <span>{label}</span>
     </span>
@@ -76,14 +76,14 @@ function PoolStatusBadge({ status, label }: { status: string; label: string }) {
 function AccrualStatusBadge({ status, label }: { status: string; label: string }) {
   if (status === "CLEARED") {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-ok-text)]">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span>{label}</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-warn-text)]">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
       <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
       <span>{label}</span>
     </span>
@@ -115,23 +115,23 @@ function InventoryErrorCard({
   return (
     <div
       role="alert"
-      className="mx-auto max-w-2xl rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] p-6"
+      className="mx-auto max-w-2xl rounded-md border border-hairline bg-surface p-6"
     >
       <div className="flex items-start gap-3">
         <AlertCircle
-          className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-danger-text)]"
+          className="mt-0.5 h-5 w-5 shrink-0 text-danger"
           strokeWidth={1.75}
           aria-hidden="true"
         />
         <div className="space-y-2">
-          <h1 className="font-heading text-lg font-bold text-[var(--text-primary)]">{title}</h1>
-          <p className="text-sm text-[var(--text-secondary)]">{body}</p>
+          <h1 className="text-base font-semibold text-ink">{title}</h1>
+          <p className="text-sm text-pebble">{body}</p>
           <div className="flex flex-wrap gap-2 pt-2">
             {!isForbidden && !isNotFound ? (
               <button
                 type="button"
                 onClick={onRetry}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline"
               >
                 <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span>{t.inventory.retryButton}</span>
@@ -139,7 +139,7 @@ function InventoryErrorCard({
             ) : null}
             <Link
               href="/workspaces"
-              className="inline-flex min-h-10 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-4 text-xs font-semibold text-ink hover:bg-canvas"
             >
               {t.entitySheet.returnWorkspaces}
             </Link>
@@ -393,8 +393,8 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
   if (loading) {
     return (
       <div className="mx-auto max-w-5xl space-y-4">
-        <div className="h-8 w-72 rounded-[var(--radius-sm)] bg-[var(--bg-chrome)]" />
-        <div className="h-44 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
+        <div className="h-8 w-72 rounded-sm bg-canvas" />
+        <div className="h-44 rounded-md border border-hairline bg-surface" />
       </div>
     );
   }
@@ -419,16 +419,16 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
         <div className="space-y-1">
           <Link
             href={`/w/${tenantId}/${entityId}`}
-            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-pebble hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{t.inventory.backToOverview}</span>
           </Link>
-          <h1 className="font-heading text-xl font-bold tracking-tight text-[var(--text-primary)] md:text-2xl">
+          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">
             {t.inventory.pageTitle}
           </h1>
           {workspace ? (
-            <p className="text-xs text-[var(--text-secondary)]">
+            <p className="text-xs text-pebble">
               <span className="font-code font-semibold tabular-nums">
                 {workspace.tenant.code} · {workspace.entity.code}
               </span>{" "}
@@ -440,7 +440,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
         {canAccessReceiving ? (
           <Link
             href={`/w/${tenantId}/${entityId}/receiving`}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas"
           >
             <Eye className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>{t.inventory.openReceivingLink}</span>
@@ -451,7 +451,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
       {problem ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-sm text-[var(--status-danger-text)]"
+          className="flex items-start gap-2.5 rounded-sm bg-danger-wash px-3.5 py-3 text-sm text-danger"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{problem.detail || problem.title}</span>
@@ -459,10 +459,10 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
       ) : null}
 
       {/* OD-04 & OD-10 Safe Default Policy Notices */}
-      <div className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs leading-5 text-[var(--text-secondary)] md:grid-cols-2 md:divide-x md:divide-y-0">
+      <div className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-md border border-hairline bg-surface text-xs leading-5 text-pebble md:grid-cols-2 md:divide-x md:divide-y-0">
         <div className="flex items-start gap-2.5 px-4 py-3">
           <ShieldCheck
-            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]"
+            className="mt-0.5 h-4 w-4 shrink-0 text-pebble"
             strokeWidth={1.75}
             aria-hidden="true"
           />
@@ -470,7 +470,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
         </div>
         <div className="flex items-start gap-2.5 px-4 py-3">
           <ShieldCheck
-            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]"
+            className="mt-0.5 h-4 w-4 shrink-0 text-pebble"
             strokeWidth={1.75}
             aria-hidden="true"
           />
@@ -478,56 +478,56 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
         </div>
       </div>
 
-      {/* 4 KPI Summary Cards (Neutral #151412 counters) */}
+      {/* 4 KPI Summary Cards (ink counters) */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div
           data-testid="inv-kpi-items"
-          className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5"
+          className="rounded-md border border-hairline bg-surface p-3.5"
         >
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
+          <div className="text-xs font-medium text-pebble">
             {t.inventory.stats.stockedItemsWithBalance}
           </div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {String(overview?.totalStockedItemsWithBalance ?? 0)}
           </div>
         </div>
 
         <div
           data-testid="inv-kpi-carrying"
-          className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5"
+          className="rounded-md border border-hairline bg-surface p-3.5"
         >
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
+          <div className="text-xs font-medium text-pebble">
             {t.inventory.stats.carryingValueTotal}
           </div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {formatIdr(overview?.totalCarryingValueIdr ?? 0)}
           </div>
         </div>
 
         <div
           data-testid="inv-kpi-grni"
-          className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5"
+          className="rounded-md border border-hairline bg-surface p-3.5"
         >
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
+          <div className="text-xs font-medium text-pebble">
             {t.inventory.stats.openGrniTotal}
           </div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {formatIdr(overview?.totalOpenGrniAccrualIdr ?? 0)}
           </div>
         </div>
 
         <div
           data-testid="inv-kpi-restricted"
-          className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5"
+          className="rounded-md border border-hairline bg-surface p-3.5"
         >
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
+          <div className="text-xs font-medium text-pebble">
             {t.inventory.stats.restrictedItemCount}
           </div>
           <div
-            className={`font-code mt-1 text-lg font-bold tabular-nums ${
+            className={`font-code mt-1 text-lg font-semibold tabular-nums ${
               Number(overview?.restrictedStockItemCount ?? 0) > 0
-                ? "text-[var(--status-warn-text)]"
-                : "text-[var(--text-primary)]"
+                ? "text-warn"
+                : "text-ink"
             }`}
           >
             {String(overview?.restrictedStockItemCount ?? 0)}
@@ -540,7 +540,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
         <div
           role="tablist"
           aria-label={t.inventory.tabListLabel}
-          className="inline-flex flex-wrap gap-1 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1"
+          className="flex flex-wrap gap-x-5 border-b border-hairline"
         >
           <button
             type="button"
@@ -548,10 +548,10 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
             role="tab"
             aria-selected={activeTab === "positions"}
             onClick={() => setActiveTab("positions")}
-            className={`inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-3 text-xs font-semibold sm:text-sm ${
+            className={`-mb-px inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap px-1 text-[13px] font-semibold ${
               activeTab === "positions"
-                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-                : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)] hover:text-[var(--text-primary)]"
+                ? "border-b-2 border-cobalt text-ink"
+                : "border-b-2 border-transparent text-pebble hover:text-ink"
             }`}
           >
             <Package className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -564,10 +564,10 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
             role="tab"
             aria-selected={activeTab === "inspections"}
             onClick={() => setActiveTab("inspections")}
-            className={`inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-3 text-xs font-semibold sm:text-sm ${
+            className={`-mb-px inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap px-1 text-[13px] font-semibold ${
               activeTab === "inspections"
-                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-                : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)] hover:text-[var(--text-primary)]"
+                ? "border-b-2 border-cobalt text-ink"
+                : "border-b-2 border-transparent text-pebble hover:text-ink"
             }`}
           >
             <ClipboardCheck className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -583,10 +583,10 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
             role="tab"
             aria-selected={activeTab === "accruals"}
             onClick={() => setActiveTab("accruals")}
-            className={`inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-3 text-xs font-semibold sm:text-sm ${
+            className={`-mb-px inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap px-1 text-[13px] font-semibold ${
               activeTab === "accruals"
-                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-                : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)] hover:text-[var(--text-primary)]"
+                ? "border-b-2 border-cobalt text-ink"
+                : "border-b-2 border-transparent text-pebble hover:text-ink"
             }`}
           >
             <FileSpreadsheet className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -599,10 +599,10 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
             role="tab"
             aria-selected={activeTab === "movements"}
             onClick={() => setActiveTab("movements")}
-            className={`inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-3 text-xs font-semibold sm:text-sm ${
+            className={`-mb-px inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap px-1 text-[13px] font-semibold ${
               activeTab === "movements"
-                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-                : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)] hover:text-[var(--text-primary)]"
+                ? "border-b-2 border-cobalt text-ink"
+                : "border-b-2 border-transparent text-pebble hover:text-ink"
             }`}
           >
             <ArrowRightLeft className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -620,7 +620,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
             onKeyDown={(e) => {
               if (e.key === "Enter") void handleRefresh({ search: searchFilter, stockStatus: statusFilter });
             }}
-            className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:w-56"
+            className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink placeholder:text-pebble sm:w-56"
           />
 
           {activeTab === "positions" ? (
@@ -632,7 +632,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                 setStatusFilter(nextSt);
                 void handleRefresh({ search: searchFilter, stockStatus: nextSt });
               }}
-              className="min-h-9 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+              className="min-h-10 rounded-sm border border-control bg-surface px-3 text-sm text-ink"
             >
               <option value="">{t.inventory.allStockStatuses}</option>
               {(["UNRESTRICTED", "QUALITY_INSPECTION", "BLOCKED"] as const).map((code) => (
@@ -647,7 +647,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
             type="button"
             disabled={refreshing}
             onClick={() => void handleRefresh({ search: searchFilter, stockStatus: statusFilter })}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
           >
             <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{t.inventory.refreshButton}</span>
@@ -659,7 +659,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
               id="inv-warehouse-toggle"
               aria-expanded={whPanelOpen}
               onClick={() => setWhPanelOpen((v) => !v)}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
             >
               <Building2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>{t.inventory.detailSheet.warehouseToggleLabel}</span>
@@ -671,17 +671,17 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
       {canManageInventory && whPanelOpen ? (
         <section
           id="inv-warehouse-panel"
-          className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+          className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-            <Building2 className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-            <h2 className="text-xs font-semibold text-[var(--text-primary)]">
+          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <Building2 className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+            <h2 className="text-xs font-semibold text-ink">
               {t.inventory.detailSheet.warehouseToggleLabel}
             </h2>
           </div>
 
           {whError ? (
-            <div role="alert" className="flex items-start gap-2 border-b border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-2 text-xs text-[var(--status-danger-text)]">
+            <div role="alert" className="flex items-start gap-2 bg-danger-wash px-4 py-2 text-xs text-danger">
               <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>
                 {(whError.errorCode && t.inventory.errors[whError.errorCode]) ||
@@ -691,7 +691,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
             </div>
           ) : null}
           {whFeedback ? (
-            <div role="status" className="flex items-start gap-2 border-b border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-4 py-2 text-xs text-[var(--status-ok-text)]">
+            <div role="status" className="flex items-start gap-2 bg-ok-wash px-4 py-2 text-xs text-ok">
               <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>
                 {whFeedback.kind === "warehouse"
@@ -702,14 +702,14 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
             </div>
           ) : null}
 
-          <div className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] p-4 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+          <div className="grid grid-cols-1 divide-y divide-hairline p-4 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
             <form onSubmit={handleCreateWarehouse} className="space-y-3 pb-4 lg:pb-0 lg:pr-5">
-              <h3 className="text-xs font-semibold text-[var(--text-primary)]">
+              <h3 className="text-xs font-semibold text-ink">
                 {t.inventory.detailSheet.createWarehouseButton}
               </h3>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <label className="block space-y-1">
-                  <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                  <span className="block text-xs font-medium text-pebble">
                     {t.inventory.detailSheet.warehouseCodeLabel}
                   </span>
                   <input
@@ -718,11 +718,11 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                     value={whCode}
                     onChange={(e) => setWhCode(e.target.value)}
                     placeholder="WH-EXT-01"
-                    className="font-code h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                    className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                  <span className="block text-xs font-medium text-pebble">
                     {t.inventory.detailSheet.warehouseNameLabel}
                   </span>
                   <input
@@ -730,7 +730,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                     type="text"
                     value={whName}
                     onChange={(e) => setWhName(e.target.value)}
-                    className="h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                    className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                   />
                 </label>
               </div>
@@ -738,26 +738,26 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                 type="submit"
                 id="inv-wh-submit"
                 disabled={whBusy}
-                className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+                className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
               >
                 {whBusy ? t.inventory.detailSheet.createBusy : t.inventory.detailSheet.createWarehouseButton}
               </button>
             </form>
 
             <form onSubmit={handleCreateLocation} className="space-y-3 pt-4 lg:pt-0 lg:pl-5">
-              <h3 className="text-xs font-semibold text-[var(--text-primary)]">
+              <h3 className="text-xs font-semibold text-ink">
                 {t.inventory.detailSheet.createLocationButton}
               </h3>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <label className="block space-y-1">
-                  <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                  <span className="block text-xs font-medium text-pebble">
                     {t.inventory.detailSheet.warehouseSelectLabel}
                   </span>
                   <select
                     id="inv-loc-wh"
                     value={locWhId || warehouses[0]?.warehouseId || ""}
                     onChange={(e) => setLocWhId(e.target.value)}
-                    className="h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                    className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                   >
                     {warehouses.map((w) => (
                       <option key={w.warehouseId} value={w.warehouseId}>
@@ -767,14 +767,14 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                   </select>
                 </label>
                 <label className="block space-y-1">
-                  <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                  <span className="block text-xs font-medium text-pebble">
                     {t.inventory.detailSheet.zoneTypeLabel}
                   </span>
                   <select
                     id="inv-loc-zone"
                     value={locZone}
                     onChange={(e) => setLocZone(e.target.value)}
-                    className="h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                    className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                   >
                     {WAREHOUSE_ZONE_TYPES.map((zt) => (
                       <option key={zt} value={zt}>
@@ -784,7 +784,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                   </select>
                 </label>
                 <label className="block space-y-1">
-                  <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                  <span className="block text-xs font-medium text-pebble">
                     {t.inventory.detailSheet.locationCodeLabel}
                   </span>
                   <input
@@ -793,11 +793,11 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                     value={locCode}
                     onChange={(e) => setLocCode(e.target.value)}
                     placeholder="LOC-RACK-C2"
-                    className="font-code h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                    className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                  <span className="block text-xs font-medium text-pebble">
                     {t.inventory.detailSheet.locationNameLabel}
                   </span>
                   <input
@@ -805,18 +805,18 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                     type="text"
                     value={locName}
                     onChange={(e) => setLocName(e.target.value)}
-                    className="h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                    className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                   />
                 </label>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                <label className="inline-flex items-center gap-2 text-xs text-pebble">
                   <input
                     id="inv-loc-default"
                     type="checkbox"
                     checked={locDefault}
                     onChange={(e) => setLocDefault(e.target.checked)}
-                    className="h-4 w-4 rounded-[3px] border border-[var(--border-strong)] accent-[var(--accent-primary)]"
+                    className="h-4 w-4 rounded-xs border border-control accent-ink"
                   />
                   <span>{t.inventory.detailSheet.defaultReceivingLabel}</span>
                 </label>
@@ -824,7 +824,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                   type="submit"
                   id="inv-loc-submit"
                   disabled={whBusy || warehouses.length === 0}
-                  className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                  className="inline-flex min-h-9 items-center rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                 >
                   {whBusy ? t.inventory.detailSheet.createBusy : t.inventory.detailSheet.createLocationButton}
                 </button>
@@ -837,27 +837,27 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
       {/* TAB 1: POSITIONS & VALUATION LEDGER */}
       {activeTab === "positions" ? (
         <div className="space-y-5">
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-              <Package className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+              <Package className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+              <h2 className="text-sm font-semibold text-ink">
                 {t.inventory.positionsCardTitle}
               </h2>
             </div>
 
             {!overview || overview.positions.length === 0 ? (
               <div className="p-8 text-center">
-                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                <h3 className="text-sm font-semibold text-ink">
                   {t.inventory.emptyPositionsTitle}
                 </h3>
-                <p className="mx-auto mt-1 max-w-lg text-xs text-[var(--text-secondary)]">
+                <p className="mx-auto mt-1 max-w-lg text-xs text-pebble">
                   {t.inventory.emptyPositionsBody}
                 </p>
               </div>
             ) : (
               <div className="md:overflow-x-auto">
-                <table className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                <table className="w-full border-collapse text-left text-[13px]">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2.5 md:pl-3 md:pr-2.5">
                         {t.inventory.colItem}
@@ -879,7 +879,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {overview.positions.map((pos) => {
                       const isSelected = pos.itemId === selectedItemId;
                       const qiScaled = parseScaledBigInt(pos.qualityInspectionBaseQuantity) ?? 0n;
@@ -888,30 +888,30 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                         <tr
                           key={pos.stockPositionId}
                           className={`block p-3 md:table-row md:p-0 ${
-                            isSelected ? "bg-[var(--bg-subtle)]" : ""
+                            isSelected ? "bg-cobalt-wash" : ""
                           }`}
                         >
                           <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:pl-3 md:pr-2.5">
-                            <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="font-medium text-pebble md:hidden">
                               {t.inventory.colItem}
                             </span>
                             <div className="sm:text-right md:text-left">
-                              <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                              <div className="font-code font-semibold tabular-nums text-ink">
                                 {pos.itemCode}
                               </div>
-                              <div className="text-[var(--text-secondary)]">
+                              <div className="text-pebble">
                                 {pos.itemName} ({pos.baseUomCode})
                               </div>
                               {pos.lotTrackingPolicy !== "NONE" || Number(pos.pendingInspectionCount) > 0 ? (
-                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
                                   {pos.lotTrackingPolicy !== "NONE" ? (
-                                    <span className="rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[var(--text-secondary)]">
+                                    <span className="rounded-sm border border-hairline bg-canvas px-1.5 py-0.5 text-pebble">
                                       {t.inventory.lotPolicyLabels[pos.lotTrackingPolicy] ?? pos.lotTrackingPolicy}
                                     </span>
                                   ) : null}
                                   {Number(pos.pendingInspectionCount) > 0 ? (
-                                    <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-1.5 py-0.5 font-medium text-[var(--status-warn-text)]">
-                                      <Clock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-warn-wash px-2.5 py-1 font-semibold text-warn">
+                                      <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                                       <span>
                                         {t.inventory.inspectionsTab.pendingPrefix}: {String(pos.pendingInspectionCount)}
                                       </span>
@@ -923,12 +923,12 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                           </td>
 
                           <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:px-2.5 md:text-right">
-                            <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="font-medium text-pebble md:hidden">
                               {t.inventory.colBuckets}
                             </span>
                             <div className="tabular-nums">
-                              <div className="text-[var(--text-primary)]">
-                                <span className="text-[var(--text-secondary)]">
+                              <div className="text-ink">
+                                <span className="text-pebble">
                                   {t.inventory.bucketCodes.unrestricted}{" "}
                                 </span>
                                 <span className="font-code">
@@ -937,7 +937,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                                 {qiScaled > 0n ? (
                                   <>
                                     {" · "}
-                                    <span className="text-[var(--text-secondary)]">
+                                    <span className="text-pebble">
                                       {t.inventory.bucketCodes.qi}{" "}
                                     </span>
                                     <span className="font-code">
@@ -948,7 +948,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                                 {blkScaled > 0n ? (
                                   <>
                                     {" · "}
-                                    <span className="text-[var(--text-secondary)]">
+                                    <span className="text-pebble">
                                       {t.inventory.bucketCodes.blocked}{" "}
                                     </span>
                                     <span className="font-code">
@@ -957,7 +957,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                                   </>
                                 ) : null}
                               </div>
-                              <div className="text-[11px] text-[var(--text-muted)]">
+                              <div className="text-xs text-pebble">
                                 {t.inventory.bucketCodes.available}:{" "}
                                 <span className="font-code">
                                   {formatQuantityValue(pos.availableBaseQuantity, locale)} {pos.baseUomCode}
@@ -967,30 +967,30 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                           </td>
 
                           <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:px-2.5 md:text-right">
-                            <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="font-medium text-pebble md:hidden">
                               {t.inventory.colValuedQty}
                             </span>
-                            <span className="font-code font-semibold tabular-nums md:whitespace-nowrap text-[var(--text-primary)]">
+                            <span className="font-code font-semibold tabular-nums md:whitespace-nowrap text-ink">
                               {formatQuantityValue(pos.totalValuedOnHandBaseQuantity, locale)} {pos.baseUomCode}
                             </span>
                           </td>
 
                           <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:px-2.5 md:text-right">
-                            <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="font-medium text-pebble md:hidden">
                               {t.inventory.colMovingAverageCost}
                             </span>
                             <div className="font-code tabular-nums">
-                              <div className="font-semibold text-[var(--text-primary)]">
+                              <div className="font-semibold text-ink">
                                 {formatUnitCostIdr(pos.movingAverageUnitCost)} / {pos.baseUomCode}
                               </div>
-                              <div className="text-[11px] text-[var(--text-secondary)]">
+                              <div className="text-xs text-pebble">
                                 {formatIdr(pos.carryingValueAmount)}
                               </div>
                             </div>
                           </td>
 
                           <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:px-2.5">
-                            <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="font-medium text-pebble md:hidden">
                               {t.inventory.colPoolStatus}
                             </span>
                             <div>
@@ -1002,16 +1002,16 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                           </td>
 
                           <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:pl-2.5 md:pr-3 md:text-right">
-                            <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="font-medium text-pebble md:hidden">
                               {t.inventory.colAction}
                             </span>
                             <button
                               type="button"
                               onClick={() => void handleInspectItem(pos.itemId)}
-                              className={`inline-flex min-h-9 self-start items-center justify-center whitespace-nowrap rounded-[var(--radius-sm)] border px-3 text-xs font-semibold sm:self-auto ${
+                              className={`inline-flex min-h-9 self-start items-center justify-center whitespace-nowrap rounded-sm border px-3 text-xs font-semibold sm:self-auto ${
                                 isSelected
-                                  ? "border-[var(--border-strong)] bg-[var(--bg-chrome)] text-[var(--text-primary)]"
-                                  : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                                  ? "border-cobalt-line bg-cobalt-wash text-ink"
+                                  : "border-hairline bg-surface text-ink hover:bg-canvas"
                               }`}
                             >
                               {isSelected ? t.inventory.activeLedgerButton : t.inventory.inspectLedgerButton}
@@ -1044,21 +1044,21 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
           {/* Item Sequential Moving-Average Ledger Sheet */}
           <section
             id="inv-item-ledger-sheet"
-            className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+            className="overflow-hidden rounded-md border border-hairline bg-surface"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
               <div className="flex items-center gap-2">
                 <ShieldCheck
-                  className="h-4 w-4 text-[var(--accent-primary)]"
+                  className="h-4 w-4 text-pebble"
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
-                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                <h2 className="text-sm font-semibold text-ink">
                   {t.inventory.ledgerCardTitle}
                 </h2>
               </div>
               {ledgerData ? (
-                <span className="font-code text-xs font-semibold tabular-nums text-[var(--text-secondary)]">
+                <span className="font-code text-xs font-semibold tabular-nums text-pebble">
                   {ledgerData.itemCode} — {formatQuantityValue(ledgerData.currentValuedBaseQuantity, locale)}{" "}
                   {ledgerData.baseUomCode} · {formatUnitCostIdr(ledgerData.currentMovingAverageUnitCost)} /{" "}
                   {ledgerData.baseUomCode}
@@ -1067,19 +1067,19 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
             </div>
 
             {ledgerLoading ? (
-              <div className="p-6 text-xs text-[var(--text-secondary)]">{t.inventory.loadingLedger}</div>
+              <div className="p-6 text-xs text-pebble">{t.inventory.loadingLedger}</div>
             ) : !ledgerData ? (
-              <div className="p-6 text-center text-xs text-[var(--text-secondary)]">
+              <div className="p-6 text-center text-xs text-pebble">
                 {t.inventory.selectItemPrompt}
               </div>
             ) : ledgerData.entries.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[var(--text-secondary)]">
+              <div className="p-6 text-center text-xs text-pebble">
                 {t.inventory.emptyLedgerEntries}
               </div>
             ) : (
               <div className="md:overflow-x-auto">
-                <table className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                <table className="w-full border-collapse text-left text-[13px]">
+                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-3 md:pr-2">
                         {t.inventory.colLedgerSeq}
@@ -1098,27 +1098,27 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {ledgerData.entries.map((entry) => (
                       <tr key={entry.valuationEntryId} className="block p-3 md:table-row md:p-0">
                         <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:pl-3 md:pr-2">
-                          <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="font-medium text-pebble md:hidden">
                             {t.inventory.colLedgerSeq}
                           </span>
-                          <span className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                          <span className="font-code font-semibold tabular-nums text-ink">
                             #{String(entry.poolSequenceNumber)}
                           </span>
                         </td>
 
                         <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:px-2">
-                          <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="font-medium text-pebble md:hidden">
                             {t.inventory.colLedgerSource}
                           </span>
                           <div className="sm:text-right md:text-left">
-                            <div className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                            <div className="font-code font-semibold tabular-nums text-ink">
                               {entry.postingDate} · {entry.sourceDocumentNumber}
                             </div>
-                            <div className="text-[11px] text-[var(--text-secondary)]">
+                            <div className="text-xs text-pebble">
                               <span>{t.inventory.entryTypeLabels[entry.entryType] ?? entry.entryType}</span>
                               {" · "}
                               <span className="font-code tabular-nums">
@@ -1130,28 +1130,28 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                         </td>
 
                         <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                          <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="font-medium text-pebble md:hidden">
                             {t.inventory.colLedgerDelta}
                           </span>
                           <div className="font-code tabular-nums">
-                            <div className="text-[var(--text-primary)]">
+                            <div className="text-ink">
                               {formatSignedQuantityValue(entry.quantityDelta, locale)}
                               {Number(entry.unitCostApplied) > 0
                                 ? ` @ ${formatUnitCostIdr(entry.unitCostApplied)}`
                                 : ""}
                             </div>
-                            <div className="text-[11px] text-[var(--text-secondary)]">
+                            <div className="text-xs text-pebble">
                               {Number(entry.valueDelta) > 0 ? `+${formatIdr(entry.valueDelta)}` : formatIdr(entry.valueDelta)}
                             </div>
                           </div>
                         </td>
 
                         <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                          <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="font-medium text-pebble md:hidden">
                             {t.inventory.colLedgerBeforeAfterCost}
                           </span>
                           <div className="font-code tabular-nums">
-                            <div className="font-semibold text-[var(--text-primary)]">
+                            <div className="font-semibold text-ink">
                               {formatUnitCostIdr(entry.previousMovingAverageCost)} →{" "}
                               {formatUnitCostIdr(entry.newMovingAverageCost)}
                             </div>
@@ -1159,14 +1159,14 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                         </td>
 
                         <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:pl-2 md:pr-3 md:text-right">
-                          <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                          <span className="font-medium text-pebble md:hidden">
                             {t.inventory.colLedgerCarrying}
                           </span>
                           <div className="font-code tabular-nums">
-                            <div className="font-semibold text-[var(--text-primary)]">
+                            <div className="font-semibold text-ink">
                               {formatIdr(entry.newPoolCarryingValue)}
                             </div>
-                            <div className="text-[11px] text-[var(--text-secondary)]">
+                            <div className="text-xs text-pebble">
                               {formatQuantityValue(entry.newPoolBaseQuantity, locale)} {ledgerData.baseUomCode}
                             </div>
                           </div>
@@ -1185,28 +1185,28 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
       {activeTab === "inspections" ? (
         <section
           id="inv-inspections-panel"
-          className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+          className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-            <ClipboardCheck className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <ClipboardCheck className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-ink">
               {t.inventory.inspectionsTab.cardTitle}
             </h2>
           </div>
 
           {!overview || overview.inspections.length === 0 ? (
             <div className="p-8 text-center">
-              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              <h3 className="text-sm font-semibold text-ink">
                 {t.inventory.inspectionsTab.emptyTitle}
               </h3>
-              <p className="mx-auto mt-1 max-w-lg text-xs text-[var(--text-secondary)]">
+              <p className="mx-auto mt-1 max-w-lg text-xs text-pebble">
                 {t.inventory.inspectionsTab.emptyBody}
               </p>
             </div>
           ) : (
             <div className="md:overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+              <table className="w-full border-collapse text-left text-[13px]">
+                <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="py-2.5 md:pl-3 md:pr-2.5">{t.inventory.inspectionsTab.colInspectionRef}</th>
                     <th scope="col" className="py-2.5 md:px-2.5">{t.inventory.inspectionsTab.colSourceLot}</th>
@@ -1214,30 +1214,30 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                     <th scope="col" className="py-2.5 md:pl-2.5 md:pr-3 text-right">{t.inventory.inspectionsTab.colStatusAction}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border-hairline)]">
+                <tbody className="divide-y divide-hairline">
                   {overview.inspections.map((insp) => (
                     <tr key={insp.receiptInspectionId} className="block p-3 md:table-row md:p-0">
                       <td className="py-1 md:table-cell md:py-2.5 md:pl-3 md:pr-2.5">
-                        <div className="font-code font-bold text-[var(--text-primary)]">{insp.inspectionNumber}</div>
-                        <div className="font-code text-[11px] text-[var(--text-secondary)]">
+                        <div className="font-code font-semibold text-ink">{insp.inspectionNumber}</div>
+                        <div className="font-code text-xs text-pebble">
                           {insp.acceptanceNumber} · {insp.receiptNumber}
                         </div>
                       </td>
                       <td className="py-1 md:table-cell md:py-2.5 md:px-2.5">
-                        <div className="font-code font-semibold text-[var(--text-primary)]">
+                        <div className="font-code font-semibold text-ink">
                           {insp.itemCode} — {insp.itemName}
                         </div>
-                        <div className="font-code text-[11px] text-[var(--text-secondary)]">
+                        <div className="font-code text-xs text-pebble">
                           {insp.quarantineLocationCode}{insp.lotNumber ? ` · ${insp.lotNumber}` : ""}
                         </div>
                       </td>
                       <td className="py-1 md:table-cell md:py-2.5 md:px-2.5 md:text-right">
-                        <div className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                        <div className="font-code font-semibold tabular-nums text-ink">
                           {formatQuantityValue(insp.pendingBaseQuantity, locale)} /{" "}
                           {formatQuantityValue(insp.releasedBaseQuantity, locale)} /{" "}
                           {formatQuantityValue(insp.blockedBaseQuantity, locale)} {insp.baseUomCode}
                         </div>
-                        <div className="text-[11px] text-[var(--text-secondary)]">
+                        <div className="text-xs text-pebble">
                           {t.inventory.inspectionsTab.pendingPrefix} / {t.inventory.inspectionsTab.releasedPrefix} / {t.inventory.inspectionsTab.blockedPrefix}
                         </div>
                       </td>
@@ -1253,7 +1253,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                               setActiveTab("positions");
                               void handleInspectItem(insp.itemId);
                             }}
-                            className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
                           >
                             {t.inventory.inspectionsTab.openItemButton}
                           </button>
@@ -1270,27 +1270,27 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
 
       {/* TAB 3: OPEN GRNI ACCRUALS */}
       {activeTab === "accruals" ? (
-        <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-          <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-            <FileSpreadsheet className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+        <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <FileSpreadsheet className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-ink">
               {t.inventory.accrualsCardTitle}
             </h2>
           </div>
 
           {!overview || overview.openAccruals.length === 0 ? (
             <div className="p-8 text-center">
-              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              <h3 className="text-sm font-semibold text-ink">
                 {t.inventory.emptyAccrualsTitle}
               </h3>
-              <p className="mx-auto mt-1 max-w-lg text-xs text-[var(--text-secondary)]">
+              <p className="mx-auto mt-1 max-w-lg text-xs text-pebble">
                 {t.inventory.emptyAccrualsBody}
               </p>
             </div>
           ) : (
             <div className="md:overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+              <table className="w-full border-collapse text-left text-[13px]">
+                <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="py-2.5 md:pl-3 md:pr-2.5">
                       {t.inventory.colAccrualRef}
@@ -1309,59 +1309,59 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border-hairline)]">
+                <tbody className="divide-y divide-hairline">
                   {overview.openAccruals.map((acc) => (
                     <tr key={acc.receiptAccrualId} className="block p-3 md:table-row md:p-0">
                       <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:pl-3 md:pr-2.5">
-                        <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="font-medium text-pebble md:hidden">
                           {t.inventory.colAccrualRef}
                         </span>
                         <div className="font-code tabular-nums sm:text-right md:text-left">
-                          <div className="font-bold text-[var(--text-primary)]">{acc.accrualNumber}</div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">{acc.postingDate}</div>
+                          <div className="font-semibold text-ink">{acc.accrualNumber}</div>
+                          <div className="text-xs text-pebble">{acc.postingDate}</div>
                         </div>
                       </td>
 
                       <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:px-2.5">
-                        <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="font-medium text-pebble md:hidden">
                           {t.inventory.colSourceChain}
                         </span>
                         <div className="font-code tabular-nums sm:text-right md:text-left">
-                          <div className="font-semibold text-[var(--text-primary)]">
+                          <div className="font-semibold text-ink">
                             {acc.acceptanceNumber} · {acc.receiptNumber}
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="text-xs text-pebble">
                             {acc.poNumber} · {acc.journalNumber}
                           </div>
                         </div>
                       </td>
 
                       <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:px-2.5">
-                        <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="font-medium text-pebble md:hidden">
                           {t.inventory.colSupplier}
                         </span>
                         <div className="sm:text-right md:text-left">
-                          <div className="font-medium text-[var(--text-primary)]">{acc.supplierName}</div>
-                          <div className="font-code text-[11px] text-[var(--text-secondary)]">{acc.supplierCode}</div>
+                          <div className="font-medium text-ink">{acc.supplierName}</div>
+                          <div className="font-code text-xs text-pebble">{acc.supplierCode}</div>
                         </div>
                       </td>
 
                       <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:px-2.5 md:text-right">
-                        <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="font-medium text-pebble md:hidden">
                           {t.inventory.colOpenVsAccrued}
                         </span>
                         <div className="font-code tabular-nums">
-                          <div className="font-semibold text-[var(--text-primary)]">
+                          <div className="font-semibold text-ink">
                             {formatIdr(acc.remainingOpenAmount)}
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="text-xs text-pebble">
                             / {formatIdr(acc.accruedAmount)}
                           </div>
                         </div>
                       </td>
 
                       <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:pl-2.5 md:pr-3">
-                        <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="font-medium text-pebble md:hidden">
                           {t.inventory.colAccrualStatus}
                         </span>
                         <div>
@@ -1382,27 +1382,27 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
 
       {/* TAB 3: RECENT STOCK MOVEMENTS */}
       {activeTab === "movements" ? (
-        <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-          <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-            <ArrowRightLeft className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+        <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <ArrowRightLeft className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-ink">
               {t.inventory.movementsCardTitle}
             </h2>
           </div>
 
           {!overview || overview.recentMovements.length === 0 ? (
             <div className="p-8 text-center">
-              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              <h3 className="text-sm font-semibold text-ink">
                 {t.inventory.emptyMovementsTitle}
               </h3>
-              <p className="mx-auto mt-1 max-w-lg text-xs text-[var(--text-secondary)]">
+              <p className="mx-auto mt-1 max-w-lg text-xs text-pebble">
                 {t.inventory.emptyMovementsBody}
               </p>
             </div>
           ) : (
             <div className="md:overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+              <table className="w-full border-collapse text-left text-[13px]">
+                <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="py-2.5 md:pl-3 md:pr-2.5">
                       {t.inventory.colMovementRef}
@@ -1418,28 +1418,28 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border-hairline)]">
+                <tbody className="divide-y divide-hairline">
                   {overview.recentMovements.map((mov) => (
                     <tr key={mov.stockMovementId} className="block p-3 md:table-row md:p-0">
                       <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:pl-3 md:pr-2.5">
-                        <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="font-medium text-pebble md:hidden">
                           {t.inventory.colMovementRef}
                         </span>
                         <div className="font-code tabular-nums sm:text-right md:text-left">
-                          <div className="font-bold text-[var(--text-primary)]">{mov.movementNumber}</div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">{mov.postingDate}</div>
+                          <div className="font-semibold text-ink">{mov.movementNumber}</div>
+                          <div className="text-xs text-pebble">{mov.postingDate}</div>
                         </div>
                       </td>
 
                       <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:px-2.5">
-                        <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="font-medium text-pebble md:hidden">
                           {t.inventory.colMovementType}
                         </span>
                         <div className="sm:text-right md:text-left">
-                          <div className="font-medium text-[var(--text-primary)]">
+                          <div className="font-medium text-ink">
                             {t.inventory.movementTypeLabels[mov.movementType] ?? mov.movementType}
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="text-xs text-pebble">
                             <span className="font-code tabular-nums">{mov.sourceDocumentNumber}</span>
                             {" · "}
                             <span className="font-code tabular-nums">{String(mov.lineCount)}</span>{" "}
@@ -1449,32 +1449,32 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
                       </td>
 
                       <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:px-2.5 md:text-right">
-                        <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="font-medium text-pebble md:hidden">
                           {t.inventory.colMovementQtyVal}
                         </span>
                         <div className="font-code tabular-nums">
-                          <div className="font-semibold whitespace-nowrap text-[var(--text-primary)]">
+                          <div className="font-semibold whitespace-nowrap text-ink">
                             {mov.movementType === "OPERATIONAL_ISSUE" ||
                             mov.movementType === "PURCHASE_RETURN_OUTBOUND"
                               ? "-"
                               : "+"}
                             {formatQuantityValue(mov.totalBaseQuantity, locale)}
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="text-xs text-pebble">
                             {formatIdr(mov.totalValuationAmount)}
                           </div>
                         </div>
                       </td>
 
                       <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:pl-2.5 md:pr-3">
-                        <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="font-medium text-pebble md:hidden">
                           {t.inventory.colMovementActor}
                         </span>
                         <div className="sm:text-right md:text-left">
-                          <div className="font-code break-words text-[var(--text-primary)]">
+                          <div className="font-code break-words text-ink">
                             {mov.createdByEmail.replace("@", "\u200B@")}
                           </div>
-                          <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code text-xs tabular-nums text-pebble">
                             {formatJakartaDateTime(mov.createdAtUtc, locale)}
                           </div>
                         </div>

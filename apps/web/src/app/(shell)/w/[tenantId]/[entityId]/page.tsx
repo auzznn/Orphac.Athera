@@ -79,9 +79,9 @@ function EntityWorkspaceSheet({
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-        <div className="h-5 w-52 animate-pulse rounded bg-[var(--bg-chrome)]" />
-        <p className="mt-3 text-sm text-[var(--text-secondary)]">{t.entitySheet.loadingEntity}</p>
+      <div className="mx-auto max-w-5xl rounded-md border border-hairline bg-surface p-6">
+        <div className="h-5 w-52 animate-pulse rounded-xs bg-canvas" />
+        <p className="mt-3 text-sm text-pebble">{t.entitySheet.loadingEntity}</p>
       </div>
     );
   }
@@ -95,18 +95,18 @@ function EntityWorkspaceSheet({
       <div className="mx-auto max-w-2xl space-y-4">
         <section
           role="alert"
-          className={`rounded-[var(--radius-md)] border bg-[var(--bg-surface)] p-6 ${
+          className={`rounded-md border bg-surface p-6 ${
             isForbidden
-              ? "border-[var(--status-warn-border)]"
-              : "border-[var(--status-danger-border)]"
+              ? "border-hairline"
+              : "border-hairline"
           }`}
         >
           <div className="flex items-start gap-3">
             <span
-              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border ${
+              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border ${
                 isForbidden
-                  ? "border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn-text)]"
-                  : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]"
+                  ? "bg-warn-wash text-warn"
+                  : "bg-danger-wash text-danger"
               }`}
             >
               {isForbidden ? (
@@ -116,14 +116,14 @@ function EntityWorkspaceSheet({
               )}
             </span>
             <div className="space-y-2">
-              <h1 className="text-lg font-semibold text-[var(--text-primary)]">
+              <h1 className="text-base font-semibold text-ink">
                 {isForbidden
                   ? t.entitySheet.forbiddenTitle
                   : isNotFound
                     ? t.entitySheet.unavailableTitle
                     : t.shell.errorHeading}
               </h1>
-              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p className="text-sm leading-relaxed text-pebble">
                 {isForbidden
                   ? t.entitySheet.forbiddenBody
                   : isNotFound
@@ -131,17 +131,17 @@ function EntityWorkspaceSheet({
                     : problem?.detail ?? t.login.errors.upstream_unavailable}
               </p>
               {problem?.errorCode ? (
-                <p className="font-code text-xs text-[var(--text-muted)]">{problem.errorCode}</p>
+                <p className="font-code text-xs text-pebble">{problem.errorCode}</p>
               ) : null}
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[var(--border-hairline)] pt-4">
+          <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-hairline pt-4">
             {!isForbidden && !isNotFound ? (
               <button
                 type="button"
                 onClick={handleRetry}
-                className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 text-sm font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+                className="inline-flex min-h-10 items-center gap-2 rounded-sm bg-ink px-3.5 text-sm font-semibold text-canvas hover:bg-inkline"
               >
                 <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{t.shell.errorRetry}</span>
@@ -149,10 +149,10 @@ function EntityWorkspaceSheet({
             ) : null}
             <Link
               href="/workspaces"
-              className={`inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] px-3.5 text-sm font-semibold ${
+              className={`inline-flex min-h-10 items-center gap-2 rounded-sm px-3.5 text-sm font-semibold ${
                 !isForbidden && !isNotFound
-                  ? "border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
-                  : "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+                  ? "border border-hairline bg-surface text-ink hover:bg-canvas"
+                  : "bg-ink text-canvas hover:bg-inkline"
               }`}
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -196,13 +196,13 @@ function EntityWorkspaceSheet({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline pb-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">
             {detail.entity.name}
           </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+          <p className="mt-1 text-sm text-pebble">
+            <span className="font-code font-semibold tabular-nums text-ink">
               {detail.tenant.code} · {detail.entity.code}
             </span>
             {" · "}
@@ -212,36 +212,36 @@ function EntityWorkspaceSheet({
 
         <Link
           href="/workspaces"
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>{t.entitySheet.backToDirectory}</span>
         </Link>
       </div>
 
-      <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-          <Building2 className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-          <h2 className="text-xs font-semibold text-[var(--text-primary)]">
+      <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+        <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <Building2 className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+          <h2 className="text-xs font-semibold text-ink">
             {t.entitySheet.contextCardTitle}
           </h2>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
+          <table className="w-full border-collapse text-left text-[13px]">
             <tbody>
               {contextRows.map((row) => (
                 <tr
                   key={row.label}
-                  className="block border-b border-[var(--border-hairline)] py-2 last:border-b-0 sm:table-row sm:py-0"
+                  className="block border-b border-hairline py-2 last:border-b-0 sm:table-row sm:py-0"
                 >
                   <th
                     scope="row"
-                    className="block px-4 pb-0.5 pt-1 text-xs font-medium text-[var(--text-secondary)] sm:table-cell sm:w-60 sm:py-3 sm:text-sm"
+                    className="block px-4 pb-0.5 pt-1 text-xs font-medium text-pebble sm:table-cell sm:w-60 sm:py-3 sm:text-sm"
                   >
                     {row.label}
                   </th>
                   <td
-                    className={`block px-4 pb-1 pt-0.5 text-[var(--text-primary)] sm:table-cell sm:py-3 ${
+                    className={`block px-4 pb-1 pt-0.5 text-ink sm:table-cell sm:py-3 ${
                       row.mono ? "font-code tabular-nums text-[13px]" : "font-medium"
                     }`}
                   >
@@ -254,19 +254,19 @@ function EntityWorkspaceSheet({
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-          <ShieldCheck className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-          <h2 className="text-xs font-semibold text-[var(--text-primary)]">
+      <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+        <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <ShieldCheck className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+          <h2 className="text-xs font-semibold text-ink">
             {t.entitySheet.permissionsCardTitle}
           </h2>
         </div>
 
-        <div className="flex flex-wrap gap-1.5 border-b border-[var(--border-hairline)] px-4 py-3">
+        <div className="flex flex-wrap gap-1.5 border-b border-hairline px-4 py-3">
           {detail.effectivePermissions.map((perm) => (
             <span
               key={perm}
-              className="font-code rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs text-[var(--text-secondary)]"
+              className="font-code rounded-sm border border-hairline bg-canvas px-2 py-0.5 text-xs text-pebble"
             >
               {perm}
             </span>
@@ -274,8 +274,8 @@ function EntityWorkspaceSheet({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-secondary)] sm:table-header-group">
+          <table className="w-full border-collapse text-left text-[13px]">
+            <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble sm:table-header-group">
               <tr>
                 <th scope="col" className="px-4 py-2.5">{t.entitySheet.colModule}</th>
                 <th scope="col" className="px-4 py-2.5">{t.entitySheet.colPermission}</th>
@@ -295,32 +295,32 @@ function EntityWorkspaceSheet({
                     : t.entitySheet.notGrantedState;
 
                 const badgeClasses = isAvailable
-                  ? "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-text)]"
+                  ? "bg-ok-wash text-ok"
                   : item.permitted
-                    ? "border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn-text)]"
-                    : "border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-muted)]";
+                    ? "bg-warn-wash text-warn"
+                    : "border border-hairline bg-surface text-pebble";
 
                 return (
                   <tr
                     key={item.key}
-                    className="block border-b border-[var(--border-hairline)] py-2.5 last:border-b-0 sm:table-row sm:py-0"
+                    className="block border-b border-hairline py-2.5 last:border-b-0 sm:table-row sm:py-0"
                   >
-                    <td className="block px-4 py-0.5 font-medium text-[var(--text-primary)] sm:table-cell sm:py-2.5">
+                    <td className="block px-4 py-0.5 font-medium text-ink sm:table-cell sm:py-2.5">
                       {t.entitySheet.moduleNames[item.key] ?? item.key}
                     </td>
-                    <td className="font-code block px-4 py-0.5 text-xs text-[var(--text-secondary)] sm:table-cell sm:py-2.5">
+                    <td className="font-code block px-4 py-0.5 text-xs text-pebble sm:table-cell sm:py-2.5">
                       {item.requiredPermission ?? "—"}
                     </td>
                     <td className="block px-4 pb-1 pt-1.5 sm:table-cell sm:py-2.5">
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold ${badgeClasses}`}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${badgeClasses}`}
                       >
                         {isAvailable ? (
                           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         ) : item.permitted ? (
                           <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         ) : (
-                          <Lock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                          <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         )}
                         <span>{statusText}</span>
                       </span>

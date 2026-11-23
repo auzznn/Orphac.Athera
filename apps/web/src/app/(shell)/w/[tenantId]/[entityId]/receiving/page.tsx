@@ -199,7 +199,7 @@ function ReceivingStatusBadge({
     status === "DOCK_RELEASED"
   ) {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-ok-text)]">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span>{label}</span>
       </span>
@@ -208,7 +208,7 @@ function ReceivingStatusBadge({
 
   if (status === "FULLY_REJECTED_UNVALUED" || status === "DOCK_REJECTED") {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-danger-text)]">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-danger-wash px-2.5 py-1 text-xs font-semibold text-danger">
         <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span>{label}</span>
       </span>
@@ -216,7 +216,7 @@ function ReceivingStatusBadge({
   }
 
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-warn-text)]">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
       <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
       <span>{label}</span>
     </span>
@@ -248,10 +248,10 @@ function ReceivingErrorCard({
   return (
     <div
       role="alert"
-      className="mx-auto max-w-2xl rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] p-6"
+      className="mx-auto max-w-2xl rounded-md border border-hairline bg-surface p-6"
     >
       <div className="flex items-start gap-3">
-        <div className="mt-0.5 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-2 text-[var(--status-danger-text)]">
+        <div className="mt-0.5 rounded-sm bg-danger-wash p-2 text-danger">
           {isForbidden ? (
             <Lock className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           ) : (
@@ -259,16 +259,16 @@ function ReceivingErrorCard({
           )}
         </div>
         <div className="min-w-0 flex-1 space-y-2">
-          <h1 className="font-heading text-lg font-bold tracking-tight text-[var(--text-primary)]">
+          <h1 className="text-base font-semibold text-ink">
             {title}
           </h1>
-          <p className="text-sm leading-6 text-[var(--text-secondary)]">{body}</p>
+          <p className="text-sm leading-6 text-pebble">{body}</p>
           <div className="flex flex-wrap gap-2.5 pt-2">
             {!isForbidden && !isNotFound ? (
               <button
                 type="button"
                 onClick={onRetry}
-                className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                className="inline-flex min-h-10 items-center gap-2 rounded-sm border border-hairline bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-canvas"
               >
                 <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{t.receiving.retryButton}</span>
@@ -276,7 +276,7 @@ function ReceivingErrorCard({
             ) : null}
             <Link
               href="/workspaces"
-              className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-sm font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+              className="inline-flex min-h-10 items-center gap-2 rounded-sm bg-ink px-4 text-sm font-semibold text-canvas hover:bg-inkline"
             >
               <span>{t.entitySheet.returnWorkspaces}</span>
             </Link>
@@ -345,19 +345,19 @@ function DockCheckLineCard({
   return (
     <div
       data-testid={`dock-check-card-${lineIndex}`}
-      className="space-y-3 bg-[var(--bg-surface)] p-4"
+      className="space-y-3 bg-surface p-4"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-hairline pb-3">
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-code text-xs font-semibold tabular-nums text-[var(--text-secondary)]">
+            <span className="font-code text-xs font-semibold tabular-nums text-pebble">
               L{String(line.lineNumber)} · {line.itemCodeSnapshot}
             </span>
-            <span className="text-sm font-semibold text-[var(--text-primary)]">
+            <span className="text-sm font-semibold text-ink">
               {line.itemNameSnapshot}
             </span>
           </div>
-          <p className="font-code text-xs tabular-nums text-[var(--text-secondary)]">
+          <p className="font-code text-xs tabular-nums text-pebble">
             {formatQuantityValue(line.physicallyDeliveredQuantity, locale)}{" "}
             {line.receivedUomCodeSnapshot} = {deliveredDisplay} {line.baseUomCodeSnapshot} ·{" "}
             {t.receiving.od01CapLabel}: {maxCapDisplay} {line.baseUomCodeSnapshot}
@@ -367,7 +367,7 @@ function DockCheckLineCard({
         <div className="flex flex-wrap items-center gap-2">
           <ReceivingStatusBadge status={line.custodyStatus} label={custodyLabel} />
           {excessScaled > 0n ? (
-            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2 py-0.5 font-code text-xs font-medium tabular-nums text-[var(--status-warn-text)]">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-wash px-2.5 py-1 font-code text-xs font-semibold tabular-nums text-warn">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>
                 OD-01 +{formatScaledBigInt(excessScaled, 6, locale)} {line.baseUomCodeSnapshot}
@@ -378,13 +378,13 @@ function DockCheckLineCard({
       </div>
 
       {!canManage ? (
-        <p className="pt-3 text-xs text-[var(--text-secondary)]">
+        <p className="pt-3 text-xs text-pebble">
           {t.receiving.dockCheckReadOnlyNote}
         </p>
       ) : (
         <div className="mt-3 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-xs font-semibold text-[var(--text-primary)]">
+            <h4 className="text-xs font-semibold text-ink">
               {t.receiving.dockCheckFormHeading}
             </h4>
             <div className="flex flex-wrap gap-2">
@@ -392,7 +392,7 @@ function DockCheckLineCard({
                 type="button"
                 id={`dock-preset-release-${lineIndex}`}
                 onClick={() => onApplyPreset("release_cap")}
-                className="inline-flex min-h-9 items-center whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                className="inline-flex min-h-9 items-center whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
               >
                 {t.receiving.presetReleaseWithinCap}
               </button>
@@ -400,7 +400,7 @@ function DockCheckLineCard({
                 type="button"
                 id={`dock-preset-hold-${lineIndex}`}
                 onClick={() => onApplyPreset("hold_all")}
-                className="inline-flex min-h-9 items-center whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                className="inline-flex min-h-9 items-center whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
               >
                 {t.receiving.presetHoldAll}
               </button>
@@ -408,7 +408,7 @@ function DockCheckLineCard({
                 type="button"
                 id={`dock-preset-reject-${lineIndex}`}
                 onClick={() => onApplyPreset("reject_all")}
-                className="inline-flex min-h-9 items-center whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)]"
+                className="inline-flex min-h-9 items-center whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-danger hover:bg-danger-wash"
               >
                 {t.receiving.presetRejectAll}
               </button>
@@ -417,7 +417,7 @@ function DockCheckLineCard({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="block space-y-1">
-              <span className="block text-xs font-medium text-[var(--text-secondary)]">
+              <span className="block text-xs font-medium text-pebble">
                 {t.receiving.pendingQtyLabel} ({line.baseUomCodeSnapshot})
               </span>
               <input
@@ -431,16 +431,16 @@ function DockCheckLineCard({
                   const val = e.target.value;
                   onChangeDraft((prev) => ({ ...prev, pendingText: val }));
                 }}
-                className={`font-code min-h-11 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm tabular-nums text-[var(--text-primary)] ${
+                className={`font-code min-h-11 w-full rounded-sm border bg-surface px-3 text-sm tabular-nums text-ink ${
                   !evaluation.validFormat || !evaluation.balanced
-                    ? "border-[var(--status-danger-text)]"
-                    : "border-[var(--border-strong)]"
+                    ? "border-danger"
+                    : "border-control"
                 }`}
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="block text-xs font-medium text-[var(--text-secondary)]">
+              <span className="block text-xs font-medium text-pebble">
                 {t.receiving.heldQtyLabel} ({line.baseUomCodeSnapshot})
               </span>
               <input
@@ -454,16 +454,16 @@ function DockCheckLineCard({
                   const val = e.target.value;
                   onChangeDraft((prev) => ({ ...prev, heldText: val }));
                 }}
-                className={`font-code min-h-11 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm tabular-nums text-[var(--text-primary)] ${
+                className={`font-code min-h-11 w-full rounded-sm border bg-surface px-3 text-sm tabular-nums text-ink ${
                   !evaluation.validFormat || !evaluation.balanced
-                    ? "border-[var(--status-danger-text)]"
-                    : "border-[var(--border-strong)]"
+                    ? "border-danger"
+                    : "border-control"
                 }`}
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="block text-xs font-medium text-[var(--text-secondary)]">
+              <span className="block text-xs font-medium text-pebble">
                 {t.receiving.releasedQtyLabel} ({line.baseUomCodeSnapshot})
               </span>
               <input
@@ -481,18 +481,18 @@ function DockCheckLineCard({
                   const val = e.target.value;
                   onChangeDraft((prev) => ({ ...prev, releasedText: val }));
                 }}
-                className={`font-code min-h-11 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm tabular-nums text-[var(--text-primary)] ${
+                className={`font-code min-h-11 w-full rounded-sm border bg-surface px-3 text-sm tabular-nums text-ink ${
                   !evaluation.validFormat ||
                   !evaluation.balanced ||
                   evaluation.exceedsOd01Cap
-                    ? "border-[var(--status-danger-text)]"
-                    : "border-[var(--border-strong)]"
+                    ? "border-danger"
+                    : "border-control"
                 }`}
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="block text-xs font-medium text-[var(--text-secondary)]">
+              <span className="block text-xs font-medium text-pebble">
                 {t.receiving.rejectedQtyLabel} ({line.baseUomCodeSnapshot})
               </span>
               <input
@@ -506,10 +506,10 @@ function DockCheckLineCard({
                   const val = e.target.value;
                   onChangeDraft((prev) => ({ ...prev, rejectedText: val }));
                 }}
-                className={`font-code min-h-11 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm tabular-nums text-[var(--text-primary)] ${
+                className={`font-code min-h-11 w-full rounded-sm border bg-surface px-3 text-sm tabular-nums text-ink ${
                   !evaluation.validFormat || !evaluation.balanced
-                    ? "border-[var(--status-danger-text)]"
-                    : "border-[var(--border-strong)]"
+                    ? "border-danger"
+                    : "border-control"
                 }`}
               />
             </label>
@@ -517,28 +517,28 @@ function DockCheckLineCard({
 
           <div
             data-testid={`dock-conservation-${lineIndex}`}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--bg-subtle)] px-3 py-2 text-xs"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-canvas px-3 py-2 text-xs"
           >
-            <span className="text-[var(--text-secondary)]">
+            <span className="text-pebble">
               {t.receiving.conservationFormulaLabel}:{" "}
-              <strong className="font-code tabular-nums text-[var(--text-primary)]">
+              <strong className="font-code tabular-nums text-ink">
                 {sumDisplay} / {deliveredDisplay} {line.baseUomCodeSnapshot}
               </strong>
             </span>
             <div className="flex flex-wrap items-center gap-2">
               {evaluation.balanced ? (
-                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 font-medium text-[var(--status-ok-text)]">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 font-semibold text-ok">
                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                   <span>{t.receiving.conservationBalancedTag}</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 font-medium text-[var(--status-danger-text)]">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-danger-wash px-2.5 py-1 font-semibold text-danger">
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                   <span>{t.receiving.conservationMismatchTag}</span>
                 </span>
               )}
               {evaluation.exceedsOd01Cap ? (
-                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 font-medium text-[var(--status-danger-text)]">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-danger-wash px-2.5 py-1 font-semibold text-danger">
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                   <span>{t.receiving.od01CapExceededTag}</span>
                 </span>
@@ -548,7 +548,7 @@ function DockCheckLineCard({
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <label className="block space-y-1">
-              <span className="block text-xs font-medium text-[var(--text-secondary)]">
+              <span className="block text-xs font-medium text-pebble">
                 {t.receiving.discrepancyReasonLabel}
               </span>
               <select
@@ -558,7 +558,7 @@ function DockCheckLineCard({
                   const val = e.target.value;
                   onChangeDraft((prev) => ({ ...prev, discrepancyReasonCode: val }));
                 }}
-                className="min-h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
+                className="min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               >
                 {DISCREPANCY_REASON_CODES.map((code) => (
                   <option key={code} value={code}>
@@ -569,7 +569,7 @@ function DockCheckLineCard({
             </label>
 
             <label className="block space-y-1">
-              <span className="block text-xs font-medium text-[var(--text-secondary)]">
+              <span className="block text-xs font-medium text-pebble">
                 {t.receiving.evidenceRefLabel}
               </span>
               <input
@@ -581,12 +581,12 @@ function DockCheckLineCard({
                   const val = e.target.value;
                   onChangeDraft((prev) => ({ ...prev, evidenceReference: val }));
                 }}
-                className="font-code min-h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                className="font-code min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink placeholder:text-pebble"
               />
             </label>
 
             <label className="block space-y-1 md:col-span-2">
-              <span className="block text-xs font-medium text-[var(--text-secondary)]">
+              <span className="block text-xs font-medium text-pebble">
                 {t.receiving.inspectionNotesLabel}
               </span>
               <input
@@ -599,7 +599,7 @@ function DockCheckLineCard({
                   const val = e.target.value;
                   onChangeDraft((prev) => ({ ...prev, inspectionNotes: val }));
                 }}
-                className="min-h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                className="min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink placeholder:text-pebble"
               />
             </label>
           </div>
@@ -608,7 +608,7 @@ function DockCheckLineCard({
             <div
               id={`dock-error-${lineIndex}`}
               role="alert"
-              className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2.5 text-sm text-[var(--status-danger-text)]"
+              className="flex items-start gap-2 rounded-sm bg-danger-wash px-3.5 py-3 text-sm text-danger"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>{lineError}</span>
@@ -618,7 +618,7 @@ function DockCheckLineCard({
           {lineSuccess ? (
             <div
               role="status"
-              className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-3 py-2.5 text-sm text-[var(--status-ok-text)]"
+              className="flex items-start gap-2 rounded-sm bg-ok-wash px-3 py-2.5 text-sm text-ok"
             >
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>{t.receiving.dockCheckSuccessBanner}</span>
@@ -631,7 +631,7 @@ function DockCheckLineCard({
               id={`dock-submit-${lineIndex}`}
               disabled={saving}
               onClick={onSubmit}
-              className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-sm font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+              className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-sm bg-ink px-4 text-sm font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
             >
               <ClipboardCheck className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>
@@ -1262,8 +1262,8 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="h-8 w-64 rounded-[var(--radius-sm)] bg-[var(--bg-chrome)]" />
-        <div className="h-44 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]" />
+        <div className="h-8 w-64 rounded-sm bg-canvas" />
+        <div className="h-44 rounded-md border border-hairline bg-surface" />
       </div>
     );
   }
@@ -1289,16 +1289,16 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
         <div className="space-y-1">
           <Link
             href={`/w/${tenantId}/${entityId}`}
-            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-pebble hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{t.receiving.backToOverview}</span>
           </Link>
-          <h1 className="font-heading text-xl font-bold tracking-tight text-[var(--text-primary)] md:text-2xl">
+          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">
             {t.receiving.pageTitle}
           </h1>
           {workspace ? (
-            <p className="text-xs text-[var(--text-secondary)]">
+            <p className="text-xs text-pebble">
               <span className="font-code font-semibold tabular-nums">
                 {workspace.tenant.code} · {workspace.entity.code}
               </span>{" "}
@@ -1312,7 +1312,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
       {problem ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-sm text-[var(--status-danger-text)]"
+          className="flex items-start gap-2.5 rounded-sm bg-danger-wash px-3.5 py-3 text-sm text-danger"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{mapApiErrorText(problem)}</span>
@@ -1324,7 +1324,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
         {!canManage && !canAccept ? (
           <div
             data-testid="receiving-readonly-banner"
-            className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-4 py-3 text-sm text-[var(--status-warn-text)]"
+            className="flex items-start gap-2.5 rounded-sm bg-warn-wash px-3.5 py-3 text-sm text-warn"
           >
             <Eye className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>{t.receiving.readOnlyBanner}</span>
@@ -1332,15 +1332,15 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
         ) : null}
 
         <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
-          <div className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-xs leading-5 text-[var(--text-secondary)]">
+          <div className="flex items-start gap-2.5 rounded-md border border-hairline bg-surface px-4 py-3 text-xs leading-5 text-pebble">
             <ShieldCheck
-              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-pebble"
               strokeWidth={1.75}
               aria-hidden="true"
             />
             <span>{t.receiving.gateOneZeroValuationBanner}</span>
           </div>
-          <div className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-4 py-3 text-xs leading-5 text-[var(--status-warn-text)]">
+          <div className="flex items-start gap-2.5 rounded-sm bg-warn-wash px-3.5 py-3 text-xs leading-5 text-warn">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>{t.receiving.od01PolicyBanner}</span>
           </div>
@@ -1349,68 +1349,68 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <div className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
+        <div className="rounded-md border border-hairline bg-surface p-3.5">
+          <div className="text-xs font-medium text-pebble">
             {t.receiving.stats.totalReceipts}
           </div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {String(receiptsData?.totalReceipts ?? 0)}
           </div>
         </div>
 
-        <div className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
+        <div className="rounded-md border border-hairline bg-surface p-3.5">
+          <div className="text-xs font-medium text-pebble">
             {t.receiving.stats.deliveredBase}
           </div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {formatQuantityValue(receiptsData?.sumDeliveredBaseQuantity ?? 0, locale)}
           </div>
         </div>
 
-        <div className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
+        <div className="rounded-md border border-hairline bg-surface p-3.5">
+          <div className="text-xs font-medium text-pebble">
             {t.receiving.stats.heldBase}
           </div>
           <div
-            className={`font-code mt-1 text-lg font-bold tabular-nums ${
-              heldSummaryScaled > 0n ? "text-[var(--status-warn-text)]" : "text-[var(--text-primary)]"
+            className={`font-code mt-1 text-lg font-semibold tabular-nums ${
+              heldSummaryScaled > 0n ? "text-warn" : "text-ink"
             }`}
           >
             {formatQuantityValue(receiptsData?.sumHeldBaseQuantity ?? 0, locale)}
           </div>
         </div>
 
-        <div className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
+        <div className="rounded-md border border-hairline bg-surface p-3.5">
+          <div className="text-xs font-medium text-pebble">
             {t.receiving.stats.releasedBase}
           </div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {formatQuantityValue(receiptsData?.sumReleasedBaseQuantity ?? 0, locale)}
           </div>
         </div>
 
-        <div className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
+        <div className="rounded-md border border-hairline bg-surface p-3.5">
+          <div className="text-xs font-medium text-pebble">
             {t.receiving.stats.rejectedBase}
           </div>
-          <div className="font-code mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
+          <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {formatQuantityValue(receiptsData?.sumRejectedBaseQuantity ?? 0, locale)}
           </div>
         </div>
 
         <div
           data-testid="gate1-gl-count-card"
-          className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5"
+          className="rounded-md border border-hairline bg-surface p-3.5"
         >
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
+          <div className="text-xs font-medium text-pebble">
             {t.receiving.stats.linkedGlJournals}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <span className="font-code text-lg font-bold tabular-nums text-[var(--text-primary)]">
+            <span className="font-code text-lg font-semibold tabular-nums text-ink">
               {String(glCount)}
             </span>
-            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--status-ok-text)]">
-              <ShieldCheck className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>{t.receiving.noGlPostingBadge}</span>
             </span>
           </div>
@@ -1422,7 +1422,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
         <div
           role="tablist"
           aria-label={t.receiving.tabListLabel}
-          className="inline-flex flex-wrap gap-1 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1"
+          className="flex flex-wrap gap-x-5 border-b border-hairline"
         >
           <button
             type="button"
@@ -1431,10 +1431,10 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
             aria-selected={activeTab === "ledger"}
             aria-controls="rcv-panel-ledger"
             onClick={() => setActiveTab("ledger")}
-            className={`inline-flex min-h-9 items-center gap-2 rounded-[var(--radius-sm)] px-3.5 text-sm font-semibold transition-colors ${
+            className={`-mb-px inline-flex min-h-10 items-center gap-2 px-1 text-[13px] font-semibold ${
               activeTab === "ledger"
-                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-                : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)] hover:text-[var(--text-primary)]"
+                ? "border-b-2 border-cobalt text-ink"
+                : "border-b-2 border-transparent text-pebble hover:text-ink"
             }`}
           >
             <PackageCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -1447,10 +1447,10 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
             aria-selected={activeTab === "arrival"}
             aria-controls="rcv-panel-arrival"
             onClick={() => setActiveTab("arrival")}
-            className={`inline-flex min-h-9 items-center gap-2 rounded-[var(--radius-sm)] px-3.5 text-sm font-semibold transition-colors ${
+            className={`-mb-px inline-flex min-h-10 items-center gap-2 px-1 text-[13px] font-semibold ${
               activeTab === "arrival"
-                ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-                : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)] hover:text-[var(--text-primary)]"
+                ? "border-b-2 border-cobalt text-ink"
+                : "border-b-2 border-transparent text-pebble hover:text-ink"
             }`}
           >
             <PlusCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -1464,7 +1464,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
         <div
           data-testid="rcv-arrival-success"
           role="status"
-          className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-4 py-3 text-sm font-medium text-[var(--status-ok-text)]"
+          className="flex items-start gap-2 rounded-md bg-ok-wash px-4 py-3 text-sm font-medium text-ok"
         >
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{arrivalSuccess}</span>
@@ -1480,15 +1480,15 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
           className="space-y-5"
         >
           {/* Receipt Register Sheet */}
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-canvas px-4 py-2.5">
               <div className="flex items-center gap-2">
                 <PackageCheck
-                  className="h-4 w-4 text-[var(--accent-primary)]"
+                  className="h-4 w-4 text-pebble"
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
-                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                <h2 className="text-sm font-semibold text-ink">
                   {t.receiving.registerCardTitle}
                 </h2>
               </div>
@@ -1505,7 +1505,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                       void refreshData({ search: searchFilter, status: statusFilter });
                     }
                   }}
-                  className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:w-64"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink placeholder:text-pebble sm:w-64"
                 />
                 <select
                   aria-label={t.receiving.filterStatusLabel}
@@ -1515,7 +1515,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     setStatusFilter(nextStatus);
                     void refreshData({ search: searchFilter, status: nextStatus });
                   }}
-                  className="min-h-9 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 >
                   <option value="">{t.receiving.allStatusesOption}</option>
                   {RECEIPT_FILTER_STATUSES.map((st) => (
@@ -1528,7 +1528,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                   type="button"
                   disabled={ledgerLoading}
                   onClick={() => void refreshData({ search: searchFilter, status: statusFilter })}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
                 >
                   <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                   <span>{t.receiving.refreshButton}</span>
@@ -1538,17 +1538,17 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
 
             {!receiptsData || receiptsData.items.length === 0 ? (
               <div className="p-6 text-center">
-                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                <h3 className="text-sm font-semibold text-ink">
                   {t.receiving.emptyLedgerTitle}
                 </h3>
-                <p className="mx-auto mt-1 max-w-lg text-xs text-[var(--text-secondary)]">
+                <p className="mx-auto mt-1 max-w-lg text-xs text-pebble">
                   {t.receiving.emptyLedgerBody}
                 </p>
               </div>
             ) : (
               <div className="md:overflow-x-auto">
-                <table className="w-full border-collapse text-left text-sm">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-xs font-semibold text-[var(--text-secondary)] md:table-header-group">
+                <table className="w-full border-collapse text-left text-[13px]">
+                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2.5 md:pl-3 md:pr-1.5">
                         {t.receiving.colReceipt}
@@ -1570,7 +1570,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                  <tbody className="divide-y divide-hairline">
                     {receiptsData.items.map((item) => {
                       const isSelected = item.goodsReceiptId === selectedReceiptId;
                       const statusLabel =
@@ -1579,22 +1579,22 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                         <tr
                           key={item.goodsReceiptId}
                           className={`block p-4 md:table-row md:p-0 ${
-                            isSelected ? "bg-[var(--bg-subtle)]" : "hover:bg-[var(--bg-subtle)]/60"
+                            isSelected ? "bg-cobalt-wash" : "hover:bg-canvas"
                           }`}
                         >
                           <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-3 md:pl-3 md:pr-1.5">
-                            <span className="text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="text-xs font-medium text-pebble md:hidden">
                               {t.receiving.colReceipt}
                             </span>
                             <div className="sm:text-right md:text-left">
-                              <div className="font-code text-xs font-semibold tabular-nums text-[var(--text-primary)]">
+                              <div className="font-code text-xs font-semibold tabular-nums text-ink">
                                 {item.receiptNumber}
                               </div>
-                              <div className="font-code text-xs tabular-nums text-[var(--text-secondary)]">
+                              <div className="font-code text-xs tabular-nums text-pebble">
                                 {item.supplierDeliveryNoteNumber}
                               </div>
                               {item.replacementAuthorizationNumber ? (
-                                <div className="mt-1 inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-1.5 py-0.5 font-code text-[11px] font-medium tabular-nums text-[var(--status-warn-text)]">
+                                <div className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-warn-wash px-2.5 py-1 font-code text-xs font-semibold tabular-nums text-warn">
                                   <RotateCcw className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                                   <span>{t.returns.replacementBadgeShort} · {item.replacementAuthorizationNumber}</span>
                                 </div>
@@ -1603,45 +1603,45 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                           </td>
 
                           <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-3 md:px-1.5">
-                            <span className="text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="text-xs font-medium text-pebble md:hidden">
                               {t.receiving.colPoAndSupplier}
                             </span>
                             <div className="sm:text-right md:text-left">
-                              <div className="font-code text-xs font-semibold tabular-nums text-[var(--text-primary)]">
+                              <div className="font-code text-xs font-semibold tabular-nums text-ink">
                                 {item.poNumberSnapshot} · Rev {String(item.poRevisionNumberSnapshot)}
                               </div>
-                              <div className="text-xs text-[var(--text-secondary)]">
+                              <div className="text-xs text-pebble">
                                 {item.supplierCodeSnapshot} — {item.supplierLegalNameSnapshot}
                               </div>
                             </div>
                           </td>
 
                           <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-3 md:px-1.5">
-                            <span className="text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="text-xs font-medium text-pebble md:hidden">
                               {t.receiving.colStationAndDate}
                             </span>
                             <div className="sm:text-right md:text-left">
-                              <div className="text-xs text-[var(--text-primary)]">
+                              <div className="text-xs text-ink">
                                 {item.receivingStation}
                               </div>
-                              <div className="font-code text-xs tabular-nums text-[var(--text-secondary)]">
+                              <div className="font-code text-xs tabular-nums text-pebble">
                                 {item.receivedDate}
                               </div>
                             </div>
                           </td>
 
                           <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-3 md:px-1.5 md:text-right">
-                            <span className="text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="text-xs font-medium text-pebble md:hidden">
                               {t.receiving.colQuantities}
                             </span>
-                            <div className="font-code text-xs tabular-nums text-[var(--text-primary)]">
+                            <div className="font-code text-xs tabular-nums text-ink">
                               <div>
                                 {t.receiving.splitCodes.delivered}{" "}
                                 {formatQuantityValue(item.totalDeliveredBaseQuantity, locale)} ·{" "}
                                 {t.receiving.splitCodes.released}{" "}
                                 {formatQuantityValue(item.totalReleasedBaseQuantity, locale)}
                               </div>
-                              <div className="text-[var(--text-secondary)]">
+                              <div className="text-pebble">
                                 {t.receiving.splitCodes.held}{" "}
                                 {formatQuantityValue(item.totalHeldBaseQuantity, locale)} ·{" "}
                                 {t.receiving.splitCodes.rejected}{" "}
@@ -1651,7 +1651,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                           </td>
 
                           <td className="flex items-center justify-between gap-3 py-1.5 md:table-cell md:py-3 md:px-1.5">
-                            <span className="text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="text-xs font-medium text-pebble md:hidden">
                               {t.receiving.colStatus}
                             </span>
                             <ReceivingStatusBadge status={item.status} label={statusLabel} />
@@ -1661,10 +1661,10 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                             <button
                               type="button"
                               onClick={() => void handleOpenReceipt(item.goodsReceiptId)}
-                              className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-[var(--radius-sm)] border px-3 text-xs font-semibold ${
+                              className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-sm border px-3 text-xs font-semibold ${
                                 isSelected
-                                  ? "border-[var(--border-strong)] bg-[var(--bg-chrome)] text-[var(--text-primary)]"
-                                  : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                                  ? "border-cobalt-line bg-cobalt-wash text-ink"
+                                  : "border-hairline bg-surface text-ink hover:bg-canvas"
                               }`}
                             >
                               {isSelected
@@ -1684,16 +1684,16 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
           {/* Receipt Detail & Gate 1 Dock Inspection Sheet */}
           <section
             id="rcv-detail-sheet"
-            className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+            className="overflow-hidden rounded-md border border-hairline bg-surface"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
               <div className="flex items-center gap-2">
                 <ClipboardCheck
-                  className="h-4 w-4 text-[var(--accent-primary)]"
+                  className="h-4 w-4 text-pebble"
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
-                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                <h2 className="text-sm font-semibold text-ink">
                   {t.receiving.detailCardTitle}
                 </h2>
               </div>
@@ -1701,14 +1701,14 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                 <div className="flex flex-wrap items-center gap-2">
                   {Number(selectedDetail.valuedAcceptanceJournalCount) > 0 ? (
                     <>
-                      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline bg-surface px-2.5 py-1 text-xs font-semibold text-pebble">
                         <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         <span>{t.receiving.gate2.gate1GlBadgePrefix}</span>
-                        <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                        <span className="font-code font-semibold tabular-nums text-ink">
                           {String(selectedDetail.linkedGlJournalCount)}
                         </span>
                       </span>
-                      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-ok-text)]">
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
                         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         <span>{t.receiving.gate2.glBadgePrefix}</span>
                         <span className="font-code font-semibold tabular-nums">
@@ -1717,7 +1717,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                       </span>
                     </>
                   ) : (
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-ok-text)]">
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
                       <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                       <span className="font-code font-semibold tabular-nums">
                         GL: {String(selectedDetail.linkedGlJournalCount)}
@@ -1730,29 +1730,29 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
             </div>
 
             {detailLoading ? (
-              <div className="p-6 text-xs text-[var(--text-secondary)]">{t.receiving.loadingDetail}</div>
+              <div className="p-6 text-xs text-pebble">{t.receiving.loadingDetail}</div>
             ) : !selectedDetail ? (
               <div className="p-6 text-center">
-                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                <h3 className="text-sm font-semibold text-ink">
                   {t.receiving.selectReceiptPromptTitle}
                 </h3>
-                <p className="mx-auto mt-1 max-w-lg text-xs text-[var(--text-secondary)]">
+                <p className="mx-auto mt-1 max-w-lg text-xs text-pebble">
                   {t.receiving.selectReceiptPromptBody}
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-[var(--border-hairline)]">
+              <div className="divide-y divide-hairline">
                 {/* Header Snapshot Summary */}
-                <div className="grid grid-cols-1 gap-px bg-[var(--border-hairline)] sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="bg-[var(--bg-subtle)] p-3.5">
-                    <div className="text-xs text-[var(--text-secondary)]">
+                <div className="grid grid-cols-1 gap-px bg-hairline sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="bg-canvas p-3.5">
+                    <div className="text-xs text-pebble">
                       {t.receiving.fieldReceiptNumber}
                     </div>
-                    <div className="font-code mt-0.5 text-sm font-bold tabular-nums text-[var(--text-primary)]">
+                    <div className="font-code mt-0.5 text-sm font-semibold tabular-nums text-ink">
                       {selectedDetail.receiptNumber}
                     </div>
                     {selectedDetail.replacementAuthorizationNumber ? (
-                      <div className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2 py-0.5 font-code text-[11px] font-medium tabular-nums text-[var(--status-warn-text)]">
+                      <div className="mt-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-wash px-2.5 py-1 font-code text-xs font-semibold tabular-nums text-warn">
                         <RotateCcw className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         <span>{t.returns.replacementBadgeShort} · {selectedDetail.replacementAuthorizationNumber}</span>
                       </div>
@@ -1768,42 +1768,42 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     </div>
                   </div>
 
-                  <div className="bg-[var(--bg-subtle)] p-3.5">
-                    <div className="text-xs text-[var(--text-secondary)]">
+                  <div className="bg-canvas p-3.5">
+                    <div className="text-xs text-pebble">
                       {t.receiving.fieldPoRef}
                     </div>
-                    <div className="font-code mt-0.5 text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                    <div className="font-code mt-0.5 text-sm font-semibold tabular-nums text-ink">
                       {selectedDetail.poNumberSnapshot} · Rev{" "}
                       {String(selectedDetail.poRevisionNumberSnapshot)}
                     </div>
-                    <div className="font-code truncate text-[11px] text-[var(--text-muted)]">
+                    <div className="font-code truncate text-xs text-pebble">
                       {t.receiving.hashPrefix} {selectedDetail.poSnapshotHash.slice(0, 14)}...
                     </div>
                   </div>
 
-                  <div className="bg-[var(--bg-subtle)] p-3.5">
-                    <div className="text-xs text-[var(--text-secondary)]">
+                  <div className="bg-canvas p-3.5">
+                    <div className="text-xs text-pebble">
                       {t.receiving.fieldDeliveryNote}
                     </div>
-                    <div className="font-code mt-0.5 text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                    <div className="font-code mt-0.5 text-sm font-semibold tabular-nums text-ink">
                       {selectedDetail.supplierDeliveryNoteNumber}
                     </div>
-                    <div className="text-xs text-[var(--text-secondary)]">
+                    <div className="text-xs text-pebble">
                       {selectedDetail.supplierCodeSnapshot} — {selectedDetail.supplierLegalNameSnapshot}
                     </div>
                   </div>
 
-                  <div className="bg-[var(--bg-subtle)] p-3.5">
-                    <div className="text-xs text-[var(--text-secondary)]">
+                  <div className="bg-canvas p-3.5">
+                    <div className="text-xs text-pebble">
                       {t.receiving.fieldStation}
                     </div>
-                    <div className="mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
+                    <div className="mt-0.5 text-sm font-semibold text-ink">
                       {selectedDetail.receivingStation}
                     </div>
-                    <div className="font-code text-xs tabular-nums text-[var(--text-secondary)]">
+                    <div className="font-code text-xs tabular-nums text-pebble">
                       {selectedDetail.receivedDate}
                     </div>
-                    <div className="font-code break-words text-[11px] text-[var(--text-secondary)]">
+                    <div className="font-code break-words text-xs text-pebble">
                       {selectedDetail.receivedByEmail.replace("@", "\u200B@")}
                     </div>
                   </div>
@@ -1811,12 +1811,12 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
 
                 {/* Line Custody Table Summary */}
                 <div>
-                  <h3 className="bg-[var(--bg-subtle)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]">
+                  <h3 className="bg-canvas px-4 py-2 text-xs font-semibold text-ink">
                     {t.receiving.fieldLineCustody}
                   </h3>
                   <div className="md:overflow-x-auto">
-                    <table className="w-full border-collapse border-t border-[var(--border-hairline)] text-left text-xs">
-                      <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                    <table className="w-full border-collapse border-t border-hairline text-left text-[13px]">
+                      <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                         <tr>
                           <th scope="col" className="py-2 md:pl-3 md:pr-2">
                             {t.receiving.colCustodyLine}
@@ -1832,27 +1832,27 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[var(--border-hairline)]">
+                      <tbody className="divide-y divide-hairline">
                         {selectedDetail.lines.map((line) => (
                           <tr key={line.goodsReceiptLineId} className="block p-3 md:table-row md:p-0">
                             <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:pl-3 md:pr-2">
-                              <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                              <span className="font-medium text-pebble md:hidden">
                                 {t.receiving.colCustodyLine}
                               </span>
                               <div className="sm:text-right md:text-left">
-                                <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                                <span className="font-code font-semibold tabular-nums text-ink">
                                   L{String(line.lineNumber)} · {line.itemCodeSnapshot}
                                 </span>{" "}
-                                <span className="text-[var(--text-secondary)]">
+                                <span className="text-pebble">
                                   {line.itemNameSnapshot} ({line.baseUomCodeSnapshot})
                                 </span>
                               </div>
                             </td>
                             <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                              <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                              <span className="font-medium text-pebble md:hidden">
                                 {t.receiving.colBaseSplit}
                               </span>
-                              <span className="font-code tabular-nums md:whitespace-nowrap text-[var(--text-primary)]">
+                              <span className="font-code tabular-nums md:whitespace-nowrap text-ink">
                                 {formatQuantityValue(line.physicallyDeliveredBaseQuantity, locale)} /{" "}
                                 {formatQuantityValue(line.pendingCheckBaseQuantity, locale)} /{" "}
                                 {formatQuantityValue(line.dockHeldBaseQuantity, locale)} /{" "}
@@ -1861,19 +1861,19 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                               </span>
                             </td>
                             <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                              <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                              <span className="font-medium text-pebble md:hidden">
                                 {t.receiving.colValuedAccepted}
                               </span>
-                              <span className="font-code tabular-nums md:whitespace-nowrap text-[var(--text-primary)]">
+                              <span className="font-code tabular-nums md:whitespace-nowrap text-ink">
                                 {formatQuantityValue(line.valuedAcceptedBaseQuantity, locale)}{" "}
                                 {line.baseUomCodeSnapshot}
                               </span>
                             </td>
                             <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:pl-2 md:pr-3 md:text-right">
-                              <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                              <span className="font-medium text-pebble md:hidden">
                                 {t.receiving.colOd01Excess}
                               </span>
-                              <span className="font-code tabular-nums md:whitespace-nowrap text-[var(--text-primary)]">
+                              <span className="font-code tabular-nums md:whitespace-nowrap text-ink">
                                 {t.receiving.capPrefix}{" "}
                                 {formatQuantityValue(line.maxApprovedReleaseCapBaseQty, locale)} · +
                                 {formatQuantityValue(line.overdeliveryExcessBaseQuantity, locale)}
@@ -1887,7 +1887,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                 </div>
 
                 {/* Per-line Dock Check Interactive Cards */}
-                <div className="divide-y divide-[var(--border-hairline)]">
+                <div className="divide-y divide-hairline">
                   {selectedDetail.lines.map((line, index) => (
                     <DockCheckLineCard
                       key={line.goodsReceiptLineId}
@@ -1915,17 +1915,17 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
 
                 {/* Append-Only Dock Inspection Audit Trail */}
                 <div>
-                  <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]">
+                  <div className="border-b border-hairline bg-canvas px-4 py-2 text-xs font-semibold text-ink">
                     {t.receiving.historyCardTitle}
                   </div>
                   {selectedDetail.dockChecks.length === 0 ? (
-                    <div className="p-4 text-xs text-[var(--text-secondary)]">
+                    <div className="p-4 text-xs text-pebble">
                       {t.receiving.emptyHistoryBody}
                     </div>
                   ) : (
                     <div className="md:overflow-x-auto">
-                      <table className="w-full border-collapse text-left text-xs">
-                        <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                      <table className="w-full border-collapse text-left text-[13px]">
+                        <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                           <tr>
                             <th scope="col" className="py-2 md:pl-3.5 md:pr-2">
                               {t.receiving.colCheckedAt}
@@ -1941,22 +1941,22 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                             </th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[var(--border-hairline)]">
+                        <tbody className="divide-y divide-hairline">
                           {selectedDetail.dockChecks.map((chk) => (
                             <tr key={chk.dockCheckId} className="block p-3 md:table-row md:p-0">
                               <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:pl-3.5 md:pr-2">
-                                <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                                <span className="font-medium text-pebble md:hidden">
                                   {t.receiving.colCheckedAt}
                                 </span>
-                                <span className="font-code tabular-nums text-[var(--text-primary)]">
+                                <span className="font-code tabular-nums text-ink">
                                   {formatJakartaDateTime(chk.checkedAtUtc, locale)}
                                 </span>
                               </td>
                               <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:px-2">
-                                <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                                <span className="font-medium text-pebble md:hidden">
                                   {t.receiving.colTransition}
                                 </span>
-                                <span className="font-medium text-[var(--text-primary)] sm:text-right md:text-left">
+                                <span className="font-medium text-ink sm:text-right md:text-left">
                                   {t.receiving.custodyStatusLabels[chk.previousCustodyStatus] ??
                                     chk.previousCustodyStatus}{" "}
                                   →{" "}
@@ -1965,10 +1965,10 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                 </span>
                               </td>
                               <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                                <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                                <span className="font-medium text-pebble md:hidden">
                                   {t.receiving.colSplitSnapshot}
                                 </span>
-                                <span className="font-code tabular-nums md:whitespace-nowrap text-[var(--text-primary)]">
+                                <span className="font-code tabular-nums md:whitespace-nowrap text-ink">
                                   {t.receiving.splitCodes.pending}{" "}
                                   {formatQuantityValue(chk.pendingCheckBaseQuantity, locale)} ·{" "}
                                   {t.receiving.splitCodes.held}{" "}
@@ -1980,15 +1980,15 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                 </span>
                               </td>
                               <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-2.5 md:pl-2 md:pr-3.5">
-                                <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                                <span className="font-medium text-pebble md:hidden">
                                   {t.receiving.colReasonAndActor}
                                 </span>
                                 <div className="sm:text-right md:text-left">
-                                  <div className="font-medium text-[var(--text-primary)]">
+                                  <div className="font-medium text-ink">
                                     {t.receiving.discrepancyReasonLabels[chk.discrepancyReasonCode] ??
                                       chk.discrepancyReasonCode}
                                   </div>
-                                  <div className="text-[var(--text-secondary)]">
+                                  <div className="text-pebble">
                                     {chk.inspectionNotes ? `${chk.inspectionNotes} · ` : ""}
                                     {chk.checkedByEmail}
                                   </div>
@@ -2011,29 +2011,29 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
               {selectedDetail.lines.some((line) => getLineRemainingReleasedScaled(line) > 0n) ? (
                 <section
                   id="gate2-acceptance-panel"
-                  className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+                  className="overflow-hidden rounded-md border border-hairline bg-surface"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
                     <div className="flex items-center gap-2">
                       <PackageCheck
-                        className="h-4 w-4 text-[var(--accent-primary)]"
+                        className="h-4 w-4 text-pebble"
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />
-                      <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                      <h2 className="text-sm font-semibold text-ink">
                         {t.receiving.gate2.sectionTitle}
                       </h2>
                     </div>
                   </div>
 
-                  <div className="divide-y divide-[var(--border-hairline)]">
-                    <div className="flex items-start gap-2 bg-[var(--bg-subtle)] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
+                  <div className="divide-y divide-hairline">
+                    <div className="flex items-start gap-2 bg-canvas px-4 py-2.5 text-xs text-pebble">
                       <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                       <span>{t.receiving.gate2.od04Notice}</span>
                     </div>
 
                     {!canAccept ? (
-                      <div className="flex items-start gap-2 bg-[var(--status-warn-bg)] px-4 py-2.5 text-xs text-[var(--status-warn-text)]">
+                      <div className="flex items-start gap-2 bg-warn-wash px-4 py-2.5 text-xs text-warn">
                         <Eye className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         <span>{t.receiving.gate2.readOnlyPermissionNote}</span>
                       </div>
@@ -2042,7 +2042,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     <div className="space-y-4 p-4">
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <label className="block space-y-1">
-                          <span className="block text-xs font-medium text-[var(--text-secondary)]">
+                          <span className="block text-xs font-medium text-pebble">
                             {t.receiving.gate2.acceptanceDateLabel}
                           </span>
                           <input
@@ -2053,12 +2053,12 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                               setGate2Date(e.target.value);
                               if (gate2Preview) setGate2PreviewStale(true);
                             }}
-                            className="font-code min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                            className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                           />
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-xs font-medium text-[var(--text-secondary)]">
+                          <span className="block text-xs font-medium text-pebble">
                             {t.receiving.gate2.stockStatusLabel}
                           </span>
                           <select
@@ -2069,7 +2069,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                               setGate2LocInputs({});
                               if (gate2Preview) setGate2PreviewStale(true);
                             }}
-                            className="min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                            className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                           >
                             {STOCK_STATUS_OPTIONS.map((code) => (
                               <option key={code} value={code}>
@@ -2080,7 +2080,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-xs font-medium text-[var(--text-secondary)]">
+                          <span className="block text-xs font-medium text-pebble">
                             {t.receiving.gate2.notesLabel}
                           </span>
                           <input
@@ -2089,13 +2089,13 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                             value={gate2Notes}
                             placeholder={t.receiving.gate2.notesPlaceholder}
                             onChange={(e) => setGate2Notes(e.target.value)}
-                            className="min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                            className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink placeholder:text-pebble"
                           />
                         </label>
                       </div>
 
                       {/* Line acceptance qty inputs */}
-                      <div className="-mx-4 divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)]">
+                      <div className="-mx-4 divide-y divide-hairline border-y border-hairline">
                           {selectedDetail.lines
                             .filter((l) => getLineRemainingReleasedScaled(l) > 0n)
                             .map((line, gIdx) => {
@@ -2105,25 +2105,25 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                               return (
                                 <div
                                   key={line.goodsReceiptLineId}
-                                  className="space-y-2.5 bg-[var(--bg-subtle)] px-4 py-3"
+                                  className="space-y-2.5 bg-canvas px-4 py-3"
                                 >
                                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                     <div className="space-y-0.5 text-xs">
-                                      <div className="flex flex-wrap items-center gap-1.5 text-[var(--text-primary)]">
+                                      <div className="flex flex-wrap items-center gap-1.5 text-ink">
                                         <span className="font-code font-semibold tabular-nums">
                                           L{String(line.lineNumber)} · {line.itemCodeSnapshot}
                                         </span>{" "}
-                                        <span className="font-medium text-[var(--text-secondary)]">
+                                        <span className="font-medium text-pebble">
                                           — {line.itemNameSnapshot}
                                         </span>
                                         {lotPolicy === "REQUIRED" ? (
-                                          <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--status-warn-text)]">
-                                            <Clock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                                          <span className="inline-flex items-center gap-1.5 rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
+                                            <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                                             <span>{t.receiving.gate2.lotRequiredBadge}</span>
                                           </span>
                                         ) : null}
                                       </div>
-                                      <div className="text-[11px] text-[var(--text-secondary)]">
+                                      <div className="text-xs text-pebble">
                                         <span>{t.receiving.gate2.colReleasedRemaining}:</span>{" "}
                                         <span className="font-code tabular-nums">
                                           {formatQuantityValue(formatScaledPlainInput(remScaled), locale)}{" "}
@@ -2133,7 +2133,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                     </div>
 
                                     <label className="block space-y-1 sm:w-44">
-                                      <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                                      <span className="block text-xs font-medium text-pebble">
                                         {t.receiving.gate2.colAcceptQty} ({line.baseUomCodeSnapshot})
                                       </span>
                                       <input
@@ -2150,14 +2150,14 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                           }));
                                           if (gate2Preview) setGate2PreviewStale(true);
                                         }}
-                                        className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-right text-xs tabular-nums text-[var(--text-primary)] disabled:opacity-60"
+                                        className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-right text-sm tabular-nums text-ink disabled:opacity-60"
                                       />
                                     </label>
                                   </div>
 
-                                  <div className="grid grid-cols-1 gap-2 border-t border-[var(--border-hairline)] pt-2.5 sm:grid-cols-3">
+                                  <div className="grid grid-cols-1 gap-2 border-t border-hairline pt-2.5 sm:grid-cols-3">
                                     <label className="block space-y-1">
-                                      <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                                      <span className="block text-xs font-medium text-pebble">
                                         {t.receiving.gate2.locationLabel}
                                       </span>
                                       <select
@@ -2172,7 +2172,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                           }));
                                           if (gate2Preview) setGate2PreviewStale(true);
                                         }}
-                                        className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] disabled:opacity-60"
+                                        className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:opacity-60"
                                       >
                                         <option value="">{t.receiving.gate2.locationAutoOption}</option>
                                         {compatibleGate2Locations.map((loc) => (
@@ -2186,7 +2186,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                     {showsLotInputs ? (
                                       <>
                                         <label className="block space-y-1">
-                                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                                          <span className="block text-xs font-medium text-pebble">
                                             {t.receiving.gate2.lotNumberLabel}
                                           </span>
                                           <input
@@ -2203,12 +2203,12 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                               }));
                                               if (gate2Preview) setGate2PreviewStale(true);
                                             }}
-                                            className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] disabled:opacity-60"
+                                            className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink placeholder:text-pebble disabled:opacity-60"
                                           />
                                         </label>
 
                                         <label className="block space-y-1">
-                                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                                          <span className="block text-xs font-medium text-pebble">
                                             {t.receiving.gate2.expiryDateLabel}
                                           </span>
                                           <input
@@ -2224,12 +2224,12 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                               }));
                                               if (gate2Preview) setGate2PreviewStale(true);
                                             }}
-                                            className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)] disabled:opacity-60"
+                                            className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink disabled:opacity-60"
                                           />
                                         </label>
                                       </>
                                     ) : (
-                                      <div className="flex items-end pb-1 text-[11px] text-[var(--text-muted)] sm:col-span-2">
+                                      <div className="flex items-end pb-1 text-xs text-pebble sm:col-span-2">
                                         {t.receiving.gate2.lotDisabledNote}
                                       </div>
                                     )}
@@ -2242,7 +2242,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                       {gate2PreviewStale && gate2Preview ? (
                         <div
                           role="status"
-                          className="flex items-start gap-2 rounded-[var(--radius-sm)] bg-[var(--status-warn-bg)] px-3 py-2 text-xs text-[var(--status-warn-text)]"
+                          className="flex items-start gap-2 rounded-sm bg-warn-wash px-3 py-2 text-xs text-warn"
                         >
                           <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                           <span>{t.receiving.gate2.previewStaleNotice}</span>
@@ -2253,7 +2253,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                         <div
                           id="gate2-error"
                           role="alert"
-                          className="flex items-start gap-2 rounded-[var(--radius-sm)] bg-[var(--status-danger-bg)] px-3 py-2 text-xs text-[var(--status-danger-text)]"
+                          className="flex items-start gap-2 rounded-sm bg-danger-wash px-3 py-2 text-xs text-danger"
                         >
                           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                           <span>{gate2Error}</span>
@@ -2266,7 +2266,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                           id="gate2-preview-btn"
                           disabled={gate2PreviewBusy || gate2Submitting}
                           onClick={() => void handleGate2Preview()}
-                          className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
                         >
                           <Eye className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                           <span>
@@ -2285,7 +2285,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                               gate2PreviewStale
                             }
                             onClick={() => void handleGate2Confirm()}
-                            className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
+                            className="inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-50"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                             <span>
@@ -2302,13 +2302,13 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     {gate2Preview ? (
                       <div
                         id="gate2-preview-card"
-                        className="divide-y divide-[var(--border-hairline)] bg-[var(--bg-subtle)]"
+                        className="divide-y divide-hairline bg-canvas"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                          <span className="text-xs font-semibold text-[var(--text-primary)]">
+                          <span className="text-xs font-semibold text-ink">
                             {t.receiving.gate2.previewCardTitle}
                           </span>
-                          <span className="font-code text-xs font-bold tabular-nums text-[var(--text-primary)]">
+                          <span className="font-code text-xs font-semibold tabular-nums text-ink">
                             {formatIdr(gate2Preview.totalAcceptedAmount)} ({gate2Preview.currencyCode})
                           </span>
                         </div>
@@ -2317,7 +2317,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                           <div
                             id="gate2-preview-blocked"
                             role="alert"
-                            className="flex items-start gap-2 bg-[var(--status-danger-bg)] px-4 py-2.5 text-xs text-[var(--status-danger-text)]"
+                            className="flex items-start gap-2 bg-danger-wash px-4 py-2.5 text-xs text-danger"
                           >
                             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                             <div className="space-y-1">
@@ -2333,8 +2333,8 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
 
                         {gate2Preview.lines.length > 0 ? (
                           <div className="md:overflow-x-auto">
-                            <table className="w-full border-collapse bg-[var(--bg-surface)] text-left text-xs">
-                              <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                            <table className="w-full border-collapse bg-surface text-left text-[13px]">
+                              <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                                   <tr>
                                     <th scope="col" className="py-2 md:pl-3 md:pr-2">
                                       {t.receiving.gate2.colItem}
@@ -2350,20 +2350,20 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                     </th>
                                   </tr>
                                 </thead>
-                                <tbody className="divide-y divide-[var(--border-hairline)]">
+                                <tbody className="divide-y divide-hairline">
                                   {gate2Preview.lines.map((pl) => (
                                     <tr key={pl.goodsReceiptLineId} className="block p-2.5 md:table-row md:p-0">
                                       <td className="flex flex-col gap-0.5 py-1 sm:flex-row sm:justify-between md:table-cell md:py-2 md:pl-3 md:pr-2">
-                                        <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                                        <span className="font-medium text-pebble md:hidden">
                                           {t.receiving.gate2.colItem}
                                         </span>
                                         <div>
-                                          <div className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                                          <div className="font-code font-semibold tabular-nums text-ink">
                                             {pl.itemCode} · +{formatQuantityValue(pl.acceptedBaseQuantity, locale)}{" "}
                                             {pl.baseUomCode} @ {formatUnitCostIdr(pl.unitCostBase)}
                                           </div>
                                           {pl.destinationLocationCode || pl.lotNumber ? (
-                                            <div className="font-code text-[11px] tabular-nums text-[var(--text-secondary)]">
+                                            <div className="font-code text-xs tabular-nums text-pebble">
                                               {pl.destinationLocationCode ?? ""}
                                               {pl.destinationLocationCode && pl.lotNumber ? " · " : ""}
                                               {pl.lotNumber ?? ""}
@@ -2372,28 +2372,28 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                         </div>
                                       </td>
                                       <td className="flex flex-col gap-0.5 py-1 sm:flex-row sm:justify-between md:table-cell md:py-2 md:px-2 md:text-right">
-                                        <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                                        <span className="font-medium text-pebble md:hidden">
                                           {t.receiving.gate2.colPrevCost}
                                         </span>
-                                        <span className="font-code tabular-nums text-[var(--text-secondary)]">
+                                        <span className="font-code tabular-nums text-pebble">
                                           {formatQuantityValue(pl.previousPoolBaseQuantity, locale)} ·{" "}
                                           {formatUnitCostIdr(pl.previousMovingAverageCost)}
                                         </span>
                                       </td>
                                       <td className="flex flex-col gap-0.5 py-1 sm:flex-row sm:justify-between md:table-cell md:py-2 md:px-2 md:text-right">
-                                        <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                                        <span className="font-medium text-pebble md:hidden">
                                           {t.receiving.gate2.colProjectedCost}
                                         </span>
-                                        <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                                        <span className="font-code font-semibold tabular-nums text-ink">
                                           {formatQuantityValue(pl.projectedPoolBaseQuantity, locale)} ·{" "}
                                           {formatUnitCostIdr(pl.projectedMovingAverageCost)}
                                         </span>
                                       </td>
                                       <td className="flex flex-col gap-0.5 py-1 sm:flex-row sm:justify-between md:table-cell md:py-2 md:pl-2 md:pr-3 md:text-right">
-                                        <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                                        <span className="font-medium text-pebble md:hidden">
                                           {t.receiving.gate2.colAcceptedAmt}
                                         </span>
-                                        <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                                        <span className="font-code font-semibold tabular-nums text-ink">
                                           {formatIdr(pl.acceptedLineAmount)}
                                         </span>
                                       </td>
@@ -2406,27 +2406,27 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
 
                         {gate2Preview.journalPreview.length > 0 ? (
                           <div>
-                            <div className="px-4 py-2 text-[11px] font-semibold text-[var(--text-secondary)]">
+                            <div className="px-4 py-2 text-xs font-semibold text-pebble">
                               {t.receiving.gate2.journalPreviewTitle}
                             </div>
-                            <div className="grid grid-cols-1 gap-px border-t border-[var(--border-hairline)] bg-[var(--border-hairline)] sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-px border-t border-hairline bg-hairline sm:grid-cols-2">
                               {gate2Preview.journalPreview.map((jl, jIdx) => (
                                 <div
                                   key={jIdx}
-                                  className="flex items-center justify-between gap-2 bg-[var(--bg-surface)] px-4 py-2.5 text-xs"
+                                  className="flex items-center justify-between gap-2 bg-surface px-4 py-2.5 text-xs"
                                 >
                                   <div>
-                                    <span className="font-semibold text-[var(--text-primary)]">
+                                    <span className="font-semibold text-ink">
                                       {t.receiving.gate2.sideLabels[jl.side] ?? jl.side}{" "}
                                     </span>
-                                    <span className="font-code tabular-nums text-[var(--text-secondary)]">
+                                    <span className="font-code tabular-nums text-pebble">
                                       {jl.accountCode}
                                     </span>
-                                    <span className="text-[var(--text-secondary)]">
+                                    <span className="text-pebble">
                                       {" · "}{jl.accountName}
                                     </span>
                                   </div>
-                                  <span className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                                  <span className="font-code font-semibold tabular-nums text-ink">
                                     {formatIdr(jl.amount)}
                                   </span>
                                 </div>
@@ -2444,13 +2444,13 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                   <div
                     id="gate2-success-banner"
                     role="status"
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-4 py-3 text-xs font-medium text-[var(--status-ok-text)]"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-ok-wash px-4 py-3 text-xs font-medium text-ok"
                   >
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                       <span>
                         {t.receiving.gate2.successPrefix}{" "}
-                        <span className="font-code font-bold tabular-nums">
+                        <span className="font-code font-semibold tabular-nums">
                           {gate2Success.acceptanceNumber} · {gate2Success.movementNumber} ·{" "}
                           {gate2Success.accrualNumber} · {gate2Success.glJournalNumber}
                         </span>
@@ -2460,7 +2460,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     {workspace?.effectivePermissions.includes("inventory.read") ? (
                       <Link
                         href={`/w/${tenantId}/${entityId}/inventory`}
-                        className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--accent-primary)] hover:bg-[var(--bg-chrome)]"
+                        className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-cobalt-deep hover:bg-canvas"
                       >
                         {t.receiving.gate2.openInventoryLink}
                       </Link>
@@ -2472,24 +2472,24 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                 {selectedDetail.valuedAcceptances.length > 0 ? (
                   <section
                     id="gate2-linked-acceptances"
-                    className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+                    className="overflow-hidden rounded-md border border-hairline bg-surface"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-                      <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+                      <h2 className="text-sm font-semibold text-ink">
                         {t.receiving.gate2.linkedSectionTitle}
                       </h2>
                       {workspace?.effectivePermissions.includes("inventory.read") ? (
                         <Link
                           href={`/w/${tenantId}/${entityId}/inventory`}
-                          className="text-xs font-semibold text-[var(--accent-primary)] hover:underline"
+                          className="text-xs font-semibold text-cobalt-deep hover:underline"
                         >
                           {t.receiving.gate2.openInventoryLink}
                         </Link>
                       ) : null}
                     </div>
                     <div className="md:overflow-x-auto">
-                      <table className="w-full border-collapse text-left text-xs">
-                        <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                      <table className="w-full border-collapse text-left text-[13px]">
+                        <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                           <tr>
                             <th scope="col" className="py-2 md:pl-3.5 md:pr-2">
                               {t.receiving.gate2.colAcceptanceRef}
@@ -2502,42 +2502,42 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                             </th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[var(--border-hairline)]">
+                        <tbody className="divide-y divide-hairline">
                           {selectedDetail.valuedAcceptances.map((va) => (
                             <tr key={va.valuedAcceptanceId} className="block p-3 md:table-row md:p-0">
                               <td className="flex flex-col gap-0.5 py-1 sm:flex-row sm:justify-between md:table-cell md:py-2.5 md:pl-3.5 md:pr-2">
-                                <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                                <span className="font-medium text-pebble md:hidden">
                                   {t.receiving.gate2.colAcceptanceRef}
                                 </span>
                                 <div className="sm:text-right md:text-left">
-                                  <div className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                                  <div className="font-code font-semibold tabular-nums text-ink">
                                     {va.acceptanceNumber} · {va.acceptanceDate}
                                   </div>
-                                  <div className="text-[11px] text-[var(--text-secondary)]">
+                                  <div className="text-xs text-pebble">
                                     {t.receiving.stockStatusLabels[va.stockStatus] ?? va.stockStatus}
                                   </div>
                                 </div>
                               </td>
 
                               <td className="flex flex-col gap-0.5 py-1 sm:flex-row sm:justify-between md:table-cell md:py-2.5 md:px-2">
-                                <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                                <span className="font-medium text-pebble md:hidden">
                                   {t.receiving.gate2.colLinkedRefs}
                                 </span>
-                                <span className="font-code tabular-nums text-[var(--text-primary)]">
+                                <span className="font-code tabular-nums text-ink">
                                   {va.movementNumber ?? "—"} · {va.accrualNumber ?? "—"} ·{" "}
                                   {va.glJournalNumber ?? "—"}
                                 </span>
                               </td>
 
                               <td className="flex flex-col gap-0.5 py-1 sm:flex-row sm:justify-between md:table-cell md:py-2.5 md:pl-2 md:pr-3.5 md:text-right">
-                                <span className="font-medium text-[var(--text-secondary)] md:hidden">
+                                <span className="font-medium text-pebble md:hidden">
                                   {t.receiving.gate2.colAcceptedTotal}
                                 </span>
                                 <div className="font-code tabular-nums">
-                                  <div className="font-semibold text-[var(--text-primary)]">
+                                  <div className="font-semibold text-ink">
                                     {formatIdr(va.totalAcceptedAmount)}
                                   </div>
-                                  <div className="text-[11px] text-[var(--text-secondary)]">
+                                  <div className="text-xs text-pebble">
                                     {formatQuantityValue(va.totalAcceptedBaseQuantity, locale)}
                                   </div>
                                 </div>
@@ -2560,28 +2560,28 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
           id="rcv-panel-arrival"
           role="tabpanel"
           aria-labelledby="rcv-tab-arrival"
-          className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+          className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
             <PlusCircle
-              className="h-4 w-4 text-[var(--accent-primary)]"
+              className="h-4 w-4 text-pebble"
               strokeWidth={1.75}
               aria-hidden="true"
             />
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+            <h2 className="text-sm font-semibold text-ink">
               {t.receiving.arrivalCardTitle}
             </h2>
           </div>
 
           {eligiblePos.length === 0 ? (
             <div className="p-6 text-center">
-              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              <h3 className="text-sm font-semibold text-ink">
                 {t.receiving.arrivalNoEligiblePosTitle}
               </h3>
-              <p className="mx-auto mt-1 max-w-lg text-xs text-[var(--text-secondary)]">
+              <p className="mx-auto mt-1 max-w-lg text-xs text-pebble">
                 {t.receiving.arrivalNoEligiblePosBody}
               </p>
-              <p className="mt-2 text-xs text-[var(--text-muted)]">
+              <p className="mt-2 text-xs text-pebble">
                 {t.receiving.arrivalOpenPoModuleHint}
               </p>
             </div>
@@ -2589,14 +2589,14 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
             <form onSubmit={handleSubmitArrival} className="space-y-5 p-4">
               <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
                 <label className="block space-y-1">
-                  <span className="block text-xs font-semibold text-[var(--text-primary)]">
+                  <span className="block text-xs font-semibold text-ink">
                     {t.receiving.poSelectorLabel}
                   </span>
                   <select
                     id="rcv-po-select"
                     value={selectedPoId}
                     onChange={(e) => handleSelectPo(e.target.value)}
-                    className="min-h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
+                    className="min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                   >
                     <option value="">{t.receiving.poSelectorPlaceholder}</option>
                     {eligiblePos.map((po) => (
@@ -2609,7 +2609,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="block text-xs font-semibold text-[var(--text-primary)]">
+                  <span className="block text-xs font-semibold text-ink">
                     {t.receiving.deliveryNoteLabel}
                   </span>
                   <input
@@ -2618,12 +2618,12 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     value={deliveryNote}
                     placeholder={t.receiving.deliveryNotePlaceholder}
                     onChange={(e) => setDeliveryNote(e.target.value)}
-                    className="font-code min-h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                    className="font-code min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink placeholder:text-pebble"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="block text-xs font-semibold text-[var(--text-primary)]">
+                  <span className="block text-xs font-semibold text-ink">
                     {t.receiving.receivedDateLabel}
                   </span>
                   <input
@@ -2631,12 +2631,12 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     type="date"
                     value={receivedDate}
                     onChange={(e) => setReceivedDate(e.target.value)}
-                    className="font-code min-h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm tabular-nums text-[var(--text-primary)]"
+                    className="font-code min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="block text-xs font-semibold text-[var(--text-primary)]">
+                  <span className="block text-xs font-semibold text-ink">
                     {t.receiving.receivingStationLabel}
                   </span>
                   <input
@@ -2645,12 +2645,12 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     value={receivingStation}
                     placeholder={t.receiving.receivingStationPlaceholder}
                     onChange={(e) => setReceivingStation(e.target.value)}
-                    className="min-h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                    className="min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink placeholder:text-pebble"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="block text-xs font-medium text-[var(--text-secondary)]">
+                  <span className="block text-xs font-medium text-pebble">
                     {t.receiving.vehicleRefLabel}
                   </span>
                   <input
@@ -2659,12 +2659,12 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     value={vehicleRef}
                     placeholder={t.receiving.vehicleRefPlaceholder}
                     onChange={(e) => setVehicleRef(e.target.value)}
-                    className="min-h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                    className="min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink placeholder:text-pebble"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="block text-xs font-medium text-[var(--text-secondary)]">
+                  <span className="block text-xs font-medium text-pebble">
                     {t.receiving.documentRefLabel}
                   </span>
                   <input
@@ -2673,13 +2673,13 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     value={documentRef}
                     placeholder={t.receiving.documentRefPlaceholder}
                     onChange={(e) => setDocumentRef(e.target.value)}
-                    className="font-code min-h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                    className="font-code min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink placeholder:text-pebble"
                   />
                 </label>
               </div>
 
               <label className="block space-y-1">
-                <span className="block text-xs font-medium text-[var(--text-secondary)]">
+                <span className="block text-xs font-medium text-pebble">
                   {t.receiving.arrivalNotesLabel}
                 </span>
                 <input
@@ -2688,13 +2688,13 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                   value={arrivalNotes}
                   placeholder={t.receiving.arrivalNotesPlaceholder}
                   onChange={(e) => setArrivalNotes(e.target.value)}
-                  className="min-h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                  className="min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink placeholder:text-pebble"
                 />
               </label>
 
               {/* PO Lines Delivery Grid */}
               <div className="space-y-3">
-                <h3 className="text-xs font-semibold text-[var(--text-primary)]">
+                <h3 className="text-xs font-semibold text-ink">
                   {t.receiving.arrivalLinesHeading}
                 </h3>
 
@@ -2716,21 +2716,21 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                   return (
                     <div
                       key={lineDraft.poLineId}
-                      className="space-y-3 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4"
+                      className="space-y-3 rounded-md border border-hairline bg-canvas p-4"
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <div>
-                          <span className="font-code text-xs font-semibold tabular-nums text-[var(--text-secondary)]">
+                          <span className="font-code text-xs font-semibold tabular-nums text-pebble">
                             L{String(poLine.lineNumber)} · {poLine.itemCode}
                           </span>{" "}
-                          <span className="text-sm font-semibold text-[var(--text-primary)]">
+                          <span className="text-sm font-semibold text-ink">
                             {poLine.itemName}
                           </span>
                         </div>
-                        <div className="font-code text-xs tabular-nums text-[var(--text-secondary)]">
+                        <div className="font-code text-xs tabular-nums text-pebble">
                           PO {formatQuantityValue(poLine.approvedOrderedBaseQuantity, locale)}{" "}
                           {poLine.baseUomCode} · {t.receiving.remainingCapPrefix}{" "}
-                          <strong className="text-[var(--text-primary)]">
+                          <strong className="text-ink">
                             {formatQuantityValue(poLine.remainingEligibleBaseQuantity, locale)}{" "}
                             {poLine.baseUomCode}
                           </strong>
@@ -2739,7 +2739,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
 
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <label className="block space-y-1">
-                          <span className="block text-xs font-medium text-[var(--text-secondary)]">
+                          <span className="block text-xs font-medium text-pebble">
                             {t.receiving.colDeliveredQty}
                           </span>
                           <input
@@ -2754,12 +2754,12 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                 prev.map((item, i) => (i === idx ? { ...item, qtyText: val } : item)),
                               );
                             }}
-                            className="font-code min-h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm tabular-nums text-[var(--text-primary)]"
+                            className="font-code min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                           />
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-xs font-medium text-[var(--text-secondary)]">
+                          <span className="block text-xs font-medium text-pebble">
                             {t.receiving.uomSelectLabel}
                           </span>
                           <select
@@ -2773,7 +2773,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                 ),
                               );
                             }}
-                            className="min-h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
+                            className="min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                           >
                             {poLine.allowedUoms.map((u) => (
                               <option key={u.uomId} value={u.uomId}>
@@ -2785,7 +2785,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-xs font-medium text-[var(--text-secondary)]">
+                          <span className="block text-xs font-medium text-pebble">
                             {t.receiving.discrepancyReasonLabel}
                           </span>
                           <select
@@ -2799,7 +2799,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                 ),
                               );
                             }}
-                            className="min-h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
+                            className="min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                           >
                             {DISCREPANCY_REASON_CODES.map((code) => (
                               <option key={code} value={code}>
@@ -2812,16 +2812,16 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
 
                       {conversion.baseQty !== null && conversion.baseQty > 0n ? (
                         <div className="space-y-1.5 text-xs">
-                          <div className="font-code tabular-nums text-[var(--text-secondary)]">
+                          <div className="font-code tabular-nums text-pebble">
                             {t.receiving.arrivalConvertedBasePrefix}:{" "}
-                            <strong className="text-[var(--text-primary)]">
+                            <strong className="text-ink">
                               {formatScaledBigInt(conversion.baseQty, 6, locale)} {poLine.baseUomCode}
                             </strong>
                           </div>
                           {conversion.exceedsRemainingBase > 0n ? (
                             <div
                               data-testid={`arrival-od01-warning-${idx}`}
-                              className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3 py-2 text-[var(--status-warn-text)]"
+                              className="flex items-start gap-2 rounded-sm bg-warn-wash px-3.5 py-3 text-warn"
                             >
                               <AlertCircle
                                 className="mt-0.5 h-4 w-4 shrink-0"
@@ -2842,7 +2842,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                       ) : null}
 
                       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                        <label className="flex min-h-11 items-center gap-2 self-end text-xs font-medium text-[var(--text-primary)]">
+                        <label className="flex min-h-11 items-center gap-2 self-end text-xs font-medium text-ink">
                           <input
                             id={`rcv-line-flag-${idx}`}
                             type="checkbox"
@@ -2855,13 +2855,13 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                 ),
                               );
                             }}
-                            className="h-4 w-4 accent-[var(--accent-primary)]"
+                            className="h-4 w-4 accent-ink"
                           />
                           <span>{t.receiving.flagForInspectionLabel}</span>
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-xs font-medium text-[var(--text-secondary)]">
+                          <span className="block text-xs font-medium text-pebble">
                             {t.receiving.discrepancyNotesLabel}
                           </span>
                           <input
@@ -2877,12 +2877,12 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                 ),
                               );
                             }}
-                            className="min-h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                            className="min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink placeholder:text-pebble"
                           />
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-xs font-medium text-[var(--text-secondary)]">
+                          <span className="block text-xs font-medium text-pebble">
                             {t.receiving.conditionEvidenceLabel}
                           </span>
                           <input
@@ -2898,7 +2898,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                                 ),
                               );
                             }}
-                            className="font-code min-h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                            className="font-code min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink placeholder:text-pebble"
                           />
                         </label>
                       </div>
@@ -2911,7 +2911,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                 <div
                   id="rcv-arrival-error"
                   role="alert"
-                  className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3.5 py-2.5 text-sm text-[var(--status-danger-text)]"
+                  className="flex items-start gap-2 rounded-sm bg-danger-wash px-3.5 py-3 text-sm text-danger"
                 >
                   <AlertCircle
                     className="mt-0.5 h-4 w-4 shrink-0"
@@ -2927,7 +2927,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                   id="rcv-submit-arrival"
                   type="submit"
                   disabled={arrivalSubmitting}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-5 text-sm font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-ink px-5 text-sm font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                 >
                   <PackageCheck className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                   <span>

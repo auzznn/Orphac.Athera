@@ -78,7 +78,7 @@ function isZoneCompatible(zoneType: string, stockStatus: string): boolean {
 export function StockStatusBadge({ status, label }: { status: string; label: string }) {
   if (status === "UNRESTRICTED") {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-ok-text)]">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span>{label}</span>
       </span>
@@ -86,14 +86,14 @@ export function StockStatusBadge({ status, label }: { status: string; label: str
   }
   if (status === "QUALITY_INSPECTION") {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-warn-text)]">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
         <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span>{label}</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-danger-text)]">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-danger-wash px-2.5 py-1 text-xs font-semibold text-danger">
       <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
       <span>{label}</span>
     </span>
@@ -103,14 +103,14 @@ export function StockStatusBadge({ status, label }: { status: string; label: str
 export function InspectionStatusBadge({ status, label }: { status: string; label: string }) {
   if (status === "COMPLETED") {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-ok-text)]">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span>{label}</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-warn-text)]">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
       <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
       <span>{label}</span>
     </span>
@@ -533,21 +533,21 @@ export function InventoryStockDetailSheet({
   return (
     <section
       id="inv-stock-detail-sheet"
-      className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+      className="overflow-hidden rounded-md border border-hairline bg-surface"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
         <div className="flex items-center gap-2">
-          <MapPin className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">{ds.sectionTitle}</h2>
+          <MapPin className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+          <h2 className="text-sm font-semibold text-ink">{ds.sectionTitle}</h2>
         </div>
 
         {detail ? (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-code text-xs font-semibold tabular-nums text-[var(--text-secondary)]">
+            <span className="font-code text-xs font-semibold tabular-nums text-pebble">
               {detail.itemCode}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)]">
-              <Package className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" strokeWidth={1.75} aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 py-1 text-xs font-semibold text-ink">
+              <Package className="h-3.5 w-3.5 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
               <span>
                 {ds.lotPolicyPrefix}: {t.inventory.lotPolicyLabels[detail.lotTrackingPolicy] ?? detail.lotTrackingPolicy}
               </span>
@@ -555,7 +555,7 @@ export function InventoryStockDetailSheet({
             {detail.reconciliation.isReconciled ? (
               <span
                 data-testid="inv-reconciled-badge"
-                className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--status-ok-text)]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok"
               >
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span>{ds.reconciledBadge}</span>
@@ -563,7 +563,7 @@ export function InventoryStockDetailSheet({
             ) : (
               <span
                 data-testid="inv-reconciled-badge"
-                className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--status-danger-text)]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-danger-wash px-2.5 py-1 text-xs font-semibold text-danger"
               >
                 <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span>{ds.unreconciledBadge}</span>
@@ -574,13 +574,13 @@ export function InventoryStockDetailSheet({
       </div>
 
       {detailLoading ? (
-        <div className="p-6 text-xs text-[var(--text-secondary)]">{ds.loadingDetail}</div>
+        <div className="p-6 text-xs text-pebble">{ds.loadingDetail}</div>
       ) : !detail ? (
-        <div className="p-6 text-center text-xs text-[var(--text-secondary)]">{ds.selectPrompt}</div>
+        <div className="p-6 text-center text-xs text-pebble">{ds.selectPrompt}</div>
       ) : (
         <div>
           {/* 6-metric tabular availability strip */}
-          <div className="grid grid-cols-2 gap-px border-b border-[var(--border-hairline)] bg-[var(--border-hairline)] sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-px border-b border-hairline bg-hairline sm:grid-cols-3 lg:grid-cols-6">
             {[
               { key: "onhand", label: ds.metricTotalValued, val: detail.reconciliation.positionOnHandTotal, tone: "normal" },
               { key: "unrest", label: ds.metricUnrestricted, val: detail.reconciliation.positionUnrestricted, tone: "normal" },
@@ -599,15 +599,15 @@ export function InventoryStockDetailSheet({
               { key: "rsv", label: ds.metricReserved, val: detail.reconciliation.positionReserved, tone: "normal" },
               { key: "avail", label: ds.metricAvailable, val: detail.reconciliation.positionAvailable, tone: "normal" },
             ].map((m) => (
-              <div key={m.key} data-testid={`inv-metric-${m.key}`} className="bg-[var(--bg-surface)] px-3.5 py-2.5">
-                <div className="text-[11px] font-medium text-[var(--text-secondary)]">{m.label}</div>
+              <div key={m.key} data-testid={`inv-metric-${m.key}`} className="bg-surface px-3.5 py-2.5">
+                <div className="text-xs font-medium text-pebble">{m.label}</div>
                 <div
-                  className={`font-code mt-0.5 text-sm font-bold tabular-nums ${
+                  className={`font-code mt-0.5 text-sm font-semibold tabular-nums ${
                     m.tone === "warn"
-                      ? "text-[var(--status-warn-text)]"
+                      ? "text-warn"
                       : m.tone === "danger"
-                        ? "text-[var(--status-danger-text)]"
-                        : "text-[var(--text-primary)]"
+                        ? "text-danger"
+                        : "text-ink"
                   }`}
                 >
                   {formatQuantityValue(m.val, locale)} {detail.baseUomCode}
@@ -617,18 +617,18 @@ export function InventoryStockDetailSheet({
           </div>
 
           {/* Detail Sub-tabs */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2">
-            <div role="tablist" className="inline-flex flex-wrap gap-1 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2">
+            <div role="tablist" className="flex flex-wrap gap-x-5 border-b border-hairline">
               <button
                 type="button"
                 id="inv-detail-tab-ops"
                 role="tab"
                 aria-selected={subTab === "operations"}
                 onClick={() => setSubTab("operations")}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-[3px] px-3 text-xs font-semibold ${
+                className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${
                   subTab === "operations"
-                    ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+                    ? "border-b-2 border-cobalt text-ink"
+                    : "border-b-2 border-transparent text-pebble hover:text-ink"
                 }`}
               >
                 <ArrowRightLeft className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -640,10 +640,10 @@ export function InventoryStockDetailSheet({
                 role="tab"
                 aria-selected={subTab === "timeline"}
                 onClick={() => setSubTab("timeline")}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-[3px] px-3 text-xs font-semibold ${
+                className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${
                   subTab === "timeline"
-                    ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-chrome)]"
+                    ? "border-b-2 border-cobalt text-ink"
+                    : "border-b-2 border-transparent text-pebble hover:text-ink"
                 }`}
               >
                 <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -656,7 +656,7 @@ export function InventoryStockDetailSheet({
             <div
               id="inv-op-error"
               role="alert"
-              className="flex items-start gap-2 border-b border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-2.5 text-xs text-[var(--status-danger-text)]"
+              className="flex items-start gap-2 bg-danger-wash px-4 py-2.5 text-xs text-danger"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>{opErrorText}</span>
@@ -667,7 +667,7 @@ export function InventoryStockDetailSheet({
             <div
               id="inv-op-success"
               role="status"
-              className="flex items-start gap-2 border-b border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-4 py-2.5 text-xs text-[var(--status-ok-text)]"
+              className="flex items-start gap-2 bg-ok-wash px-4 py-2.5 text-xs text-ok"
             >
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>{opSuccessText}</span>
@@ -675,18 +675,18 @@ export function InventoryStockDetailSheet({
           ) : null}
 
           {subTab === "operations" ? (
-            <div className="divide-y divide-[var(--border-hairline)]">
+            <div className="divide-y divide-hairline">
               {/* 1. Location & Lot Balances Table */}
               <div>
-                <div className="bg-[var(--bg-subtle)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]">
+                <div className="bg-canvas px-4 py-2 text-xs font-semibold text-ink">
                   {ds.balancesTitle}
                 </div>
                 {detail.locationBalances.length === 0 ? (
-                  <div className="px-4 py-4 text-xs text-[var(--text-secondary)]">{ds.emptyBalances}</div>
+                  <div className="px-4 py-4 text-xs text-pebble">{ds.emptyBalances}</div>
                 ) : (
                   <div className="md:overflow-x-auto">
-                    <table className="w-full border-collapse text-left text-xs">
-                      <thead className="hidden border-y border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                    <table className="w-full border-collapse text-left text-[13px]">
+                      <thead className="hidden border-y border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                         <tr>
                           <th scope="col" className="py-2 md:pl-4 md:pr-2">{ds.colLocationZone}</th>
                           <th scope="col" className="py-2 md:px-2">{ds.colLotExpiry}</th>
@@ -694,31 +694,31 @@ export function InventoryStockDetailSheet({
                           <th scope="col" className="py-2 md:pl-2 md:pr-4 text-right">{ds.colOnHandReservedAvailable}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[var(--border-hairline)]">
+                      <tbody className="divide-y divide-hairline">
                         {detail.locationBalances.map((bal) => (
                           <tr key={bal.stockLocationBalanceId} className="block p-3 md:table-row md:p-0">
                             <td className="flex flex-col gap-0.5 py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                              <span className="font-medium text-[var(--text-secondary)] md:hidden">{ds.colLocationZone}</span>
+                              <span className="font-medium text-pebble md:hidden">{ds.colLocationZone}</span>
                               <div>
-                                <span className="font-code font-bold text-[var(--text-primary)]">
+                                <span className="font-code font-semibold text-ink">
                                   {bal.warehouseCode} · {bal.locationCode}
                                 </span>
-                                <div className="text-[11px] text-[var(--text-secondary)]">
+                                <div className="text-xs text-pebble">
                                   {bal.locationName} ({t.inventory.zoneTypeLabels[bal.zoneType] ?? bal.zoneType})
                                 </div>
                               </div>
                             </td>
                             <td className="flex flex-col gap-0.5 py-1 md:table-cell md:py-2.5 md:px-2">
-                              <span className="font-medium text-[var(--text-secondary)] md:hidden">{ds.colLotExpiry}</span>
-                              <div className="font-code tabular-nums text-[var(--text-primary)]">
+                              <span className="font-medium text-pebble md:hidden">{ds.colLotExpiry}</span>
+                              <div className="font-code tabular-nums text-ink">
                                 {bal.lotNumber ?? "—"}
                                 {bal.lotExpiryDate ? (
-                                  <span className="ml-1.5 text-[11px] text-[var(--text-secondary)]">({bal.lotExpiryDate})</span>
+                                  <span className="ml-1.5 text-xs text-pebble">({bal.lotExpiryDate})</span>
                                 ) : null}
                               </div>
                             </td>
                             <td className="flex flex-col gap-0.5 py-1 md:table-cell md:py-2.5 md:px-2">
-                              <span className="font-medium text-[var(--text-secondary)] md:hidden">{ds.colStockStatus}</span>
+                              <span className="font-medium text-pebble md:hidden">{ds.colStockStatus}</span>
                               <div>
                                 <StockStatusBadge
                                   status={bal.stockStatus}
@@ -727,8 +727,8 @@ export function InventoryStockDetailSheet({
                               </div>
                             </td>
                             <td className="flex flex-col gap-0.5 py-1 md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right">
-                              <span className="font-medium text-[var(--text-secondary)] md:hidden">{ds.colOnHandReservedAvailable}</span>
-                              <div className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                              <span className="font-medium text-pebble md:hidden">{ds.colOnHandReservedAvailable}</span>
+                              <div className="font-code font-semibold tabular-nums text-ink">
                                 {formatQuantityValue(bal.onHandBaseQuantity, locale)} ·{" "}
                                 {formatQuantityValue(bal.reservedBaseQuantity, locale)} ·{" "}
                                 {formatQuantityValue(bal.availableBaseQuantity, locale)} {detail.baseUomCode}
@@ -745,15 +745,15 @@ export function InventoryStockDetailSheet({
               {/* 2. Quality Inspection Disposition & Manual Hold Band */}
               <div className="p-4 space-y-4">
                 <div className="flex items-center gap-2">
-                  <ClipboardCheck className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-                  <h3 className="text-xs font-semibold text-[var(--text-primary)]">{ds.dispositionCardTitle}</h3>
+                  <ClipboardCheck className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+                  <h3 className="text-xs font-semibold text-ink">{ds.dispositionCardTitle}</h3>
                 </div>
 
                 {!canInspectQuality ? (
                   <div
                     data-testid="inv-quality-readonly-banner"
                     role="status"
-                    className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3 py-2 text-xs text-[var(--status-warn-text)]"
+                    className="flex items-start gap-2 rounded-sm bg-warn-wash px-3.5 py-3 text-xs text-warn"
                   >
                     <Eye className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                     <span>{ds.qualityReadOnlyNotice}</span>
@@ -761,16 +761,16 @@ export function InventoryStockDetailSheet({
                 ) : (
                   <div className="space-y-4">
                     {openInspections.length === 0 ? (
-                      <p className="text-xs text-[var(--text-secondary)]">{ds.noPendingInspections}</p>
+                      <p className="text-xs text-pebble">{ds.noPendingInspections}</p>
                     ) : (
                       <form onSubmit={handleSubmitDisposition} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <label className="block space-y-1 sm:col-span-2">
-                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.inspectionSelectLabel}</span>
+                          <span className="block text-xs font-medium text-pebble">{ds.inspectionSelectLabel}</span>
                           <select
                             id="inv-disp-inspection"
                             value={effectiveDispInspectionId}
                             onChange={(e) => setDispInspectionId(e.target.value)}
-                            className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                            className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                           >
                             {openInspections.map((insp) => (
                               <option key={insp.receiptInspectionId} value={insp.receiptInspectionId}>
@@ -783,18 +783,18 @@ export function InventoryStockDetailSheet({
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.postingDateLabel}</span>
+                          <span className="block text-xs font-medium text-pebble">{ds.postingDateLabel}</span>
                           <input
                             id="inv-disp-date"
                             type="date"
                             value={dispDate}
                             onChange={(e) => setDispDate(e.target.value)}
-                            className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                            className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                           />
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.releaseQtyLabel}</span>
+                          <span className="block text-xs font-medium text-pebble">{ds.releaseQtyLabel}</span>
                           <input
                             id="inv-disp-release-qty"
                             type="text"
@@ -802,17 +802,17 @@ export function InventoryStockDetailSheet({
                             placeholder="0"
                             value={dispReleaseQty}
                             onChange={(e) => setDispReleaseQty(e.target.value)}
-                            className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                            className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                           />
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.releaseLocationLabel}</span>
+                          <span className="block text-xs font-medium text-pebble">{ds.releaseLocationLabel}</span>
                           <select
                             id="inv-disp-release-loc"
                             value={effectiveDispReleaseLocId}
                             onChange={(e) => setDispReleaseLocId(e.target.value)}
-                            className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                            className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                           >
                             {storageLocations.map((loc) => (
                               <option key={loc.locationId} value={loc.locationId}>
@@ -823,7 +823,7 @@ export function InventoryStockDetailSheet({
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.blockQtyLabel}</span>
+                          <span className="block text-xs font-medium text-pebble">{ds.blockQtyLabel}</span>
                           <input
                             id="inv-disp-block-qty"
                             type="text"
@@ -831,17 +831,17 @@ export function InventoryStockDetailSheet({
                             placeholder="0"
                             value={dispBlockQty}
                             onChange={(e) => setDispBlockQty(e.target.value)}
-                            className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                            className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                           />
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.blockLocationLabel}</span>
+                          <span className="block text-xs font-medium text-pebble">{ds.blockLocationLabel}</span>
                           <select
                             id="inv-disp-block-loc"
                             value={effectiveDispBlockLocId}
                             onChange={(e) => setDispBlockLocId(e.target.value)}
-                            className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                            className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                           >
                             {blockedLocations.map((loc) => (
                               <option key={loc.locationId} value={loc.locationId}>
@@ -852,12 +852,12 @@ export function InventoryStockDetailSheet({
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.reasonCodeLabel}</span>
+                          <span className="block text-xs font-medium text-pebble">{ds.reasonCodeLabel}</span>
                           <select
                             id="inv-disp-reason"
                             value={dispReasonCode}
                             onChange={(e) => setDispReasonCode(e.target.value)}
-                            className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                            className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                           >
                             {QUALITY_REASON_CODES.map((rc) => (
                               <option key={rc} value={rc}>
@@ -868,32 +868,32 @@ export function InventoryStockDetailSheet({
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.evidenceRefLabel}</span>
+                          <span className="block text-xs font-medium text-pebble">{ds.evidenceRefLabel}</span>
                           <input
                             id="inv-disp-evidence"
                             type="text"
                             value={dispEvidenceRef}
                             onChange={(e) => setDispEvidenceRef(e.target.value)}
-                            className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                            className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                           />
                         </label>
 
                         <div className="flex flex-wrap items-end justify-between gap-2 sm:col-span-3">
                           <label className="block flex-1 space-y-1">
-                            <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.notesLabel}</span>
+                            <span className="block text-xs font-medium text-pebble">{ds.notesLabel}</span>
                             <input
                               id="inv-disp-notes"
                               type="text"
                               value={dispNotes}
                               onChange={(e) => setDispNotes(e.target.value)}
-                              className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                              className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                             />
                           </label>
                           <button
                             type="submit"
                             id="inv-disp-submit"
                             disabled={dispBusy}
-                            className="inline-flex min-h-10 items-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                            className="inline-flex min-h-10 items-center rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                           >
                             {dispBusy ? ds.submitDispositionBusy : ds.submitDispositionButton}
                           </button>
@@ -904,18 +904,18 @@ export function InventoryStockDetailSheet({
                     {/* Manual Hold / Unblock (Quality) */}
                     <form
                       onSubmit={handleSubmitStatusTransition}
-                      className="grid grid-cols-1 gap-2.5 border-t border-[var(--border-hairline)] pt-3 sm:grid-cols-2 lg:grid-cols-3"
+                      className="grid grid-cols-1 gap-2.5 border-t border-hairline pt-3 sm:grid-cols-2 lg:grid-cols-3"
                     >
-                      <div className="text-xs font-semibold text-[var(--text-primary)] sm:col-span-2 lg:col-span-3">
+                      <div className="text-xs font-semibold text-ink sm:col-span-2 lg:col-span-3">
                         {ds.statusTransitionCardTitle}
                       </div>
                       <label className="block min-w-0 space-y-1">
-                        <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.fromStatusLabel}</span>
+                        <span className="block text-xs font-medium text-pebble">{ds.fromStatusLabel}</span>
                         <select
                           id="inv-status-from"
                           value={stFromStatus}
                           onChange={(e) => setStFromStatus(e.target.value)}
-                          className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                          className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                         >
                           {STOCK_STATUSES.map((s) => (
                             <option key={s} value={s}>{t.inventory.stockStatusLabels[s] ?? s}</option>
@@ -923,12 +923,12 @@ export function InventoryStockDetailSheet({
                         </select>
                       </label>
                       <label className="block min-w-0 space-y-1">
-                        <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.toStatusLabel}</span>
+                        <span className="block text-xs font-medium text-pebble">{ds.toStatusLabel}</span>
                         <select
                           id="inv-status-to"
                           value={stToStatus}
                           onChange={(e) => setStToStatus(e.target.value)}
-                          className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                          className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                         >
                           {STOCK_STATUSES.map((s) => (
                             <option key={s} value={s}>{t.inventory.stockStatusLabels[s] ?? s}</option>
@@ -936,12 +936,12 @@ export function InventoryStockDetailSheet({
                         </select>
                       </label>
                       <label className="block min-w-0 space-y-1">
-                        <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.fromLocationLabel}</span>
+                        <span className="block text-xs font-medium text-pebble">{ds.fromLocationLabel}</span>
                         <select
                           id="inv-status-from-loc"
                           value={effectiveStFromLocId}
                           onChange={(e) => setStFromLocId(e.target.value)}
-                          className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                          className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                         >
                           {activeLocations.map((loc) => (
                             <option key={loc.locationId} value={loc.locationId}>
@@ -951,12 +951,12 @@ export function InventoryStockDetailSheet({
                         </select>
                       </label>
                       <label className="block min-w-0 space-y-1">
-                        <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.toLocationLabel}</span>
+                        <span className="block text-xs font-medium text-pebble">{ds.toLocationLabel}</span>
                         <select
                           id="inv-status-to-loc"
                           value={effectiveStToLocId}
                           onChange={(e) => setStToLocId(e.target.value)}
-                          className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                          className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                         >
                           {activeLocations.map((loc) => (
                             <option key={loc.locationId} value={loc.locationId}>
@@ -966,23 +966,23 @@ export function InventoryStockDetailSheet({
                         </select>
                       </label>
                       <label className="block min-w-0 space-y-1">
-                        <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.statusQtyLabel}</span>
+                        <span className="block text-xs font-medium text-pebble">{ds.statusQtyLabel}</span>
                         <input
                           id="inv-status-qty"
                           type="text"
                           inputMode="decimal"
                           value={stQty}
                           onChange={(e) => setStQty(e.target.value)}
-                          className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs tabular-nums text-[var(--text-primary)]"
+                          className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                         />
                       </label>
                       <label className="block min-w-0 space-y-1">
-                        <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.reasonCodeLabel}</span>
+                        <span className="block text-xs font-medium text-pebble">{ds.reasonCodeLabel}</span>
                         <select
                           id="inv-status-reason"
                           value={stReason}
                           onChange={(e) => setStReason(e.target.value)}
-                          className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                          className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                         >
                           {QUALITY_REASON_CODES.map((rc) => (
                             <option key={rc} value={rc}>{t.inventory.qualityReasonLabels[rc] ?? rc}</option>
@@ -994,7 +994,7 @@ export function InventoryStockDetailSheet({
                           type="submit"
                           id="inv-status-submit"
                           disabled={stBusy}
-                          className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+                          className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
                         >
                           {stBusy ? ds.submitStatusBusy : ds.submitStatusButton}
                         </button>
@@ -1009,7 +1009,7 @@ export function InventoryStockDetailSheet({
                 {!canManageInventory ? (
                   <div
                     role="status"
-                    className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-3 py-2 text-xs text-[var(--status-warn-text)]"
+                    className="flex items-start gap-2 rounded-sm bg-warn-wash px-3.5 py-3 text-xs text-warn"
                   >
                     <Eye className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                     <span>{ds.warehouseManageReadOnlyNotice}</span>
@@ -1018,10 +1018,10 @@ export function InventoryStockDetailSheet({
                   <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                     {/* Transfer Form */}
                     <form onSubmit={handleSubmitTransfer} className="space-y-3">
-                      <h3 className="text-xs font-semibold text-[var(--text-primary)]">{ds.transferCardTitle}</h3>
+                      <h3 className="text-xs font-semibold text-ink">{ds.transferCardTitle}</h3>
                       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                         <label className="block space-y-1 sm:col-span-2">
-                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.sourceBalanceLabel}</span>
+                          <span className="block text-xs font-medium text-pebble">{ds.sourceBalanceLabel}</span>
                           <select
                             id="inv-xfer-balance"
                             value={selectedXferBalance?.stockLocationBalanceId ?? ""}
@@ -1041,7 +1041,7 @@ export function InventoryStockDetailSheet({
                                 setXferToLocId(compat?.locationId ?? "");
                               }
                             }}
-                            className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] disabled:bg-[var(--bg-subtle)] disabled:text-[var(--text-secondary)]"
+                            className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-canvas disabled:text-pebble"
                           >
                             {movableBalances.length === 0 ? (
                               <option value="">{ds.emptyMovableBalancesOption}</option>
@@ -1057,13 +1057,13 @@ export function InventoryStockDetailSheet({
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.targetLocationLabel}</span>
+                          <span className="block text-xs font-medium text-pebble">{ds.targetLocationLabel}</span>
                           <select
                             id="inv-xfer-to-loc"
                             value={effectiveXferToLocId}
                             disabled={xferTargetOptions.length === 0}
                             onChange={(e) => setXferToLocId(e.target.value)}
-                            className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] disabled:bg-[var(--bg-subtle)] disabled:text-[var(--text-secondary)]"
+                            className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-canvas disabled:text-pebble"
                           >
                             {xferTargetOptions.length === 0 ? (
                               <option value="">{ds.emptyTransferTargetOption}</option>
@@ -1078,25 +1078,25 @@ export function InventoryStockDetailSheet({
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.transferQtyLabel}</span>
+                          <span className="block text-xs font-medium text-pebble">{ds.transferQtyLabel}</span>
                           <input
                             id="inv-xfer-qty"
                             type="text"
                             inputMode="decimal"
                             value={xferQty}
                             onChange={(e) => setXferQty(e.target.value)}
-                            className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                            className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                           />
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.postingDateLabel}</span>
+                          <span className="block text-xs font-medium text-pebble">{ds.postingDateLabel}</span>
                           <input
                             id="inv-xfer-date"
                             type="date"
                             value={xferDate}
                             onChange={(e) => setXferDate(e.target.value)}
-                            className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                            className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                           />
                         </label>
 
@@ -1105,7 +1105,7 @@ export function InventoryStockDetailSheet({
                             type="submit"
                             id="inv-xfer-submit"
                             disabled={xferBusy || !effectiveXferToLocId || movableBalances.length === 0}
-                            className="inline-flex min-h-9 w-full items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                            className="inline-flex min-h-9 w-full items-center justify-center rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                           >
                             {xferBusy ? ds.submitTransferBusy : ds.submitTransferButton}
                           </button>
@@ -1115,16 +1115,16 @@ export function InventoryStockDetailSheet({
 
                     {/* Reservation Form */}
                     <form onSubmit={handleSubmitReservation} className="space-y-3">
-                      <h3 className="text-xs font-semibold text-[var(--text-primary)]">{ds.reservationCardTitle}</h3>
+                      <h3 className="text-xs font-semibold text-ink">{ds.reservationCardTitle}</h3>
                       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                         <label className="block space-y-1 sm:col-span-2">
-                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.resLocationLabel}</span>
+                          <span className="block text-xs font-medium text-pebble">{ds.resLocationLabel}</span>
                           <select
                             id="inv-rsv-balance"
                             value={effectiveRsvBalanceId}
                             disabled={unrestrictedBalances.length === 0}
                             onChange={(e) => setRsvBalanceId(e.target.value)}
-                            className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] disabled:bg-[var(--bg-subtle)] disabled:text-[var(--text-secondary)]"
+                            className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-canvas disabled:text-pebble"
                           >
                             {unrestrictedBalances.length === 0 ? (
                               <option value="">{ds.emptyReserveBalanceOption}</option>
@@ -1140,12 +1140,12 @@ export function InventoryStockDetailSheet({
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.resSourceTypeLabel}</span>
+                          <span className="block text-xs font-medium text-pebble">{ds.resSourceTypeLabel}</span>
                           <select
                             id="inv-rsv-source-type"
                             value={rsvSourceType}
                             onChange={(e) => setRsvSourceType(e.target.value)}
-                            className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                            className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                           >
                             {RESERVATION_SOURCE_TYPES.map((st) => (
                               <option key={st} value={st}>{t.inventory.reservationSourceLabels[st] ?? st}</option>
@@ -1154,26 +1154,26 @@ export function InventoryStockDetailSheet({
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.resSourceDocLabel}</span>
+                          <span className="block text-xs font-medium text-pebble">{ds.resSourceDocLabel}</span>
                           <input
                             id="inv-rsv-source-doc"
                             type="text"
                             placeholder="SO-2026-0001"
                             value={rsvSourceDoc}
                             onChange={(e) => setRsvSourceDoc(e.target.value)}
-                            className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                            className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                           />
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{ds.resQtyLabel}</span>
+                          <span className="block text-xs font-medium text-pebble">{ds.resQtyLabel}</span>
                           <input
                             id="inv-rsv-qty"
                             type="text"
                             inputMode="decimal"
                             value={rsvQty}
                             onChange={(e) => setRsvQty(e.target.value)}
-                            className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                            className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                           />
                         </label>
 
@@ -1182,7 +1182,7 @@ export function InventoryStockDetailSheet({
                             type="submit"
                             id="inv-rsv-submit"
                             disabled={rsvBusy || unrestrictedBalances.length === 0}
-                            className="inline-flex min-h-9 w-full items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                            className="inline-flex min-h-9 w-full items-center justify-center rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                           >
                             {rsvBusy ? ds.submitReserveBusy : ds.submitReserveButton}
                           </button>
@@ -1196,15 +1196,15 @@ export function InventoryStockDetailSheet({
                   <form
                     onSubmit={handleSubmitOperationalIssue}
                     data-testid="inv-operational-issue-form"
-                    className="space-y-3 border-t border-[var(--border-hairline)] pt-4"
+                    className="space-y-3 border-t border-hairline pt-4"
                   >
                     <div>
-                      <h3 className="text-xs font-semibold text-[var(--text-primary)]">{ds.issueCardTitle}</h3>
-                      <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{ds.issueHint}</p>
+                      <h3 className="text-xs font-semibold text-ink">{ds.issueCardTitle}</h3>
+                      <p className="mt-0.5 text-xs text-pebble">{ds.issueHint}</p>
                     </div>
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                       <label className="block space-y-1 sm:col-span-2">
-                        <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                        <span className="block text-xs font-medium text-pebble">
                           {ds.issueLocationLabel}
                         </span>
                         <select
@@ -1212,7 +1212,7 @@ export function InventoryStockDetailSheet({
                           value={effectiveIssBalanceId}
                           disabled={issuableBalances.length === 0}
                           onChange={(e) => setIssBalanceId(e.target.value)}
-                          className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] disabled:bg-[var(--bg-subtle)] disabled:text-[var(--text-secondary)]"
+                          className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-canvas disabled:text-pebble"
                         >
                           {issuableBalances.length === 0 ? (
                             <option value="">{ds.emptyIssueBalanceOption}</option>
@@ -1229,7 +1229,7 @@ export function InventoryStockDetailSheet({
                       </label>
 
                       <label className="block space-y-1">
-                        <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                        <span className="block text-xs font-medium text-pebble">
                           {ds.postingDateLabel}
                         </span>
                         <input
@@ -1237,12 +1237,12 @@ export function InventoryStockDetailSheet({
                           type="date"
                           value={issPostingDate}
                           onChange={(e) => setIssPostingDate(e.target.value)}
-                          className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                          className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                         />
                       </label>
 
                       <label className="block space-y-1">
-                        <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                        <span className="block text-xs font-medium text-pebble">
                           {ds.issueQtyLabel}
                         </span>
                         <input
@@ -1252,12 +1252,12 @@ export function InventoryStockDetailSheet({
                           placeholder="0"
                           value={issQty}
                           onChange={(e) => setIssQty(e.target.value)}
-                          className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs tabular-nums text-[var(--text-primary)]"
+                          className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                         />
                       </label>
 
                       <label className="block space-y-1">
-                        <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                        <span className="block text-xs font-medium text-pebble">
                           {ds.issueSourceLabel}
                         </span>
                         <input
@@ -1266,12 +1266,12 @@ export function InventoryStockDetailSheet({
                           placeholder="ISS-OPS-2026-01"
                           value={issSourceRef}
                           onChange={(e) => setIssSourceRef(e.target.value)}
-                          className="font-code min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                          className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                         />
                       </label>
 
                       <label className="block space-y-1 sm:col-span-2">
-                        <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                        <span className="block text-xs font-medium text-pebble">
                           {ds.issueNotesLabel}
                         </span>
                         <input
@@ -1279,7 +1279,7 @@ export function InventoryStockDetailSheet({
                           type="text"
                           value={issNotes}
                           onChange={(e) => setIssNotes(e.target.value)}
-                          className="min-h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                          className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                         />
                       </label>
 
@@ -1288,7 +1288,7 @@ export function InventoryStockDetailSheet({
                           type="submit"
                           id="inv-iss-submit"
                           disabled={issBusy || issuableBalances.length === 0}
-                          className="inline-flex min-h-9 w-full items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                          className="inline-flex min-h-9 w-full items-center justify-center rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                         >
                           {issBusy ? ds.issueSubmitBusy : ds.issueSubmitButton}
                         </button>
@@ -1298,14 +1298,14 @@ export function InventoryStockDetailSheet({
                 ) : null}
 
                 {/* Active Reservations & Release History */}
-                <div className="border-t border-[var(--border-hairline)] pt-4">
-                  <h3 className="mb-2 text-xs font-semibold text-[var(--text-primary)]">{ds.reservationsTableTitle}</h3>
+                <div className="border-t border-hairline pt-4">
+                  <h3 className="mb-2 text-xs font-semibold text-ink">{ds.reservationsTableTitle}</h3>
                   {detail.reservations.length === 0 ? (
-                    <p className="text-xs text-[var(--text-secondary)]">{ds.emptyReservations}</p>
+                    <p className="text-xs text-pebble">{ds.emptyReservations}</p>
                   ) : (
                     <div className="md:overflow-x-auto">
-                      <table className="w-full border-collapse text-left text-xs">
-                        <thead className="hidden border-y border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                      <table className="w-full border-collapse text-left text-[13px]">
+                        <thead className="hidden border-y border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                           <tr>
                             <th scope="col" className="py-2 md:pl-3 md:pr-2">{ds.colResRef}</th>
                             <th scope="col" className="py-2 md:px-2">{ds.colResSource}</th>
@@ -1313,34 +1313,34 @@ export function InventoryStockDetailSheet({
                             <th scope="col" className="py-2 md:pl-2 md:pr-3 text-right">{ds.colResStatus}</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[var(--border-hairline)]">
+                        <tbody className="divide-y divide-hairline">
                           {detail.reservations.map((rsv, idx) => {
                             const remaining = Number(rsv.remainingReservedBaseQuantity);
                             return (
                               <tr key={rsv.stockReservationId} className="block p-3 md:table-row md:p-0">
                                 <td className="block py-1 md:table-cell md:py-2.5 md:pl-3 md:pr-2">
-                                  <div className="font-code font-bold text-[var(--text-primary)]">{rsv.reservationNumber}</div>
-                                  <div className="font-code text-[11px] text-[var(--text-secondary)]">
+                                  <div className="font-code font-semibold text-ink">{rsv.reservationNumber}</div>
+                                  <div className="font-code text-xs text-pebble">
                                     {formatJakartaDateTime(rsv.createdAtUtc, locale)}
                                   </div>
                                 </td>
                                 <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                                  <div className="text-[11px] font-medium text-[var(--text-secondary)] md:hidden">
+                                  <div className="text-xs font-medium text-pebble md:hidden">
                                     {ds.colResSource}
                                   </div>
-                                  <div className="text-[var(--text-primary)]">
+                                  <div className="text-ink">
                                     {t.inventory.reservationSourceLabels[rsv.sourceType] ?? rsv.sourceType} ·{" "}
                                     <span className="font-code font-semibold">{rsv.sourceDocumentNumber}</span>
                                   </div>
-                                  <div className="font-code text-[11px] text-[var(--text-secondary)]">
+                                  <div className="font-code text-xs text-pebble">
                                     {rsv.locationCode}{rsv.lotNumber ? ` · ${rsv.lotNumber}` : ""}
                                   </div>
                                 </td>
                                 <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                                  <div className="text-[11px] font-medium text-[var(--text-secondary)] md:hidden">
+                                  <div className="text-xs font-medium text-pebble md:hidden">
                                     {ds.colResQty}
                                   </div>
-                                  <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                                  <span className="font-code font-semibold tabular-nums text-ink">
                                     {formatQuantityValue(rsv.reservedBaseQuantity, locale)} ·{" "}
                                     {formatQuantityValue(rsv.releasedBaseQuantity, locale)} ·{" "}
                                     {formatQuantityValue(rsv.remainingReservedBaseQuantity, locale)} {detail.baseUomCode}
@@ -1349,16 +1349,16 @@ export function InventoryStockDetailSheet({
                                 <td className="block py-1 md:table-cell md:py-2.5 md:pl-2 md:pr-3 md:text-right">
                                   <div className="flex flex-wrap items-center gap-1.5 md:justify-end">
                                     <span
-                                      className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 text-[11px] font-medium ${
+                                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                                         rsv.status === "ACTIVE"
-                                          ? "border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn-text)]"
-                                          : "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-text)]"
+                                          ? "bg-warn-wash text-warn"
+                                          : "bg-ok-wash text-ok"
                                       }`}
                                     >
                                       {rsv.status === "ACTIVE" ? (
-                                        <Lock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                                        <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                                       ) : (
-                                        <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                                       )}
                                       <span>{t.inventory.reservationStatusLabels[rsv.status] ?? rsv.status}</span>
                                     </span>
@@ -1378,14 +1378,14 @@ export function InventoryStockDetailSheet({
                                               [rsv.stockReservationId]: e.target.value,
                                             }))
                                           }
-                                          className="font-code h-9 w-44 max-w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs tabular-nums text-[var(--text-primary)]"
+                                          className="font-code min-h-10 w-44 max-w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                                         />
                                         <button
                                           type="button"
                                           id={`inv-rsv-release-${idx}`}
                                           disabled={releasingId === rsv.stockReservationId}
                                           onClick={() => void handleReleaseReservation(rsv.stockReservationId, false)}
-                                          className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+                                          className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
                                         >
                                           {releasingId === rsv.stockReservationId
                                             ? ds.releaseBusy
@@ -1410,15 +1410,15 @@ export function InventoryStockDetailSheet({
           ) : (
             /* Sub-Tab 2: Movement & Valuation Trace Timeline */
             <div>
-              <div className="bg-[var(--bg-subtle)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]">
+              <div className="bg-canvas px-4 py-2 text-xs font-semibold text-ink">
                 {ds.timelineTitle}
               </div>
               {detail.movementTimeline.length === 0 ? (
-                <div className="p-6 text-center text-xs text-[var(--text-secondary)]">{ds.emptyTimeline}</div>
+                <div className="p-6 text-center text-xs text-pebble">{ds.emptyTimeline}</div>
               ) : (
                 <div className="md:overflow-x-auto">
-                  <table className="w-full border-collapse text-left text-xs">
-                    <thead className="hidden border-y border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+                  <table className="w-full border-collapse text-left text-[13px]">
+                    <thead className="hidden border-y border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                       <tr>
                         <th scope="col" className="py-2 md:pl-4 md:pr-2">{ds.colTimelineRef}</th>
                         <th scope="col" className="py-2 md:px-2">{ds.colTimelineLocationLot}</th>
@@ -1426,32 +1426,32 @@ export function InventoryStockDetailSheet({
                         <th scope="col" className="py-2 md:pl-2 md:pr-4 text-right">{ds.colTimelineCost}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[var(--border-hairline)]">
+                    <tbody className="divide-y divide-hairline">
                       {detail.movementTimeline.map((mv) => (
                           <tr key={mv.movementLineId} className="block p-3 md:table-row md:p-0">
                             <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
-                              <div className="font-code font-bold text-[var(--text-primary)]">
+                              <div className="font-code font-semibold text-ink">
                                 {mv.movementNumber} · {mv.postingDate}
                               </div>
-                              <div className="text-[11px] text-[var(--text-secondary)]">
+                              <div className="text-xs text-pebble">
                                 {t.inventory.movementTypeLabels[mv.movementType] ?? mv.movementType} ·{" "}
                                 <span className="font-code">{mv.sourceDocumentNumber}</span>
                               </div>
                             </td>
                             <td className="block py-1 md:table-cell md:py-2.5 md:px-2">
-                              <div className="text-[11px] font-medium text-[var(--text-secondary)] md:hidden">
+                              <div className="text-xs font-medium text-pebble md:hidden">
                                 {ds.colTimelineLocationLot}
                               </div>
-                              <div className="font-code text-[var(--text-primary)]">
+                              <div className="font-code text-ink">
                                 {mv.locationCode ?? "—"}
                                 {mv.lotNumber ? ` · ${mv.lotNumber}` : ""}
                               </div>
-                              <div className="text-[11px] text-[var(--text-secondary)]">
+                              <div className="text-xs text-pebble">
                                 {mv.zoneType ? (t.inventory.zoneTypeLabels[mv.zoneType] ?? mv.zoneType) : "—"}
                               </div>
                             </td>
                             <td className="block py-1 md:table-cell md:py-2.5 md:px-2 md:text-right">
-                              <div className="text-[11px] font-medium text-[var(--text-secondary)] md:hidden">
+                              <div className="text-xs font-medium text-pebble md:hidden">
                                 {ds.colTimelineDelta}
                               </div>
                               <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-end md:gap-1">
@@ -1459,20 +1459,20 @@ export function InventoryStockDetailSheet({
                                   status={mv.resultingStockStatus}
                                   label={t.inventory.stockStatusLabels[mv.resultingStockStatus] ?? mv.resultingStockStatus}
                                 />
-                                <span className="font-code font-bold tabular-nums text-[var(--text-primary)]">
+                                <span className="font-code font-semibold tabular-nums text-ink">
                                   {formatSignedQuantityValue(mv.baseQuantityDelta, locale)} {detail.baseUomCode}
                                 </span>
                               </div>
                             </td>
                             <td className="block py-1 md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right">
-                              <div className="text-[11px] font-medium text-[var(--text-secondary)] md:hidden">
+                              <div className="text-xs font-medium text-pebble md:hidden">
                                 {ds.colTimelineCost}
                               </div>
                               <div className="font-code tabular-nums">
-                                <div className="font-semibold text-[var(--text-primary)]">
+                                <div className="font-semibold text-ink">
                                   {formatUnitCostIdr(mv.unitValuationCost)} / {detail.baseUomCode}
                                 </div>
-                                <div className="text-[11px] text-[var(--text-secondary)]">
+                                <div className="text-xs text-pebble">
                                   {formatIdr(mv.lineValuationAmount)}
                                 </div>
                               </div>

@@ -324,11 +324,11 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline pb-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">{t.partners.heading}</h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">{t.partners.heading}</h1>
+          <p className="mt-1 text-sm text-pebble">
+            <span className="font-code font-semibold tabular-nums text-ink">
               {detail.tenant.code} · {detail.entity.code}
             </span>
             {" — "}
@@ -338,7 +338,7 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
 
         <Link
           href={`/w/${tenantId}/${entityId}`}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>{t.partners.backToEntity} · <span className="font-code">{detail.entity.code}</span></span>
@@ -346,36 +346,36 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
       </div>
 
       {!canManage ? (
-        <div className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-4 py-3 text-xs text-[var(--status-warn-text)]">
+        <div className="flex items-start gap-2.5 rounded-sm bg-warn-wash px-3.5 py-3 text-xs text-warn">
           <Lock className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{t.partners.readOnlyNotice}</span>
         </div>
       ) : null}
 
-      <div className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" strokeWidth={1.75} aria-hidden="true" />
+      <div className="flex items-start gap-2.5 rounded-sm border border-hairline bg-surface px-4 py-2.5 text-xs text-pebble">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
         <span>{t.partners.od07MetadataNotice}</span>
       </div>
 
       {actionError ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-sm text-[var(--status-danger-text)]"
+          className="flex items-start gap-2.5 rounded-sm bg-danger-wash px-3.5 py-3 text-sm text-danger"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{actionError}</span>
         </div>
       ) : null}
 
-      <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-          <Search className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-          <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.partners.filterCardTitle}</h2>
+      <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+        <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <Search className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+          <h2 className="text-xs font-semibold text-ink">{t.partners.filterCardTitle}</h2>
         </div>
 
         <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-12">
           <div className="sm:col-span-5">
-            <label htmlFor="partner-search" className="block text-xs font-semibold text-[var(--text-secondary)]">
+            <label htmlFor="partner-search" className="block text-xs font-semibold text-pebble">
               {t.partners.searchLabel}
             </label>
             <input
@@ -384,19 +384,19 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder={t.partners.searchPlaceholder}
-              className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
+              className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
             />
           </div>
 
           <div className="sm:col-span-3">
-            <label htmlFor="partner-role-filter" className="block text-xs font-semibold text-[var(--text-secondary)]">
+            <label htmlFor="partner-role-filter" className="block text-xs font-semibold text-pebble">
               {t.partners.roleFilterLabel}
             </label>
             <select
               id="partner-role-filter"
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
-              className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+              className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
             >
               <option value="">{t.partners.roleFilterAll}</option>
               <option value="SUPPLIER">{t.partners.roleFilterSupplier}</option>
@@ -405,14 +405,14 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
           </div>
 
           <div className="sm:col-span-2">
-            <label htmlFor="partner-status-filter" className="block text-xs font-semibold text-[var(--text-secondary)]">
+            <label htmlFor="partner-status-filter" className="block text-xs font-semibold text-pebble">
               {t.partners.statusFilterLabel}
             </label>
             <select
               id="partner-status-filter"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+              className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
             >
               <option value="">{t.partners.statusFilterAll}</option>
               <option value="ACTIVE">{t.partners.statusLabels.ACTIVE}</option>
@@ -421,12 +421,12 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
           </div>
 
           <div className="flex items-end pb-2 sm:col-span-2">
-            <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+            <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-xs font-medium text-ink">
               <input
                 type="checkbox"
                 checked={eligibleOnly}
                 onChange={(e) => setEligibleOnly(e.target.checked)}
-                className="h-4 w-4 rounded accent-[var(--accent-primary)]"
+                className="h-4 w-4 rounded-xs accent-ink"
               />
               <span>{t.partners.eligibleOnlyLabel}</span>
             </label>
@@ -435,15 +435,15 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
       </section>
 
       {canManage ? (
-        <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-          <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-            <Plus className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-            <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.partners.createCardTitle}</h2>
+        <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <Plus className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+            <h2 className="text-xs font-semibold text-ink">{t.partners.createCardTitle}</h2>
           </div>
 
           <form onSubmit={handleCreatePartner} noValidate className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-12">
             <div className="sm:col-span-3">
-              <label htmlFor="new-partner-code" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="new-partner-code" className="block text-xs font-semibold text-pebble">
                 {t.partners.codeLabel}
               </label>
               <input
@@ -457,14 +457,14 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                 placeholder={t.partners.codePlaceholder}
                 aria-invalid={createError?.field === "code"}
                 aria-describedby={createError?.field === "code" ? "partner-create-error" : undefined}
-                className={`font-code mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm uppercase text-[var(--text-primary)] ${
-                  createError?.field === "code" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                className={`font-code mt-1.5 h-10 w-full rounded-sm border bg-surface px-3 text-sm text-ink ${
+                  createError?.field === "code" ? "border-danger" : "border-control"
                 }`}
               />
             </div>
 
             <div className="sm:col-span-5">
-              <label htmlFor="new-partner-legal-name" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="new-partner-legal-name" className="block text-xs font-semibold text-pebble">
                 {t.partners.legalNameLabel}
               </label>
               <input
@@ -478,14 +478,14 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                 placeholder={t.partners.legalNamePlaceholder}
                 aria-invalid={createError?.field === "legalName"}
                 aria-describedby={createError?.field === "legalName" ? "partner-create-error" : undefined}
-                className={`mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] ${
-                  createError?.field === "legalName" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                className={`mt-1.5 h-10 w-full rounded-sm border bg-surface px-3 text-sm text-ink ${
+                  createError?.field === "legalName" ? "border-danger" : "border-control"
                 }`}
               />
             </div>
 
             <div className="sm:col-span-4">
-              <label htmlFor="new-partner-display" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="new-partner-display" className="block text-xs font-semibold text-pebble">
                 {t.partners.displayNameLabel}
               </label>
               <input
@@ -494,19 +494,19 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder={t.partners.displayNamePlaceholder}
-                className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
+                className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               />
             </div>
 
             <fieldset
               aria-describedby={createError?.field === "roles" ? "partner-create-error" : undefined}
-              className={`sm:col-span-12 rounded-[var(--radius-sm)] ${
-                createError?.field === "roles" ? "border border-[var(--status-danger-text)] p-2.5" : ""
+              className={`sm:col-span-12 rounded-sm ${
+                createError?.field === "roles" ? "border border-danger p-2.5" : ""
               }`}
             >
-              <legend className="text-xs font-semibold text-[var(--text-secondary)]">{t.partners.rolesLabel}</legend>
+              <legend className="text-xs font-semibold text-pebble">{t.partners.rolesLabel}</legend>
               <div className="mt-1.5 flex flex-wrap gap-6">
-                <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm text-[var(--text-primary)]">
+                <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm text-ink">
                   <input
                     type="checkbox"
                     checked={isSupplier}
@@ -514,11 +514,11 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                       setIsSupplier(e.target.checked);
                       if (createError) setCreateError(null);
                     }}
-                    className="h-4 w-4 rounded accent-[var(--accent-primary)]"
+                    className="h-4 w-4 rounded-xs accent-ink"
                   />
                   <span>{t.partners.roleSupplierCheck}</span>
                 </label>
-                <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm text-[var(--text-primary)]">
+                <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm text-ink">
                   <input
                     type="checkbox"
                     checked={isCustomer}
@@ -526,7 +526,7 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                       setIsCustomer(e.target.checked);
                       if (createError) setCreateError(null);
                     }}
-                    className="h-4 w-4 rounded accent-[var(--accent-primary)]"
+                    className="h-4 w-4 rounded-xs accent-ink"
                   />
                   <span>{t.partners.roleCustomerCheck}</span>
                 </label>
@@ -534,7 +534,7 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
             </fieldset>
 
             <div className="sm:col-span-4">
-              <label htmlFor="new-partner-npwp" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="new-partner-npwp" className="block text-xs font-semibold text-pebble">
                 {t.partners.npwpLabel}
               </label>
               <input
@@ -543,19 +543,19 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                 value={npwp}
                 onChange={(e) => setNpwp(e.target.value)}
                 placeholder={t.partners.npwpPlaceholder}
-                className="font-code mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm tabular-nums text-[var(--text-primary)]"
+                className="font-code mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
               />
             </div>
 
             <div className="sm:col-span-4">
-              <label htmlFor="new-partner-pkp" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="new-partner-pkp" className="block text-xs font-semibold text-pebble">
                 {t.partners.pkpLabel}
               </label>
               <select
                 id="new-partner-pkp"
                 value={pkpStatus}
                 onChange={(e) => setPkpStatus(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               >
                 <option value="UNKNOWN">{t.partners.pkpLabels.UNKNOWN}</option>
                 <option value="PKP">{t.partners.pkpLabels.PKP}</option>
@@ -564,14 +564,14 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
             </div>
 
             <div className="sm:col-span-4">
-              <label htmlFor="new-partner-scope" className="block text-xs font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="new-partner-scope" className="block text-xs font-semibold text-pebble">
                 {t.partners.scopeModeLabel}
               </label>
               <select
                 id="new-partner-scope"
                 value={scopeMode}
                 onChange={(e) => setScopeMode(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               >
                 <option value="ALL_ENTITIES">{t.partners.scopeAllOption}</option>
                 <option value="RESTRICTED_ENTITIES">{t.partners.scopeRestrictedOption}</option>
@@ -579,7 +579,7 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
             </div>
 
             {createError ? (
-              <p id="partner-create-error" role="alert" className="text-xs text-[var(--status-danger-text)] sm:col-span-12">
+              <p id="partner-create-error" role="alert" className="text-xs text-danger sm:col-span-12">
                 {createError.message}
               </p>
             ) : null}
@@ -588,7 +588,7 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
               <button
                 type="submit"
                 disabled={createBusy}
-                className="inline-flex min-h-10 items-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-sm font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center rounded-sm bg-ink px-4 text-sm font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
               >
                 {createBusy ? t.partners.createBusy : t.partners.createButton}
               </button>
@@ -597,23 +597,23 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
         </section>
       ) : null}
 
-      <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+      <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+        <div className="flex items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
           <div className="flex items-center gap-2">
-            <Handshake className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-            <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.partners.listCardTitle}</h2>
+            <Handshake className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+            <h2 className="text-xs font-semibold text-ink">{t.partners.listCardTitle}</h2>
           </div>
-          <span className="font-code text-xs tabular-nums text-[var(--text-secondary)]">
+          <span className="font-code text-xs tabular-nums text-pebble">
             {Number(partnersData.totalCount)}
           </span>
         </div>
 
         {partnersData.items.length === 0 ? (
-          <p className="p-6 text-sm text-[var(--text-secondary)]">{t.partners.emptyList}</p>
+          <p className="p-6 text-sm text-pebble">{t.partners.emptyList}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-secondary)] md:table-header-group">
+            <table className="w-full border-collapse text-left text-[13px]">
+              <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                 <tr>
                   <th scope="col" className="px-4 py-2.5">{t.partners.colCodeName}</th>
                   <th scope="col" className="px-4 py-2.5">{t.partners.colRoles}</th>
@@ -634,49 +634,49 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         : t.partners.roleCustomerBadge;
                   const scopeBadge =
                     p.entityScopeMode === "ALL_ENTITIES"
-                      ? "border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
-                      : "border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn-text)]";
+                      ? "border border-hairline bg-surface text-pebble"
+                      : "bg-warn-wash text-warn";
 
                   return (
                     <tr
                       key={p.partnerId}
-                      className={`block border-b border-[var(--border-hairline)] p-4 last:border-b-0 md:table-row md:p-0 ${
-                        isSelected ? "bg-[var(--bg-subtle)]" : ""
+                      className={`block border-b border-hairline p-4 last:border-b-0 md:table-row md:p-0 ${
+                        isSelected ? "bg-cobalt-wash" : ""
                       }`}
                     >
                       <td className="block pb-2 md:table-cell md:px-4 md:py-3 md:align-top">
-                        <div className="font-code text-xs font-semibold tabular-nums text-[var(--text-primary)]">
+                        <div className="font-code text-xs font-semibold tabular-nums text-ink">
                           {p.partnerCode}
                         </div>
-                        <div className="mt-0.5 font-medium text-[var(--text-primary)]">{p.legalName}</div>
-                        <div className="text-xs text-[var(--text-secondary)]">{p.displayName}</div>
+                        <div className="mt-0.5 font-medium text-ink">{p.legalName}</div>
+                        <div className="text-xs text-pebble">{p.displayName}</div>
                       </td>
 
                       <td className="block pb-2 md:table-cell md:px-4 md:py-3 md:align-top">
-                        <span className="mr-1.5 text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="mr-1.5 text-xs font-medium text-pebble md:hidden">
                           {t.partners.colRoles}:
                         </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--text-primary)]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 py-1 text-xs font-semibold text-ink">
                           {roleLabel}
                         </span>
                       </td>
 
                       <td className="block pb-2 md:table-cell md:px-4 md:py-3 md:align-top">
-                        <span className="mr-1.5 text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="mr-1.5 text-xs font-medium text-pebble md:hidden">
                           {t.partners.colScopeTax}:
                         </span>
-                        <span className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-medium ${scopeBadge}`}>
+                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${scopeBadge}`}>
                           {p.entityScopeMode === "RESTRICTED_ENTITIES" ? (
-                            <Clock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                            <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                           ) : (
-                            <Building2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                            <Building2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                           )}
                           <span>{t.partners.scopeLabels[p.entityScopeMode] ?? p.entityScopeMode}</span>
                         </span>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[var(--text-secondary)]">
+                        <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-pebble">
                           <span>{t.partners.pkpLabels[p.taxPkpStatus] ?? p.taxPkpStatus}</span>
                           {p.taxRegistrationNpwp ? (
-                            <span className="font-code whitespace-nowrap tabular-nums text-[var(--text-primary)]">
+                            <span className="font-code whitespace-nowrap tabular-nums text-ink">
                               {p.taxRegistrationNpwp}
                             </span>
                           ) : null}
@@ -684,25 +684,25 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                       </td>
 
                       <td className="block pb-2 md:table-cell md:px-4 md:py-3 md:align-top">
-                        <span className="mr-1.5 text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="mr-1.5 text-xs font-medium text-pebble md:hidden">
                           {t.partners.colEligibility}:
                         </span>
                         <div className="flex flex-wrap gap-1.5">
                           {p.effectiveSupplierEligible ? (
-                            <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--status-ok-text)]">
-                              <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                               <span>{t.partners.supplierEligibleTag}</span>
                             </span>
                           ) : null}
                           {p.effectiveCustomerEligible ? (
-                            <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--status-ok-text)]">
-                              <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                               <span>{t.partners.customerEligibleTag}</span>
                             </span>
                           ) : null}
                           {!p.effectiveSupplierEligible && !p.effectiveCustomerEligible ? (
-                            <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-muted)]">
-                              <Lock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 py-1 text-xs font-semibold text-pebble">
+                              <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                               <span>{t.partners.ineligibleTag}</span>
                             </span>
                           ) : null}
@@ -712,16 +712,16 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                       <td className="block md:table-cell md:px-4 md:py-3 md:text-right md:align-top">
                         <div className="flex flex-wrap items-center gap-2 md:justify-end">
                           <span
-                            className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold ${
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                               isActive
-                                ? "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-text)]"
-                                : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]"
+                                ? "bg-ok-wash text-ok"
+                                : "bg-danger-wash text-danger"
                             }`}
                           >
                             {isActive ? (
-                              <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                             ) : (
-                              <AlertCircle className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                              <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                             )}
                             <span>{t.partners.statusLabels[p.status] ?? p.status}</span>
                           </span>
@@ -729,7 +729,7 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                             type="button"
                             aria-label={`${canManage ? t.partners.inspectButton : t.partners.viewDetailsButton} (${p.partnerCode} — ${p.legalName})`}
                             onClick={() => setSelectedId(p.partnerId)}
-                            className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
                           >
                             {canManage ? t.partners.inspectButton : t.partners.viewDetailsButton}
                           </button>
@@ -745,14 +745,14 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
       </section>
 
       {selectedPartner ? (
-        <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+        <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-canvas px-4 py-2.5">
             <div>
-              <h2 className="text-xs font-semibold text-[var(--text-primary)]">
+              <h2 className="text-xs font-semibold text-ink">
                 {t.partners.detailCardTitle} —{" "}
                 <span className="font-code">{selectedPartner.partnerCode}</span> ({selectedPartner.legalName})
               </h2>
-              <p className="font-code mt-0.5 text-[11px] tabular-nums text-[var(--text-secondary)]">
+              <p className="font-code mt-0.5 text-xs tabular-nums text-pebble">
                 {formatJakartaDateTime(selectedPartner.updatedAtUtc, locale)}
               </p>
             </div>
@@ -763,7 +763,7 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                   value={updateScopeValue}
                   disabled={statusBusy}
                   onChange={(e) => setUpdateScopeValue(e.target.value)}
-                  className="h-9 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                  className="min-h-10 rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 >
                   <option value="ALL_ENTITIES">{t.partners.scopeAllOption}</option>
                   <option value="RESTRICTED_ENTITIES">{t.partners.scopeRestrictedOption}</option>
@@ -772,7 +772,7 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                   type="button"
                   disabled={statusBusy || updateScopeValue === selectedPartner.entityScopeMode}
                   onClick={() => handleUpdatePartnerMeta(undefined, updateScopeValue)}
-                  className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-50"
+                  className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50"
                 >
                   {t.partners.updateScopeButton}
                 </button>
@@ -782,7 +782,7 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                   onClick={() =>
                     handleUpdatePartnerMeta(selectedPartner.status === "ACTIVE" ? "INACTIVE" : "ACTIVE")
                   }
-                  className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] disabled:opacity-60"
+                  className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-danger hover:bg-danger-wash disabled:opacity-60"
                 >
                   {selectedPartner.status === "ACTIVE"
                     ? t.partners.deactivateButton
@@ -792,26 +792,26 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
             ) : null}
           </div>
 
-          <div className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+          <div className="grid grid-cols-1 divide-y divide-hairline lg:grid-cols-2 lg:divide-x lg:divide-y-0">
             <div className="space-y-4 p-4">
-              <h3 className="text-xs font-semibold text-[var(--text-primary)]">{t.partners.contactsTitle}</h3>
+              <h3 className="text-xs font-semibold text-ink">{t.partners.contactsTitle}</h3>
               {selectedPartner.contacts.length === 0 ? (
-                <p className="text-xs text-[var(--text-secondary)]">{t.partners.emptyContacts}</p>
+                <p className="text-xs text-pebble">{t.partners.emptyContacts}</p>
               ) : (
                 <ul className="space-y-2">
                   {selectedPartner.contacts.map((c) => (
                     <li
                       key={c.contactId}
-                      className="rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2 text-xs"
+                      className="rounded-sm border border-hairline bg-canvas px-3 py-2 text-xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-[var(--text-primary)]">{c.contactName}</span>
-                        <span className="rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                        <span className="font-semibold text-ink">{c.contactName}</span>
+                        <span className="rounded-sm border border-hairline bg-surface px-1.5 py-0.5 text-xs font-medium text-pebble">
                           {t.partners.contactRoleLabels[c.contactRole] ?? c.contactRole}
                         </span>
                       </div>
                       {c.email || c.phone ? (
-                        <div className="font-code mt-1 text-[11px] text-[var(--text-secondary)]">
+                        <div className="font-code mt-1 text-xs text-pebble">
                           {[c.email, c.phone].filter(Boolean).join(" · ")}
                         </div>
                       ) : null}
@@ -821,10 +821,10 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
               )}
 
               {canManage ? (
-                <form onSubmit={handleAddContact} noValidate className="space-y-3 border-t border-[var(--border-hairline)] pt-3">
+                <form onSubmit={handleAddContact} noValidate className="space-y-3 border-t border-hairline pt-3">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="contact-name" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                      <label htmlFor="contact-name" className="block text-xs font-semibold text-pebble">
                         {t.partners.contactNameLabel}
                       </label>
                       <input
@@ -838,20 +838,20 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         placeholder={t.partners.contactNamePlaceholder}
                         aria-invalid={Boolean(contactError)}
                         aria-describedby={contactError ? "contact-form-error" : undefined}
-                        className={`mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)] ${
-                          contactError ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                        className={`mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-sm text-ink ${
+                          contactError ? "border-danger" : "border-control"
                         }`}
                       />
                     </div>
                     <div>
-                      <label htmlFor="contact-role" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                      <label htmlFor="contact-role" className="block text-xs font-semibold text-pebble">
                         {t.partners.contactRoleLabel}
                       </label>
                       <select
                         id="contact-role"
                         value={contactRole}
                         onChange={(e) => setContactRole(e.target.value)}
-                        className="mt-1 h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-sm text-[var(--text-primary)]"
+                        className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                       >
                         <option value="COMMERCIAL">{t.partners.contactRoleLabels.COMMERCIAL}</option>
                         <option value="BILLING">{t.partners.contactRoleLabels.BILLING}</option>
@@ -859,7 +859,7 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                       </select>
                     </div>
                     <div>
-                      <label htmlFor="contact-email" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                      <label htmlFor="contact-email" className="block text-xs font-semibold text-pebble">
                         {t.partners.contactEmailLabel}
                       </label>
                       <input
@@ -868,11 +868,11 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         value={contactEmail}
                         onChange={(e) => setContactEmail(e.target.value)}
                         placeholder={t.partners.contactEmailPlaceholder}
-                        className="mt-1 h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                        className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                       />
                     </div>
                     <div>
-                      <label htmlFor="contact-phone" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                      <label htmlFor="contact-phone" className="block text-xs font-semibold text-pebble">
                         {t.partners.contactPhoneLabel}
                       </label>
                       <input
@@ -881,21 +881,21 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         value={contactPhone}
                         onChange={(e) => setContactPhone(e.target.value)}
                         placeholder={t.partners.contactPhonePlaceholder}
-                        className="font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                        className="font-code mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                       />
                     </div>
                   </div>
-                  <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
+                  <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-xs text-ink">
                     <input
                       type="checkbox"
                       checked={contactPrimary}
                       onChange={(e) => setContactPrimary(e.target.checked)}
-                      className="h-4 w-4 rounded accent-[var(--accent-primary)]"
+                      className="h-4 w-4 rounded-xs accent-ink"
                     />
                     <span>{t.partners.contactPrimaryLabel}</span>
                   </label>
                   {contactError ? (
-                    <p id="contact-form-error" role="alert" className="text-xs text-[var(--status-danger-text)]">
+                    <p id="contact-form-error" role="alert" className="text-xs text-danger">
                       {contactError}
                     </p>
                   ) : null}
@@ -903,7 +903,7 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                     <button
                       type="submit"
                       disabled={contactBusy}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-sm bg-ink px-3.5 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                     >
                       <UserPlus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                       <span>{contactBusy ? t.partners.addContactBusy : t.partners.addContactButton}</span>
@@ -914,29 +914,29 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
             </div>
 
             <div className="space-y-4 p-4">
-              <h3 className="text-xs font-semibold text-[var(--text-primary)]">
+              <h3 className="text-xs font-semibold text-ink">
                 {t.partners.profileTitle} (<span className="font-code">{detail.entity.code}</span>)
               </h3>
               {canManage ? (
                 <form onSubmit={handleSaveProfile} noValidate className="space-y-3">
                   {selectedPartner.isSupplier ? (
-                    <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-[var(--text-primary)]">
+                    <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-ink">
                       <input
                         type="checkbox"
                         checked={profSupplier}
                         onChange={(e) => setProfSupplier(e.target.checked)}
-                        className="h-4 w-4 rounded accent-[var(--accent-primary)]"
+                        className="h-4 w-4 rounded-xs accent-ink"
                       />
                       <span>{t.partners.profileSupplierCheck}</span>
                     </label>
                   ) : null}
                   {selectedPartner.isCustomer ? (
-                    <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-[var(--text-primary)]">
+                    <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-ink">
                       <input
                         type="checkbox"
                         checked={profCustomer}
                         onChange={(e) => setProfCustomer(e.target.checked)}
-                        className="h-4 w-4 rounded accent-[var(--accent-primary)]"
+                        className="h-4 w-4 rounded-xs accent-ink"
                       />
                       <span>{t.partners.profileCustomerCheck}</span>
                     </label>
@@ -944,7 +944,7 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
 
                   <div className="space-y-3">
                     <div>
-                      <label htmlFor="profile-terms" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                      <label htmlFor="profile-terms" className="block text-xs font-semibold text-pebble">
                         {t.partners.profileTermsLabel}
                       </label>
                       <input
@@ -960,13 +960,13 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         }}
                         aria-invalid={profileError?.field === "terms"}
                         aria-describedby={profileError ? "profile-form-error" : undefined}
-                        className={`font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-sm tabular-nums text-[var(--text-primary)] sm:max-w-[200px] ${
-                          profileError?.field === "terms" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                        className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-sm tabular-nums text-ink sm:max-w-[200px] ${
+                          profileError?.field === "terms" ? "border-danger" : "border-control"
                         }`}
                       />
                     </div>
                     <div>
-                      <label htmlFor="profile-notes" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                      <label htmlFor="profile-notes" className="block text-xs font-semibold text-pebble">
                         {t.partners.profileNotesLabel}
                       </label>
                       <input
@@ -975,13 +975,13 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         value={profNotes}
                         onChange={(e) => setProfNotes(e.target.value)}
                         placeholder={t.partners.profileNotesPlaceholder}
-                        className="mt-1 h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                        className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                       />
                     </div>
                   </div>
 
                   {profileError ? (
-                    <p id="profile-form-error" role="alert" className="text-xs text-[var(--status-danger-text)]">
+                    <p id="profile-form-error" role="alert" className="text-xs text-danger">
                       {profileError.message}
                     </p>
                   ) : null}
@@ -989,35 +989,35 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                   <button
                     type="submit"
                     disabled={profBusy}
-                    className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                    className="inline-flex min-h-9 items-center rounded-sm bg-ink px-3.5 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                   >
                     {profBusy ? t.partners.saveProfileBusy : t.partners.saveProfileButton}
                   </button>
                 </form>
               ) : (
-                <div className="space-y-3 text-xs text-[var(--text-secondary)]">
+                <div className="space-y-3 text-xs text-pebble">
                   <div>
                     {t.partners.scopeModeLabel}:{" "}
-                    <span className="font-semibold text-[var(--text-primary)]">
+                    <span className="font-semibold text-ink">
                       {t.partners.scopeLabels[selectedPartner.entityScopeMode] ?? selectedPartner.entityScopeMode}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {selectedPartner.effectiveSupplierEligible ? (
-                      <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--status-ok-text)]">
-                        <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         <span>{t.partners.supplierEligibleTag}</span>
                       </span>
                     ) : null}
                     {selectedPartner.effectiveCustomerEligible ? (
-                      <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--status-ok-text)]">
-                        <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         <span>{t.partners.customerEligibleTag}</span>
                       </span>
                     ) : null}
                     {!selectedPartner.effectiveSupplierEligible && !selectedPartner.effectiveCustomerEligible ? (
-                      <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-muted)]">
-                        <Lock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 py-1 text-xs font-semibold text-pebble">
+                        <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         <span>{t.partners.ineligibleTag}</span>
                       </span>
                     ) : null}
@@ -1025,7 +1025,7 @@ function PartnersSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                   {selectedPartner.currentEntityProfile ? (
                     <div>
                       {t.partners.profileTermsLabel}:{" "}
-                      <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+                      <span className="font-code font-semibold tabular-nums text-ink">
                         {Number(selectedPartner.currentEntityProfile.defaultPaymentTermsDays)}
                       </span>
                     </div>

@@ -8,9 +8,9 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 export function ScopedLoadingSheet() {
   const { t } = useLocale();
   return (
-    <div className="mx-auto max-w-5xl rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-      <div className="h-5 w-56 animate-pulse rounded bg-[var(--bg-chrome)]" />
-      <p className="mt-3 text-sm text-[var(--text-secondary)]">{t.entitySheet.loadingEntity}</p>
+    <div className="mx-auto max-w-5xl rounded-md border border-hairline bg-surface p-6">
+      <div className="h-5 w-56 animate-pulse rounded-xs bg-canvas" />
+      <p className="mt-3 text-sm text-pebble">{t.entitySheet.loadingEntity}</p>
     </div>
   );
 }
@@ -31,16 +31,16 @@ export function ScopedBoundaryError({
     <div className="mx-auto max-w-2xl">
       <section
         role="alert"
-        className={`rounded-[var(--radius-md)] border bg-[var(--bg-surface)] p-6 ${
-          isForbidden ? "border-[var(--status-warn-border)]" : "border-[var(--status-danger-border)]"
+        className={`rounded-md border bg-surface p-6 ${
+          isForbidden ? "border-hairline" : "border-hairline"
         }`}
       >
         <div className="flex items-start gap-3">
           <span
-            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border ${
+            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border ${
               isForbidden
-                ? "border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn-text)]"
-                : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]"
+                ? "bg-warn-wash text-warn"
+                : "bg-danger-wash text-danger"
             }`}
           >
             {isForbidden ? (
@@ -50,14 +50,14 @@ export function ScopedBoundaryError({
             )}
           </span>
           <div className="space-y-2">
-            <h1 className="text-lg font-semibold text-[var(--text-primary)]">
+            <h1 className="text-base font-semibold text-ink">
               {isForbidden
                 ? t.entitySheet.forbiddenTitle
                 : isNotFound
                   ? t.entitySheet.unavailableTitle
                   : t.shell.errorHeading}
             </h1>
-            <p className="text-sm text-[var(--text-secondary)]">
+            <p className="text-sm text-pebble">
               {isForbidden
                 ? t.entitySheet.forbiddenBody
                 : isNotFound
@@ -66,12 +66,12 @@ export function ScopedBoundaryError({
             </p>
           </div>
         </div>
-        <div className="mt-5 flex flex-wrap gap-3 border-t border-[var(--border-hairline)] pt-4">
+        <div className="mt-5 flex flex-wrap gap-3 border-t border-hairline pt-4">
           {!isForbidden && !isNotFound ? (
             <button
               type="button"
               onClick={onRetry}
-              className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 text-sm font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
+              className="inline-flex min-h-10 items-center gap-2 rounded-sm bg-ink px-3.5 text-sm font-semibold text-canvas hover:bg-inkline"
             >
               <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               <span>{t.shell.errorRetry}</span>
@@ -79,7 +79,7 @@ export function ScopedBoundaryError({
           ) : null}
           <Link
             href="/workspaces"
-            className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+            className="inline-flex min-h-10 items-center gap-2 rounded-sm border border-hairline bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-canvas"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             <span>{t.entitySheet.returnWorkspaces}</span>

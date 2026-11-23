@@ -304,7 +304,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     await expect(sheet).toContainText("166.500");
 
     await page.locator("#ret-tab-credits").click();
-    await expect(page.locator("#ret-tab-credits")).toHaveCSS("background-color", "rgb(14, 90, 83)");
+    await expect(page.locator("#ret-tab-credits")).toHaveCSS("border-bottom-color", "rgb(47, 91, 255)");
     const creditRow = page.locator("#ret-credits-table tbody tr", { hasText: notaRetur }).first();
     await expect(creditRow).toBeVisible();
     await expect(creditRow).toContainText("166.500");

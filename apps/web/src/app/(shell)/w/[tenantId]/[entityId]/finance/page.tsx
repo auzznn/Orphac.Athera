@@ -108,19 +108,19 @@ function parseMinorTenThousandths(raw: string): number {
 function PeriodStatusBadge({ status, label }: { status: string; label: string }) {
   const style =
     status === "OPEN"
-      ? "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-text)]"
+      ? "bg-ok-wash text-ok"
       : status === "LOCKED"
-        ? "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]"
-        : "border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn-text)]";
+        ? "bg-danger-wash text-danger"
+        : "bg-warn-wash text-warn";
 
   return (
-    <span className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 text-[11px] font-semibold ${style}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${style}`}>
       {status === "OPEN" ? (
-        <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
       ) : status === "LOCKED" ? (
-        <Lock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
       ) : (
-        <Clock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
       )}
       <span>{label}</span>
     </span>
@@ -748,11 +748,11 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline pb-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">{t.finance.heading}</h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            <span className="font-code font-semibold tabular-nums text-[var(--text-primary)]">
+          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">{t.finance.heading}</h1>
+          <p className="mt-1 text-sm text-pebble">
+            <span className="font-code font-semibold tabular-nums text-ink">
               {detail.tenant.code} · {detail.entity.code} · {detail.entity.functionalCurrencyCode}
             </span>
             {" — "}
@@ -762,7 +762,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
         <Link
           href={`/w/${tenantId}/${entityId}`}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>
@@ -772,15 +772,15 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       </div>
 
       {!canManageConfig && !canPost ? (
-        <div className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-4 py-3 text-xs text-[var(--status-warn-text)]">
+        <div className="flex items-start gap-2.5 rounded-sm bg-warn-wash px-3.5 py-3 text-xs text-warn">
           <Lock className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{t.finance.readOnlyNotice}</span>
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-hairline bg-canvas px-4 py-2.5 text-xs text-pebble">
         <div className="flex items-start gap-2">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <span>{t.finance.governanceNotice}</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -797,7 +797,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       {loadError ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-sm text-[var(--status-danger-text)]"
+          className="flex items-start gap-2.5 rounded-sm bg-danger-wash px-3.5 py-3 text-sm text-danger"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{loadError}</span>
@@ -807,7 +807,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       <div
         role="tablist"
         aria-label={t.finance.heading}
-        className="flex flex-wrap gap-1.5 border-b border-[var(--border-hairline)] pb-2"
+        className="flex flex-wrap gap-x-5 border-b border-hairline"
       >
         <button
           id="tab-btn-journals"
@@ -817,10 +817,10 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           aria-controls="panel-journals"
           onClick={() => setActiveTab("journals")}
           onKeyDown={(e) => handleTabKeyDown(e, "journals")}
-          className={`inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border px-3 text-xs font-semibold transition-colors ${
+          className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${
             activeTab === "journals"
-              ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-              : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              ? "border-b-2 border-cobalt text-ink"
+              : "border-b-2 border-transparent text-pebble hover:text-ink"
           }`}
         >
           <BookOpen className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -835,10 +835,10 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           aria-controls="panel-coa"
           onClick={() => setActiveTab("coa")}
           onKeyDown={(e) => handleTabKeyDown(e, "coa")}
-          className={`inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border px-3 text-xs font-semibold transition-colors ${
+          className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${
             activeTab === "coa"
-              ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-              : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              ? "border-b-2 border-cobalt text-ink"
+              : "border-b-2 border-transparent text-pebble hover:text-ink"
           }`}
         >
           <Landmark className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -853,10 +853,10 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           aria-controls="panel-tax"
           onClick={() => setActiveTab("tax")}
           onKeyDown={(e) => handleTabKeyDown(e, "tax")}
-          className={`inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border px-3 text-xs font-semibold transition-colors ${
+          className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${
             activeTab === "tax"
-              ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
-              : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+              ? "border-b-2 border-cobalt text-ink"
+              : "border-b-2 border-transparent text-pebble hover:text-ink"
           }`}
         >
           <CalendarClock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -867,14 +867,14 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       {activeTab === "journals" ? (
         <div id="panel-journals" role="tabpanel" aria-labelledby="tab-btn-journals" className="space-y-6">
           {canPost ? (
-            <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+            <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
                 <div className="flex items-center gap-2">
-                  <FileSpreadsheet className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-                  <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.finance.composerTitle}</h2>
+                  <FileSpreadsheet className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+                  <h2 className="text-xs font-semibold text-ink">{t.finance.composerTitle}</h2>
                 </div>
-                <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-warn-text)]">
-                  <Clock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
+                  <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                   <span>{t.finance.draftBadge}</span>
                 </span>
               </div>
@@ -882,7 +882,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               <form onSubmit={handlePostJournal} noValidate className="space-y-4 p-4">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
                   <div className="sm:col-span-3">
-                    <label htmlFor="journal-date" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                    <label htmlFor="journal-date" className="block text-xs font-semibold text-pebble">
                       {t.finance.postingDateLabel}
                     </label>
                     <input
@@ -895,16 +895,16 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       }}
                       aria-invalid={composerError?.field === "date"}
                       aria-describedby={composerError?.field === "date" ? "composer-error" : undefined}
-                      className={`font-code mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm tabular-nums text-[var(--text-primary)] ${
+                      className={`font-code mt-1.5 h-10 w-full rounded-sm border bg-surface px-3 text-sm tabular-nums text-ink ${
                         composerError?.field === "date"
-                          ? "border-[var(--status-danger-text)]"
-                          : "border-[var(--border-strong)]"
+                          ? "border-danger"
+                          : "border-control"
                       }`}
                     />
                   </div>
 
                   <div className="sm:col-span-4">
-                    <label htmlFor="journal-source-key" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                    <label htmlFor="journal-source-key" className="block text-xs font-semibold text-pebble">
                       {t.finance.sourceKeyLabel}
                     </label>
                     <input
@@ -918,16 +918,16 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       placeholder={t.finance.sourceKeyPlaceholder}
                       aria-invalid={composerError?.field === "sourceKey"}
                       aria-describedby={composerError?.field === "sourceKey" ? "composer-error" : undefined}
-                      className={`font-code mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] ${
+                      className={`font-code mt-1.5 h-10 w-full rounded-sm border bg-surface px-3 text-sm text-ink ${
                         composerError?.field === "sourceKey"
-                          ? "border-[var(--status-danger-text)]"
-                          : "border-[var(--border-strong)]"
+                          ? "border-danger"
+                          : "border-control"
                       }`}
                     />
                   </div>
 
                   <div className="sm:col-span-5">
-                    <label htmlFor="journal-memo" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                    <label htmlFor="journal-memo" className="block text-xs font-semibold text-pebble">
                       {t.finance.memoLabel}
                     </label>
                     <input
@@ -941,20 +941,20 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       placeholder={t.finance.memoPlaceholder}
                       aria-invalid={composerError?.field === "memo"}
                       aria-describedby={composerError?.field === "memo" ? "composer-error" : undefined}
-                      className={`mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] ${
+                      className={`mt-1.5 h-10 w-full rounded-sm border bg-surface px-3 text-sm text-ink ${
                         composerError?.field === "memo"
-                          ? "border-[var(--status-danger-text)]"
-                          : "border-[var(--border-strong)]"
+                          ? "border-danger"
+                          : "border-control"
                       }`}
                     />
                   </div>
                 </div>
 
-                <div className="space-y-2.5 border-t border-[var(--border-hairline)] pt-3">
+                <div className="space-y-2.5 border-t border-hairline pt-3">
                   {draftLines.map((line, idx) => (
-                    <div key={line.key} className="grid grid-cols-1 gap-2 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-2.5 sm:grid-cols-12">
+                    <div key={line.key} className="grid grid-cols-1 gap-2 rounded-sm border border-hairline bg-canvas p-2.5 sm:grid-cols-12">
                       <div className="sm:col-span-4">
-                        <label htmlFor={`draft-acc-${idx}`} className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                        <label htmlFor={`draft-acc-${idx}`} className="block text-xs font-semibold text-pebble">
                           {t.finance.lineAccountLabel} #{idx + 1}
                         </label>
                         <select
@@ -965,7 +965,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                             setDraftLines((prev) => prev.map((x, i) => (i === idx ? { ...x, accountId: val } : x)));
                             if (composerError) setComposerError(null);
                           }}
-                          className="mt-1 h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                          className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                         >
                           {postableAccounts.map((acc) => (
                             <option key={acc.accountId} value={acc.accountId}>
@@ -976,7 +976,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       </div>
 
                       <div className="sm:col-span-3">
-                        <label htmlFor={`draft-desc-${idx}`} className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                        <label htmlFor={`draft-desc-${idx}`} className="block text-xs font-semibold text-pebble">
                           {t.finance.lineDescLabel}
                         </label>
                         <input
@@ -988,12 +988,12 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                             setDraftLines((prev) => prev.map((x, i) => (i === idx ? { ...x, description: val } : x)));
                           }}
                           placeholder={t.finance.lineDescPlaceholder}
-                          className="mt-1 h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                          className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                         />
                       </div>
 
                       <div className="sm:col-span-2">
-                        <label htmlFor={`draft-debit-${idx}`} className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                        <label htmlFor={`draft-debit-${idx}`} className="block text-xs font-semibold text-pebble">
                           {t.finance.lineDebitLabel}
                         </label>
                         <input
@@ -1007,12 +1007,12 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                             setDraftLines((prev) => prev.map((x, i) => (i === idx ? { ...x, debit: val } : x)));
                             if (composerError) setComposerError(null);
                           }}
-                          className="font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-right text-xs tabular-nums text-[var(--text-primary)]"
+                          className="font-code mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-right text-sm tabular-nums text-ink"
                         />
                       </div>
 
                       <div className="sm:col-span-2">
-                        <label htmlFor={`draft-credit-${idx}`} className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                        <label htmlFor={`draft-credit-${idx}`} className="block text-xs font-semibold text-pebble">
                           {t.finance.lineCreditLabel}
                         </label>
                         <input
@@ -1026,7 +1026,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                             setDraftLines((prev) => prev.map((x, i) => (i === idx ? { ...x, credit: val } : x)));
                             if (composerError) setComposerError(null);
                           }}
-                          className="font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-right text-xs tabular-nums text-[var(--text-primary)]"
+                          className="font-code mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-right text-sm tabular-nums text-ink"
                         />
                       </div>
 
@@ -1036,7 +1036,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                             type="button"
                             aria-label={`${t.finance.removeLineLabel} #${idx + 1}`}
                             onClick={() => setDraftLines((prev) => prev.filter((_, i) => i !== idx))}
-                            className="inline-flex h-9 w-full items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger-text)]"
+                            className="inline-flex h-9 w-full items-center justify-center rounded-sm border border-hairline bg-surface text-pebble hover:bg-danger-wash hover:text-danger"
                           >
                             <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                           </button>
@@ -1048,26 +1048,26 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-hairline bg-canvas px-3.5 py-2.5 text-xs">
                   <div className="flex flex-wrap items-center gap-4">
                     <div>
-                      <span className="text-[var(--text-secondary)]">{t.finance.totalDebitLabel}: </span>
-                      <span className="font-code font-semibold tabular-nums whitespace-nowrap text-[var(--text-primary)]">
+                      <span className="text-pebble">{t.finance.totalDebitLabel}: </span>
+                      <span className="font-code font-semibold tabular-nums whitespace-nowrap text-ink">
                         {formatIdr(draftDebitTotal)}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[var(--text-secondary)]">{t.finance.totalCreditLabel}: </span>
-                      <span className="font-code font-semibold tabular-nums whitespace-nowrap text-[var(--text-primary)]">
+                      <span className="text-pebble">{t.finance.totalCreditLabel}: </span>
+                      <span className="font-code font-semibold tabular-nums whitespace-nowrap text-ink">
                         {formatIdr(draftCreditTotal)}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[var(--text-secondary)]">{t.finance.deltaLabel}: </span>
+                      <span className="text-pebble">{t.finance.deltaLabel}: </span>
                       <span
                         data-testid="draft-balance-delta"
                         className={`font-code font-semibold tabular-nums whitespace-nowrap ${
-                          isDraftBalanced ? "text-[var(--status-ok-text)]" : "text-[var(--status-danger-text)]"
+                          "text-ink"
                         }`}
                       >
                         {formatIdr(draftDelta)}
@@ -1076,10 +1076,10 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   </div>
                   <span
                     data-testid="draft-balance-badge"
-                    className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                       isDraftBalanced
-                        ? "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-text)]"
-                        : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]"
+                        ? "bg-ok-wash text-ok"
+                        : "bg-danger-wash text-danger"
                     }`}
                   >
                     {isDraftBalanced ? (
@@ -1092,7 +1092,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 </div>
 
                 {composerError ? (
-                  <p id="composer-error" role="alert" className="text-xs font-medium text-[var(--status-danger-text)]">
+                  <p id="composer-error" role="alert" className="text-xs font-medium text-danger">
                     {composerError.message}
                   </p>
                 ) : null}
@@ -1112,7 +1112,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         },
                       ])
                     }
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
                   >
                     <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                     <span>{t.finance.addLineButton}</span>
@@ -1121,7 +1121,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   <button
                     type="submit"
                     disabled={composerBusy}
-                    className="inline-flex min-h-10 items-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-sm font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                    className="inline-flex min-h-10 items-center rounded-sm bg-ink px-4 text-sm font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                   >
                     {composerBusy ? t.finance.postJournalBusy : t.finance.postJournalButton}
                   </button>
@@ -1130,15 +1130,15 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             </section>
           ) : null}
 
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-              <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.finance.ledgerTitle}</h2>
-              <span className="font-code text-xs tabular-nums text-[var(--text-secondary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+              <h2 className="text-xs font-semibold text-ink">{t.finance.ledgerTitle}</h2>
+              <span className="font-code text-xs tabular-nums text-pebble">
                 {Number(journalsData.totalCount)}
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 border-b border-[var(--border-hairline)] p-4 sm:grid-cols-12">
+            <div className="grid grid-cols-1 gap-3 border-b border-hairline p-4 sm:grid-cols-12">
               <div className="sm:col-span-6">
                 <input
                   aria-label={t.finance.searchPlaceholder}
@@ -1146,7 +1146,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
                   placeholder={t.finance.searchPlaceholder}
-                  className="h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
               </div>
               <div className="sm:col-span-3">
@@ -1154,7 +1154,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   aria-label={t.finance.periodFilterAll}
                   value={periodFilter}
                   onChange={(e) => setPeriodFilter(e.target.value)}
-                  className="h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 >
                   <option value="">{t.finance.periodFilterAll}</option>
                   {periodsData.items.map((p) => (
@@ -1169,7 +1169,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   aria-label={t.finance.kindFilterAll}
                   value={kindFilter}
                   onChange={(e) => setKindFilter(e.target.value)}
-                  className="h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                  className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 >
                   <option value="">{t.finance.kindFilterAll}</option>
                   <option value="STANDARD">{t.finance.postedBadge}</option>
@@ -1179,11 +1179,11 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             </div>
 
             {journalsData.items.length === 0 ? (
-              <div className="px-4 py-8 text-center text-sm text-[var(--text-secondary)]">{t.finance.emptyJournals}</div>
+              <div className="px-4 py-8 text-center text-sm text-pebble">{t.finance.emptyJournals}</div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="block w-full border-collapse text-left text-sm md:table">
-                  <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-secondary)] md:table-header-group">
+                <table className="block w-full border-collapse text-left text-[13px] md:table">
+                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="px-3 py-2.5">{t.finance.colJournalNumber}</th>
                       <th scope="col" className="px-3 py-2.5">{t.finance.colDatePeriod}</th>
@@ -1198,28 +1198,28 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       return (
                         <tr
                           key={j.journalId}
-                          className={`block border-b border-[var(--border-hairline)] p-4 last:border-b-0 md:table-row md:p-0 ${
-                            isSelected ? "bg-[var(--accent-tint)]" : ""
+                          className={`block border-b border-hairline p-4 last:border-b-0 md:table-row md:p-0 ${
+                            isSelected ? "bg-cobalt-wash" : ""
                           }`}
                         >
                           <td className="block pb-1.5 md:table-cell md:px-3 md:py-3 md:align-top">
-                            <div className="font-code text-xs font-semibold whitespace-nowrap text-[var(--text-primary)]">
+                            <div className="font-code text-xs font-semibold whitespace-nowrap text-ink">
                               {j.journalNumber}
                             </div>
                             <div className="mt-1">
                               {j.entryKind === "REVERSAL" ? (
-                                <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-warn-text)]">
-                                  <RotateCcw className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
+                                  <RotateCcw className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                                   <span>{t.finance.reversalEntryBadge}</span>
                                 </span>
                               ) : j.isReversed ? (
-                                <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-danger-text)]">
-                                  <RotateCcw className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-danger-wash px-2.5 py-1 text-xs font-semibold text-danger">
+                                  <RotateCcw className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                                   <span>{t.finance.reversedBadge}</span>
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-ok-text)]">
-                                  <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
+                                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                                   <span>{t.finance.postedBadge}</span>
                                 </span>
                               )}
@@ -1227,32 +1227,32 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           </td>
 
                           <td className="block pb-1.5 md:table-cell md:px-3 md:py-3 md:align-top">
-                            <span className="mr-1.5 text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="mr-1.5 text-xs font-medium text-pebble md:hidden">
                               {t.finance.colDatePeriod}:
                             </span>
-                            <div className="font-code text-xs tabular-nums whitespace-nowrap text-[var(--text-primary)]">
+                            <div className="font-code text-xs tabular-nums whitespace-nowrap text-ink">
                               {j.postingDate}
                             </div>
-                            <div className="font-code text-[11px] whitespace-nowrap text-[var(--text-secondary)]">
+                            <div className="font-code text-xs whitespace-nowrap text-pebble">
                               {j.periodCode}
                             </div>
                           </td>
 
                           <td className="block min-w-0 pb-2 md:table-cell md:px-3 md:py-3 md:align-top">
-                            <div className="text-xs font-medium break-words text-[var(--text-primary)]">{j.description}</div>
-                            <div className="font-code mt-0.5 text-[11px] break-all text-[var(--text-secondary)]">
+                            <div className="text-xs font-medium break-words text-ink">{j.description}</div>
+                            <div className="font-code mt-0.5 text-xs break-all text-pebble">
                               {j.sourceModule} · {j.sourceEventKey}
                             </div>
                           </td>
 
                           <td className="block pb-2 md:table-cell md:px-3 md:py-3 md:text-right md:align-top">
-                            <span className="mr-1.5 text-xs font-medium text-[var(--text-secondary)] md:hidden">
+                            <span className="mr-1.5 text-xs font-medium text-pebble md:hidden">
                               {t.finance.colDebitCredit}:
                             </span>
-                            <div className="font-code text-xs font-semibold tabular-nums whitespace-nowrap text-[var(--text-primary)]">
+                            <div className="font-code text-xs font-semibold tabular-nums whitespace-nowrap text-ink">
                               {formatIdr(Number(j.totalDebit))}
                             </div>
-                            <div className="text-[11px] text-[var(--text-secondary)]">
+                            <div className="text-xs text-pebble">
                               {Number(j.lineCount)} {t.finance.linesUnitLabel}
                             </div>
                           </td>
@@ -1262,7 +1262,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                               type="button"
                               aria-label={`${canPost ? t.finance.manageButton : t.finance.viewOnlyButton} (${j.journalNumber})`}
                               onClick={() => setSelectedJournalId(j.journalId)}
-                              className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
                             >
                               {canPost ? t.finance.manageButton : t.finance.viewOnlyButton}
                             </button>
@@ -1277,27 +1277,27 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           </section>
 
           {selectedJournal ? (
-            <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)]">
-              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+            <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
                 <div>
-                  <h2 className="text-xs font-semibold text-[var(--text-primary)]">
+                  <h2 className="text-xs font-semibold text-ink">
                     {t.finance.detailTitle} —{" "}
                     <span className="font-code whitespace-nowrap">{selectedJournal.journalNumber}</span>
                   </h2>
-                  <p className="font-code mt-0.5 text-[11px] tabular-nums text-[var(--text-secondary)]">
+                  <p className="font-code mt-0.5 text-xs tabular-nums text-pebble">
                     {formatJakartaDateTime(selectedJournal.postedAtUtc, locale)}
                   </p>
                 </div>
-                <div className="space-y-1 text-right text-[11px] text-[var(--text-secondary)]">
+                <div className="space-y-1 text-right text-xs text-pebble">
                   <div>
                     <span>{t.finance.sourceTraceLabel}: </span>
-                    <span className="font-code text-[var(--text-primary)]">
+                    <span className="font-code text-ink">
                       {selectedJournal.sourceModule} / {selectedJournal.sourceEventKey}
                     </span>
                   </div>
                   <div>
                     <span>{t.finance.payloadHashLabel}: </span>
-                    <span className="font-code text-[var(--text-primary)]" title={selectedJournal.payloadHash}>
+                    <span className="font-code text-ink" title={selectedJournal.payloadHash}>
                       {selectedJournal.payloadHash.slice(0, 16)}…
                     </span>
                   </div>
@@ -1306,12 +1306,12 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
               <div className="space-y-4 p-4">
                 {selectedJournal.reversalOfJournalId || selectedJournal.reversedByJournalId ? (
-                  <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 rounded-sm border border-hairline bg-canvas px-3 py-2 text-xs">
                     {selectedJournal.reversalOfJournalId ? (
                       <button
                         type="button"
                         onClick={() => setSelectedJournalId(selectedJournal.reversalOfJournalId!)}
-                        className="inline-flex min-h-8 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
                       >
                         <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                         <span>{t.finance.viewOriginalJournalButton}</span>
@@ -1321,7 +1321,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       <button
                         type="button"
                         onClick={() => setSelectedJournalId(selectedJournal.reversedByJournalId!)}
-                        className="inline-flex min-h-8 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
                       >
                         <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                         <span>{t.finance.viewReversalJournalButton}</span>
@@ -1330,9 +1330,9 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   </div>
                 ) : null}
 
-                <div className="overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--border-hairline)]">
-                  <table className="w-full border-collapse text-left text-xs">
-                    <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold text-[var(--text-secondary)] sm:table-header-group">
+                <div className="overflow-x-auto rounded-sm border border-hairline">
+                  <table className="w-full border-collapse text-left text-[13px]">
+                    <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble sm:table-header-group">
                       <tr>
                         <th scope="col" className="px-3 py-2">{t.finance.colLineAccount}</th>
                         <th scope="col" className="px-3 py-2">{t.finance.colLineMemo}</th>
@@ -1342,53 +1342,53 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     </thead>
                     <tbody>
                       {selectedJournal.lines.map((line) => (
-                        <tr key={line.lineId} className="block border-b border-[var(--border-hairline)] p-3 last:border-b-0 sm:table-row sm:p-0">
+                        <tr key={line.lineId} className="block border-b border-hairline p-3 last:border-b-0 sm:table-row sm:p-0">
                           <td className="block pb-1 sm:table-cell sm:px-3 sm:py-2">
-                            <span className="font-code font-semibold whitespace-nowrap text-[var(--text-primary)]">
+                            <span className="font-code font-semibold whitespace-nowrap text-ink">
                               {line.accountCode}
                             </span>{" "}
-                            <span className="text-[var(--text-secondary)]">{line.accountName}</span>
+                            <span className="text-pebble">{line.accountName}</span>
                           </td>
-                          <td className="block pb-1 text-[var(--text-secondary)] sm:table-cell sm:px-3 sm:py-2">
+                          <td className="block pb-1 text-pebble sm:table-cell sm:px-3 sm:py-2">
                             {line.description ?? "—"}
                           </td>
                           <td className="block pb-0.5 sm:table-cell sm:px-3 sm:py-2 sm:text-right">
-                            <span className="mr-1.5 font-medium text-[var(--text-secondary)] sm:hidden">
+                            <span className="mr-1.5 font-medium text-pebble sm:hidden">
                               {t.finance.colLineDebit}:
                             </span>
-                            <span className="font-code tabular-nums whitespace-nowrap text-[var(--text-primary)]">
+                            <span className="font-code tabular-nums whitespace-nowrap text-ink">
                               {Number(line.debitAmount) > 0 ? formatIdr(Number(line.debitAmount)) : "—"}
                             </span>
                           </td>
                           <td className="block sm:table-cell sm:px-3 sm:py-2 sm:text-right">
-                            <span className="mr-1.5 font-medium text-[var(--text-secondary)] sm:hidden">
+                            <span className="mr-1.5 font-medium text-pebble sm:hidden">
                               {t.finance.colLineCredit}:
                             </span>
-                            <span className="font-code tabular-nums whitespace-nowrap text-[var(--text-primary)]">
+                            <span className="font-code tabular-nums whitespace-nowrap text-ink">
                               {Number(line.creditAmount) > 0 ? formatIdr(Number(line.creditAmount)) : "—"}
                             </span>
                           </td>
                         </tr>
                       ))}
                     </tbody>
-                    <tfoot className="border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-semibold">
+                    <tfoot className="border-t border-hairline bg-canvas font-semibold">
                       <tr className="block p-3 sm:table-row sm:p-0">
-                        <td colSpan={2} className="block pb-1 text-[var(--text-primary)] sm:table-cell sm:px-3 sm:py-2">
+                        <td colSpan={2} className="block pb-1 text-ink sm:table-cell sm:px-3 sm:py-2">
                           {t.finance.totalDebitLabel} / {t.finance.totalCreditLabel}
                         </td>
                         <td className="block pb-0.5 sm:table-cell sm:px-3 sm:py-2 sm:text-right">
-                          <span className="mr-1.5 font-medium text-[var(--text-secondary)] sm:hidden">
+                          <span className="mr-1.5 font-medium text-pebble sm:hidden">
                             {t.finance.totalDebitLabel}:
                           </span>
-                          <span className="font-code tabular-nums whitespace-nowrap text-[var(--text-primary)]">
+                          <span className="font-code tabular-nums whitespace-nowrap text-ink">
                             {formatIdr(Number(selectedJournal.totalDebit))}
                           </span>
                         </td>
                         <td className="block sm:table-cell sm:px-3 sm:py-2 sm:text-right">
-                          <span className="mr-1.5 font-medium text-[var(--text-secondary)] sm:hidden">
+                          <span className="mr-1.5 font-medium text-pebble sm:hidden">
                             {t.finance.totalCreditLabel}:
                           </span>
-                          <span className="font-code tabular-nums whitespace-nowrap text-[var(--text-primary)]">
+                          <span className="font-code tabular-nums whitespace-nowrap text-ink">
                             {formatIdr(Number(selectedJournal.totalCredit))}
                           </span>
                         </td>
@@ -1401,15 +1401,15 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   <form
                     onSubmit={handleReverseJournal}
                     noValidate
-                    className="space-y-3 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--bg-subtle)] p-3.5"
+                    className="space-y-3 rounded-sm border border-hairline bg-canvas p-3.5"
                   >
-                    <h3 className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-                      <RotateCcw className="h-3.5 w-3.5 text-[var(--status-danger-text)]" strokeWidth={1.75} aria-hidden="true" />
+                    <h3 className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                      <RotateCcw className="h-3.5 w-3.5 text-danger" strokeWidth={1.75} aria-hidden="true" />
                       <span>{t.finance.reverseSectionTitle}</span>
                     </h3>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
                       <div className="sm:col-span-3">
-                        <label htmlFor="reversal-date" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                        <label htmlFor="reversal-date" className="block text-xs font-semibold text-pebble">
                           {t.finance.reverseDateLabel}
                         </label>
                         <input
@@ -1422,13 +1422,13 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           }}
                           aria-invalid={reversalError?.field === "date"}
                           aria-describedby={reversalError?.field === "date" ? "reversal-error" : undefined}
-                          className={`font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-sm tabular-nums text-[var(--text-primary)] ${
-                            reversalError?.field === "date" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                          className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-sm tabular-nums text-ink ${
+                            reversalError?.field === "date" ? "border-danger" : "border-control"
                           }`}
                         />
                       </div>
                       <div className="sm:col-span-6">
-                        <label htmlFor="reversal-reason" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                        <label htmlFor="reversal-reason" className="block text-xs font-semibold text-pebble">
                           {t.finance.reverseReasonLabel}
                         </label>
                         <input
@@ -1442,8 +1442,8 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           placeholder={t.finance.reverseReasonPlaceholder}
                           aria-invalid={reversalError?.field === "reason"}
                           aria-describedby={reversalError?.field === "reason" ? "reversal-error" : undefined}
-                          className={`mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)] ${
-                            reversalError?.field === "reason" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                          className={`mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-sm text-ink ${
+                            reversalError?.field === "reason" ? "border-danger" : "border-control"
                           }`}
                         />
                       </div>
@@ -1451,14 +1451,14 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         <button
                           type="submit"
                           disabled={reversalBusy}
-                          className="inline-flex min-h-9 w-full items-center justify-center rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] disabled:opacity-60"
+                          className="inline-flex min-h-9 w-full items-center justify-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-danger hover:bg-danger-wash disabled:opacity-60"
                         >
                           {reversalBusy ? t.finance.reverseBusy : t.finance.reverseButton}
                         </button>
                       </div>
                     </div>
                     {reversalError ? (
-                      <p id="reversal-error" role="alert" className="text-xs font-medium text-[var(--status-danger-text)]">
+                      <p id="reversal-error" role="alert" className="text-xs font-medium text-danger">
                         {reversalError.message}
                       </p>
                     ) : null}
@@ -1473,13 +1473,13 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       {activeTab === "coa" ? (
         <div id="panel-coa" role="tabpanel" aria-labelledby="tab-btn-coa" className="space-y-6">
           {canManageConfig ? (
-            <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-              <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-                <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.finance.addAccountTitle}</h2>
+            <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+              <div className="border-b border-hairline bg-canvas px-4 py-2.5">
+                <h2 className="text-xs font-semibold text-ink">{t.finance.addAccountTitle}</h2>
               </div>
               <form onSubmit={handleCreateAccount} noValidate className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-12">
                 <div className="sm:col-span-3">
-                  <label htmlFor="new-acc-code" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                  <label htmlFor="new-acc-code" className="block text-xs font-semibold text-pebble">
                     {t.finance.accountCodeLabel}
                   </label>
                   <input
@@ -1493,13 +1493,13 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     placeholder="5310"
                     aria-invalid={accountError?.field === "code"}
                     aria-describedby={accountError?.field === "code" ? "account-create-error" : undefined}
-                    className={`font-code mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm uppercase text-[var(--text-primary)] ${
-                      accountError?.field === "code" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                    className={`font-code mt-1.5 h-10 w-full rounded-sm border bg-surface px-3 text-sm text-ink ${
+                      accountError?.field === "code" ? "border-danger" : "border-control"
                     }`}
                   />
                 </div>
                 <div className="sm:col-span-5">
-                  <label htmlFor="new-acc-name" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                  <label htmlFor="new-acc-name" className="block text-xs font-semibold text-pebble">
                     {t.finance.accountNameLabel}
                   </label>
                   <input
@@ -1513,20 +1513,20 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     placeholder="Beban Sewa Gudang"
                     aria-invalid={accountError?.field === "name"}
                     aria-describedby={accountError?.field === "name" ? "account-create-error" : undefined}
-                    className={`mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] ${
-                      accountError?.field === "name" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                    className={`mt-1.5 h-10 w-full rounded-sm border bg-surface px-3 text-sm text-ink ${
+                      accountError?.field === "name" ? "border-danger" : "border-control"
                     }`}
                   />
                 </div>
                 <div className="sm:col-span-4">
-                  <label htmlFor="new-acc-type" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                  <label htmlFor="new-acc-type" className="block text-xs font-semibold text-pebble">
                     {t.finance.accountTypeLabel}
                   </label>
                   <select
                     id="new-acc-type"
                     value={newAccType}
                     onChange={(e) => setNewAccType(e.target.value)}
-                    className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                    className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                   >
                     {["ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"].map((typ) => (
                       <option key={typ} value={typ}>
@@ -1537,14 +1537,14 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 </div>
 
                 <div className="sm:col-span-4">
-                  <label htmlFor="new-acc-category" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                  <label htmlFor="new-acc-category" className="block text-xs font-semibold text-pebble">
                     {t.finance.accountCategoryLabel}
                   </label>
                   <select
                     id="new-acc-category"
                     value={newAccCategory}
                     onChange={(e) => setNewAccCategory(e.target.value)}
-                    className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                    className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                   >
                     {ACCOUNT_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -1555,14 +1555,14 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 </div>
 
                 <div className="sm:col-span-4">
-                  <label htmlFor="new-acc-parent" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                  <label htmlFor="new-acc-parent" className="block text-xs font-semibold text-pebble">
                     {t.finance.parentAccountLabel}
                   </label>
                   <select
                     id="new-acc-parent"
                     value={newAccParentId}
                     onChange={(e) => setNewAccParentId(e.target.value)}
-                    className="mt-1.5 h-10 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)]"
+                    className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                   >
                     <option value="">{t.finance.noParentOption}</option>
                     {headerAccounts.map((h) => (
@@ -1574,29 +1574,29 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 </div>
 
                 <div className="flex flex-col justify-end gap-1 sm:col-span-4">
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-ink">
                     <input
                       type="checkbox"
                       checked={newAccCategory !== "HEADER_GROUP" && newAccAllowPosting}
                       disabled={newAccCategory === "HEADER_GROUP"}
                       onChange={(e) => setNewAccAllowPosting(e.target.checked)}
-                      className="h-4 w-4 rounded accent-[var(--accent-primary)]"
+                      className="h-4 w-4 rounded-xs accent-ink"
                     />
                     <span>{t.finance.allowPostingCheck}</span>
                   </label>
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-ink">
                     <input
                       type="checkbox"
                       checked={newAccControl}
                       onChange={(e) => setNewAccControl(e.target.checked)}
-                      className="h-4 w-4 rounded accent-[var(--accent-primary)]"
+                      className="h-4 w-4 rounded-xs accent-ink"
                     />
                     <span>{t.finance.controlAccountCheck}</span>
                   </label>
                 </div>
 
                 {accountError ? (
-                  <p id="account-create-error" role="alert" className="text-xs font-medium text-[var(--status-danger-text)] sm:col-span-12">
+                  <p id="account-create-error" role="alert" className="text-xs font-medium text-danger sm:col-span-12">
                     {accountError.message}
                   </p>
                 ) : null}
@@ -1605,7 +1605,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   <button
                     type="submit"
                     disabled={accountBusy}
-                    className="inline-flex min-h-10 items-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-sm font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                    className="inline-flex min-h-10 items-center rounded-sm bg-ink px-4 text-sm font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                   >
                     {accountBusy ? t.finance.createAccountBusy : t.finance.createAccountButton}
                   </button>
@@ -1614,21 +1614,21 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             </section>
           ) : null}
 
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-              <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.finance.coaTitle}</h2>
-              <span className="font-code text-xs tabular-nums text-[var(--text-secondary)]">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="flex items-center justify-between border-b border-hairline bg-canvas px-4 py-2.5">
+              <h2 className="text-xs font-semibold text-ink">{t.finance.coaTitle}</h2>
+              <span className="font-code text-xs tabular-nums text-pebble">
                 {Number(accountsData.items.length)}
               </span>
             </div>
             {accountTableError ? (
-              <p id="account-table-error" role="alert" className="border-b border-[var(--border-hairline)] bg-[var(--status-danger-bg)] px-4 py-2.5 text-xs text-[var(--status-danger-text)]">
+              <p id="account-table-error" role="alert" className="border-b border-hairline bg-danger-wash px-4 py-2.5 text-xs text-danger">
                 {accountTableError}
               </p>
             ) : null}
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+              <table className="w-full border-collapse text-left text-[13px]">
+                <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="px-4 py-2.5">{t.finance.accountCodeLabel} &amp; {t.finance.accountNameLabel}</th>
                     <th scope="col" className="px-4 py-2.5">{t.finance.accountTypeLabel}</th>
@@ -1642,30 +1642,30 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     return (
                       <tr
                         key={acc.accountId}
-                        className={`block border-b border-[var(--border-hairline)] p-3 last:border-b-0 md:table-row md:p-0 ${
-                          isHeader ? "bg-[var(--bg-subtle)] font-semibold" : ""
+                        className={`block border-b border-hairline p-3 last:border-b-0 md:table-row md:p-0 ${
+                          isHeader ? "bg-canvas font-semibold" : ""
                         }`}
                       >
                         <td className="block pb-1 md:table-cell md:px-4 md:py-2.5">
-                          <span className={`font-code inline-flex items-center whitespace-nowrap text-[var(--text-primary)] ${acc.parentAccountId ? "md:pl-4" : ""}`}>
+                          <span className={`font-code inline-flex items-center whitespace-nowrap text-ink ${acc.parentAccountId ? "md:pl-4" : ""}`}>
                             {acc.parentAccountId ? (
-                              <CornerDownRight className="mr-1 h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" strokeWidth={1.75} aria-hidden="true" />
+                              <CornerDownRight className="mr-1 h-3.5 w-3.5 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
                             ) : null}
                             {acc.accountCode}
                           </span>{" "}
-                          <span className="text-[var(--text-primary)]">{acc.name}</span>
+                          <span className="text-ink">{acc.name}</span>
                         </td>
-                        <td className="block pb-1 text-[var(--text-secondary)] md:table-cell md:px-4 md:py-2.5">
+                        <td className="block pb-1 text-pebble md:table-cell md:px-4 md:py-2.5">
                           {t.finance.accountTypeLabels[acc.accountType] ?? acc.accountType} ·{" "}
                           {t.finance.normalBalanceLabels[acc.normalBalance] ?? acc.normalBalance}
                         </td>
                         <td className="block pb-1.5 md:table-cell md:px-4 md:py-2.5">
                           <div className="flex flex-wrap gap-1.5">
-                            <span className="rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]">
+                            <span className="rounded-sm border border-hairline bg-surface px-2 py-0.5 text-xs text-pebble">
                               {isHeader ? t.finance.headerGroupTag : t.finance.postableTag}
                             </span>
                             {acc.isControlAccount ? (
-                              <span className="rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-warn-text)]">
+                              <span className="rounded-sm bg-warn-wash px-2 py-0.5 text-xs font-semibold text-warn">
                                 {t.finance.controlTag}
                               </span>
                             ) : null}
@@ -1674,16 +1674,16 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         <td className="block md:table-cell md:px-4 md:py-2.5 md:text-right">
                           <div className="flex flex-wrap items-center gap-2 md:justify-end">
                             <span
-                              className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 text-[11px] font-semibold ${
+                              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                                 acc.status === "ACTIVE"
-                                  ? "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-text)]"
-                                  : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]"
+                                  ? "bg-ok-wash text-ok"
+                                  : "bg-danger-wash text-danger"
                               }`}
                             >
                               {acc.status === "ACTIVE" ? (
-                                <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                               ) : (
-                                <AlertCircle className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                                <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                               )}
                               <span>{acc.status === "ACTIVE" ? t.partners.statusLabels.ACTIVE : t.partners.statusLabels.INACTIVE}</span>
                             </span>
@@ -1692,7 +1692,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                                 type="button"
                                 disabled={accountToggleBusyId === acc.accountId}
                                 onClick={() => handleToggleAccountStatus(acc)}
-                                className="inline-flex min-h-8 items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-chrome)] disabled:opacity-60"
+                                className="inline-flex min-h-8 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
                               >
                                 {acc.status === "ACTIVE" ? t.finance.deactivateAccountButton : t.finance.activateAccountButton}
                               </button>
@@ -1707,18 +1707,18 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-              <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.finance.mappingsTitle}</h2>
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5">
+              <h2 className="text-xs font-semibold text-ink">{t.finance.mappingsTitle}</h2>
             </div>
             {mappingError ? (
-              <p role="alert" className="border-b border-[var(--border-hairline)] bg-[var(--status-danger-bg)] px-4 py-2.5 text-xs text-[var(--status-danger-text)]">
+              <p role="alert" className="border-b border-hairline bg-danger-wash px-4 py-2.5 text-xs text-danger">
                 {mappingError}
               </p>
             ) : null}
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+              <table className="w-full border-collapse text-left text-[13px]">
+                <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="px-4 py-2.5">{t.finance.colPurpose}</th>
                     <th scope="col" className="px-4 py-2.5">{t.finance.colMappedAccount}</th>
@@ -1731,12 +1731,12 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     const draftAccountId = mappingDrafts[purpose] ?? current?.accountId ?? "";
                     const isDirty = Boolean(draftAccountId && draftAccountId !== (current?.accountId ?? ""));
                     return (
-                      <tr key={purpose} className="block border-b border-[var(--border-hairline)] p-3 last:border-b-0 md:table-row md:p-0">
+                      <tr key={purpose} className="block border-b border-hairline p-3 last:border-b-0 md:table-row md:p-0">
                         <td className="block pb-1.5 md:table-cell md:px-4 md:py-2.5">
-                          <div className="font-semibold text-[var(--text-primary)]">
+                          <div className="font-semibold text-ink">
                             {t.finance.mappingPurposeLabels[purpose] ?? purpose}
                           </div>
-                          <div className="font-code text-[11px] text-[var(--text-secondary)]">{purpose}</div>
+                          <div className="font-code text-xs text-pebble">{purpose}</div>
                         </td>
                         <td className="block pb-2 md:table-cell md:px-4 md:py-2.5">
                           {canManageConfig ? (
@@ -1748,7 +1748,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                                 setMappingDrafts((prev) => ({ ...prev, [purpose]: val }));
                                 if (mappingError) setMappingError(null);
                               }}
-                              className="h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                              className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                             >
                               {postableAccounts.map((acc) => (
                                 <option key={acc.accountId} value={acc.accountId}>
@@ -1757,7 +1757,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                               ))}
                             </select>
                           ) : current ? (
-                            <span className="font-code whitespace-nowrap text-[var(--text-primary)]">
+                            <span className="font-code whitespace-nowrap text-ink">
                               {current.accountCode} — {current.accountName}
                             </span>
                           ) : (
@@ -1770,10 +1770,10 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                               type="button"
                               disabled={mappingBusyPurpose === purpose}
                               onClick={() => handleSaveMapping(purpose)}
-                              className={`inline-flex min-h-9 items-center rounded-[var(--radius-sm)] px-3 text-xs font-semibold disabled:opacity-60 ${
+                              className={`inline-flex min-h-9 items-center rounded-sm px-3 text-xs font-semibold disabled:opacity-60 ${
                                 isDirty
-                                  ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)]"
-                                  : "border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-chrome)]"
+                                  ? "bg-ink text-canvas hover:bg-inkline"
+                                  : "border border-hairline bg-surface text-ink hover:bg-canvas"
                               }`}
                             >
                               {t.finance.saveMappingButton}
@@ -1792,18 +1792,18 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
       {activeTab === "tax" ? (
         <div id="panel-tax" role="tabpanel" aria-labelledby="tab-btn-tax" className="space-y-6">
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
-              <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.finance.periodsTitle}</h2>
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5">
+              <h2 className="text-xs font-semibold text-ink">{t.finance.periodsTitle}</h2>
             </div>
 
             {canManageConfig ? (
-              <div className="space-y-4 border-b border-[var(--border-hairline)] p-4">
+              <div className="space-y-4 border-b border-hairline p-4">
                 <form onSubmit={handleCreatePeriod} noValidate className="space-y-3">
-                  <h3 className="text-xs font-semibold text-[var(--text-primary)]">{t.finance.addPeriodTitle}</h3>
+                  <h3 className="text-xs font-semibold text-ink">{t.finance.addPeriodTitle}</h3>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
                     <div className="sm:col-span-2">
-                      <label htmlFor="new-period-code" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                      <label htmlFor="new-period-code" className="block text-xs font-semibold text-pebble">
                         {t.finance.periodCodeLabel}
                       </label>
                       <input
@@ -1817,13 +1817,13 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         placeholder="2026-12"
                         aria-invalid={periodError?.field === "code"}
                         aria-describedby={periodError?.field === "code" ? "period-error" : undefined}
-                        className={`font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-sm text-[var(--text-primary)] ${
-                          periodError?.field === "code" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                        className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-sm text-ink ${
+                          periodError?.field === "code" ? "border-danger" : "border-control"
                         }`}
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label htmlFor="new-fiscal-year" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                      <label htmlFor="new-fiscal-year" className="block text-xs font-semibold text-pebble">
                         {t.finance.fiscalYearLabel}
                       </label>
                       <input
@@ -1836,13 +1836,13 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         }}
                         aria-invalid={periodError?.field === "year"}
                         aria-describedby={periodError?.field === "year" ? "period-error" : undefined}
-                        className={`font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-sm tabular-nums text-[var(--text-primary)] ${
-                          periodError?.field === "year" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                        className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-sm tabular-nums text-ink ${
+                          periodError?.field === "year" ? "border-danger" : "border-control"
                         }`}
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label htmlFor="new-period-number" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                      <label htmlFor="new-period-number" className="block text-xs font-semibold text-pebble">
                         {t.finance.periodNumberLabel}
                       </label>
                       <input
@@ -1857,13 +1857,13 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         }}
                         aria-invalid={periodError?.field === "number"}
                         aria-describedby={periodError?.field === "number" ? "period-error" : undefined}
-                        className={`font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-sm tabular-nums text-[var(--text-primary)] ${
-                          periodError?.field === "number" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                        className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-sm tabular-nums text-ink ${
+                          periodError?.field === "number" ? "border-danger" : "border-control"
                         }`}
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label htmlFor="new-period-start" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                      <label htmlFor="new-period-start" className="block text-xs font-semibold text-pebble">
                         {t.finance.startDateLabel}
                       </label>
                       <input
@@ -1876,13 +1876,13 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         }}
                         aria-invalid={periodError?.field === "start"}
                         aria-describedby={periodError?.field === "start" ? "period-error" : undefined}
-                        className={`font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2 text-xs tabular-nums text-[var(--text-primary)] ${
-                          periodError?.field === "start" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                        className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2 text-xs tabular-nums text-ink ${
+                          periodError?.field === "start" ? "border-danger" : "border-control"
                         }`}
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label htmlFor="new-period-end" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                      <label htmlFor="new-period-end" className="block text-xs font-semibold text-pebble">
                         {t.finance.endDateLabel}
                       </label>
                       <input
@@ -1895,8 +1895,8 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         }}
                         aria-invalid={periodError?.field === "end"}
                         aria-describedby={periodError?.field === "end" ? "period-error" : undefined}
-                        className={`font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2 text-xs tabular-nums text-[var(--text-primary)] ${
-                          periodError?.field === "end" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                        className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2 text-xs tabular-nums text-ink ${
+                          periodError?.field === "end" ? "border-danger" : "border-control"
                         }`}
                       />
                     </div>
@@ -1904,23 +1904,23 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       <button
                         type="submit"
                         disabled={periodBusy}
-                        className="inline-flex min-h-9 w-full items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                        className="inline-flex min-h-9 w-full items-center justify-center rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                       >
                         {periodBusy ? t.finance.createPeriodBusy : t.finance.createPeriodButton}
                       </button>
                     </div>
                   </div>
                   {periodError ? (
-                    <p id="period-error" role="alert" className="text-xs font-medium text-[var(--status-danger-text)]">
+                    <p id="period-error" role="alert" className="text-xs font-medium text-danger">
                       {periodError.message}
                     </p>
                   ) : null}
                 </form>
 
-                <div id="period-close-strip" className="space-y-2 border-t border-[var(--border-hairline)] pt-3">
+                <div id="period-close-strip" className="space-y-2 border-t border-hairline pt-3">
                   <div className="flex flex-wrap items-end gap-3">
                     <div className="min-w-[240px] flex-1">
-                      <label htmlFor="period-close-note" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                      <label htmlFor="period-close-note" className="block text-xs font-semibold text-pebble">
                         {t.finance.periodCloseStripTitle} — {t.finance.closePeriodNoteLabel}
                       </label>
                       <input
@@ -1929,12 +1929,12 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         value={closeNote}
                         onChange={(e) => setCloseNote(e.target.value)}
                         placeholder={t.finance.closePeriodNotePlaceholder}
-                        className="mt-1 h-9 w-full max-w-md rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                        className="mt-1 min-h-10 w-full max-w-md rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                       />
                     </div>
                   </div>
                   {periodCloseError ? (
-                    <p role="alert" className="text-xs font-medium text-[var(--status-danger-text)]">
+                    <p role="alert" className="text-xs font-medium text-danger">
                       {periodCloseError}
                     </p>
                   ) : null}
@@ -1943,8 +1943,8 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             ) : null}
 
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead className="hidden border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] font-semibold text-[var(--text-secondary)] md:table-header-group">
+              <table className="w-full border-collapse text-left text-[13px]">
+                <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="px-4 py-2.5">{t.finance.periodCodeLabel}</th>
                     <th scope="col" className="px-4 py-2.5">{t.finance.startDateLabel} – {t.finance.endDateLabel}</th>
@@ -1954,25 +1954,25 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 </thead>
                 <tbody>
                   {periodsData.items.map((p) => (
-                    <tr key={p.periodId} className="block border-b border-[var(--border-hairline)] p-3 last:border-b-0 md:table-row md:p-0">
+                    <tr key={p.periodId} className="block border-b border-hairline p-3 last:border-b-0 md:table-row md:p-0">
                       <td className="block pb-1 md:table-cell md:px-4 md:py-2.5">
-                        <span className="mr-1.5 font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="mr-1.5 font-medium text-pebble md:hidden">
                           {t.finance.periodCodeLabel}:
                         </span>
-                        <span className="font-code font-semibold whitespace-nowrap text-[var(--text-primary)]">
+                        <span className="font-code font-semibold whitespace-nowrap text-ink">
                           {p.periodCode}
                         </span>
                       </td>
                       <td className="block pb-1 md:table-cell md:px-4 md:py-2.5">
-                        <span className="mr-1.5 font-medium text-[var(--text-secondary)] md:hidden">
+                        <span className="mr-1.5 font-medium text-pebble md:hidden">
                           {t.finance.dateRangeMobileLabel}:
                         </span>
-                        <span className="font-code tabular-nums whitespace-nowrap text-[var(--text-secondary)]">
+                        <span className="font-code tabular-nums whitespace-nowrap text-pebble">
                           {p.startDate} .. {p.endDate}
                         </span>
                       </td>
                       <td className="block pb-1.5 md:table-cell md:px-4 md:py-2.5">
-                        <span className="mr-1.5 font-medium text-[var(--text-secondary)] md:hidden">Status:</span>
+                        <span className="mr-1.5 font-medium text-pebble md:hidden">Status:</span>
                         <PeriodStatusBadge status={p.status} label={t.finance.periodStatusLabels[p.status] ?? p.status} />
                       </td>
                       {canManageConfig ? (
@@ -1983,7 +1983,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                                 type="button"
                                 disabled={closeBusyId === p.periodId}
                                 onClick={() => handleClosePeriod(p.periodId, false)}
-                                className="inline-flex min-h-8 items-center rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-semibold text-[var(--status-warn-text)] hover:bg-[var(--status-warn-bg)] disabled:opacity-60"
+                                className="inline-flex min-h-8 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-warn hover:bg-warn-wash disabled:opacity-60"
                               >
                                 {t.finance.closePeriodButton}
                               </button>
@@ -1991,13 +1991,13 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                                 type="button"
                                 disabled={closeBusyId === p.periodId}
                                 onClick={() => handleClosePeriod(p.periodId, true)}
-                                className="inline-flex min-h-8 items-center rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-semibold text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] disabled:opacity-60"
+                                className="inline-flex min-h-8 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-danger hover:bg-danger-wash disabled:opacity-60"
                               >
                                 {t.finance.lockPeriodButton}
                               </button>
                             </div>
                           ) : (
-                            <span className="text-[11px] text-[var(--text-muted)]">—</span>
+                            <span className="text-xs text-pebble">—</span>
                           )}
                         </td>
                       ) : null}
@@ -2008,23 +2008,23 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5">
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
               <div className="flex items-center gap-2">
-                <Receipt className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} aria-hidden="true" />
-                <h2 className="text-xs font-semibold text-[var(--text-primary)]">{t.finance.taxCodesTitle}</h2>
+                <Receipt className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+                <h2 className="text-xs font-semibold text-ink">{t.finance.taxCodesTitle}</h2>
               </div>
-              <span className="font-code text-xs tabular-nums text-[var(--text-secondary)]">
+              <span className="font-code text-xs tabular-nums text-pebble">
                 {Number(taxData.items.length)}
               </span>
             </div>
 
-            <div className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+            <div className="grid grid-cols-1 divide-y divide-hairline lg:grid-cols-2 lg:divide-x lg:divide-y-0">
               <div className="space-y-4 p-4">
-                <h3 className="text-xs font-semibold text-[var(--text-primary)]">{t.finance.taxPreviewTitle}</h3>
+                <h3 className="text-xs font-semibold text-ink">{t.finance.taxPreviewTitle}</h3>
                 <form onSubmit={handleEvaluateTaxPreview} noValidate className="space-y-3">
                   <div>
-                    <label htmlFor="tax-preview-code" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                    <label htmlFor="tax-preview-code" className="block text-xs font-semibold text-pebble">
                       {t.finance.taxPreviewCodeLabel}
                     </label>
                     <select
@@ -2036,8 +2036,8 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       }}
                       aria-invalid={previewError?.field === "code"}
                       aria-describedby={previewError?.field === "code" ? "tax-preview-error" : undefined}
-                      className={`mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] ${
-                        previewError?.field === "code" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                      className={`mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-xs text-ink ${
+                        previewError?.field === "code" ? "border-danger" : "border-control"
                       }`}
                     >
                       <option value="">{t.finance.selectTaxCodeOption}</option>
@@ -2051,7 +2051,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="tax-preview-amount" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                      <label htmlFor="tax-preview-amount" className="block text-xs font-semibold text-pebble">
                         {t.finance.taxPreviewAmountLabel}
                       </label>
                       <input
@@ -2066,13 +2066,13 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         }}
                         aria-invalid={previewError?.field === "amount"}
                         aria-describedby={previewError?.field === "amount" ? "tax-preview-error" : undefined}
-                        className={`font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-right text-sm tabular-nums text-[var(--text-primary)] ${
-                          previewError?.field === "amount" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                        className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-right text-sm tabular-nums text-ink ${
+                          previewError?.field === "amount" ? "border-danger" : "border-control"
                         }`}
                       />
                     </div>
                     <div>
-                      <label htmlFor="tax-preview-date" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                      <label htmlFor="tax-preview-date" className="block text-xs font-semibold text-pebble">
                         {t.finance.taxPreviewDateLabel}
                       </label>
                       <input
@@ -2085,31 +2085,31 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         }}
                         aria-invalid={previewError?.field === "date"}
                         aria-describedby={previewError?.field === "date" ? "tax-preview-error" : undefined}
-                        className={`font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-sm tabular-nums text-[var(--text-primary)] ${
-                          previewError?.field === "date" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                        className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-sm tabular-nums text-ink ${
+                          previewError?.field === "date" ? "border-danger" : "border-control"
                         }`}
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
+                    <label className="flex cursor-pointer items-center gap-2 text-xs text-ink">
                       <input
                         id="tax-preview-npwp"
                         type="checkbox"
                         checked={previewHasNpwp}
                         onChange={(e) => setPreviewHasNpwp(e.target.checked)}
-                        className="h-4 w-4 rounded accent-[var(--accent-primary)]"
+                        className="h-4 w-4 rounded-xs accent-ink"
                       />
                       <span>{t.finance.taxPreviewNpwpCheck}</span>
                     </label>
-                    <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
+                    <label className="flex cursor-pointer items-center gap-2 text-xs text-ink">
                       <input
                         id="tax-preview-evidence"
                         type="checkbox"
                         checked={previewEvidenceProvided}
                         onChange={(e) => setPreviewEvidenceProvided(e.target.checked)}
-                        className="h-4 w-4 rounded accent-[var(--accent-primary)]"
+                        className="h-4 w-4 rounded-xs accent-ink"
                       />
                       <span>{t.finance.taxPreviewEvidenceCheck}</span>
                     </label>
@@ -2118,13 +2118,13 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   <button
                     type="submit"
                     disabled={previewBusy}
-                    className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                    className="inline-flex min-h-9 items-center rounded-sm bg-ink px-3.5 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                   >
                     {previewBusy ? t.finance.taxPreviewBusy : t.finance.taxPreviewButton}
                   </button>
 
                   {previewError ? (
-                    <p id="tax-preview-error" role="alert" className="text-xs font-medium text-[var(--status-danger-text)]">
+                    <p id="tax-preview-error" role="alert" className="text-xs font-medium text-danger">
                       {previewError.message}
                     </p>
                   ) : null}
@@ -2132,10 +2132,10 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   {previewResult ? (
                     <div
                       data-testid="tax-preview-result"
-                      className={`space-y-1 rounded-[var(--radius-sm)] border p-3 text-xs ${
+                      className={`space-y-1 rounded-sm border p-3 text-xs ${
                         previewResult.isBlocked
-                          ? "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]"
-                          : "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-text)]"
+                          ? "bg-danger-wash text-danger"
+                          : "bg-ok-wash text-ok"
                       }`}
                     >
                       <div>
@@ -2171,27 +2171,27 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   {taxData.items.map((tc) => (
                     <li
                       key={tc.taxCodeId}
-                      className="rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-2.5 text-xs"
+                      className="rounded-sm border border-hairline bg-canvas p-2.5 text-xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-code font-semibold whitespace-nowrap text-[var(--text-primary)]">{tc.code}</span>
-                        <span className="font-code tabular-nums whitespace-nowrap text-[var(--text-primary)]">
+                        <span className="font-code font-semibold whitespace-nowrap text-ink">{tc.code}</span>
+                        <span className="font-code tabular-nums whitespace-nowrap text-ink">
                           {Number(tc.nominalRatePercent)}% ({Number(tc.taxableBaseRatioNumerator)}/{Number(tc.taxableBaseRatioDenominator)} DPP)
                         </span>
                       </div>
-                      <div className="mt-0.5 text-[var(--text-secondary)]">{tc.name}</div>
+                      <div className="mt-0.5 text-pebble">{tc.name}</div>
                       <div className="mt-1 flex flex-wrap gap-1.5">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-1.5 py-0.5 text-[11px] font-medium ${
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                             tc.reviewStatus === "REVIEWED_INTERNAL"
-                              ? "border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] text-[var(--status-ok-text)]"
-                              : "border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] text-[var(--status-warn-text)]"
+                              ? "bg-ok-wash text-ok"
+                              : "bg-warn-wash text-warn"
                           }`}
                         >
                           {tc.reviewStatus === "REVIEWED_INTERNAL" ? (
-                            <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                           ) : (
-                            <Clock className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                            <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                           )}
                           <span>{t.finance.taxReviewLabels[tc.reviewStatus] ?? tc.reviewStatus}</span>
                         </span>
@@ -2201,11 +2201,11 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 </ul>
 
                 {canManageConfig ? (
-                  <form onSubmit={handleCreateTaxCode} noValidate className="space-y-2.5 border-t border-[var(--border-hairline)] pt-3">
-                    <h3 className="text-xs font-semibold text-[var(--text-primary)]">{t.finance.addTaxCodeTitle}</h3>
+                  <form onSubmit={handleCreateTaxCode} noValidate className="space-y-2.5 border-t border-hairline pt-3">
+                    <h3 className="text-xs font-semibold text-ink">{t.finance.addTaxCodeTitle}</h3>
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       <div>
-                        <label htmlFor="new-tax-code" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                        <label htmlFor="new-tax-code" className="block text-xs font-semibold text-pebble">
                           {t.finance.taxCodeLabel}
                         </label>
                         <input
@@ -2219,13 +2219,13 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           placeholder="PPN-OUT-0"
                           aria-invalid={taxCreateError?.field === "code"}
                           aria-describedby={taxCreateError?.field === "code" ? "tax-create-error" : undefined}
-                          className={`font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-xs uppercase text-[var(--text-primary)] ${
-                            taxCreateError?.field === "code" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                          className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-xs text-ink ${
+                            taxCreateError?.field === "code" ? "border-danger" : "border-control"
                           }`}
                         />
                       </div>
                       <div>
-                        <label htmlFor="new-tax-name" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                        <label htmlFor="new-tax-name" className="block text-xs font-semibold text-pebble">
                           {t.finance.taxNameLabel}
                         </label>
                         <input
@@ -2239,20 +2239,20 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           placeholder="PPN Ekspor 0%"
                           aria-invalid={taxCreateError?.field === "name"}
                           aria-describedby={taxCreateError?.field === "name" ? "tax-create-error" : undefined}
-                          className={`mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] ${
-                            taxCreateError?.field === "name" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                          className={`mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-xs text-ink ${
+                            taxCreateError?.field === "name" ? "border-danger" : "border-control"
                           }`}
                         />
                       </div>
                       <div>
-                        <label htmlFor="new-tax-family" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                        <label htmlFor="new-tax-family" className="block text-xs font-semibold text-pebble">
                           {t.finance.taxFamilyLabel}
                         </label>
                         <select
                           id="new-tax-family"
                           value={newTaxFamily}
                           onChange={(e) => setNewTaxFamily(e.target.value)}
-                          className="mt-1 h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                          className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                         >
                           {TAX_FAMILIES.map((fam) => (
                             <option key={fam} value={fam}>
@@ -2262,14 +2262,14 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         </select>
                       </div>
                       <div>
-                        <label htmlFor="new-tax-direction" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                        <label htmlFor="new-tax-direction" className="block text-xs font-semibold text-pebble">
                           {t.finance.taxDirectionLabel}
                         </label>
                         <select
                           id="new-tax-direction"
                           value={newTaxDirection}
                           onChange={(e) => setNewTaxDirection(e.target.value)}
-                          className="mt-1 h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                          className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                         >
                           {TAX_DIRECTIONS.map((dir) => (
                             <option key={dir} value={dir}>
@@ -2279,14 +2279,14 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         </select>
                       </div>
                       <div>
-                        <label htmlFor="new-tax-treatment" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                        <label htmlFor="new-tax-treatment" className="block text-xs font-semibold text-pebble">
                           {t.finance.taxTreatmentLabel}
                         </label>
                         <select
                           id="new-tax-treatment"
                           value={newTaxTreatment}
                           onChange={(e) => setNewTaxTreatment(e.target.value)}
-                          className="mt-1 h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                          className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                         >
                           {TAX_TREATMENTS.map((trt) => (
                             <option key={trt} value={trt}>
@@ -2296,7 +2296,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         </select>
                       </div>
                       <div>
-                        <label htmlFor="new-tax-rate" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                        <label htmlFor="new-tax-rate" className="block text-xs font-semibold text-pebble">
                           {t.finance.nominalRateLabel}
                         </label>
                         <input
@@ -2312,13 +2312,13 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           }}
                           aria-invalid={taxCreateError?.field === "rate"}
                           aria-describedby={taxCreateError?.field === "rate" ? "tax-create-error" : undefined}
-                          className={`font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2.5 text-right text-xs tabular-nums text-[var(--text-primary)] ${
-                            taxCreateError?.field === "rate" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                          className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-right text-xs tabular-nums text-ink ${
+                            taxCreateError?.field === "rate" ? "border-danger" : "border-control"
                           }`}
                         />
                       </div>
                       <div>
-                        <label htmlFor="new-tax-dpp-num" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                        <label htmlFor="new-tax-dpp-num" className="block text-xs font-semibold text-pebble">
                           {t.finance.dppNumeratorLabel} / {t.finance.dppDenominatorLabel}
                         </label>
                         <div className="mt-1 flex gap-1.5">
@@ -2333,8 +2333,8 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                             }}
                             aria-invalid={taxCreateError?.field === "dppNum"}
                             aria-describedby={taxCreateError?.field === "dppNum" ? "tax-create-error" : undefined}
-                            className={`font-code h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2 text-xs tabular-nums text-[var(--text-primary)] ${
-                              taxCreateError?.field === "dppNum" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                            className={`font-code h-9 w-full rounded-sm border bg-surface px-2 text-xs tabular-nums text-ink ${
+                              taxCreateError?.field === "dppNum" ? "border-danger" : "border-control"
                             }`}
                           />
                           <input
@@ -2349,14 +2349,14 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                             }}
                             aria-invalid={taxCreateError?.field === "dppDen"}
                             aria-describedby={taxCreateError?.field === "dppDen" ? "tax-create-error" : undefined}
-                            className={`font-code h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2 text-xs tabular-nums text-[var(--text-primary)] ${
-                              taxCreateError?.field === "dppDen" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                            className={`font-code h-9 w-full rounded-sm border bg-surface px-2 text-xs tabular-nums text-ink ${
+                              taxCreateError?.field === "dppDen" ? "border-danger" : "border-control"
                             }`}
                           />
                         </div>
                       </div>
                       <div>
-                        <label htmlFor="new-tax-eff-from" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                        <label htmlFor="new-tax-eff-from" className="block text-xs font-semibold text-pebble">
                           {t.finance.effectiveFromLabel}
                         </label>
                         <input
@@ -2369,20 +2369,20 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           }}
                           aria-invalid={taxCreateError?.field === "effFrom"}
                           aria-describedby={taxCreateError?.field === "effFrom" ? "tax-create-error" : undefined}
-                          className={`font-code mt-1 h-9 w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] px-2 text-xs tabular-nums text-[var(--text-primary)] ${
-                            taxCreateError?.field === "effFrom" ? "border-[var(--status-danger-text)]" : "border-[var(--border-strong)]"
+                          className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2 text-xs tabular-nums text-ink ${
+                            taxCreateError?.field === "effFrom" ? "border-danger" : "border-control"
                           }`}
                         />
                       </div>
                       <div className="sm:col-span-2">
-                        <label htmlFor="new-tax-account" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                        <label htmlFor="new-tax-account" className="block text-xs font-semibold text-pebble">
                           {t.finance.taxAccountLabel}
                         </label>
                         <select
                           id="new-tax-account"
                           value={newTaxAccountId}
                           onChange={(e) => setNewTaxAccountId(e.target.value)}
-                          className="mt-1 h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+                          className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                         >
                           <option value="">{t.finance.noAccountOption}</option>
                           {postableAccounts.map((a) => (
@@ -2393,7 +2393,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         </select>
                       </div>
                       <div className="sm:col-span-2">
-                        <label htmlFor="new-tax-note" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                        <label htmlFor="new-tax-note" className="block text-xs font-semibold text-pebble">
                           {t.finance.taxNoteLabel}
                         </label>
                         <input
@@ -2401,18 +2401,18 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           type="text"
                           value={newTaxNote}
                           onChange={(e) => setNewTaxNote(e.target.value)}
-                          className="mt-1 h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+                          className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                         />
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-4 text-xs text-[var(--text-primary)]">
+                    <div className="flex flex-wrap gap-4 text-xs text-ink">
                       <label className="flex cursor-pointer items-center gap-2">
                         <input
                           type="checkbox"
                           checked={newTaxReqEvidence}
                           onChange={(e) => setNewTaxReqEvidence(e.target.checked)}
-                          className="h-4 w-4 rounded accent-[var(--accent-primary)]"
+                          className="h-4 w-4 rounded-xs accent-ink"
                         />
                         <span>{t.finance.requiresEvidenceCheck}</span>
                       </label>
@@ -2421,14 +2421,14 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           type="checkbox"
                           checked={newTaxReqNpwp}
                           onChange={(e) => setNewTaxReqNpwp(e.target.checked)}
-                          className="h-4 w-4 rounded accent-[var(--accent-primary)]"
+                          className="h-4 w-4 rounded-xs accent-ink"
                         />
                         <span>{t.finance.requiresNpwpCheck}</span>
                       </label>
                     </div>
 
                     {taxCreateError ? (
-                      <p id="tax-create-error" role="alert" className="text-xs font-medium text-[var(--status-danger-text)]">
+                      <p id="tax-create-error" role="alert" className="text-xs font-medium text-danger">
                         {taxCreateError.message}
                       </p>
                     ) : null}
@@ -2436,7 +2436,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     <button
                       type="submit"
                       disabled={taxCreateBusy}
-                      className="inline-flex min-h-9 items-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-ink)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+                      className="inline-flex min-h-9 items-center rounded-sm bg-ink px-3.5 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                     >
                       {taxCreateBusy ? t.finance.createTaxBusy : t.finance.createTaxButton}
                     </button>

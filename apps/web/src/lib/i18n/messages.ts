@@ -62,6 +62,14 @@ export interface Dictionary {
     };
     lockedSuffix: string;
     permittedSuffix: string;
+    navGroups: {
+      purchasing: string;
+      sales: string;
+      finance: string;
+    };
+    collapseNav: string;
+    expandNav: string;
+    breadcrumbLabel: string;
     modulePlannedHint: string;
     sessionHeading: string;
     sessionLead: string;
@@ -2494,6 +2502,14 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       lockedSuffix: "Tidak diotorisasi pada entitas ini",
       permittedSuffix: "Izin aktif; modul dibuka pada slice berikutnya",
+      navGroups: {
+        purchasing: "Pembelian",
+        sales: "Penjualan",
+        finance: "Keuangan",
+      },
+      collapseNav: "Ciutkan sidebar",
+      expandNav: "Buka sidebar",
+      breadcrumbLabel: "Breadcrumb",
       modulePlannedHint: "Segera",
       sessionHeading: "Ringkasan Identitas & Otorisasi Sesi",
       sessionLead: "Status akun dan ruang kerja aktif dimuat langsung dari PostgreSQL dengan isolasi peran minimum.",
@@ -5804,6 +5820,14 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       lockedSuffix: "Not granted in active entity",
       permittedSuffix: "Permitted; opens in subsequent slice",
+      navGroups: {
+        purchasing: "Purchasing",
+        sales: "Sales",
+        finance: "Finance",
+      },
+      collapseNav: "Collapse sidebar",
+      expandNav: "Expand sidebar",
+      breadcrumbLabel: "Breadcrumb",
       modulePlannedHint: "Planned",
       sessionHeading: "Session Identity & Authorization Summary",
       sessionLead: "Account and active workspace assignments loaded live from PostgreSQL under least privilege.",
