@@ -80,7 +80,7 @@ public static class AccountCredentialEndpoints
                 await FinishCredentialMutationAsync(db, m, httpContext, innerCt,
                     AccountSecurityEvents.PasswordChanged);
                 return Results.NoContent();
-            }, RefreshFor(signInManager));
+            }, signInManager);
         })
         .RequireAuthorization()
         .RequireRecentAuth()
@@ -265,7 +265,7 @@ public static class AccountCredentialEndpoints
                 await FinishCredentialMutationAsync(db, m, httpContext, innerCt,
                     AccountSecurityEvents.EmailChanged);
                 return Results.NoContent();
-            }, RefreshFor(signInManager));
+            }, signInManager);
         })
         .RequireAuthorization()
         .RequireRecentAuth()
@@ -369,7 +369,7 @@ public static class AccountCredentialEndpoints
                 await FinishCredentialMutationAsync(db, m, httpContext, innerCt,
                     AccountSecurityEvents.EmailChangeRevoked);
                 return Results.NoContent();
-            }, RefreshFor(signInManager));
+            }, signInManager);
         })
         .RequireAuthorization()
         .RequireRecentAuth()
@@ -452,11 +452,14 @@ public static class AccountCredentialEndpoints
                     m.User, AccountSettingsProvider, PendingMfaResetTokenName);
                 var pending = TryDeserialize<PendingMfaReset>(pendingJson);
                 var stamp = await userManager.GetSecurityStampAsync(m.User) ?? string.Empty;
+                // Cheap checks first so the recursive lineage walk runs only
+                // for a plausible, still-valid pending reset.
                 if (!m.User.TwoFactorEnabled
                     || pending is null
-                    || pending.SessionId != m.SessionId
                     || pending.ExpiresAtUtc <= m.Now
-                    || !string.Equals(pending.SecurityStamp, stamp, StringComparison.Ordinal))
+                    || !string.Equals(pending.SecurityStamp, stamp, StringComparison.Ordinal)
+                    || !await SessionLineageMatchesAsync(
+                        db, pending.SessionId, m.SessionId, m.UserId, innerCt))
                 {
                     throw new CredentialChangeRejected(
                         StatusCodes.Status400BadRequest,
@@ -519,13 +522,14 @@ public static class AccountCredentialEndpoints
                     WHERE s.session_id = {m.SessionId}
                       AND s.user_id = {m.UserId}
                       AND s.revoked_at IS NULL
+                      AND s.retired_at IS NULL
                     """, innerCt);
                 await SecurityAuthEndpoints.RevokeOtherSessionsAsync(
                     db, m.UserId, m.SessionId, httpContext, m.Now, innerCt);
                 AppendEvent(db, m, AccountSecurityEvents.MfaReset, httpContext);
                 await db.SaveChangesAsync(innerCt);
                 return Results.NoContent();
-            }, RefreshFor(signInManager));
+            }, signInManager);
         })
         .RequireAuthorization()
         .RequireRecentAuth()
@@ -588,13 +592,14 @@ public static class AccountCredentialEndpoints
                     WHERE s.session_id = {m.SessionId}
                       AND s.user_id = {m.UserId}
                       AND s.revoked_at IS NULL
+                      AND s.retired_at IS NULL
                     """, innerCt);
                 await SecurityAuthEndpoints.RevokeOtherSessionsAsync(
                     db, m.UserId, m.SessionId, httpContext, m.Now, innerCt);
                 AppendEvent(db, m, AccountSecurityEvents.MfaDisabled, httpContext);
                 await db.SaveChangesAsync(innerCt);
                 return Results.NoContent();
-            }, RefreshFor(signInManager));
+            }, signInManager);
         })
         .RequireAuthorization()
         .RequireRecentAuth()
@@ -648,13 +653,14 @@ public static class AccountCredentialEndpoints
                     WHERE s.session_id = {m.SessionId}
                       AND s.user_id = {m.UserId}
                       AND s.revoked_at IS NULL
+                      AND s.retired_at IS NULL
                     """, innerCt);
                 await SecurityAuthEndpoints.RevokeOtherSessionsAsync(
                     db, m.UserId, m.SessionId, httpContext, m.Now, innerCt);
                 AppendEvent(db, m, AccountSecurityEvents.RecoveryCodesGenerated, httpContext);
                 await db.SaveChangesAsync(innerCt);
                 return Results.Ok(new RecoveryCodesResponse(list));
-            }, RefreshFor(signInManager));
+            }, signInManager);
         })
         .RequireAuthorization()
         .RequireRecentAuth()
@@ -747,7 +753,7 @@ public static class AccountCredentialEndpoints
                 await FinishCredentialMutationAsync(db, m, httpContext, innerCt,
                     AccountSecurityEvents.PasskeyRevoked);
                 return Results.NoContent();
-            }, RefreshFor(signInManager));
+            }, signInManager);
         })
         .RequireAuthorization()
         .RequireRecentAuth()
@@ -778,7 +784,7 @@ public static class AccountCredentialEndpoints
         TimeProvider clock,
         CancellationToken ct,
         Func<CredentialMutationContext, CancellationToken, Task<IResult>> action,
-        Func<CredentialMutationContext, Task>? afterCommit = null)
+        SignInManager<ApplicationUser>? signInManager = null)
     {
         if (!StepUpRequirement.TryGetValidatedSession(httpContext, out var userId, out var sessionId))
         {
@@ -791,43 +797,25 @@ public static class AccountCredentialEndpoints
         {
             result = await ActorScope.InActorScopeAsync(db, userId, async innerCt =>
             {
-                await LockUserAsync(db, userId, innerCt);
-                var user = await userManager.FindByIdAsync(userId.ToString("D"));
-                if (user is not null)
-                {
-                    // The request may already hold a stamped tracked entity;
-                    // reload under the row lock so the checks below see the
-                    // committed state.
-                    await db.Entry(user).ReloadAsync(innerCt);
-                }
-
+                var (user, live) = await SessionRotation.LockCurrentAsync(
+                    httpContext, db, userManager, clock, requireRecent: true, innerCt);
                 var now = clock.GetUtcNow();
-                // FOR UPDATE serializes a concurrent explicit revocation of
-                // this session against the write that follows.
-                var live = await db.UserSessions
-                    .FromSqlInterpolated($"""
-                        SELECT * FROM identity.user_sessions
-                        WHERE session_id = {sessionId}
-                          AND user_id = {userId}
-                          AND revoked_at IS NULL
-                        FOR UPDATE
-                        """)
-                    .SingleOrDefaultAsync(innerCt);
-                if (user is null
-                    || live is null
-                    || live.SudoUntil is null
-                    || live.SudoUntil <= now
-                    || live.IdleExpiry <= now
-                    || live.AbsoluteExpiry <= now)
-                {
-                    return ProblemResults.Create(httpContext, StatusCodes.Status403Forbidden,
-                        "step_up_required", "Step-up required",
-                        "Complete step-up authentication to continue.");
-                }
-
                 mutation = new CredentialMutationContext(user, userId, sessionId, now);
-                return await action(mutation, innerCt);
+                var actionResult = await action(mutation, innerCt);
+                if (signInManager is not null && IsSuccessResult(actionResult))
+                {
+                    // Rotate the session handle as the last successful
+                    // operation inside this transaction: the replacement
+                    // cookie is published only after commit, so any later
+                    // failure rolls back without emitting it.
+                    await SessionRotation.SignInAsync(httpContext, signInManager, user, live);
+                }
+                return actionResult;
             }, ct, httpContext);
+        }
+        catch (SessionRotationException ex)
+        {
+            return ex.ToResult(httpContext);
         }
         catch (CredentialChangeRejected rejected)
         {
@@ -846,21 +834,12 @@ public static class AccountCredentialEndpoints
                 "The requested change conflicts with existing account data.");
         }
 
-        if (afterCommit is not null && mutation is not null && IsSuccessResult(result))
-        {
-            await afterCommit(mutation);
-        }
-
         return result;
     }
 
     private static bool IsSuccessResult(IResult result)
         => result is not IStatusCodeHttpResult status
             || (status.StatusCode is >= 200 and < 300);
-
-    private static Func<CredentialMutationContext, Task> RefreshFor(
-        SignInManager<ApplicationUser> signInManager)
-        => m => signInManager.RefreshSignInAsync(m.User);
 
     private sealed record CredentialMutationContext(
         ApplicationUser User,
@@ -883,6 +862,7 @@ public static class AccountCredentialEndpoints
             WHERE s.session_id = {m.SessionId}
               AND s.user_id = {m.UserId}
               AND s.revoked_at IS NULL
+                      AND s.retired_at IS NULL
             """, innerCt);
         await SecurityAuthEndpoints.RevokeOtherSessionsAsync(
             db, m.UserId, m.SessionId, httpContext, m.Now, innerCt);
@@ -932,9 +912,33 @@ public static class AccountCredentialEndpoints
             => ProblemResults.Create(httpContext, _status, _errorCode, _title, _detail);
     }
 
-    private static Task LockUserAsync(AtheraDbContext db, Guid userId, CancellationToken ct)
-        => db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT 1 FROM identity.asp_net_users WHERE \"Id\" = {userId} FOR UPDATE", ct);
+    /// <summary>
+    /// A pending mutation records the session handle that staged it; handle
+    /// rotation must not strand it. Walks the replaced_by chain forward from
+    /// the recorded handle to the current live session id.
+    /// </summary>
+    private static async Task<bool> SessionLineageMatchesAsync(
+        AtheraDbContext db, Guid pendingSid, Guid currentSid, Guid userId, CancellationToken ct)
+    {
+        if (pendingSid == currentSid)
+        {
+            return true;
+        }
+
+        return await db.Database.SqlQuery<int>($"""
+            WITH RECURSIVE chain AS (
+                SELECT session_id, replaced_by_session_id
+                FROM identity.user_sessions
+                WHERE session_id = {pendingSid} AND user_id = {userId}
+                UNION
+                SELECT s.session_id, s.replaced_by_session_id
+                FROM identity.user_sessions s
+                JOIN chain c ON s.session_id = c.replaced_by_session_id
+                WHERE s.user_id = {userId}
+            )
+            SELECT 1 AS "Value" FROM chain WHERE session_id = {currentSid} LIMIT 1
+            """).AnyAsync(ct);
+    }
 
     private static async Task RestoreAuthenticatorKeyAsync(AtheraDbContext db, CancellationToken ct)
     {

@@ -432,7 +432,7 @@ public sealed class AccountCredentialTests : IClassFixture<PostgresTestDatabaseF
         var stored = await db.Users.SingleAsync(u => u.Id == user.UserId);
         Assert.False(stored.TwoFactorEnabled);
         var rows = await db.UserSessions.Where(s => s.UserId == user.UserId).ToListAsync();
-        Assert.All(rows.Where(r => r.RevokedAt == null), r => Assert.DoesNotContain("mfa", r.Amr));
+        Assert.All(rows.Where(r => r.RevokedAt == null && r.RetiredAt == null), r => Assert.DoesNotContain("mfa", r.Amr));
 
         // Re-enrolling afterwards produces a different shared secret.
         await TestAuthFlow.StepUpWithPasswordAsync(pending, Password);

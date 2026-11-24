@@ -62,6 +62,7 @@ public static class StepUpRequirement
                 s => s.SessionId == sessionId
                     && s.UserId == userId
                     && s.RevokedAt == null
+                    && s.RetiredAt == null
                     && s.IdleExpiry > now
                     && s.AbsoluteExpiry > now
                     && s.SudoUntil != null

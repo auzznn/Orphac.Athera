@@ -207,71 +207,60 @@ public static class SecurityAuthEndpoints
                 return ProblemResults.Create(httpContext, StatusCodes.Status400BadRequest, "invalid_step_up_request", "Invalid step-up request", "Provide exactly one step-up proof matching the declared method.");
             }
 
-            var user = await userManager.FindByIdAsync(userId.ToString("D"));
-            var outcome = await ActorScope.InActorScopeAsync(
+            DateTimeOffset? sudoUntil;
+            try
+            {
+                sudoUntil = await ActorScope.InActorScopeAsync(
                 db, userId, async innerCt =>
                 {
+                    var (user, session) = await SessionRotation.LockCurrentAsync(
+                        httpContext, db, userManager, clock, requireRecent: false, innerCt);
                     var now = clock.GetUtcNow();
-                    var live = await db.UserSessions.AsNoTracking().AnyAsync(
-                        s => s.SessionId == sessionId
-                            && s.UserId == userId
-                            && s.RevokedAt == null
-                            && s.IdleExpiry > now
-                            && s.AbsoluteExpiry > now,
-                        innerCt);
                     var proofOk = false;
                     var elevateToMfa = false;
-                    var locked = user is null || await userManager.IsLockedOutAsync(user);
-                    var accountActive = await db.UserAccounts.AsNoTracking()
-                        .AnyAsync(x => x.UserId == userId && x.IsActive, innerCt);
-                    if (live && !locked && accountActive)
+                    switch (method)
                     {
-                        switch (method)
-                        {
-                            case "password":
-                                var check = await signInManager.CheckPasswordSignInAsync(
-                                    user!, request.Password!, lockoutOnFailure: true);
-                                proofOk = check.Succeeded;
-                                locked = check.IsLockedOut;
-                                break;
-                            case "totp":
-                                if (user!.TwoFactorEnabled)
+                        case "password":
+                            var check = await signInManager.CheckPasswordSignInAsync(
+                                user, request.Password!, lockoutOnFailure: true);
+                            proofOk = check.Succeeded;
+                            break;
+                        case "totp":
+                            if (user.TwoFactorEnabled)
+                            {
+                                var clean = request.Code!.Replace(" ", string.Empty).Replace("-", string.Empty);
+                                proofOk = await userManager.VerifyTwoFactorTokenAsync(
+                                    user, userManager.Options.Tokens.AuthenticatorTokenProvider, clean);
+                                if (proofOk)
                                 {
-                                    var clean = request.Code!.Replace(" ", string.Empty).Replace("-", string.Empty);
-                                    proofOk = await userManager.VerifyTwoFactorTokenAsync(
-                                        user, userManager.Options.Tokens.AuthenticatorTokenProvider, clean);
-                                    if (proofOk)
-                                    {
-                                        await userManager.ResetAccessFailedCountAsync(user);
-                                        elevateToMfa = true;
-                                    }
-                                    else
-                                    {
-                                        var fail = await userManager.AccessFailedAsync(user);
-                                        locked = fail.Succeeded && await userManager.IsLockedOutAsync(user);
-                                    }
+                                    await userManager.ResetAccessFailedCountAsync(user);
+                                    elevateToMfa = true;
                                 }
-                                break;
-                            case "passkey":
-                                var state = await ConsumePasskeyStateAsync(db, sessionId, userId, PasskeyOperationAssert, now, innerCt);
-                                if (state is not null && relyingParty.IsConfigured)
+                                else
                                 {
-                                    var assertion = await passkeyHandler.PerformAssertionAsync(
-                                        new PasskeyAssertionContext
-                                        {
-                                            HttpContext = httpContext,
-                                            CredentialJson = credentialJson!,
-                                            AssertionState = state
-                                        });
-                                    proofOk = assertion.Succeeded && assertion.User?.Id == user!.Id;
-                                    if (proofOk)
-                                    {
-                                        proofOk = (await userManager.AddOrUpdatePasskeyAsync(assertion.User!, assertion.Passkey!)).Succeeded;
-                                        elevateToMfa = proofOk;
-                                    }
+                                    await userManager.AccessFailedAsync(user);
                                 }
-                                break;
-                        }
+                            }
+                            break;
+                        case "passkey":
+                            var state = await ConsumePasskeyStateAsync(db, sessionId, userId, PasskeyOperationAssert, now, innerCt);
+                            if (state is not null && relyingParty.IsConfigured)
+                            {
+                                var assertion = await passkeyHandler.PerformAssertionAsync(
+                                    new PasskeyAssertionContext
+                                    {
+                                        HttpContext = httpContext,
+                                        CredentialJson = credentialJson!,
+                                        AssertionState = state
+                                    });
+                                proofOk = assertion.Succeeded && assertion.User?.Id == user.Id;
+                                if (proofOk)
+                                {
+                                    proofOk = (await userManager.AddOrUpdatePasskeyAsync(assertion.User!, assertion.Passkey!)).Succeeded;
+                                    elevateToMfa = proofOk;
+                                }
+                            }
+                            break;
                     }
 
                     var (ip, ua) = (httpContext.Connection.RemoteIpAddress, httpContext.Request.Headers.UserAgent.ToString());
@@ -279,13 +268,16 @@ public static class SecurityAuthEndpoints
                     {
                         AccountSecurityEvents.Append(db, userId, sessionId, AccountSecurityEvents.StepUpFailed, ip, ua, now);
                         await db.SaveChangesAsync(innerCt);
-                        return (Elevated: false, SudoUntil: (DateTimeOffset?)null);
+                        return (DateTimeOffset?)null;
                     }
 
                     now = clock.GetUtcNow();
+                    var elevatedUntil = now.AddMinutes(5) < session.AbsoluteExpiry
+                        ? now.AddMinutes(5)
+                        : session.AbsoluteExpiry;
                     var affected = await db.Database.ExecuteSqlInterpolatedAsync($"""
                         UPDATE identity.user_sessions s
-                        SET sudo_until = LEAST({now} + interval '5 minutes', s.absolute_expiry),
+                        SET sudo_until = {elevatedUntil},
                             auth_time = {now},
                             amr = CASE WHEN {elevateToMfa} AND NOT ('mfa' = ANY(s.amr))
                                        THEN array_append(s.amr, 'mfa')
@@ -293,28 +285,35 @@ public static class SecurityAuthEndpoints
                         WHERE s.session_id = {sessionId}
                           AND s.user_id = {userId}
                           AND s.revoked_at IS NULL
-                          AND s.idle_expiry > {now}
-                          AND s.absolute_expiry > {now}
+                          AND s.retired_at IS NULL
                         """, innerCt);
 
                     if (affected != 1)
                     {
-                        return (Elevated: false, SudoUntil: (DateTimeOffset?)null);
+                        throw new SessionRotationException("The live session row could not be elevated.");
                     }
                     AccountSecurityEvents.Append(db, userId, sessionId, AccountSecurityEvents.StepUpSucceeded, ip, ua, now);
                     await db.SaveChangesAsync(innerCt);
-                    var row = await db.UserSessions.AsNoTracking()
-                        .SingleAsync(s => s.SessionId == sessionId, innerCt);
-                    return (Elevated: true, SudoUntil: row.SudoUntil);
+                    // Rotate the session handle as the last successful
+                    // operation: the replacement row atomically clones the
+                    // just-elevated sudo/amr state, and the new cookie is
+                    // published only when this transaction commits.
+                    await SessionRotation.SignInAsync(httpContext, signInManager, user, session);
+                    return elevatedUntil;
                 },
                 ct, httpContext);
+            }
+            catch (SessionRotationException ex)
+            {
+                return ex.ToResult(httpContext);
+            }
 
-            if (!outcome.Elevated)
+            if (sudoUntil is null)
             {
                 return ProblemResults.Create(httpContext, StatusCodes.Status403Forbidden, "step_up_failed", "Step-up authentication failed", "The provided proof could not be verified. No elevation was granted.");
             }
 
-            return Results.Ok(new StepUpResponse(true, outcome.SudoUntil!.Value));
+            return Results.Ok(new StepUpResponse(true, sudoUntil.Value));
         })
         .RequireAuthorization()
         .WithName("StepUp")
@@ -341,6 +340,7 @@ public static class SecurityAuthEndpoints
                 db, userId, async innerCt =>
                     await db.UserSessions.AsNoTracking()
                         .Where(s => s.UserId == userId && s.RevokedAt == null
+                            && s.RetiredAt == null
                             && s.IdleExpiry > now && s.AbsoluteExpiry > now)
                         .OrderByDescending(s => s.SessionId == currentSid)
                         .ThenByDescending(s => s.LastSeenAt)
@@ -379,6 +379,7 @@ public static class SecurityAuthEndpoints
                         WHERE s.session_id = {sessionId}
                           AND s.user_id = {userId}
                           AND s.revoked_at IS NULL
+                          AND s.retired_at IS NULL
                         """, innerCt);
                     if (affected == 1)
                     {
@@ -509,6 +510,7 @@ public static class SecurityAuthEndpoints
                         WHERE s.session_id = {sessionId}
                           AND s.user_id = {userId}
                           AND s.revoked_at IS NULL
+                          AND s.retired_at IS NULL
                           AND s.idle_expiry > {now}
                           AND s.absolute_expiry > {now}
                         """, innerCt),
@@ -531,6 +533,7 @@ public static class SecurityAuthEndpoints
         app.MapPost("/api/auth/passkeys/register", async (
             PasskeyRegistrationRequest request,
             UserManager<ApplicationUser> userManager,
+            SignInManager<ApplicationUser> signInManager,
             IPasskeyHandler<ApplicationUser> passkeyHandler,
             PasskeyRelyingParty relyingParty,
             AtheraDbContext db,
@@ -553,13 +556,17 @@ public static class SecurityAuthEndpoints
                 return ProblemResults.Create(httpContext, StatusCodes.Status400BadRequest, "invalid_passkey_credential", "Invalid passkey credential", "Provide the serialized WebAuthn credential response.");
             }
 
-            var user = await userManager.FindByIdAsync(userId.ToString("D"));
-            var outcome = await ActorScope.InActorScopeAsync(
+            var outcome = false;
+            try
+            {
+                outcome = await ActorScope.InActorScopeAsync(
                 db, userId, async innerCt =>
                 {
+                    var (user, session) = await SessionRotation.LockCurrentAsync(
+                        httpContext, db, userManager, clock, requireRecent: true, innerCt);
                     var now = clock.GetUtcNow();
                     var state = await ConsumePasskeyStateAsync(db, sessionId, userId, PasskeyOperationAttest, now, innerCt);
-                    if (state is null || user is null)
+                    if (state is null)
                     {
                         return false;
                     }
@@ -588,9 +595,17 @@ public static class SecurityAuthEndpoints
                         httpContext.Connection.RemoteIpAddress,
                         httpContext.Request.Headers.UserAgent.ToString(), now);
                     await db.SaveChangesAsync(innerCt);
+                    // Completed passkey registration is a credential change:
+                    // rotate the handle inside the same transaction.
+                    await SessionRotation.SignInAsync(httpContext, signInManager, user, session);
                     return true;
                 },
                 ct, httpContext);
+            }
+            catch (SessionRotationException ex)
+            {
+                return ex.ToResult(httpContext);
+            }
 
             if (!outcome)
             {
@@ -647,6 +662,7 @@ public static class SecurityAuthEndpoints
                         WHERE s.session_id = {sessionId}
                           AND s.user_id = {userId}
                           AND s.revoked_at IS NULL
+                          AND s.retired_at IS NULL
                           AND s.idle_expiry > {now}
                           AND s.absolute_expiry > {now}
                         """, innerCt),
@@ -683,6 +699,7 @@ public static class SecurityAuthEndpoints
                 WHERE session_id = @sid
                   AND user_id = @uid
                   AND revoked_at IS NULL
+                  AND retired_at IS NULL
                   AND absolute_expiry > @now AND idle_expiry > @now
                   AND passkey_operation = @op
                   AND passkey_state IS NOT NULL
@@ -707,7 +724,7 @@ public static class SecurityAuthEndpoints
     {
         var revoked = await db.Database.SqlQuery<Guid>($"""
             UPDATE identity.user_sessions SET revoked_at = {now}
-            WHERE user_id = {userId} AND session_id <> {currentSid} AND revoked_at IS NULL
+            WHERE user_id = {userId} AND session_id <> {currentSid} AND revoked_at IS NULL AND retired_at IS NULL
             RETURNING session_id AS "Value"
             """).ToListAsync(ct);
         foreach (var sid in revoked)

@@ -170,7 +170,7 @@ public static partial class DemoDataSeeder
             await EnsureGrantAsync(db, scopePair.Item1, scopePair.Item2, u2Id, PermissionCodes.PartnersRead, nowUtc, ct);
             await EnsureGrantAsync(db, scopePair.Item1, scopePair.Item2, u2Id, PermissionCodes.CatalogRead, nowUtc, ct);
             await EnsureApprovalPolicyAsync(db, scopePair.Item1, scopePair.Item2, "SENSITIVE_ACCESS_CHANGE", "Sensitive Entity Access Change", requiresFourEyes: true, requiresApproverMfa: false, nowUtc, ct);
-            await EnsureApprovalPolicyAsync(db, scopePair.Item1, scopePair.Item2, "HIGH_RISK_PRIVILEGE_ESCALATION", "High-Risk Privilege Escalation (MFA)", requiresFourEyes: true, requiresApproverMfa: true, nowUtc, ct);
+            await EnsureApprovalPolicyAsync(db, scopePair.Item1, scopePair.Item2, ApprovalPolicyCodes.HighRiskPrivilegeEscalation, "High-Risk Privilege Escalation (MFA)", requiresFourEyes: true, requiresApproverMfa: true, nowUtc, ct);
             await EnsureApprovalPolicyAsync(db, scopePair.Item1, scopePair.Item2, PurchaseOrderWorkflowService.PoApprovalPolicyCode, "Purchase Order Commitment Four-Eyes Approval", requiresFourEyes: true, requiresApproverMfa: false, nowUtc, ct);
             await EnsureApprovalPolicyAsync(db, scopePair.Item1, scopePair.Item2, ApPolicyDefaults.SupplierBillApprovalPolicyCode, "Supplier Bill Variance & Posting Four-Eyes Approval", requiresFourEyes: true, requiresApproverMfa: false, nowUtc, ct);
             await EnsureApprovalPolicyAsync(db, scopePair.Item1, scopePair.Item2, ReturnPolicyDefaults.SupplierReturnApprovalPolicyCode, "Supplier Return & Financial Correction Four-Eyes Authorization", requiresFourEyes: true, requiresApproverMfa: false, nowUtc, ct);

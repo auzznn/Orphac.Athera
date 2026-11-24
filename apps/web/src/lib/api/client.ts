@@ -3756,12 +3756,13 @@ export async function fetchAuthSessions(): Promise<AuthSessionListResponse> {
   return data;
 }
 
-export async function revokeAuthSession(sessionId: string): Promise<void> {
-  checked(await rawClient.DELETE("/api/auth/sessions/{sessionId}", {
+export async function revokeAuthSession(sessionId: string): Promise<boolean> {
+  const data = checked(await rawClient.DELETE("/api/auth/sessions/{sessionId}", {
     params: { path: { sessionId } },
     headers: await mutationHeaders(),
     cache: "no-store",
   }));
+  return data?.revoked === true;
 }
 
 export async function revokeOtherSessions(): Promise<void> {

@@ -30,4 +30,4 @@ Identity token ciphertext is bound to user, provider and token name. The protect
 
 Follow [the cutover runbook](../../runbooks/LOCAL_AND_STAGING_OPERATIONS_RUNBOOK.md#7-data-protection-key-ring-m19). Prepare the wrapping certificate and ring before sealing existing authenticator secrets. Legacy cookies require a new login. Back up the ring, the certificate/private key and the database; absence of one cannot be repaired with the others.
 
-An active, copied cookie remains a bearer credential until expiry, revocation, or a security-stamp change. M19 is not a rotating-token reuse detector, tenant-wide MFA mandate, recovery-code UI, or passkey-first login. No AI tools or policies are introduced.
+An active, copied cookie remains a bearer credential until expiry, revocation, or a security-stamp change; M21 later adds handle rotation and reuse detection on top. M19 is not a rotating-token reuse detector, tenant-wide MFA mandate, recovery-code UI, or passkey-first login. No AI tools or policies are introduced.

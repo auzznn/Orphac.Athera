@@ -18,7 +18,7 @@ const FORWARDED_REQUEST_HEADERS = [
 async function proxyRequest(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> },
-): Promise<NextResponse> {
+): Promise<Response> {
   const { path } = await context.params;
   if (path.some(segment => !segment || segment === "." || segment.includes("..") || segment.includes("/") || segment.includes("\\"))) {
     return NextResponse.json(
@@ -112,8 +112,8 @@ async function proxyRequest(
   responseHeaders.set("Cache-Control", "no-store, no-cache, private");
   responseHeaders.set("Pragma", "no-cache");
 
-  const payload = await upstreamResponse.arrayBuffer();
-  return new NextResponse(payload, {
+  const noBody = request.method === "HEAD" || [204, 205, 304].includes(upstreamResponse.status);
+  return new Response(noBody ? null : await upstreamResponse.arrayBuffer(), {
     status: upstreamResponse.status,
     statusText: upstreamResponse.statusText,
     headers: responseHeaders,
@@ -121,6 +121,7 @@ async function proxyRequest(
 }
 
 export const GET = proxyRequest;
+export const HEAD = proxyRequest;
 export const POST = proxyRequest;
 export const PUT = proxyRequest;
 export const PATCH = proxyRequest;

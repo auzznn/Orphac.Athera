@@ -24,6 +24,8 @@ public sealed class UserSession
     public IPAddress? Ip { get; private set; }
     public string? UserAgent { get; private set; }
     public DateTimeOffset? RevokedAt { get; private set; }
+    public DateTimeOffset? RetiredAt { get; private set; }
+    public Guid? ReplacedBySessionId { get; private set; }
     public byte[] ProtectedTicket { get; private set; } = [];
     public string? PasskeyState { get; private set; }
     public string? PasskeyOperation { get; private set; }

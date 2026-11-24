@@ -114,7 +114,8 @@ public sealed record DecideApprovalCaseRequest(
 
 public sealed record ApprovalCasesResponse(
     IReadOnlyList<ApprovalCaseDto> Cases,
-    IReadOnlyList<ApprovalPolicyDto> Policies);
+    IReadOnlyList<ApprovalPolicyDto> Policies,
+    IReadOnlyList<string> RequestablePermissions);
 
 public sealed record OutboxDispatchResponse(
     int ProcessedCount,

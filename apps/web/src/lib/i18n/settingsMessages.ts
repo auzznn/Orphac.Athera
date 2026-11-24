@@ -108,6 +108,7 @@ export interface SettingsDict {
 const EVENTS_ID: Record<string, string> = {
   SESSION_CREATED: "Sesi masuk dibuat",
   SESSION_REVOKED: "Sesi diakhiri",
+  SESSION_REUSE_DETECTED: "Sesi lama terdeteksi dipakai ulang",
   SESSION_CONTEXT_CHANGED: "Konteks sesi berubah",
   LOGIN_FAILED: "Percobaan masuk gagal",
   MFA_FAILED: "Verifikasi MFA gagal",
@@ -128,6 +129,7 @@ const EVENTS_ID: Record<string, string> = {
 const EVENTS_EN: Record<string, string> = {
   SESSION_CREATED: "Sign-in session created",
   SESSION_REVOKED: "Session signed out",
+  SESSION_REUSE_DETECTED: "Reused old session handle detected",
   SESSION_CONTEXT_CHANGED: "Session context changed",
   LOGIN_FAILED: "Failed sign-in attempt",
   MFA_FAILED: "Failed MFA verification",

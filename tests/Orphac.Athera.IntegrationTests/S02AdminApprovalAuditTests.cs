@@ -218,14 +218,32 @@ public sealed class S02AdminApprovalAuditTests
         using var factory = fx.CreateApiFactory();
         using var adminClient = await CreateSignedInClientAsync(factory, world.AdminEmail, world.Password);
 
+        // Invitation create is step-up gated: unelevated call is denied before
+        // any write, then the same request succeeds after proof.
+        var createDenied = await adminClient.PostAsJsonAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/invitations",
+            new CreateInvitationRequest(world.UnassignedEmail, RoleTemplates.ProcurementOfficer, 24));
+        Assert.Equal(HttpStatusCode.Forbidden, createDenied.StatusCode);
+        Assert.Contains("step_up_required", await createDenied.Content.ReadAsStringAsync());
+        await TestAuthFlow.StepUpWithPasswordAsync(adminClient, world.Password);
+
         // Create invite #1 and immediately revoke it
         var inv1Res = await adminClient.PostAsJsonAsync(
             $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/invitations",
             new CreateInvitationRequest(world.UnassignedEmail, RoleTemplates.ProcurementOfficer, 24));
         Assert.Equal(HttpStatusCode.Created, inv1Res.StatusCode);
         var inv1 = await inv1Res.Content.ReadFromJsonAsync<CreateInvitationResponse>(JsonOptions);
-        var revokeInvRes = await adminClient.PostAsync(
+
+        // Revoke via a fresh session (no inherited sudo) proves its own gate.
+        using var revokeClient = await CreateSignedInClientAsync(factory, world.AdminEmail, world.Password);
+        var revokeDenied = await revokeClient.PostAsync(
             $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/invitations/{inv1!.InvitationId}/revoke",
+            null);
+        Assert.Equal(HttpStatusCode.Forbidden, revokeDenied.StatusCode);
+        Assert.Contains("step_up_required", await revokeDenied.Content.ReadAsStringAsync());
+        await TestAuthFlow.StepUpWithPasswordAsync(revokeClient, world.Password);
+        var revokeInvRes = await revokeClient.PostAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/invitations/{inv1.InvitationId}/revoke",
             null);
         Assert.Equal(HttpStatusCode.OK, revokeInvRes.StatusCode);
 
@@ -248,12 +266,21 @@ public sealed class S02AdminApprovalAuditTests
             new CreateInvitationRequest(world.UnassignedEmail, RoleTemplates.ProcurementOfficer, 24));
         var inv3 = await inv3Res.Content.ReadFromJsonAsync<CreateInvitationResponse>(JsonOptions);
 
-        // Wrong user email attempting to accept -> 403
+        // Wrong user email attempting to accept -> 403 (after step-up so the
+        // denial is the original mismatch, not the elevation gate)
         using var wrongUserClient = await CreateSignedInClientAsync(factory, world.OperatorEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(wrongUserClient, world.Password);
         var mismatchRes = await wrongUserClient.PostAsJsonAsync("/api/invitations/accept", new AcceptInvitationRequest(inv3!.InviteToken));
         Assert.Equal(HttpStatusCode.Forbidden, mismatchRes.StatusCode);
 
         using var rejoinClient = await CreateSignedInClientAsync(factory, world.UnassignedEmail, world.Password);
+
+        // Accept is step-up gated as well: denied without proof, then the
+        // original denial/success matrix applies once elevated.
+        var acceptDenied = await rejoinClient.PostAsJsonAsync("/api/invitations/accept", new AcceptInvitationRequest(inv3.InviteToken));
+        Assert.Equal(HttpStatusCode.Forbidden, acceptDenied.StatusCode);
+        Assert.Contains("step_up_required", await acceptDenied.Content.ReadAsStringAsync());
+        await TestAuthFlow.StepUpWithPasswordAsync(rejoinClient, world.Password);
 
         // Revoked -> 409, Expired -> 410
         Assert.Equal(HttpStatusCode.Conflict, (await rejoinClient.PostAsJsonAsync("/api/invitations/accept", new AcceptInvitationRequest(inv1.InviteToken))).StatusCode);
@@ -266,6 +293,33 @@ public sealed class S02AdminApprovalAuditTests
         // A1 accessible, stale A2 MUST remain inaccessible (404)!
         Assert.Equal(HttpStatusCode.OK, (await rejoinClient.GetAsync($"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await rejoinClient.GetAsync($"/api/workspaces/{world.TenantAId}/entities/{world.EntityA2Id}")).StatusCode);
+
+        // A pre-existing privileged invitation (issued before the sensitive
+        // classification) is refused at accept time with no persisted effect
+        var (legacyInvite, legacyToken) = UserInvitation.Create(
+            Guid.NewGuid(), world.TenantAId, world.EntityA1Id, world.UnassignedEmail,
+            RoleTemplates.FinanceOfficer, world.AdminId,
+            DateTimeOffset.UtcNow.AddHours(24), DateTimeOffset.UtcNow);
+        await using (var migDb = fx.CreateMigratorDbContext())
+        {
+            migDb.UserInvitations.Add(legacyInvite);
+            await migDb.SaveChangesAsync();
+        }
+
+        var legacyAccept = await rejoinClient.PostAsJsonAsync("/api/invitations/accept", new AcceptInvitationRequest(legacyToken));
+        Assert.Equal(HttpStatusCode.Forbidden, legacyAccept.StatusCode);
+        Assert.Contains("sensitive_grant_requires_approval", await legacyAccept.Content.ReadAsStringAsync());
+
+        await using (var migDb = fx.CreateMigratorDbContext())
+        {
+            var legacy = await migDb.UserInvitations.SingleAsync(i => i.InvitationId == legacyInvite.InvitationId);
+            Assert.Equal(InvitationStatuses.Pending, legacy.Status);
+            var unassignedGrants = await migDb.EntityAccessGrants
+                .Where(g => g.TenantId == world.TenantAId && g.UserId == world.UnassignedId && g.Status != GrantStatuses.Revoked)
+                .Select(g => g.PermissionCode)
+                .ToListAsync();
+            Assert.DoesNotContain(unassignedGrants, PermissionCodes.IsSensitive);
+        }
     }
 
     [Theory]
@@ -295,6 +349,7 @@ public sealed class S02AdminApprovalAuditTests
 
         using var factory = fx.CreateApiFactory();
         using var adminClient = await CreateSignedInClientAsync(factory, world.AdminEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(adminClient, world.Password);
 
         var invRes = await adminClient.PostAsJsonAsync(
             $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/invitations",
@@ -303,6 +358,7 @@ public sealed class S02AdminApprovalAuditTests
         var inv = await invRes.Content.ReadFromJsonAsync<CreateInvitationResponse>(JsonOptions);
 
         using var inviteeClient = await CreateSignedInClientAsync(factory, world.UnassignedEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(inviteeClient, world.Password);
         var acceptRes = await inviteeClient.PostAsJsonAsync("/api/invitations/accept", new AcceptInvitationRequest(inv!.InviteToken));
         Assert.Equal(HttpStatusCode.Forbidden, acceptRes.StatusCode);
         Assert.Contains("membership_inactive", await acceptRes.Content.ReadAsStringAsync());
@@ -372,10 +428,32 @@ public sealed class S02AdminApprovalAuditTests
                     && g.PermissionCode == PermissionCodes.InventoryRead));
         }
 
+        // Sensitive permissions cannot be granted directly, even by an
+        // authorized elevated admin — they require a decided approval case
+        foreach (var sensitivePerm in new[] { PermissionCodes.AdminManage, PermissionCodes.FinanceRead })
+        {
+            var sensitiveGrant = await adminClient.PostAsJsonAsync(
+                $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/grants",
+                new GrantPermissionRequest(world.OperatorId, sensitivePerm));
+            Assert.Equal(HttpStatusCode.Forbidden, sensitiveGrant.StatusCode);
+            Assert.Contains("sensitive_grant_requires_approval", await sensitiveGrant.Content.ReadAsStringAsync());
+        }
+
+        // Privileged role templates cannot be issued as invitations either
+        foreach (var sensitiveTemplate in new[] { RoleTemplates.FinanceOfficer, RoleTemplates.EntityAdmin })
+        {
+            var sensitiveInvite = await adminClient.PostAsJsonAsync(
+                $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/invitations",
+                new CreateInvitationRequest("new@test.local", sensitiveTemplate, 24));
+            Assert.Equal(HttpStatusCode.Forbidden, sensitiveInvite.StatusCode);
+            Assert.Contains("sensitive_grant_requires_approval", await sensitiveInvite.Content.ReadAsStringAsync());
+        }
+
         // Self-issued invitation cannot be accepted by its own issuer
+        // (non-sensitive template so self-denial is what is exercised)
         var selfInviteRes = await adminClient.PostAsJsonAsync(
             $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/invitations",
-            new CreateInvitationRequest(world.AdminEmail, RoleTemplates.EntityAdmin, 24));
+            new CreateInvitationRequest(world.AdminEmail, RoleTemplates.ProcurementOfficer, 24));
         Assert.Equal(HttpStatusCode.Created, selfInviteRes.StatusCode);
         var selfInvite = await selfInviteRes.Content.ReadFromJsonAsync<CreateInvitationResponse>(JsonOptions);
 
@@ -450,7 +528,9 @@ public sealed class S02AdminApprovalAuditTests
         Assert.Equal("SUSPENDED", suspend!.MembershipStatus);
         Assert.Equal(1, suspend.AffectedGrants);
 
-        // Suspend canceled the outstanding A1 invitation
+        // Suspend canceled the outstanding A1 invitation (step up first so the
+        // observed denial is the original invitation state, not the gate)
+        await TestAuthFlow.StepUpWithPasswordAsync(dualClient, world.Password);
         var staleAccept = await dualClient.PostAsJsonAsync("/api/invitations/accept", new AcceptInvitationRequest(inv1!.InviteToken));
         Assert.Equal(HttpStatusCode.Conflict, staleAccept.StatusCode);
         Assert.Contains("invitation_revoked", await staleAccept.Content.ReadAsStringAsync());
@@ -576,16 +656,35 @@ public sealed class S02AdminApprovalAuditTests
         var codes = responses.Select(r => r.StatusCode).OrderBy(c => c).ToArray();
         Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], codes);
 
-        // MFA-required policy enforcement
-        var mfaReq = await requesterClient.PostAsJsonAsync(
+        // Sensitive target permission is pinned to the high-risk policy
+        // regardless of the submitted (weaker) policy code
+        var sensReq = await requesterClient.PostAsJsonAsync(
             $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/approvals/cases",
-            new CreateApprovalCaseRequest("HIGH_RISK_PRIVILEGE_ESCALATION", PermissionCodes.FinanceRead, "Temporary ledger review"));
-        Assert.Equal(HttpStatusCode.Created, mfaReq.StatusCode);
-        var mfaCase = await mfaReq.Content.ReadFromJsonAsync<ApprovalCaseDto>(JsonOptions);
+            new CreateApprovalCaseRequest("SENSITIVE_ACCESS_CHANGE", PermissionCodes.FinanceRead, "Temporary ledger review", world.SecondApproverId));
+        Assert.Equal(HttpStatusCode.Created, sensReq.StatusCode);
+        var sensCase = await sensReq.Content.ReadFromJsonAsync<ApprovalCaseDto>(JsonOptions);
+        Assert.Equal("HIGH_RISK_PRIVILEGE_ESCALATION", sensCase!.PolicyCode);
+        Assert.Equal(ApprovalCaseStatuses.Pending, sensCase.Status);
+
+        await using (var migDb = fx.CreateMigratorDbContext())
+        {
+            Assert.False(await migDb.EntityAccessGrants.AnyAsync(
+                g => g.TenantId == world.TenantAId
+                    && g.LegalEntityId == world.EntityA1Id
+                    && g.UserId == world.SecondApproverId
+                    && g.PermissionCode == PermissionCodes.FinanceRead));
+        }
+
+        // The beneficiary cannot decide their own privilege case
+        var beneficiaryDecide = await approver2Client.PostAsJsonAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/approvals/cases/{sensCase.CaseId}/decide",
+            new DecideApprovalCaseRequest(ApprovalDecisions.Approved, "Beneficiary self-approval attempt"));
+        Assert.Equal(HttpStatusCode.Forbidden, beneficiaryDecide.StatusCode);
+        Assert.Contains("four_eyes_beneficiary_forbidden", await beneficiaryDecide.Content.ReadAsStringAsync());
 
         // Without MFA enabled -> 403 mfa_required
         var noMfaApprove = await approver1Client.PostAsJsonAsync(
-            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/approvals/cases/{mfaCase!.CaseId}/decide",
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/approvals/cases/{sensCase.CaseId}/decide",
             new DecideApprovalCaseRequest(ApprovalDecisions.Approved, "Approve without MFA"));
         Assert.Equal(HttpStatusCode.Forbidden, noMfaApprove.StatusCode);
         var noMfaBody = await noMfaApprove.Content.ReadAsStringAsync();
@@ -610,13 +709,68 @@ public sealed class S02AdminApprovalAuditTests
         Assert.DoesNotContain("otpauth://", secondSetupBody, StringComparison.Ordinal);
         Assert.DoesNotContain("sharedKey", secondSetupBody, StringComparison.OrdinalIgnoreCase);
 
-        // Retry approval after MFA verified -> 200 OK
+        // Retry approval after MFA verified -> 200 OK and the grant takes effect
         var withMfaApprove = await approver1Client.PostAsJsonAsync(
-            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/approvals/cases/{mfaCase.CaseId}/decide",
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/approvals/cases/{sensCase.CaseId}/decide",
             new DecideApprovalCaseRequest(ApprovalDecisions.Approved, "MFA verified approval"));
         Assert.Equal(HttpStatusCode.OK, withMfaApprove.StatusCode);
         var decidedDto = await withMfaApprove.Content.ReadFromJsonAsync<ApprovalCaseDto>(JsonOptions);
         Assert.True(decidedDto!.ApproverMfaVerified);
+
+        await using (var migDb = fx.CreateMigratorDbContext())
+        {
+            Assert.True(await migDb.EntityAccessGrants.AnyAsync(
+                g => g.TenantId == world.TenantAId
+                    && g.LegalEntityId == world.EntityA1Id
+                    && g.UserId == world.SecondApproverId
+                    && g.PermissionCode == PermissionCodes.FinanceRead
+                    && g.Status == GrantStatuses.Active));
+        }
+
+        // A pre-existing sensitive case bound to the weak policy cannot be
+        // approved — only rejected so it can be re-requested correctly
+        var weakCaseId = Guid.NewGuid();
+        await using (var migDb = fx.CreateMigratorDbContext())
+        {
+            var weakPolicy = await migDb.ApprovalPolicies.SingleAsync(
+                p => p.TenantId == world.TenantAId && p.LegalEntityId == world.EntityA1Id && p.PolicyCode == "SENSITIVE_ACCESS_CHANGE");
+            migDb.ApprovalCases.Add(ApprovalCase.Create(
+                weakCaseId,
+                world.TenantAId,
+                world.EntityA1Id,
+                weakPolicy.PolicyId,
+                ApprovalActionTypes.EntityAccessGrantRequest,
+                world.OperatorId,
+                PermissionCodes.AdminRead,
+                "Legacy weak-policy case",
+                world.SecondApproverId,
+                DateTimeOffset.UtcNow));
+            await migDb.SaveChangesAsync();
+        }
+
+        var weakApprove = await approver1Client.PostAsJsonAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/approvals/cases/{weakCaseId}/decide",
+            new DecideApprovalCaseRequest(ApprovalDecisions.Approved, "Approve legacy weak case"));
+        Assert.Equal(HttpStatusCode.Forbidden, weakApprove.StatusCode);
+        Assert.Contains("approval_policy_unsafe", await weakApprove.Content.ReadAsStringAsync());
+
+        var weakReject = await approver1Client.PostAsJsonAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/approvals/cases/{weakCaseId}/decide",
+            new DecideApprovalCaseRequest(ApprovalDecisions.Rejected, "Re-request under high-risk policy"));
+        Assert.Equal(HttpStatusCode.OK, weakReject.StatusCode);
+
+        // Fail closed when the mandated policy is missing: deactivate it, then a
+        // sensitive request must not fall back to a weaker policy
+        await using (var migDb = fx.CreateMigratorDbContext())
+        {
+            await migDb.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE approval.approval_policies SET is_active = false WHERE tenant_id = {world.TenantAId} AND legal_entity_id = {world.EntityA1Id} AND policy_code = {"HIGH_RISK_PRIVILEGE_ESCALATION"}");
+        }
+        var closedReq = await requesterClient.PostAsJsonAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/approvals/cases",
+            new CreateApprovalCaseRequest("SENSITIVE_ACCESS_CHANGE", PermissionCodes.AdminRead, "Escalation after policy removal"));
+        Assert.Equal(HttpStatusCode.NotFound, closedReq.StatusCode);
+        Assert.Contains("approval_policy_not_found", await closedReq.Content.ReadAsStringAsync());
     }
 
     private static string ComputeTotpCode(string base32Secret)

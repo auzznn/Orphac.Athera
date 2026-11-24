@@ -89,8 +89,10 @@ public static class AdminAndApprovalEndpoints
                         policies,
                         auditEvents,
                         outboxSummary,
-                        PermissionCodes.KnownAll,
-                        RoleTemplates.AllCodes));
+                        PermissionCodes.KnownAll.Where(p => !PermissionCodes.IsSensitive(p)).ToArray(),
+                        RoleTemplates.AllCodes
+                            .Where(t => !RoleTemplates.GetPermissions(t).Any(PermissionCodes.IsSensitive))
+                            .ToArray()));
                 },
                 ct);
 
@@ -141,6 +143,11 @@ public static class AdminAndApprovalEndpoints
                 PermissionCodes.AdminManage,
                 async (_, innerCt) =>
                 {
+                    if (RoleTemplates.GetPermissions(request.RoleTemplateCode).Any(PermissionCodes.IsSensitive))
+                    {
+                        return (Error: (IResult?)Forbidden(httpContext, "sensitive_grant_requires_approval", "Invite with a base role, then request sensitive permissions through an approval case."), Data: (CreateInvitationResponse?)null);
+                    }
+
                     var nowUtc = DateTimeOffset.UtcNow;
                     var (invitation, rawToken) = UserInvitation.Create(
                         Guid.NewGuid(),
@@ -169,13 +176,13 @@ public static class AdminAndApprovalEndpoints
 
                     await db.SaveChangesAsync(innerCt);
 
-                    return new CreateInvitationResponse(
+                    return (Error: (IResult?)null, Data: (CreateInvitationResponse?)new CreateInvitationResponse(
                         invitation.InvitationId,
                         invitation.InvitedEmail,
                         invitation.RoleTemplateCode,
                         invitation.Status,
                         invitation.ExpiresAtUtc,
-                        rawToken);
+                        rawToken));
                 },
                 ct);
 
@@ -184,12 +191,18 @@ public static class AdminAndApprovalEndpoints
                 return MapScopeDenial(httpContext, scopeResult.DenialReason, scopeResult.ErrorCode);
             }
 
+            if (scopeResult.Value.Error is not null)
+            {
+                return scopeResult.Value.Error;
+            }
+
             outboxSignal.NotifyTenant(tenantId);
             return Results.Created(
                 $"/api/workspaces/{tenantId}/entities/{entityId}/admin/overview",
-                scopeResult.Value);
+                scopeResult.Value.Data);
         })
         .RequireAuthorization()
+        .RequireRecentAuth()
         .WithName("CreateInvitation")
         .Produces<CreateInvitationResponse>(StatusCodes.Status201Created);
 
@@ -264,6 +277,7 @@ public static class AdminAndApprovalEndpoints
             return Results.Ok(new { invitationId, status = scopeResult.Value.Status });
         })
         .RequireAuthorization()
+        .RequireRecentAuth()
         .WithName("RevokeInvitation");
 
         app.MapPost("/api/invitations/accept", async (
@@ -336,6 +350,14 @@ public static class AdminAndApprovalEndpoints
             {
                 await tx.RollbackAsync(ct);
                 return Forbidden(httpContext, "self_grant_forbidden", "Administrators cannot accept invitations they issued to themselves.");
+            }
+
+            // Sensitive role templates (incl. legacy invitations) may only grant
+            // through a decided approval case — never via direct acceptance.
+            if (RoleTemplates.GetPermissions(invitation.RoleTemplateCode).Any(PermissionCodes.IsSensitive))
+            {
+                await tx.RollbackAsync(ct);
+                return Forbidden(httpContext, "sensitive_grant_requires_approval", "Invite with a base role, then request sensitive permissions through an approval case.");
             }
 
             // Switch transaction-local app.tenant_id AFTER verified invitation resolution
@@ -431,6 +453,7 @@ public static class AdminAndApprovalEndpoints
                 templatePermissions));
         })
         .RequireAuthorization()
+        .RequireRecentAuth()
         .WithName("AcceptInvitation")
         .Produces<AcceptInvitationResponse>(StatusCodes.Status200OK);
 
@@ -468,6 +491,11 @@ public static class AdminAndApprovalEndpoints
                     if (request.TargetUserId == actorUserId)
                     {
                         return (Error: Forbidden(httpContext, "self_grant_forbidden", "Administrators cannot grant permissions to themselves."), Granted: (string?)null);
+                    }
+
+                    if (PermissionCodes.IsSensitive(normalizedPerm))
+                    {
+                        return (Error: Forbidden(httpContext, "sensitive_grant_requires_approval", "Invite with a base role, then request sensitive permissions through an approval case."), Granted: (string?)null);
                     }
 
                     var membership = await db.TenantMemberships.AsNoTracking()
@@ -594,7 +622,7 @@ public static class AdminAndApprovalEndpoints
                 {
                     var cases = await QueryApprovalCasesAsync(db, tenantId, entityId, caseIdFilter: null, innerCt);
                     var policies = await BuildPoliciesAsync(db, tenantId, entityId, innerCt);
-                    return new ApprovalCasesResponse(cases, policies);
+                    return new ApprovalCasesResponse(cases, policies, PermissionCodes.KnownAll);
                 },
                 ct);
 
@@ -661,13 +689,23 @@ public static class AdminAndApprovalEndpoints
                         }
                     }
 
-                    var policyCode = request.PolicyCode.Trim().ToUpperInvariant();
+                    var sensitive = PermissionCodes.IsSensitive(PermissionCodes.NormalizeKnown(request.TargetPermissionCode));
+                    var policyCode = sensitive
+                        ? ApprovalPolicyCodes.HighRiskPrivilegeEscalation
+                        : request.PolicyCode?.Trim().ToUpperInvariant();
                     var policy = await db.ApprovalPolicies.AsNoTracking().SingleOrDefaultAsync(
                         p => p.TenantId == tenantId && p.LegalEntityId == entityId && p.PolicyCode == policyCode && p.IsActive,
                         innerCt);
                     if (policy is null)
                     {
                         return (Error: ProblemResults.Create(httpContext, StatusCodes.Status404NotFound, "approval_policy_not_found", "Policy not found", $"Approval policy '{policyCode}' is not active on this entity."), Replayed: false, Case: (ApprovalCaseDto?)null);
+                    }
+
+                    // Fail closed: sensitive targets may never bind to a weaker
+                    // policy, even if the pinned policy is misconfigured.
+                    if (sensitive && (!policy.RequiresFourEyes || !policy.RequiresApproverMfa))
+                    {
+                        return (Error: ProblemResults.Create(httpContext, StatusCodes.Status409Conflict, "approval_policy_unsafe", "Policy not configured for sensitive access", $"Policy '{policy.PolicyCode}' must require four-eyes and approver MFA for sensitive permissions."), Replayed: false, Case: (ApprovalCaseDto?)null);
                     }
 
                     var targetUserId = request.TargetUserId is { } tid && tid != Guid.Empty ? tid : actorUserId;
@@ -803,6 +841,11 @@ public static class AdminAndApprovalEndpoints
                             return (Error: Forbidden(httpContext, "four_eyes_self_approval_forbidden", "Four-eyes policy (OD-02) prohibits approving or deciding your own request."), Case: (ApprovalCaseDto?)null);
                         }
 
+                        if (approvalCase.TargetUserId == actorUserId)
+                        {
+                            return (Error: Forbidden(httpContext, "four_eyes_beneficiary_forbidden", "Four-eyes policy (OD-02) prohibits deciding a case whose grant benefits you."), Case: (ApprovalCaseDto?)null);
+                        }
+
                         if (approvalCase.Status != ApprovalCaseStatuses.Pending)
                         {
                             return (Error: ProblemResults.Create(httpContext, StatusCodes.Status409Conflict, "case_already_decided", "Case already decided", $"This approval case is already {approvalCase.Status}."), Case: (ApprovalCaseDto?)null);
@@ -811,6 +854,19 @@ public static class AdminAndApprovalEndpoints
                         var policy = await db.ApprovalPolicies.AsNoTracking().SingleAsync(
                             p => p.TenantId == tenantId && p.LegalEntityId == entityId && p.PolicyId == approvalCase.PolicyId,
                             innerCt);
+
+                        // Sensitive cases must still be bound to the active
+                        // high-risk policy; pre-existing weak cases may only be
+                        // rejected, never approved.
+                        if (normalizedDecision == ApprovalDecisions.Approved
+                            && PermissionCodes.IsSensitive(approvalCase.TargetPermissionCode)
+                            && (!policy.IsActive
+                                || policy.PolicyCode != ApprovalPolicyCodes.HighRiskPrivilegeEscalation
+                                || !policy.RequiresFourEyes
+                                || !policy.RequiresApproverMfa))
+                        {
+                            return (Error: Forbidden(httpContext, "approval_policy_unsafe", "This case is bound to an unsafe policy; reject it and request again under the high-risk policy."), Case: (ApprovalCaseDto?)null);
+                        }
 
                         var nowDecide = DateTimeOffset.UtcNow;
                         var mfaVerified = await SessionAccess.HasActiveMfaAsync(

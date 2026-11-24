@@ -75,14 +75,15 @@ public sealed class M19AuthFlowTests
         await TestAuthFlow.StepUpWithPasswordAsync(clientA, Password);
 
         DateTimeOffset sudoUntil;
-        Guid sessionA;
         await using (var db = fx.CreateMigratorDbContext())
         {
-            var rows = await db.UserSessions.Where(s => s.UserId == user.UserId).OrderBy(s => s.CreatedAt).ToListAsync();
+            // Rotation leaves a retired tombstone per step-up; only live rows count.
+            var rows = await db.UserSessions
+                .Where(s => s.UserId == user.UserId && s.RevokedAt == null && s.RetiredAt == null)
+                .OrderBy(s => s.CreatedAt).ToListAsync();
             Assert.Equal(2, rows.Count);
             var elevated = rows.Where(r => r.SudoUntil is not null).ToList();
             Assert.Single(elevated);
-            sessionA = elevated[0].SessionId;
             sudoUntil = elevated[0].SudoUntil!.Value;
             Assert.True(sudoUntil > DateTimeOffset.UtcNow);
             Assert.True(sudoUntil <= DateTimeOffset.UtcNow.AddMinutes(6));
@@ -93,18 +94,24 @@ public sealed class M19AuthFlowTests
         }
 
         // Guarded endpoint now passes on session A; session B still denied.
-        Assert.Equal(HttpStatusCode.OK, (await clientA.PostAsync("/api/auth/mfa/setup", null)).StatusCode);
-        var deniedB = await clientB.PostAsync("/api/auth/sessions/revoke-others", null);
+        // A DELETE on a fresh random sid exercises RequireRecentAuth without
+        // touching any real session row.
+        var probeA = await clientA.DeleteAsync($"/api/auth/sessions/{Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.OK, probeA.StatusCode);
+        var deniedB = await clientB.DeleteAsync($"/api/auth/sessions/{Guid.NewGuid()}");
         Assert.Equal(HttpStatusCode.Forbidden, deniedB.StatusCode);
 
         // sudo_until boundary: set it exactly to now -> treated expired (strict GT).
+        // Step-up rotated the handle; expire sudo on the exact sid the API
+        // reports as current for client A.
+        var list = await clientA.GetFromJsonAsync<AuthSessionListResponse>("/api/auth/sessions", JsonOptions);
+        var currentSid = list!.Sessions.Single(s => s.IsCurrent).SessionId;
         await using (var db = fx.CreateMigratorDbContext())
         {
-            var row = await db.UserSessions.SingleAsync(s => s.SessionId == sessionA);
             await db.Database.ExecuteSqlInterpolatedAsync(
-                $"UPDATE identity.user_sessions SET sudo_until = {DateTimeOffset.UtcNow} WHERE session_id = {sessionA}");
+                $"UPDATE identity.user_sessions SET sudo_until = {DateTimeOffset.UtcNow} WHERE session_id = {currentSid}");
         }
-        var expiredSudo = await clientA.PostAsync("/api/auth/sessions/revoke-others", null);
+        var expiredSudo = await clientA.DeleteAsync($"/api/auth/sessions/{Guid.NewGuid()}");
         Assert.Equal(HttpStatusCode.Forbidden, expiredSudo.StatusCode);
     }
 
@@ -129,7 +136,8 @@ public sealed class M19AuthFlowTests
         // Verify persisted mfa evidence + revoked no other sessions (only A exists).
         await using (var db = fx.CreateMigratorDbContext())
         {
-            var row = await db.UserSessions.SingleAsync(s => s.UserId == user.UserId);
+            var row = await db.UserSessions.SingleAsync(
+                s => s.UserId == user.UserId && s.RevokedAt == null && s.RetiredAt == null);
             Assert.Contains("mfa", row.Amr);
             Assert.Equal(1, await db.AccountSecurityEvents.CountAsync(e => e.EventType == "MFA_ENROLLED"));
         }
@@ -154,7 +162,8 @@ public sealed class M19AuthFlowTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await pendingClient.GetAsync("/api/auth/me")).StatusCode);
         await using (var db = fx.CreateMigratorDbContext())
         {
-            Assert.Equal(1, await db.UserSessions.CountAsync(s => s.UserId == user.UserId));
+            Assert.Equal(1, await db.UserSessions.CountAsync(
+                s => s.UserId == user.UserId && s.RevokedAt == null && s.RetiredAt == null));
             Assert.Equal(1, await db.LoginChallenges.CountAsync(c => c.UserId == user.UserId));
         }
 
@@ -164,7 +173,8 @@ public sealed class M19AuthFlowTests
         Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
         await using (var db = fx.CreateMigratorDbContext())
         {
-            Assert.Equal(1, await db.UserSessions.CountAsync(s => s.UserId == user.UserId));
+            Assert.Equal(1, await db.UserSessions.CountAsync(
+                s => s.UserId == user.UserId && s.RevokedAt == null && s.RetiredAt == null));
             Assert.Equal(1, await db.AccountSecurityEvents.CountAsync(e => e.EventType == "MFA_FAILED"));
         }
         using (var scope = factory.Services.CreateScope())
@@ -185,7 +195,9 @@ public sealed class M19AuthFlowTests
 
         await using (var db = fx.CreateMigratorDbContext())
         {
-            var rows = await db.UserSessions.Where(s => s.UserId == user.UserId).ToListAsync();
+            var rows = await db.UserSessions
+                .Where(s => s.UserId == user.UserId && s.RevokedAt == null && s.RetiredAt == null)
+                .ToListAsync();
             Assert.Equal(2, rows.Count);
             Assert.All(rows, r => Assert.Equal(new[] { "pwd", "mfa" }, r.Amr));
             Assert.Equal(0, await db.LoginChallenges.CountAsync(c => c.UserId == user.UserId));
@@ -398,7 +410,9 @@ public sealed class M19AuthFlowTests
             Assert.Contains("\"rp\"", regBody.Options);
             await using (var db = fx.CreateMigratorDbContext())
             {
-                var row = await db.UserSessions.SingleAsync(s => s.SessionId == sid);
+                // Step-up rotated the handle: the live row holds the ceremony state.
+                var row = await db.UserSessions.SingleAsync(
+                    s => s.UserId == user.UserId && s.RevokedAt == null && s.RetiredAt == null);
                 Assert.Equal("attest", row.PasskeyOperation);
             }
         }

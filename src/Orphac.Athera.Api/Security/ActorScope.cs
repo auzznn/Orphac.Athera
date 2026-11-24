@@ -35,6 +35,14 @@ public static class ActorScope
         {
             await action(ct);
             await tx.CommitAsync(ct);
+            // Deferred commit-time work (e.g. appending a rotated session
+            // cookie) runs only after a successful commit; a rollback never
+            // reaches it.
+            if (httpContext is not null
+                && AmbientActorScope.TryGet(httpContext, out var ambient))
+            {
+                ambient.AfterCommit?.Invoke();
+            }
         }
         finally
         {
@@ -91,4 +99,11 @@ public static class AmbientActorScope
         => httpContext.Items.Remove(ItemKey);
 }
 
-public sealed record AmbientActorTransaction(AtheraDbContext Db, Guid ActorUserId);
+public sealed record AmbientActorTransaction(AtheraDbContext Db, Guid ActorUserId)
+{
+    /// <summary>
+    /// Single deferred action invoked once by ActorScope immediately after the
+    /// ambient transaction commits. Only one producer may queue work.
+    /// </summary>
+    internal Action? AfterCommit { get; set; }
+}

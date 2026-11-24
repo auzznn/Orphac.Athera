@@ -1,0 +1,19 @@
+# M21 verification — command summary lines (sanitized)
+
+## dotnet test Orphac.Athera.sln (pre-review full gate, throwaway PG)
+  Passed!  - Failed:     0, Passed:    79, Skipped:     0, Total:    79, Duration: 381 ms - Orphac.Athera.UnitTests.dll (net10.0)
+  Passed!  - Failed:     0, Passed:   153, Skipped:     0, Total:   153, Duration: 7 m 37 s - Orphac.Athera.IntegrationTests.dll (net10.0)
+
+## dotnet test IntegrationTests --filter FullyQualifiedName~SessionRotationTests (final, throwaway PG)
+  Passed!  - Failed:     0, Passed:     6, Skipped:     0, Total:     6, Duration: 32 s - Orphac.Athera.IntegrationTests.dll (net10.0)
+
+## web (isolated copy): api:check PASS, eslint PASS, next build PASS, tsc --noEmit PASS
+  Test Files  21 passed (21)
+  Tests  67 passed (67)
+
+## playwright -c playwright.m20.config.ts s02-admin-approvals + m20-account-settings (final disposable stack)
+    ✓  1 [chromium] › e2e/m20-account-settings.spec.ts:40:1 › M20: account settings tabs and passkey register via password step-up (5.8s)
+    ✓  2 [chromium] › e2e/m20-account-settings.spec.ts:105:1 › M20: passkey as step-up proof and revoking the current session (2.5s)
+    ✓  3 [chromium] › e2e/s02-admin-approvals.spec.ts:31:3 › S02 Organization Administration, Approvals, Audit and Outbox › S02-E2E-01 U2 invites U3, U3 accepts token and gains NUSA-JKT, then U2 dispatches outbox and revokes U3 (7.6s)
+    ✓  4 [chromium] › e2e/s02-admin-approvals.spec.ts:96:3 › S02 Organization Administration, Approvals, Audit and Outbox › S02-E2E-02 U1 submits approval request, self-approval blocked in UI, and U2 approves independently (3.0s)
+    4 passed (20.1s)

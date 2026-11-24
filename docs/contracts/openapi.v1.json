@@ -15260,7 +15260,8 @@
       "ApprovalCasesResponse": {
         "required": [
           "cases",
-          "policies"
+          "policies",
+          "requestablePermissions"
         ],
         "type": "object",
         "properties": {
@@ -15274,6 +15275,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ApprovalPolicyDto"
+            }
+          },
+          "requestablePermissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }

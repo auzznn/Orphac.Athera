@@ -2691,6 +2691,7 @@ export interface components {
         ApprovalCasesResponse: {
             cases: components["schemas"]["ApprovalCaseDto"][];
             policies: components["schemas"]["ApprovalPolicyDto"][];
+            requestablePermissions: string[];
         };
         ApprovalPolicyDto: {
             /** Format: uuid */

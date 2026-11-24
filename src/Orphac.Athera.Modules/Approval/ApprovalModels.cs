@@ -25,6 +25,15 @@ public static class ApprovalActionTypes
     public const string EntityAccessGrantRequest = "ENTITY_ACCESS_GRANT_REQUEST";
 }
 
+public static class ApprovalPolicyCodes
+{
+    /// <summary>
+    /// Mandatory policy for sensitive-permission access cases: must exist active
+    /// with four-eyes and approver-MFA both required; there is no weaker fallback.
+    /// </summary>
+    public const string HighRiskPrivilegeEscalation = "HIGH_RISK_PRIVILEGE_ESCALATION";
+}
+
 /// <summary>
 /// Legal-entity approval rule governing four-eyes enforcement and approver MFA requirements.
 /// </summary>
@@ -154,6 +163,7 @@ public sealed class ApprovalCase
         if (decidedByUserId == Guid.Empty) throw new ArgumentException("DecidedByUserId must not be empty.", nameof(decidedByUserId));
         if (Status != ApprovalCaseStatuses.Pending) throw new InvalidOperationException($"Case '{CaseId}' is already decided ({Status}).");
         if (decidedByUserId == RequestedByUserId) throw new InvalidOperationException("Four-eyes policy forbids approving or deciding your own request.");
+        if (decidedByUserId == TargetUserId) throw new InvalidOperationException("Four-eyes policy forbids deciding a case whose grant benefits the decider.");
 
         var normalizedDecision = decision?.Trim().ToUpperInvariant() ?? string.Empty;
         if (normalizedDecision != ApprovalDecisions.Approved && normalizedDecision != ApprovalDecisions.Rejected)

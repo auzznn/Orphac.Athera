@@ -33,7 +33,7 @@ public sealed class PostgresTicketStore(
     private const string TicketPurposeVersion = "v1";
     private static readonly TimeSpan AbsoluteLifetime = TimeSpan.FromHours(12);
     private static readonly TimeSpan IdleLifetime = TimeSpan.FromMinutes(30);
-    private const string SecurityStampClaim = "AspNet.Identity.SecurityStamp";
+    internal const string SecurityStampClaim = "AspNet.Identity.SecurityStamp";
     internal const string SessionIdClaim = "sid";
 
     private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
@@ -46,6 +46,11 @@ public sealed class PostgresTicketStore(
     {
         var httpContext = _httpContextAccessor.HttpContext
             ?? throw new InvalidOperationException("Session issuance requires an active request context.");
+        if (string.Equals(ticket.AuthenticationScheme, SessionRotation.Scheme, StringComparison.Ordinal))
+        {
+            return await StoreRotatedHandleAsync(ticket, httpContext);
+        }
+
         var userId = PrincipalUserId(ticket);
         if (userId == Guid.Empty
             || !string.Equals(ticket.AuthenticationScheme, IdentityConstants.ApplicationScheme, StringComparison.Ordinal))
@@ -98,6 +103,66 @@ public sealed class PostgresTicketStore(
         return FormatKey(userId, sid);
     }
 
+    /// <summary>
+    /// Atomic session-handle replacement driven by the rotation cookie scheme.
+    /// Runs inside the caller's ambient actor transaction: the live row is
+    /// retired and cloned under a new sid in one guarded statement, so the
+    /// account never holds two usable handles and a concurrent rotation of
+    /// the same row fails closed. Passkey ceremony state is deliberately not
+    /// carried over. Any failure rolls the endpoint transaction back; the
+    /// cookie manager only appends the response cookie after a commit.
+    /// </summary>
+    private async Task<string> StoreRotatedHandleAsync(
+        AuthenticationTicket ticket, HttpContext httpContext)
+    {
+        var userId = PrincipalUserId(ticket);
+        if (userId == Guid.Empty
+            || !AmbientActorScope.TryGet(httpContext, out var ambient)
+            || ambient.ActorUserId != userId
+            || ambient.Db.Database.CurrentTransaction is null
+            || !AtheraSession.TryGet(httpContext, out var sessionUserId, out var oldSid)
+            || sessionUserId != userId)
+        {
+            throw new SessionRotationException(
+                "Session rotation requires an ambient actor transaction and a validated live session.");
+        }
+
+        var db = ambient.Db;
+        var newSid = Guid.NewGuid();
+        SetSessionClaim(ticket.Principal, newSid);
+        // The stored ticket is normalized to the application scheme so the
+        // application cookie handler accepts it on the next request.
+        var stored = new AuthenticationTicket(
+            ticket.Principal, ticket.Properties, IdentityConstants.ApplicationScheme);
+        var now = _clock.GetUtcNow();
+        var protectedTicket = Seal(stored, userId, newSid);
+
+        var replaced = await db.Database.ExecuteSqlInterpolatedAsync($"""
+            WITH old AS (
+                UPDATE identity.user_sessions
+                SET retired_at = {now}, replaced_by_session_id = {newSid}
+                WHERE session_id = {oldSid}
+                  AND user_id = {userId}
+                  AND revoked_at IS NULL
+                  AND retired_at IS NULL
+                  AND idle_expiry > {now}
+                  AND absolute_expiry > {now}
+                RETURNING user_id, created_at, absolute_expiry, auth_time, amr, sudo_until, ip, user_agent)
+            INSERT INTO identity.user_sessions
+              (session_id, user_id, created_at, last_seen_at, absolute_expiry,
+               idle_expiry, auth_time, amr, sudo_until, ip, user_agent, protected_ticket)
+            SELECT {newSid}, user_id, created_at, {now}, absolute_expiry,
+                   LEAST(absolute_expiry, {now} + {IdleLifetime}), auth_time, amr,
+                   sudo_until, ip, user_agent, {protectedTicket}
+            FROM old
+            """, CancellationToken.None);
+        if (replaced != 1)
+        {
+            throw new SessionRotationException("The live session row could not be rotated.");
+        }
+        return FormatKey(userId, newSid);
+    }
+
     public async Task<AuthenticationTicket?> RetrieveAsync(string key)
     {
         if (!TryParseKey(key, out var userId, out var sid))
@@ -118,36 +183,56 @@ public sealed class PostgresTicketStore(
             var conn = (NpgsqlConnection)db.Database.GetDbConnection();
             await using var cmd = (NpgsqlCommand)conn.CreateCommand();
             cmd.Transaction = (NpgsqlTransaction)db.Database.CurrentTransaction!.GetDbTransaction();
+            // A rotation committed while this lookup waits must deny the old
+            // handle, not report reuse. Both branches share the same snapshot.
             cmd.CommandText = """
-                UPDATE identity.user_sessions s
-                SET last_seen_at = @now,
-                    idle_expiry = LEAST(@now + @idleWindow, s.absolute_expiry)
-                WHERE s.session_id = @sid
-                  AND s.user_id = @uid
-                  AND s.revoked_at IS NULL
-                  AND s.absolute_expiry > @now
-                  AND s.idle_expiry > @now
-                  AND EXISTS (
-                    SELECT 1 FROM identity.user_accounts ua
-                    WHERE ua.user_id = s.user_id AND ua.is_active)
-                  AND NOT EXISTS (
-                    SELECT 1 FROM identity.asp_net_users u
-                    WHERE u."Id" = s.user_id
-                      AND u."LockoutEnd" IS NOT NULL
-                      AND u."LockoutEnd" > @now)
-                RETURNING s.protected_ticket, s.ip, s.user_agent
+                WITH live AS (
+                    UPDATE identity.user_sessions s
+                    SET last_seen_at = @now,
+                        idle_expiry = LEAST(@now + @idleWindow, s.absolute_expiry)
+                    WHERE s.session_id = @sid
+                      AND s.user_id = @uid
+                      AND s.revoked_at IS NULL
+                      AND s.retired_at IS NULL
+                      AND s.absolute_expiry > @now
+                      AND s.idle_expiry > @now
+                      AND EXISTS (
+                        SELECT 1 FROM identity.user_accounts ua
+                        WHERE ua.user_id = s.user_id AND ua.is_active)
+                      AND NOT EXISTS (
+                        SELECT 1 FROM identity.asp_net_users u
+                        WHERE u."Id" = s.user_id
+                          AND u."LockoutEnd" IS NOT NULL
+                          AND u."LockoutEnd" > @now)
+                    RETURNING s.protected_ticket, s.ip, s.user_agent
+                )
+                SELECT protected_ticket, ip, user_agent, false AS replay
+                FROM live
+                UNION ALL
+                SELECT NULL::bytea, NULL::inet, NULL::text, true
+                FROM identity.user_sessions tomb
+                WHERE tomb.session_id = @sid
+                  AND tomb.user_id = @uid
+                  AND tomb.retired_at IS NOT NULL
+                  AND tomb.revoked_at IS NULL
+                  AND tomb.absolute_expiry > @now
                 """;
             cmd.Parameters.AddWithValue("sid", sid);
             cmd.Parameters.AddWithValue("uid", userId);
             cmd.Parameters.AddWithValue("now", now);
             cmd.Parameters.AddWithValue("idleWindow", IdleLifetime);
 
+            var replay = false;
             await using var reader = await cmd.ExecuteReaderAsync(ct);
             if (await reader.ReadAsync(ct))
             {
-                ticketBytes = reader.GetFieldValue<byte[]>(0);
-                storedIp = reader.IsDBNull(1) ? null : reader.GetFieldValue<IPAddress>(1);
-                storedUserAgent = reader.IsDBNull(2) ? null : reader.GetString(2);
+                replay = reader.GetBoolean(3);
+                if (!replay)
+                {
+                    ticketBytes = reader.GetFieldValue<byte[]>(0);
+                    storedIp = reader.IsDBNull(1) ? null : reader.GetFieldValue<IPAddress>(1);
+                    storedUserAgent = reader.IsDBNull(2) ? null : reader.GetString(2);
+                }
             }
             await reader.CloseAsync();
 
@@ -170,6 +255,12 @@ public sealed class PostgresTicketStore(
                     db, userId, sid, AccountSecurityEvents.SessionContextChanged,
                     requestIp, requestUserAgent, now);
                 await db.SaveChangesAsync(ct);
+            }
+
+            if (replay)
+            {
+                await DetectRetiredHandleReuseAsync(
+                    db, userId, sid, now, requestIp, requestUserAgent, ct);
             }
         }, CancellationToken.None);
 
@@ -231,6 +322,7 @@ public sealed class PostgresTicketStore(
                 WHERE s.session_id = @sid
                   AND s.user_id = @uid
                   AND s.revoked_at IS NULL
+                  AND s.retired_at IS NULL
                   AND s.idle_expiry > @now
                   AND s.absolute_expiry > @now
                   AND EXISTS (
@@ -268,6 +360,7 @@ public sealed class PostgresTicketStore(
                 WHERE s.session_id = @sid
                   AND s.user_id = @uid
                   AND s.revoked_at IS NULL
+                  AND s.retired_at IS NULL
                 """;
             cmd.Parameters.AddWithValue("sid", sid);
             cmd.Parameters.AddWithValue("uid", userId);
@@ -281,6 +374,43 @@ public sealed class PostgresTicketStore(
                 await db.SaveChangesAsync(ct);
             }
         });
+    }
+
+    /// <summary>
+    /// A presented handle matching a retired-but-still-valid session row means
+    /// a pre-rotation cookie was replayed after its replacement was issued.
+    /// Consume it once: the account row lock serializes detection against a
+    /// concurrent rotation, then one guarded statement revokes every remaining
+    /// handle for the user — the tombstone included, so replaying the same
+    /// stale cookie again later cannot wipe a fresh login. Missing, merely
+    /// revoked or expired rows never trigger this.
+    /// </summary>
+    private static async Task DetectRetiredHandleReuseAsync(
+        AtheraDbContext db, Guid userId, Guid sid, DateTimeOffset now,
+        IPAddress? ip, string? userAgent, CancellationToken ct)
+    {
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT 1 FROM identity.asp_net_users WHERE \"Id\" = {userId} FOR UPDATE", ct);
+        var consumed = await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE identity.user_sessions
+            SET revoked_at = {now}
+            WHERE user_id = {userId}
+              AND revoked_at IS NULL
+              AND EXISTS (
+                  SELECT 1 FROM identity.user_sessions tomb
+                  WHERE tomb.session_id = {sid}
+                    AND tomb.user_id = {userId}
+                    AND tomb.retired_at IS NOT NULL
+                    AND tomb.revoked_at IS NULL
+                    AND tomb.absolute_expiry > {now})
+            """, ct);
+        if (consumed > 0)
+        {
+            AccountSecurityEvents.Append(
+                db, userId, sid, AccountSecurityEvents.SessionReuseDetected,
+                ip, userAgent, now);
+            await db.SaveChangesAsync(ct);
+        }
     }
 
     internal static void SetSessionClaim(ClaimsPrincipal principal, Guid sid)

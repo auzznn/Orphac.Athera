@@ -108,6 +108,18 @@ public static class PermissionCodes
 
         return normalized;
     }
+
+    /// <summary>
+    /// Privileged codes that may only be granted through a decided approval case,
+    /// never through direct grants or invitation role templates. Call only with
+    /// normalized catalog strings (e.g. <see cref="NormalizeKnown"/> output).
+    /// </summary>
+    public static bool IsSensitive(string code) =>
+        code.StartsWith("admin.", StringComparison.Ordinal)
+        || code.StartsWith("finance.", StringComparison.Ordinal)
+        || code.EndsWith(".approve", StringComparison.Ordinal)
+        || code.EndsWith(".post", StringComparison.Ordinal)
+        || code == ApprovalDecide;
 }
 
 /// <summary>

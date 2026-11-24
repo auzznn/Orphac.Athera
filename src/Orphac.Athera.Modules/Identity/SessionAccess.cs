@@ -34,6 +34,7 @@ public static class SessionAccess
                 s => s.SessionId == sid.Value
                     && s.UserId == userId
                     && s.RevokedAt == null
+                    && s.RetiredAt == null
                     && s.IdleExpiry > now
                     && s.AbsoluteExpiry > now
                     && s.Amr.Contains("mfa"),

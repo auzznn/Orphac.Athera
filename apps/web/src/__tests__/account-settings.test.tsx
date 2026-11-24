@@ -101,7 +101,7 @@ const events = {
 it("switches tabs with click and arrow keys and revokes a non-current session", async () => {
   vi.mocked(fetchAuthSessions).mockResolvedValue(sessions);
   vi.mocked(fetchSecurityEvents).mockResolvedValue(events);
-  vi.mocked(revokeAuthSession).mockResolvedValue(undefined);
+  vi.mocked(revokeAuthSession).mockResolvedValue(true);
 
   render(
     <LocaleProvider>

@@ -47,6 +47,7 @@ export function StepUpDialog() {
   }, [open]);
 
   function close() {
+    if (submitting) return;
     setPassword("");
     setCode("");
     setOpen(false);
@@ -54,6 +55,7 @@ export function StepUpDialog() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
     setErrorCode(null);
     const proof: StepUpProof =
       method === "password" ? { method: "password", password } : { method: "totp", code: code.trim() };
@@ -78,6 +80,7 @@ export function StepUpDialog() {
   }
 
   async function handlePasskey() {
+    if (submitting) return;
     setErrorCode(null);
     setSubmitting(true);
     try {
@@ -210,7 +213,8 @@ export function StepUpDialog() {
               <button
                 type="button"
                 onClick={close}
-                className="inline-flex min-h-11 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-canvas"
+                disabled={submitting}
+                className="inline-flex min-h-11 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-60"
               >
                 {st.cancel}
               </button>

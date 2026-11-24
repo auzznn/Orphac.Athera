@@ -69,15 +69,38 @@ export function SessionsPanel() {
     if (!target) return;
     setBusy(true);
     try {
-      await revokeAuthSession(target.sessionId);
+      // The "current" handle can rotate (e.g. after step-up) while the list
+      // was open — re-resolve it so we revoke the live session, not a stale id.
+      let targetId = target.sessionId;
       if (target.isCurrent) {
+        const current = (await fetchAuthSessions()).sessions.find((s) => s.isCurrent);
+        if (!current) {
+          if (mounted.current) {
+            setNotice(st.errors.unknown);
+            void load();
+          }
+          return;
+        }
+        targetId = current.sessionId;
+      }
+      const revoked = await revokeAuthSession(targetId);
+      if (target.isCurrent) {
+        if (!revoked) {
+          if (mounted.current) setNotice(st.errors.unknown);
+          return;
+        }
         setCsrfToken(null);
         router.replace("/login");
         return;
       }
       if (!mounted.current) return;
-      setSessions((prev) => prev.filter((s) => s.sessionId !== target.sessionId));
-      setNotice(null);
+      if (revoked) {
+        setSessions((prev) => prev.filter((s) => s.sessionId !== targetId));
+        setNotice(null);
+      } else {
+        setNotice(st.errors.unknown);
+        void load();
+      }
     } catch (e) {
       if (!mounted.current) return;
       setNotice(friendlyError(e));

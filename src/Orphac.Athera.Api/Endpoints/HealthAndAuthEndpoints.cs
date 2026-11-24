@@ -293,6 +293,7 @@ public static class HealthAndAuthEndpoints
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
             AtheraDbContext db,
+            TimeProvider clock,
             HttpContext httpContext,
             CancellationToken ct) =>
         {
@@ -308,37 +309,50 @@ public static class HealthAndAuthEndpoints
                 return ProblemResults.Create(httpContext, StatusCodes.Status409Conflict, "mfa_already_enabled", "MFA already enabled", "An authenticator is already enrolled.");
             }
 
-            var setup = await ActorScope.InActorScopeAsync(db, user.Id, async innerCt =>
+            IResult setup;
+            try
             {
-                await db.Database.ExecuteSqlInterpolatedAsync(
-                    $"SELECT 1 FROM identity.asp_net_users WHERE \"Id\" = {user.Id} FOR UPDATE", innerCt);
-                await db.Entry(user).ReloadAsync(innerCt);
-                if (user.TwoFactorEnabled)
+                setup = await ActorScope.InActorScopeAsync(db, user.Id, async innerCt =>
                 {
-                    return (IResult)ProblemResults.Create(httpContext, StatusCodes.Status409Conflict, "mfa_already_enabled", "MFA already enabled", "An authenticator is already enrolled.");
-                }
-                var key = await userManager.GetAuthenticatorKeyAsync(user);
-                if (string.IsNullOrWhiteSpace(key))
-                {
-                    var reset = await userManager.ResetAuthenticatorKeyAsync(user);
-                    if (reset.Succeeded)
+                    var (lockedUser, session) = await SessionRotation.LockCurrentAsync(
+                        httpContext, db, userManager, clock, requireRecent: true, innerCt);
+                    if (lockedUser.TwoFactorEnabled)
                     {
-                        key = await userManager.GetAuthenticatorKeyAsync(user);
+                        return (IResult)ProblemResults.Create(httpContext, StatusCodes.Status409Conflict, "mfa_already_enabled", "MFA already enabled", "An authenticator is already enrolled.");
                     }
-                }
+                    var key = await userManager.GetAuthenticatorKeyAsync(lockedUser);
+                    var keyIssued = false;
+                    if (string.IsNullOrWhiteSpace(key))
+                    {
+                        var reset = await userManager.ResetAuthenticatorKeyAsync(lockedUser);
+                        if (reset.Succeeded)
+                        {
+                            key = await userManager.GetAuthenticatorKeyAsync(lockedUser);
+                            keyIssued = !string.IsNullOrWhiteSpace(key);
+                        }
+                    }
 
-                if (string.IsNullOrWhiteSpace(key))
-                {
-                    return ProblemResults.Create(httpContext, StatusCodes.Status409Conflict, "mfa_key_unavailable", "MFA setup unavailable", "Could not prepare authenticator enrollment.");
-                }
+                    if (string.IsNullOrWhiteSpace(key))
+                    {
+                        return ProblemResults.Create(httpContext, StatusCodes.Status409Conflict, "mfa_key_unavailable", "MFA setup unavailable", "Could not prepare authenticator enrollment.");
+                    }
 
-                var email = Uri.EscapeDataString(user.Email ?? user.UserName ?? user.Id.ToString("D"));
-                var uri = $"otpauth://totp/Orphac%20Athera:{email}?secret={key}&issuer=Orphac%20Athera&digits=6";
-                return Results.Ok(new MfaSetupResponse(key, uri));
-            }, ct);
-            if (setup is IStatusCodeHttpResult { StatusCode: StatusCodes.Status200OK })
+                    if (keyIssued)
+                    {
+                        // Only an actual key issuance is a credential change:
+                        // repeat setup reads return the same enrollment and
+                        // keep the current handle.
+                        await SessionRotation.SignInAsync(httpContext, signInManager, lockedUser, session);
+                    }
+
+                    var email = Uri.EscapeDataString(lockedUser.Email ?? lockedUser.UserName ?? lockedUser.Id.ToString("D"));
+                    var uri = $"otpauth://totp/Orphac%20Athera:{email}?secret={key}&issuer=Orphac%20Athera&digits=6";
+                    return Results.Ok(new MfaSetupResponse(key, uri));
+                }, ct, httpContext);
+            }
+            catch (SessionRotationException ex)
             {
-                await signInManager.RefreshSignInAsync(user);
+                return ex.ToResult(httpContext);
             }
             return setup;
         })
@@ -374,32 +388,34 @@ public static class HealthAndAuthEndpoints
 
             StepUpRequirement.TryGetValidatedSession(httpContext, out _, out var currentSid);
             var nowUtc = clock.GetUtcNow();
-            var verified = await ActorScope.InActorScopeAsync(db, user.Id, async innerCt =>
+            IResult verified;
+            try
             {
-                await db.Database.ExecuteSqlInterpolatedAsync(
-                    $"SELECT 1 FROM identity.asp_net_users WHERE \"Id\" = {user.Id} FOR UPDATE", innerCt);
-                await db.Entry(user).ReloadAsync(innerCt);
-                if (user.TwoFactorEnabled)
+                verified = await ActorScope.InActorScopeAsync(db, user.Id, async innerCt =>
+            {
+                var (lockedUser, session) = await SessionRotation.LockCurrentAsync(
+                    httpContext, db, userManager, clock, requireRecent: true, innerCt);
+                if (lockedUser.TwoFactorEnabled)
                 {
-                    return (Result: (IResult)ProblemResults.Create(httpContext, StatusCodes.Status409Conflict, "mfa_already_enabled", "MFA already enabled", "Use step-up to verify an enrolled authenticator."), Succeeded: false);
+                    return (IResult)ProblemResults.Create(httpContext, StatusCodes.Status409Conflict, "mfa_already_enabled", "MFA already enabled", "Use step-up to verify an enrolled authenticator.");
                 }
                 var isValid = await userManager.VerifyTwoFactorTokenAsync(
-                    user,
+                    lockedUser,
                     userManager.Options.Tokens.AuthenticatorTokenProvider,
                     cleanCode);
                 if (!isValid)
                 {
-                    await userManager.AccessFailedAsync(user);
-                    AccountSecurityEvents.Append(db, user.Id, currentSid, AccountSecurityEvents.MfaFailed,
+                    await userManager.AccessFailedAsync(lockedUser);
+                    AccountSecurityEvents.Append(db, lockedUser.Id, currentSid, AccountSecurityEvents.MfaFailed,
                         httpContext.Connection.RemoteIpAddress, httpContext.Request.Headers.UserAgent.ToString(), nowUtc);
                     await db.SaveChangesAsync(innerCt);
-                    return (Result: (IResult)ProblemResults.Create(httpContext, StatusCodes.Status400BadRequest, "mfa_code_invalid", "Invalid verification code", "The 6-digit authenticator code could not be verified."), Succeeded: false);
+                    return (IResult)ProblemResults.Create(httpContext, StatusCodes.Status400BadRequest, "mfa_code_invalid", "Invalid verification code", "The 6-digit authenticator code could not be verified.");
                 }
 
-                var enabled = await userManager.SetTwoFactorEnabledAsync(user, true);
+                var enabled = await userManager.SetTwoFactorEnabledAsync(lockedUser, true);
                 if (!enabled.Succeeded)
                 {
-                    return (Result: (IResult)ProblemResults.Create(httpContext, StatusCodes.Status409Conflict, "mfa_enable_failed", "MFA verification failed", "Could not enable multi-factor authentication."), Succeeded: false);
+                    return (IResult)ProblemResults.Create(httpContext, StatusCodes.Status409Conflict, "mfa_enable_failed", "MFA verification failed", "Could not enable multi-factor authentication.");
                 }
 
                 // A verified enrollment code is a real factor proof: upgrade
@@ -409,23 +425,25 @@ public static class HealthAndAuthEndpoints
                     UPDATE identity.user_sessions s
                     SET amr = CASE WHEN 'mfa' = ANY(s.amr) THEN s.amr ELSE array_append(s.amr, 'mfa') END
                     WHERE s.session_id = {currentSid}
-                      AND s.user_id = {user.Id}
+                      AND s.user_id = {lockedUser.Id}
                       AND s.revoked_at IS NULL
+                      AND s.retired_at IS NULL
                     """, innerCt);
-                await SecurityAuthEndpoints.RevokeOtherSessionsAsync(db, user.Id, currentSid, httpContext, nowUtc, innerCt);
-                AccountSecurityEvents.Append(db, user.Id, currentSid, AccountSecurityEvents.MfaEnrolled, ip, ua, nowUtc);
+                await SecurityAuthEndpoints.RevokeOtherSessionsAsync(db, lockedUser.Id, currentSid, httpContext, nowUtc, innerCt);
+                AccountSecurityEvents.Append(db, lockedUser.Id, currentSid, AccountSecurityEvents.MfaEnrolled, ip, ua, nowUtc);
                 await db.SaveChangesAsync(innerCt);
-                return (Result: (IResult)Results.Ok(new MfaVerifyResponse(true)), Succeeded: true);
+                // Rotate the session handle inside the same transaction: the
+                // replacement row keeps the just-written 'mfa' amr evidence.
+                await SessionRotation.SignInAsync(httpContext, signInManager, lockedUser, session);
+                return Results.Ok(new MfaVerifyResponse(true));
             }, ct, httpContext);
-
-            if (verified.Succeeded)
+            }
+            catch (SessionRotationException ex)
             {
-                // Renew only after the credential change committed, so the
-                // ticket store never seals a stale stamp.
-                await signInManager.RefreshSignInAsync(user);
+                return ex.ToResult(httpContext);
             }
 
-            return verified.Result;
+            return verified;
         })
         .RequireAuthorization()
         .RequireRecentAuth()

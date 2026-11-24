@@ -73,6 +73,7 @@ vi.mock("@/lib/api/client", async () => {
 describe("S02 Approvals and Admin UI", () => {
   it("renders four-eyes block notice on requester own case and distinct Setujui/Tolak on peer case", async () => {
     const payload: ApprovalCasesResponse = {
+      requestablePermissions: ["inventory.read", "finance.read"],
       policies: [
         {
           policyId: "p1",

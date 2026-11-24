@@ -58,6 +58,7 @@ public static class AccountSecurityEvents
 {
     public const string SessionCreated = "SESSION_CREATED";
     public const string SessionRevoked = "SESSION_REVOKED";
+    public const string SessionReuseDetected = "SESSION_REUSE_DETECTED";
     public const string SessionContextChanged = "SESSION_CONTEXT_CHANGED";
     public const string LoginFailed = "LOGIN_FAILED";
     public const string MfaFailed = "MFA_FAILED";

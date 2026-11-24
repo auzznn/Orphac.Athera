@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { GET } from "@/app/api/[...path]/route";
+import { GET, POST } from "@/app/api/[...path]/route";
 
 function params(path: string[]) {
   return { params: Promise.resolve({ path }) };
@@ -74,5 +74,17 @@ describe("API proxy path validation", () => {
     const headers = new Headers(fetchMock.mock.calls[0][1].headers);
     expect(headers.get("x-forwarded-for")).toBe(expected);
     expect(headers.has("x-athera-ingress-secret")).toBe(false);
+  });
+
+  it("proxies 204 with null body, forwarded set-cookie and no-store", async () => {
+    const cookies = ["athera.session=fixture; HttpOnly; Path=/", "athera.csrf=fixture; HttpOnly; Path=/"];
+    const headers = new Headers();
+    cookies.forEach(c => headers.append("set-cookie", c));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, {status: 204, headers})));
+    const res = await POST(new NextRequest("http://localhost/api/auth/password/change", {method: "POST"}), params(["auth", "password", "change"]));
+    expect(res.status).toBe(204);
+    expect(res.body).toBeNull();
+    expect(res.headers.getSetCookie()).toEqual(cookies);
+    expect(res.headers.get("cache-control")).toContain("no-store");
   });
 });

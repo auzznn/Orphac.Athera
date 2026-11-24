@@ -50,7 +50,7 @@ test.describe("S02 Organization Administration, Approvals, Audit and Outbox", ()
     expect(desktopClipped).toBe(false);
 
     await page.getByLabel(/Email Penerima|Recipient Email/).fill("hendra.wijaya@demo.athera.local");
-    await page.getByRole("button", { name: /Buat Undangan|Create Invitation/ }).click();
+    await confirmAndRetry(page, page.getByRole("button", { name: /Buat Undangan|Create Invitation/ }), demoPassword);
 
     const tokenBanner = page.getByTestId("issued-invite-token");
     await expect(tokenBanner).toBeVisible();
@@ -71,7 +71,7 @@ test.describe("S02 Organization Administration, Approvals, Audit and Outbox", ()
     // 2. Unassigned user U3 signs in and redeems invitation token
     await signInAs(page, "hendra.wijaya@demo.athera.local");
     await page.goto(`/invitations?token=${encodeURIComponent(rawToken)}`);
-    await page.getByRole("button", { name: /Terima Undangan & Aktifkan Akses|Accept Invitation & Activate Scope/ }).click();
+    await confirmAndRetry(page, page.getByRole("button", { name: /Terima Undangan & Aktifkan Akses|Accept Invitation & Activate Scope/ }), demoPassword);
     await expect(page.getByText(/Undangan Diterima|Invitation Accepted/)).toBeVisible();
     await expect(page.getByRole("complementary").getByText(/Pilih Entitas \(1\)|Select Entity \(1\)/).first()).toBeVisible();
     await expect(page.getByText(/Tanpa Ruang Kerja Aktif|No Active Workspace/)).toHaveCount(0);

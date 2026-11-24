@@ -222,6 +222,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.Ip).HasColumnName("ip").HasColumnType("inet");
             entity.Property(x => x.UserAgent).HasColumnName("user_agent").HasMaxLength(256);
             entity.Property(x => x.RevokedAt).HasColumnName("revoked_at");
+            entity.Property(x => x.RetiredAt).HasColumnName("retired_at");
+            entity.Property(x => x.ReplacedBySessionId).HasColumnName("replaced_by_session_id");
             entity.Property(x => x.ProtectedTicket).HasColumnName("protected_ticket").IsRequired();
             entity.Property(x => x.PasskeyState).HasColumnName("passkey_state").HasMaxLength(4000);
             entity.Property(x => x.PasskeyOperation).HasColumnName("passkey_operation").HasMaxLength(64);

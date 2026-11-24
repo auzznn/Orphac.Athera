@@ -26,14 +26,6 @@ import {
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { formatJakartaDateTime } from "@/lib/i18n/messages";
 
-const REQUESTABLE_PERMISSIONS = [
-  "procurement.read",
-  "inventory.read",
-  "sales.read",
-  "finance.read",
-  "admin.read",
-];
-
 function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: string }) {
   const router = useRouter();
   const routerRef = useRef(router);
@@ -311,7 +303,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                 onChange={(e) => setPermissionCode(e.target.value)}
                 className="font-code mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               >
-                {REQUESTABLE_PERMISSIONS.map((perm) => (
+                {data.requestablePermissions.map((perm) => (
                   <option key={perm} value={perm}>
                     {perm}
                   </option>
@@ -381,7 +373,9 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                 {data.cases.map((item) => {
                   const isPending = item.status === "PENDING";
                   const isApproved = item.status === "APPROVED";
-                  const isSelf = item.requestedByUserId.toLowerCase() === currentUser.userId.toLowerCase();
+                  const isSelf =
+                    item.requestedByUserId.toLowerCase() === currentUser.userId.toLowerCase() ||
+                    item.targetUserId.toLowerCase() === currentUser.userId.toLowerCase();
                   const rowFieldErr = decisionFieldErrors[item.caseId];
                   const isDecidingRow = decidingAction?.caseId === item.caseId;
                   const needsMfaSetup = isPending && canDecide && !isSelf && item.requiresApproverMfa && !currentUser.mfaEnabled;

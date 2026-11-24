@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Orphac.Athera.Api.Cli;
 using Orphac.Athera.Api.Endpoints;
@@ -127,7 +128,17 @@ builder.Services.ConfigureApplicationCookie(options =>
         : CookieSecurePolicy.Always;
     options.Cookie.Path = "/";
     options.ExpireTimeSpan = TimeSpan.FromHours(12);
-    options.SlidingExpiration = true;
+    // Sliding renewal stays off: the ticket store enforces idle expiry in the
+    // session row, and suppressing handler renewal stops a slow parallel
+    // request from appending a cookie for a retired session id over the
+    // rotated replacement on response completion.
+    options.SlidingExpiration = false;
+    var validate = options.Events.OnValidatePrincipal;
+    options.Events.OnValidatePrincipal = async ctx =>
+    {
+        await validate(ctx);
+        ctx.ShouldRenew = false;
+    };
     options.Events.OnRedirectToLogin = async ctx =>
     {
         ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
@@ -163,6 +174,21 @@ builder.Services.ConfigureApplicationCookie(options =>
         });
     };
 });
+
+// Sign-in-only rotation scheme: shares the application cookie name, ticket
+// protector and session store so the replacement handle is readable by the
+// application scheme on the next request, but it never authenticates.
+builder.Services.AddAuthentication().AddCookie(SessionRotation.Scheme);
+builder.Services.AddOptions<CookieAuthenticationOptions>(SessionRotation.Scheme)
+    .Configure<IServiceProvider>((options, sp) =>
+    {
+        var app = sp.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+            .Get(IdentityConstants.ApplicationScheme);
+        options.Cookie = app.Cookie;
+        options.SessionStore = app.SessionStore;
+        options.TicketDataFormat = app.TicketDataFormat;
+        options.CookieManager = new RotationCookieManager(app.CookieManager);
+    });
 
 builder.Services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme)
     .Configure(options =>
