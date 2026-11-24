@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Building2, Eye, EyeOff, KeyRound, ShieldCheck } from "lucide-react";
-import { ApiProblemError, ensureCsrfToken, loginWithPassword } from "@/lib/api/client";
+import { ApiProblemError, completeMfaLogin, ensureCsrfToken, loginWithPassword } from "@/lib/api/client";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { LocaleToggle } from "@/components/LocaleToggle";
 
@@ -18,6 +18,9 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
+  const [challengePending, setChallengePending] = useState(false);
+  const [mfaCodeInvalid, setMfaCodeInvalid] = useState(false);
   const [emailInvalid, setEmailInvalid] = useState(false);
   const [passwordInvalid, setPasswordInvalid] = useState(false);
 
@@ -53,10 +56,44 @@ export default function LoginPage() {
       const code = problem.errorCode ?? "unknown";
       setErrorCode(code);
       setErrorDetail(problem.detail ?? null);
-      if (code === "invalid_credentials") {
+      if (code === "mfa_challenge_required") {
+        setChallengePending(true);
+        setErrorCode(null);
+        // Never retain the password once a pending challenge is issued.
+        setPassword("");
+        setPasswordInvalid(false);
+        setEmailInvalid(false);
+      } else if (code === "invalid_credentials") {
         setEmailInvalid(true);
         setPasswordInvalid(true);
       }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleMfaSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorCode(null);
+    setErrorDetail(null);
+
+    const code = mfaCode.trim();
+    if (!/^\d{6}$/.test(code)) {
+      setMfaCodeInvalid(true);
+      setErrorCode("mfa_code_required");
+      return;
+    }
+
+    setMfaCodeInvalid(false);
+    setSubmitting(true);
+    try {
+      await completeMfaLogin(code);
+      router.replace("/");
+      router.refresh();
+    } catch (err) {
+      const problem = err as ApiProblemError;
+      setErrorCode(problem.errorCode ?? "unknown");
+      setErrorDetail(problem.detail ?? null);
     } finally {
       setSubmitting(false);
     }
@@ -104,6 +141,58 @@ export default function LoginPage() {
               </div>
             ) : null}
 
+            {challengePending ? (
+              <form onSubmit={handleMfaSubmit} className="mt-6 space-y-4" noValidate>
+                <p className="text-sm leading-relaxed text-pebble">
+                  {t.login.mfaChallengeBody}
+                </p>
+                <div>
+                  <label htmlFor="mfaCode" className="block text-sm font-medium text-ink">
+                    {t.login.mfaCodeLabel}
+                  </label>
+                  <input
+                    id="mfaCode"
+                    name="mfaCode"
+                    type="text"
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    pattern="\d{6}"
+                    maxLength={6}
+                    required
+                    value={mfaCode}
+                    onChange={(e) => {
+                      setMfaCode(e.target.value.replace(/\D/g, ""));
+                      if (mfaCodeInvalid) setMfaCodeInvalid(false);
+                    }}
+                    aria-invalid={mfaCodeInvalid ? "true" : "false"}
+                    placeholder={t.login.mfaCodePlaceholder}
+                    className="mt-1.5 block min-h-11 w-full rounded-sm border border-control bg-surface px-3 py-2 text-sm text-ink placeholder:text-pebble aria-[invalid=true]:border-danger"
+                  />
+                </div>
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-sm bg-ink px-4 py-2.5 text-sm font-semibold text-canvas transition-colors hover:bg-inkline disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {submitting ? t.login.mfaSubmitBusy : t.login.mfaSubmitIdle}
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setChallengePending(false);
+                    setErrorCode(null);
+                    setErrorDetail(null);
+                    setMfaCode("");
+                    setMfaCodeInvalid(false);
+                  }}
+                  className="text-sm font-medium text-pebble underline-offset-2 hover:text-ink hover:underline"
+                >
+                  {t.login.mfaBackToPassword}
+                </button>
+              </form>
+            ) : (
             <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-ink">
@@ -186,6 +275,7 @@ export default function LoginPage() {
                 </button>
               </div>
             </form>
+            )}
           </div>
         </section>
 

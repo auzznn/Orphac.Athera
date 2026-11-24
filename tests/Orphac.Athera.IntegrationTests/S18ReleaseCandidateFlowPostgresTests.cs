@@ -64,6 +64,7 @@ public sealed class S18ReleaseCandidateFlowPostgresTests
         using var warehouse = await SignInAndGetCsrfAsync(factory, world.WarehouseEmail, world.Password);
         using var apClerk = await SignInAndGetCsrfAsync(factory, world.ApClerkEmail, world.Password);
         using var controller = await SignInAndGetCsrfAsync(factory, world.ControllerEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(controller, world.Password);
         using var sales = await SignInAndGetCsrfAsync(factory, world.SalesEmail, world.Password);
 
         var baseUrl = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}";

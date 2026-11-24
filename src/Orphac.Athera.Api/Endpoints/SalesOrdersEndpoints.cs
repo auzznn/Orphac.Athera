@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Orphac.Athera.Api.Contracts;
+using Orphac.Athera.Api.Security;
 using Orphac.Athera.Modules.Approval;
 using Orphac.Athera.Modules.Catalog;
 using Orphac.Athera.Modules.Identity;
@@ -539,7 +540,7 @@ public static class SalesOrdersEndpoints
                 returnCreated: false,
                 (_, actorId, innerCt) => SalesOrderCoordinator.DecideRevisionAsync(
                     db,
-                    new DecideSoRevisionCommand(tenantId, entityId, salesOrderId, revisionId, request.Decision, request.Reason, request.SoNumberOverride, actorId, DateTimeOffset.UtcNow),
+                    new DecideSoRevisionCommand(tenantId, entityId, salesOrderId, revisionId, request.Decision, request.Reason, request.SoNumberOverride, actorId, DateTimeOffset.UtcNow, StepUpRequirement.TrustedSessionId(httpContext, actorId)),
                     innerCt),
                 ct))
             .RequireAuthorization()

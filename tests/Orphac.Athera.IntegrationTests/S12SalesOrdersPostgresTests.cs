@@ -341,6 +341,10 @@ public sealed class S12SalesOrdersPostgresTests
         Assert.Equal(HttpStatusCode.Forbidden, selfApproveRes.StatusCode);
 
         // Independent approver approves with explicit SO-2026-00001
+        await TestAuthFlow.RequireSessionMfaForDecisionAsync(fx, approver, world.TenantAId, world.EntityA1Id,
+            SalesPolicyDefaults.SalesOrderApprovalPolicyCode,
+            $"{baseA1}/sales-orders/{d1.SalesOrderId:D}/revisions/{r1Id:D}/decide",
+            new DecideSoRevisionRequest(ApprovalDecisions.Approved, "Independent approval"), world.Password);
         var app1Res = await approver.PostAsJsonAsync($"{baseA1}/sales-orders/{d1.SalesOrderId:D}/revisions/{r1Id:D}/decide",
             new DecideSoRevisionRequest(ApprovalDecisions.Approved, "Approved by controller", "SO-2026-00001"));
         Assert.Equal(HttpStatusCode.OK, app1Res.StatusCode);

@@ -3,6 +3,7 @@ import type { components, paths } from "./schema";
 
 export type CurrentUserResponse = components["schemas"]["CurrentUserResponse"];
 export type AuthSessionResponse = components["schemas"]["AuthSessionResponse"];
+export type StepUpResponse = components["schemas"]["StepUpResponse"];
 export type HealthResponse = components["schemas"]["HealthResponse"];
 export type WorkspacesResponse = components["schemas"]["WorkspacesResponse"];
 export type AuthorizedTenantDto = components["schemas"]["AuthorizedTenantDto"];
@@ -243,24 +244,34 @@ export function setCsrfToken(token: string | null): void {
   cachedCsrfToken = token;
 }
 
+export const STEP_UP_REQUIRED_EVENT = "athera:step-up-required";
+
 export function extractProblemError(error: unknown, fallbackStatus: number): ApiProblemError {
-  if (error && typeof error === "object") {
-    const rec = error as Record<string, unknown>;
+  const problem = ((): ApiProblemError => {
+    if (error && typeof error === "object") {
+      const rec = error as Record<string, unknown>;
+      return {
+        status: typeof rec.status === "number" ? rec.status : fallbackStatus,
+        errorCode: typeof rec.errorCode === "string" ? rec.errorCode : "unknown",
+        title: typeof rec.title === "string" ? rec.title : "Request failed",
+        detail: typeof rec.detail === "string" ? rec.detail : "Unexpected API response.",
+        traceId: typeof rec.traceId === "string" ? rec.traceId : undefined,
+      };
+    }
+
     return {
-      status: typeof rec.status === "number" ? rec.status : fallbackStatus,
-      errorCode: typeof rec.errorCode === "string" ? rec.errorCode : "unknown",
-      title: typeof rec.title === "string" ? rec.title : "Request failed",
-      detail: typeof rec.detail === "string" ? rec.detail : "Unexpected API response.",
-      traceId: typeof rec.traceId === "string" ? rec.traceId : undefined,
+      status: fallbackStatus,
+      errorCode: "unknown",
+      title: "Request failed",
+      detail: "Unexpected API response.",
     };
+  })();
+
+  if (problem.errorCode === "step_up_required" && typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(STEP_UP_REQUIRED_EVENT));
   }
 
-  return {
-    status: fallbackStatus,
-    errorCode: "unknown",
-    title: "Request failed",
-    detail: "Unexpected API response.",
-  };
+  return problem;
 }
 
 export async function ensureCsrfToken(): Promise<string> {
@@ -352,6 +363,48 @@ export async function loginWithPassword(
   }
 
   cachedCsrfToken = data.csrfToken;
+  return data;
+}
+
+export async function completeMfaLogin(code: string): Promise<AuthSessionResponse> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST("/api/auth/mfa/challenge", {
+    headers: { "X-CSRF-Token": csrf },
+    body: { code },
+    cache: "no-store",
+  });
+
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+
+  cachedCsrfToken = data.csrfToken;
+  return data;
+}
+
+export type StepUpProof =
+  | { method: "password"; password: string }
+  | { method: "totp"; code: string };
+
+export async function stepUp(proof: StepUpProof): Promise<StepUpResponse> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST("/api/auth/step-up", {
+    headers: { "X-CSRF-Token": csrf },
+    body:
+      proof.method === "password"
+        ? { method: "password", password: proof.password }
+        : { method: "totp", code: proof.code },
+    cache: "no-store",
+  });
+
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+
   return data;
 }
 

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, Page } from "@playwright/test";
+import { confirmAndRetry } from "./step-up";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S02/screenshots");
@@ -89,11 +90,11 @@ test.describe("S02 Organization Administration, Approvals, Audit and Outbox", ()
     const hendraRow = page
       .locator("tbody tr", { hasText: "hendra.wijaya@demo.athera.local" })
       .filter({ has: page.getByRole("button", { name: /Cabut Akses|Revoke Access/ }) });
-    await hendraRow.getByRole("button", { name: /Cabut Akses|Revoke Access/ }).click();
+    await confirmAndRetry(page, hendraRow.getByRole("button", { name: /Cabut Akses|Revoke Access/ }), demoPassword);
     await expect(
       page.locator("tbody tr", { hasText: "hendra.wijaya@demo.athera.local" }).first(),
     ).toContainText(/Dicabut|Revoked|REVOKED/i);
-    await expect(page.getByText("MEMBERSHIP_REVOKED").first()).toBeVisible();
+    await expect(page.getByText("ENTITY_ACCESS_REVOKED").first()).toBeVisible();
   });
 
   test("S02-E2E-02 U1 submits approval request, self-approval blocked in UI, and U2 approves independently", async ({

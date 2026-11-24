@@ -1,3 +1,5 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
 import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -18,8 +20,14 @@ async function proxyRequest(
   context: { params: Promise<{ path: string[] }> },
 ): Promise<NextResponse> {
   const { path } = await context.params;
+  if (path.some(segment => !segment || segment === "." || segment.includes("..") || segment.includes("/") || segment.includes("\\"))) {
+    return NextResponse.json(
+      { status: 400, title: "Invalid API path", errorCode: "invalid_api_path" },
+      { status: 400, headers: { "Cache-Control": "no-store, no-cache, private", "Content-Type": "application/problem+json" } },
+    );
+  }
   const upstreamBase = (process.env.ATHERA_API_UPSTREAM ?? DEFAULT_API_UPSTREAM).replace(/\/$/, "");
-  const targetUrl = new URL(`${upstreamBase}/api/${path.join("/")}`);
+  const targetUrl = new URL(`${upstreamBase}/api/${path.map(encodeURIComponent).join("/")}`);
   targetUrl.search = request.nextUrl.search;
 
   const headers = new Headers();
@@ -27,6 +35,32 @@ async function proxyRequest(
     const value = request.headers.get(name);
     if (value) {
       headers.set(name, value);
+    }
+  }
+
+  const userAgent = request.headers.get("user-agent");
+  if (userAgent) {
+    headers.set("user-agent", userAgent.slice(0, 256));
+  }
+
+  // X-Forwarded-For is only trusted from the authenticated gateway holding
+  // the shared ingress secret; without it, the client-supplied header is
+  // dropped and the API sees the transport peer. Only a single IP literal is
+  // forwarded — multi-hop or malformed values are discarded. The secret is
+  // never relayed upstream.
+  const ingressSecret = process.env.ATHERA_INGRESS_SECRET ?? "";
+  if (ingressSecret) {
+    const presented = request.headers.get("x-athera-ingress-secret") ?? "";
+    const expected = createHash("sha256").update(ingressSecret).digest();
+    const actual = createHash("sha256").update(presented).digest();
+    if (presented && timingSafeEqual(expected, actual)) {
+      const forwarded = (request.headers.get("x-forwarded-for") ?? "")
+        .split(",")
+        .map(part => part.trim())
+        .filter(Boolean);
+      if (forwarded.length === 1 && isIP(forwarded[0])) {
+        headers.set("x-forwarded-for", forwarded[0]);
+      }
     }
   }
 

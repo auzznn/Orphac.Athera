@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -46,16 +45,7 @@ public static class DocumentsEndpoints
         PermissionCodes.FinanceConfigManage
     ];
 
-    private static byte[] ResolveDownloadSigningKey(IConfiguration config)
-    {
-        var configured = config["Security:DocumentDownloadSigningKey"];
-        var source = string.IsNullOrWhiteSpace(configured)
-            ? "athera-local-dev-document-download-signing-key-2026"
-            : configured;
-        return SHA256.HashData(Encoding.UTF8.GetBytes(source));
-    }
-
-    public static void MapDocumentsEndpoints(this IEndpointRouteBuilder app)
+    public static void MapDocumentsEndpoints(this IEndpointRouteBuilder app, byte[] downloadSigningKey)
     {
         var group = app.MapGroup("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/documents")
             .RequireAuthorization()
@@ -236,7 +226,6 @@ public static class DocumentsEndpoints
             UserManager<ApplicationUser> userManager,
             TenantScopeExecutor scopeExecutor,
             AtheraDbContext db,
-            IConfiguration config,
             HttpContext httpContext,
             CancellationToken ct) =>
         {
@@ -281,7 +270,7 @@ public static class DocumentsEndpoints
 
             var expires = DateTimeOffset.UtcNow.AddMinutes(5);
             var token = DocumentSecurity.CreateDownloadToken(
-                ResolveDownloadSigningKey(config),
+                downloadSigningKey,
                 tenantId, entityId, documentId, actorUserId, expires);
             var url = $"/api/workspaces/{tenantId}/entities/{entityId}/documents/{documentId}/download?token={Uri.EscapeDataString(token)}";
 
@@ -300,7 +289,6 @@ public static class DocumentsEndpoints
             UserManager<ApplicationUser> userManager,
             TenantScopeExecutor scopeExecutor,
             AtheraDbContext db,
-            IConfiguration config,
             HttpContext httpContext,
             CancellationToken ct) =>
         {
@@ -311,7 +299,7 @@ public static class DocumentsEndpoints
             }
 
             if (!DocumentSecurity.VerifyDownloadToken(
-                    ResolveDownloadSigningKey(config),
+                    downloadSigningKey,
                     token, tenantId, entityId, documentId, actorUserId, DateTimeOffset.UtcNow))
             {
                 return ProblemResults.Create(httpContext, 403, "invalid_or_expired_download_token", "Download token invalid", "Signed download token is missing, expired, or bound to a different document/user/entity.");

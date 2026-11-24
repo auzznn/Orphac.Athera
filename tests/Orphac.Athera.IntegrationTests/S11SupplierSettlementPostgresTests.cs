@@ -58,6 +58,7 @@ public sealed class S11SupplierSettlementPostgresTests
         using var buyer = await CreateSignedInClientAsync(factory, world.BuyerEmail, world.Password);
         using var apClerk = await CreateSignedInClientAsync(factory, world.ApClerkEmail, world.Password);
         using var controller = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(controller, world.Password);
 
         var payBase = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}/payments";
         var (_, payableId, _) = await AcceptAndPostBillAsync(
@@ -242,6 +243,7 @@ public sealed class S11SupplierSettlementPostgresTests
         using var buyer = await CreateSignedInClientAsync(factory, world.BuyerEmail, world.Password);
         using var apClerk = await CreateSignedInClientAsync(factory, world.ApClerkEmail, world.Password);
         using var controller = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(controller, world.Password);
 
         var apBase = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}/payables";
         var glBase = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}/finance";
@@ -453,7 +455,9 @@ public sealed class S11SupplierSettlementPostgresTests
         using var ap1 = await CreateSignedInClientAsync(factory, world.ApClerkEmail, world.Password);
         using var ap2 = await CreateSignedInClientAsync(factory, world.ApClerkEmail, world.Password);
         using var ctrl1 = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(ctrl1, world.Password);
         using var ctrl2 = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(ctrl2, world.Password);
 
         var payBase = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}/payments";
         var (_, payId, _) = await AcceptAndPostBillAsync(
@@ -510,6 +514,7 @@ public sealed class S11SupplierSettlementPostgresTests
         using var buyer = await CreateSignedInClientAsync(factory, world.BuyerEmail, world.Password);
         using var apClerk = await CreateSignedInClientAsync(factory, world.ApClerkEmail, world.Password);
         using var controller = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(controller, world.Password);
         using var foreign = await CreateSignedInClientAsync(factory, world.ForeignEmail, world.Password);
 
         var payBase = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}/payments";

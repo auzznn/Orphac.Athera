@@ -8,6 +8,7 @@ using Orphac.Athera.Modules.Audit;
 using Orphac.Athera.Modules.Catalog;
 using Orphac.Athera.Modules.Integration;
 using Orphac.Athera.Modules.Partners;
+using Orphac.Athera.Modules.Identity;
 using Orphac.Athera.Modules.Persistence;
 using Orphac.Athera.Modules.Platform;
 using Orphac.Athera.Modules.Tax;
@@ -84,7 +85,8 @@ public sealed record DecidePoRevisionCommand(
     string Decision,
     string Reason,
     Guid ActorUserId,
-    DateTimeOffset NowUtc);
+    DateTimeOffset NowUtc,
+    Guid? SessionId = null);
 
 public sealed record CloseOrCancelPoCommand(
     Guid TenantId,
@@ -724,10 +726,10 @@ public static class PurchaseOrderWorkflowService
             .AsNoTracking()
             .SingleAsync(p => p.TenantId == cmd.TenantId && p.LegalEntityId == cmd.LegalEntityId && p.PolicyId == approval.PolicyId, ct);
 
-        var actorUser = await db.Users.AsNoTracking().SingleAsync(u => u.Id == cmd.ActorUserId, ct);
-        if (policy.RequiresApproverMfa && !actorUser.TwoFactorEnabled)
+        var mfaVerified = await SessionAccess.HasActiveMfaAsync(db, cmd.ActorUserId, cmd.SessionId, cmd.NowUtc, ct);
+        if (policy.RequiresApproverMfa && !mfaVerified)
         {
-            return PoWorkflowOutcome.Fail(403, "mfa_required", "This approval policy requires TOTP MFA enrollment before deciding.");
+            return PoWorkflowOutcome.Fail(403, "mfa_required", "This approval policy requires verified MFA on the current session before deciding.");
         }
 
         var isApproved = normalizedDecision == ApprovalDecisions.Approved;
@@ -770,7 +772,7 @@ public static class PurchaseOrderWorkflowService
                 }
             }
 
-            approval.RecordDecision(cmd.ActorUserId, normalizedDecision, cmd.Reason, actorUser.TwoFactorEnabled, cmd.NowUtc);
+            approval.RecordDecision(cmd.ActorUserId, normalizedDecision, cmd.Reason, mfaVerified, cmd.NowUtc);
             rev.ApplyDecision(cmd.ActorUserId, isApproved, cmd.Reason, cmd.NowUtc);
             po.ApplyRevisionDecision(
                 rev.RevisionId,

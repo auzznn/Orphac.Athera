@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Orphac.Athera.Api.Contracts;
+using Orphac.Athera.Api.Security;
 using Orphac.Athera.Modules.Approval;
 using Orphac.Athera.Modules.Audit;
 using Orphac.Athera.Modules.Identity;
@@ -331,6 +332,12 @@ public static class AdminAndApprovalEndpoints
                 return Forbidden(httpContext, "invitation_email_mismatch", "Your signed-in email does not match the invited recipient.");
             }
 
+            if (invitation.InvitedByUserId == actorUserId)
+            {
+                await tx.RollbackAsync(ct);
+                return Forbidden(httpContext, "self_grant_forbidden", "Administrators cannot accept invitations they issued to themselves.");
+            }
+
             // Switch transaction-local app.tenant_id AFTER verified invitation resolution
             var tidStr = invitation.TenantId.ToString("D");
             await db.Database.ExecuteSqlInterpolatedAsync(
@@ -359,8 +366,8 @@ public static class AdminAndApprovalEndpoints
             }
             else if (!membership.IsActive)
             {
-                membership.Reactivate(nowUtc);
-                await db.SaveChangesAsync(ct);
+                await tx.RollbackAsync(ct);
+                return Forbidden(httpContext, "membership_inactive", "Your workspace membership is inactive. Contact an organization administrator.");
             }
 
             // Grant ONLY invited entity role template permissions; never reactivate prior REVOKED grants elsewhere
@@ -403,8 +410,16 @@ public static class AdminAndApprovalEndpoints
                 new { invitation.InvitationId, actorUserId, invitation.RoleTemplateCode },
                 nowUtc);
 
-            await db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                await tx.RollbackAsync();
+                return ProblemResults.Create(httpContext, StatusCodes.Status409Conflict, "invitation_conflict", "Invitation conflict", "The invitation changed while accepting. Request a new invitation.");
+            }
 
             outboxSignal.NotifyTenant(invitation.TenantId);
 
@@ -450,6 +465,11 @@ public static class AdminAndApprovalEndpoints
                 PermissionCodes.AdminManage,
                 async (_, innerCt) =>
                 {
+                    if (request.TargetUserId == actorUserId)
+                    {
+                        return (Error: Forbidden(httpContext, "self_grant_forbidden", "Administrators cannot grant permissions to themselves."), Granted: (string?)null);
+                    }
+
                     var membership = await db.TenantMemberships.AsNoTracking()
                         .SingleOrDefaultAsync(m => m.TenantId == tenantId && m.UserId == request.TargetUserId && m.Status == MembershipStatuses.Active, innerCt);
                     if (membership is null)
@@ -513,6 +533,7 @@ public static class AdminAndApprovalEndpoints
             return Results.Ok(new { targetUserId = request.TargetUserId, permissionCode = scopeResult.Value.Granted });
         })
         .RequireAuthorization()
+        .RequireRecentAuth()
         .WithName("GrantEntityPermission");
 
         app.MapPost("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/admin/members/{targetUserId:guid}/suspend", async (
@@ -529,6 +550,7 @@ public static class AdminAndApprovalEndpoints
                 tenantId, entityId, targetUserId, revokeAllGrants: false,
                 userManager, scopeExecutor, outboxSignal, db, httpContext, ct))
         .RequireAuthorization()
+        .RequireRecentAuth()
         .WithName("SuspendTenantMember");
 
         app.MapPost("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/admin/members/{targetUserId:guid}/revoke", async (
@@ -545,6 +567,7 @@ public static class AdminAndApprovalEndpoints
                 tenantId, entityId, targetUserId, revokeAllGrants: true,
                 userManager, scopeExecutor, outboxSignal, db, httpContext, ct))
         .RequireAuthorization()
+        .RequireRecentAuth()
         .WithName("RevokeTenantMember");
 
         app.MapGet("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/approvals/cases", async (
@@ -789,13 +812,19 @@ public static class AdminAndApprovalEndpoints
                             p => p.TenantId == tenantId && p.LegalEntityId == entityId && p.PolicyId == approvalCase.PolicyId,
                             innerCt);
 
-                        var actorIdentity = await db.Users.AsNoTracking().SingleAsync(u => u.Id == actorUserId, innerCt);
-                        if (policy.RequiresApproverMfa && !actorIdentity.TwoFactorEnabled)
+                        var nowDecide = DateTimeOffset.UtcNow;
+                        var mfaVerified = await SessionAccess.HasActiveMfaAsync(
+                            db,
+                            actorUserId,
+                            StepUpRequirement.TrustedSessionId(httpContext, actorUserId),
+                            nowDecide,
+                            innerCt);
+                        if (policy.RequiresApproverMfa && !mfaVerified)
                         {
-                            return (Error: Forbidden(httpContext, "mfa_required", "This approval policy requires TOTP MFA enrollment before deciding."), Case: (ApprovalCaseDto?)null);
+                            return (Error: Forbidden(httpContext, "mfa_required", "This approval policy requires verified MFA on the current session before deciding."), Case: (ApprovalCaseDto?)null);
                         }
 
-                        var nowUtc = DateTimeOffset.UtcNow;
+                        var nowUtc = nowDecide;
                         approvalCase.RecordDecision(actorUserId, normalizedDecision, request.Reason, nowUtc);
 
                         db.ApprovalDecisions.Add(ApprovalDecision.Create(
@@ -807,7 +836,7 @@ public static class AdminAndApprovalEndpoints
                             actorUserId,
                             normalizedDecision,
                             request.Reason,
-                            actorIdentity.TwoFactorEnabled,
+                            mfaVerified,
                             nowUtc));
 
                         if (normalizedDecision == ApprovalDecisions.Approved && approvalCase.ActionType == ApprovalActionTypes.EntityAccessGrantRequest)
@@ -852,7 +881,7 @@ public static class AdminAndApprovalEndpoints
                             $"{normalizedDecision} {approvalCase.TargetPermissionCode} request for {approvalCase.TargetUserId:D}",
                             "approval.case.decided.v1",
                             $"case-decide:{approvalCase.CaseId:N}",
-                            new { approvalCase.CaseId, normalizedDecision, approvalCase.TargetUserId, approvalCase.TargetPermissionCode, actorIdentity.TwoFactorEnabled },
+                            new { approvalCase.CaseId, normalizedDecision, approvalCase.TargetUserId, approvalCase.TargetPermissionCode, mfaVerified },
                             nowUtc);
 
                         await db.SaveChangesAsync(innerCt);
@@ -954,7 +983,7 @@ public static class AdminAndApprovalEndpoints
 
         if (targetUserId == actorUserId)
         {
-            return ProblemResults.Create(httpContext, StatusCodes.Status400BadRequest, "cannot_modify_own_membership", "Self-lockout blocked", "Administrators cannot suspend or revoke their own tenant membership.");
+            return ProblemResults.Create(httpContext, StatusCodes.Status400BadRequest, "cannot_modify_own_membership", "Self-lockout blocked", "Administrators cannot suspend or revoke their own entity access.");
         }
 
         var scopeResult = await scopeExecutor.ExecuteInEntityAsync(
@@ -964,24 +993,42 @@ public static class AdminAndApprovalEndpoints
             PermissionCodes.AdminManage,
             async (_, innerCt) =>
             {
-                var membership = await db.TenantMemberships.SingleOrDefaultAsync(
-                    m => m.TenantId == tenantId && m.UserId == targetUserId,
-                    innerCt);
-                if (membership is null)
+                var scopedGrants = db.EntityAccessGrants
+                    .Where(g => g.TenantId == tenantId && g.LegalEntityId == entityId && g.UserId == targetUserId);
+                var member = await (from g in scopedGrants
+                                    join m in db.TenantMemberships
+                                        on new { g.TenantId, g.UserId } equals new { m.TenantId, m.UserId }
+                                    join u in db.Users on m.UserId equals u.Id
+                                    select new { m.Status, u.Email, u.UserName })
+                    .FirstOrDefaultAsync(innerCt);
+                if (member is null)
                 {
-                    return (Error: ProblemResults.Create(httpContext, StatusCodes.Status404NotFound, "member_not_found", "Member not found", "Target membership was not found in this tenant."), Payload: (MemberStatusResponse?)null);
+                    return (Error: ProblemResults.Create(httpContext, StatusCodes.Status404NotFound, "member_not_found", "Member not found", "Target member holds no access grants in this legal entity."), Payload: (MemberStatusResponse?)null);
                 }
 
                 var nowUtc = DateTimeOffset.UtcNow;
+
+                // Cancel outstanding invitations for this target in this entity before reading
+                // grants so a committed concurrent accept is included in the transition.
+                var email = (member.Email ?? member.UserName)?.Trim().ToLowerInvariant();
+                var revokedInvitations = await db.UserInvitations
+                    .Where(i => i.TenantId == tenantId
+                        && i.LegalEntityId == entityId
+                        && i.InvitedEmail == email
+                        && i.Status == InvitationStatuses.Pending)
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(i => i.Status, InvitationStatuses.Revoked)
+                        .SetProperty(i => i.RevokedAtUtc, nowUtc)
+                        .SetProperty(i => i.UpdatedAtUtc, nowUtc)
+                        .SetProperty(i => i.Version, i => i.Version + 1),
+                        innerCt);
+
+                var grants = await scopedGrants.ToListAsync(innerCt);
                 var affectedGrants = 0;
 
                 if (revokeAllGrants)
                 {
-                    membership.Revoke(nowUtc);
-                    var activeGrants = await db.EntityAccessGrants
-                        .Where(g => g.TenantId == tenantId && g.UserId == targetUserId && g.Status != GrantStatuses.Revoked)
-                        .ToListAsync(innerCt);
-                    foreach (var grant in activeGrants)
+                    foreach (var grant in grants.Where(g => g.Status != GrantStatuses.Revoked))
                     {
                         grant.Revoke(nowUtc);
                         affectedGrants++;
@@ -989,25 +1036,31 @@ public static class AdminAndApprovalEndpoints
                 }
                 else
                 {
-                    membership.Suspend(nowUtc);
+                    foreach (var grant in grants.Where(g => g.Status == GrantStatuses.Active))
+                    {
+                        grant.Suspend(nowUtc);
+                        affectedGrants++;
+                    }
                 }
+
+                var scopedStatus = DeriveMemberStatus(member.Status, grants.Select(g => g.Status));
 
                 RecordAuditAndOutbox(
                     db,
                     tenantId,
                     entityId,
                     actorUserId,
-                    revokeAllGrants ? "MEMBERSHIP_REVOKED" : "MEMBERSHIP_SUSPENDED",
-                    "TenantMembership",
-                    targetUserId.ToString("D"),
-                    $"{(revokeAllGrants ? "Revoked" : "Suspended")} membership for {targetUserId:D}",
-                    revokeAllGrants ? "identity.membership.revoked.v1" : "identity.membership.suspended.v1",
-                    $"member-{(revokeAllGrants ? "rev" : "susp")}:{targetUserId:N}:{nowUtc.Ticks}",
-                    new { targetUserId, membership.Status, affectedGrants },
+                    revokeAllGrants ? "ENTITY_ACCESS_REVOKED" : "ENTITY_ACCESS_SUSPENDED",
+                    "EntityAccessGrant",
+                    $"{entityId:D}:{targetUserId:D}",
+                    $"{(revokeAllGrants ? "Revoked" : "Suspended")} entity access for {targetUserId:D} in {entityId:D}",
+                    revokeAllGrants ? "identity.entity_access.revoked.v1" : "identity.entity_access.suspended.v1",
+                    $"entity-access-{(revokeAllGrants ? "rev" : "susp")}:{entityId:N}:{targetUserId:N}:{nowUtc.Ticks}",
+                    new { entityId, targetUserId, scopedStatus, affectedGrants, revokedInvitations },
                     nowUtc);
 
                 await db.SaveChangesAsync(innerCt);
-                return (Error: (IResult?)null, Payload: (MemberStatusResponse?)new MemberStatusResponse(targetUserId, membership.Status, affectedGrants));
+                return (Error: (IResult?)null, Payload: (MemberStatusResponse?)new MemberStatusResponse(targetUserId, scopedStatus, affectedGrants));
             },
             ct);
 
@@ -1031,40 +1084,56 @@ public static class AdminAndApprovalEndpoints
         Guid entityId,
         CancellationToken ct)
     {
-        var members = await (
-            from m in db.TenantMemberships.AsNoTracking()
-            join acct in db.UserAccounts.AsNoTracking() on m.UserId equals acct.UserId
-            join usr in db.Users.AsNoTracking() on m.UserId equals usr.Id
-            where m.TenantId == tenantId
-            orderby acct.DisplayName
-            select new
-            {
-                m.UserId,
-                Email = usr.Email ?? string.Empty,
-                acct.DisplayName,
-                m.Status,
-                usr.TwoFactorEnabled
-            })
+        var rows = await (from g in db.EntityAccessGrants.AsNoTracking()
+                          join m in db.TenantMemberships.AsNoTracking()
+                              on new { g.TenantId, g.UserId } equals new { m.TenantId, m.UserId }
+                          join acct in db.UserAccounts.AsNoTracking() on m.UserId equals acct.UserId
+                          join usr in db.Users.AsNoTracking() on m.UserId equals usr.Id
+                          where g.TenantId == tenantId && g.LegalEntityId == entityId
+                          orderby acct.DisplayName, m.UserId
+                          select new
+                          {
+                              m.UserId,
+                              Email = usr.Email ?? string.Empty,
+                              acct.DisplayName,
+                              TenantStatus = m.Status,
+                              usr.TwoFactorEnabled,
+                              GrantStatus = g.Status,
+                              g.PermissionCode
+                          })
             .ToListAsync(ct);
 
-        var grants = await db.EntityAccessGrants.AsNoTracking()
-            .Where(g => g.TenantId == tenantId && g.LegalEntityId == entityId && g.Status == GrantStatuses.Active)
-            .Select(g => new { g.UserId, g.PermissionCode })
-            .ToListAsync(ct);
-
-        var grantLookup = grants
-            .GroupBy(g => g.UserId)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(x => x.PermissionCode).Distinct().OrderBy(p => p).ToList());
-
-        return members
-            .Select(m => new EntityMemberDto(
-                m.UserId,
-                m.Email,
-                m.DisplayName,
-                m.Status,
-                m.TwoFactorEnabled,
-                grantLookup.TryGetValue(m.UserId, out var list) ? list : Array.Empty<string>()))
+        return rows
+            .GroupBy(r => new { r.UserId, r.Email, r.DisplayName, r.TenantStatus, r.TwoFactorEnabled })
+            .OrderBy(g => g.Key.DisplayName)
+            .ThenBy(g => g.Key.UserId)
+            .Select(g => new EntityMemberDto(
+                g.Key.UserId,
+                g.Key.Email,
+                g.Key.DisplayName,
+                DeriveMemberStatus(g.Key.TenantStatus, g.Select(x => x.GrantStatus)),
+                g.Key.TwoFactorEnabled,
+                g.Where(x => x.GrantStatus == GrantStatuses.Active)
+                    .Select(x => x.PermissionCode)
+                    .Distinct()
+                    .OrderBy(p => p, StringComparer.Ordinal)
+                    .ToList()))
             .ToList();
+    }
+
+    private static string DeriveMemberStatus(string tenantStatus, IEnumerable<string> grantStatuses)
+    {
+        if (tenantStatus != MembershipStatuses.Active)
+        {
+            return tenantStatus;
+        }
+
+        var statuses = grantStatuses as IReadOnlyCollection<string> ?? grantStatuses.ToList();
+        return statuses.Contains(GrantStatuses.Active)
+            ? MembershipStatuses.Active
+            : statuses.Contains(GrantStatuses.Suspended)
+                ? MembershipStatuses.Suspended
+                : MembershipStatuses.Revoked;
     }
 
     private static async Task<List<ApprovalPolicyDto>> BuildPoliciesAsync(

@@ -15,6 +15,7 @@
 ```bash
 # Disposable loopback instance and local-only bootstrap defaults; never use on staging.
 ./scripts/dev/bootstrap-postgres.sh
+# Run scripts/dev/dp-setup.sh once and export the three settings it prints (section 7).
 export ASPNETCORE_ENVIRONMENT=Development
 export ConnectionStrings__Runtime='Host=127.0.0.1;Port=55433;Database=athera_dev;Username=athera_app;Password=athera_dev_local_app_pw'
 ConnectionStrings__Migrator='Host=127.0.0.1;Port=55433;Database=athera_dev;Username=athera_migrator;Password=athera_dev_local_migrator_pw' \
@@ -70,3 +71,50 @@ dotnet ef database update \
 2. Provision dedicated managed PostgreSQL 18 instance with distinct `athera_migrator` / `athera_app` credentials stored in a secret manager, TLS (`sslmode=require`), and automated daily WAL/base backups.
 3. Configure strong production `Security:DocumentDownloadSigningKey`, ASP.NET Core DataProtection key ring persistence, and strict HTTPS cookies (`SameSite=Lax; Secure; HttpOnly`).
 4. Execute dry-run cutover of opening balances (`OD-11`) in staging, verify 5/5 control accounts reconcile with 0.00 variance, then promote signed build artifact.
+
+## 7. Data Protection Key Ring (M19)
+
+Sessions, sealed Identity tokens and cookies depend on the ASP.NET Core Data
+Protection ring (`SetApplicationName("Orphac.Athera")`, filesystem persistence
+wrapped by an RSA certificate). There is no unencrypted fallback.
+
+- **Local development:** run `scripts/dev/dp-setup.sh` once; it provisions a
+  private self-signed RSA PFX and a separate ring under `~/.athera/dp` (one-time
+  `umask 077`, never overwrites existing files) and prints the
+  `Security__DataProtection__*` exports. Only `--export-openapi` may run
+  without them (ephemeral in-memory ring, no traffic/DB).
+- **Staging/production:** provision an RSA certificate (CA- or org-issued)
+  with an accessible private key in the secret store; point
+  `Security:DataProtection:KeyRingPath` at durable, backed-up storage shared by
+  every API instance — all instances must share the same ring and wrapping
+  certificate, or sessions and sealed tokens will not decrypt.
+- **Certificate backup:** losing the wrapping certificate makes every sealed
+  token and outstanding session unreadable (fail-closed logout). Back up the
+  PFX alongside database backups; the password stays in the secret store.
+- **Rotation:** deploy the previous PFX and password as
+  `Security__DataProtection__DecryptionCertificates__0__Path` / `__0__Password`
+  alongside the new active certificate on every replica and maintenance host.
+  Retain the old private keys while any dependent ticket, authenticator
+  secret or backup is in use. Switching the wrapping certificate alone does
+  not re-encrypt existing database values.
+- **Rollout order with legacy data:** quiesce writers, take a backup, run
+  `dotnet run --project src/Orphac.Athera.Api -- --protect-identity-tokens`
+  with migrator credentials and the durable ring (locks
+  `identity.asp_net_user_tokens`, validates existing `dp1:` envelopes, seals
+  legacy values; idempotent, prints counts only), then apply M19 — the
+  migration refuses unprotected token rows. Pre-M19 session cookies die
+  cleanly and users re-authenticate.
+- **Staging modes:** a throwaway per-environment ring + self-signed cert is
+  acceptable for staging rehearsal; production shares one durable ring across
+  replicas. Never reuse a plaintext key XML directory — startup refuses it.
+- **WebAuthn:** set `Security__Passkeys__Origin` to the browser's exact HTTPS
+  origin, not the API upstream. HTTP loopback is accepted only in Development
+  or Testing. Without an origin the passkey endpoints are unavailable; TOTP
+  and password verification still work.
+- **IP attribution:** the gateway must strip incoming `X-Forwarded-For` and
+  `X-Athera-Ingress-Secret`, then set the verified single client IP and its
+  server-side shared secret (`ATHERA_INGRESS_SECRET` on Next.js). The BFF
+  never forwards the secret. Configure `Security__TrustedProxyAddresses` with
+  the BFF peer addresses (comma-separated) and prevent direct public access
+  to the API. Without trusted forwarding, audit records identify the transport
+  peer, not necessarily the browser.

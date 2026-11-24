@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Orphac.Athera.Api.Contracts;
+using Orphac.Athera.Api.Security;
 using Orphac.Athera.Modules.AccountsPayable;
 using Orphac.Athera.Modules.Cash;
 using Orphac.Athera.Modules.GeneralLedger;
@@ -168,6 +169,7 @@ internal static class PaymentsAndBankingEndpoints
                 ct);
         })
         .RequireAuthorization()
+        .RequireRecentAuth()
         .WithName("UpsertBankAccount")
         .Produces<BankAccountDto>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
@@ -461,6 +463,7 @@ internal static class PaymentsAndBankingEndpoints
                 ct);
         })
         .RequireAuthorization()
+        .RequireRecentAuth()
         .WithName("ReleaseSupplierPayment")
         .Produces<SupplierPaymentDetailResponse>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)

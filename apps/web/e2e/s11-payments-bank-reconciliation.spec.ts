@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, Page, test } from "@playwright/test";
+import { confirmAndRetry } from "./step-up";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S11/screenshots");
@@ -95,7 +96,7 @@ test.describe("S11 Supplier Settlement, Outbound Clearing & Bank Reconciliation"
     await page.locator('[data-testid^="open-payment-PAY-DRF-"]').first().click();
     await expect(page.locator("#pay-detail-sheet")).toBeVisible();
     await page.locator("#pay-release-ref").fill(`BCA-PORTAL-${stamp}`);
-    await page.locator("#pay-release-btn").click();
+    await confirmAndRetry(page, page.locator("#pay-release-btn"), demoPassword);
     await expect(page.locator("#pay-detail-sheet")).toContainText("JRN-");
     await expect(page.locator("#pay-detail-sheet")).toContainText(`BCA-PORTAL-${stamp}`);
     await assertNoLayoutClipping(page);

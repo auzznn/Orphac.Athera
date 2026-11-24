@@ -1,10 +1,15 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OpenApi;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.OpenApi;
 using Orphac.Athera.Api.Cli;
 using Orphac.Athera.Api.Endpoints;
 using Orphac.Athera.Api.Security;
@@ -16,19 +21,40 @@ using Orphac.Athera.Modules.Platform;
 
 var isMigrateMode = args.Contains("--migrate", StringComparer.OrdinalIgnoreCase);
 var isSeedDemoMode = args.Contains("--seed-demo", StringComparer.OrdinalIgnoreCase);
+var isProtectTokensMode = args.Contains("--protect-identity-tokens", StringComparer.OrdinalIgnoreCase);
 var openApiIndex = Array.FindIndex(args, a => string.Equals(a, "--export-openapi", StringComparison.OrdinalIgnoreCase));
 var isOpenApiMode = openApiIndex >= 0;
 
+var mutatingModeCount = new[] { isMigrateMode, isSeedDemoMode, isProtectTokensMode }.Count(x => x);
+if (isProtectTokensMode && (isMigrateMode || isSeedDemoMode))
+{
+    throw new InvalidOperationException("--protect-identity-tokens must run separately from migration and demo seeding.");
+}
+
+if (isOpenApiMode && mutatingModeCount > 0)
+{
+    throw new InvalidOperationException("--export-openapi cannot be combined with mutating CLI modes.");
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionKey = (isMigrateMode || isSeedDemoMode)
+var connectionKey = (isMigrateMode || isSeedDemoMode || isProtectTokensMode)
     ? "ConnectionStrings:Migrator"
     : "ConnectionStrings:Runtime";
 
 builder.Services.Configure<SecurityOptions>(builder.Configuration.GetSection("Security"));
 
-builder.Services.AddDataProtection()
-    .SetApplicationName("Orphac.Athera");
+var dataProtection = builder.Services.AddDataProtection()
+    .SetApplicationName(AtheraDataProtection.ApplicationName);
+if (isOpenApiMode)
+{
+    // Export-only mode: ephemeral in-memory key ring, no traffic, no DB.
+    dataProtection.UseEphemeralDataProtectionProvider();
+}
+else
+{
+    AtheraDataProtection.ConfigureDurable(dataProtection, builder.Configuration);
+}
 
 builder.Services.AddDbContext<AtheraDbContext>((sp, options) =>
 {
@@ -61,11 +87,29 @@ builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
     options.Lockout.AllowedForNewUsers = true;
 })
 .AddEntityFrameworkStores<AtheraDbContext>()
-.AddDefaultTokenProviders();
+.AddDefaultTokenProviders()
+.AddSignInManager<AtheraSignInManager>();
+
+builder.Services.AddSingleton<IPasswordHasher<ApplicationUser>, AtheraPasswordHasher>();
+builder.Services.AddScoped<IUserStore<ApplicationUser>, ProtectedUserStore>();
+builder.Services.TryAddSingleton(TimeProvider.System);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<PostgresTicketStore>();
+builder.Services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme)
+    .Configure<PostgresTicketStore>((options, store) => options.SessionStore = store);
 
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 {
     options.ValidationInterval = TimeSpan.Zero;
+    options.OnRefreshingPrincipal = context =>
+    {
+        if (context.NewPrincipal is not null && Guid.TryParse(
+            context.CurrentPrincipal?.FindFirst(PostgresTicketStore.SessionIdClaim)?.Value, out var sid))
+        {
+            PostgresTicketStore.SetSessionClaim(context.NewPrincipal, sid);
+        }
+        return Task.CompletedTask;
+    };
 });
 
 var useLoopbackHttpCookies = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing");
@@ -79,45 +123,116 @@ builder.Services.ConfigureApplicationCookie(options =>
         ? CookieSecurePolicy.SameAsRequest
         : CookieSecurePolicy.Always;
     options.Cookie.Path = "/";
-    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.ExpireTimeSpan = TimeSpan.FromHours(12);
     options.SlidingExpiration = true;
-    options.Events = new CookieAuthenticationEvents
+    options.Events.OnRedirectToLogin = async ctx =>
     {
-        OnRedirectToLogin = async ctx =>
+        ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        ctx.Response.ContentType = "application/problem+json";
+        HealthAndAuthEndpoints.SetNoStoreHeaders(ctx.HttpContext);
+        await ctx.Response.WriteAsJsonAsync(new ProblemDetails
         {
-            ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            ctx.Response.ContentType = "application/problem+json";
-            HealthAndAuthEndpoints.SetNoStoreHeaders(ctx.HttpContext);
-            await ctx.Response.WriteAsJsonAsync(new ProblemDetails
+            Status = StatusCodes.Status401Unauthorized,
+            Title = "Authentication required",
+            Detail = "Sign in to access this resource.",
+            Extensions =
             {
-                Status = StatusCodes.Status401Unauthorized,
-                Title = "Authentication required",
-                Detail = "Sign in to access this resource.",
-                Extensions =
-                {
-                    ["errorCode"] = "unauthenticated",
-                    ["traceId"] = ctx.HttpContext.TraceIdentifier
-                }
-            });
-        },
-        OnRedirectToAccessDenied = async ctx =>
-        {
-            ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
-            ctx.Response.ContentType = "application/problem+json";
-            HealthAndAuthEndpoints.SetNoStoreHeaders(ctx.HttpContext);
-            await ctx.Response.WriteAsJsonAsync(new ProblemDetails
-            {
-                Status = StatusCodes.Status403Forbidden,
-                Title = "Forbidden",
-                Detail = "You are not authorized for this action.",
-                Extensions =
-                {
-                    ["errorCode"] = "forbidden",
-                    ["traceId"] = ctx.HttpContext.TraceIdentifier
-                }
-            });
-        }
+                ["errorCode"] = "unauthenticated",
+                ["traceId"] = ctx.HttpContext.TraceIdentifier
+            }
+        });
     };
+    options.Events.OnRedirectToAccessDenied = async ctx =>
+    {
+        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+        ctx.Response.ContentType = "application/problem+json";
+        HealthAndAuthEndpoints.SetNoStoreHeaders(ctx.HttpContext);
+        await ctx.Response.WriteAsJsonAsync(new ProblemDetails
+        {
+            Status = StatusCodes.Status403Forbidden,
+            Title = "Forbidden",
+            Detail = "You are not authorized for this action.",
+            Extensions =
+            {
+                ["errorCode"] = "forbidden",
+                ["traceId"] = ctx.HttpContext.TraceIdentifier
+            }
+        });
+    };
+});
+
+builder.Services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme)
+    .Configure(options =>
+    {
+        options.Cookie.Name = "athera.mfa-pending";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Strict;
+        options.Cookie.SecurePolicy = useLoopbackHttpCookies
+            ? CookieSecurePolicy.SameAsRequest
+            : CookieSecurePolicy.Always;
+        options.Cookie.Path = "/";
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+        options.SlidingExpiration = false;
+    });
+
+var passkeyOriginRaw = builder.Configuration["Security:Passkeys:Origin"];
+PasskeyRelyingParty? passkeyRelyingParty = null;
+if (!string.IsNullOrWhiteSpace(passkeyOriginRaw))
+{
+    var uri = new Uri(passkeyOriginRaw.Trim(), UriKind.Absolute);
+    var loopbackHttp = useLoopbackHttpCookies && uri.IsLoopback && uri.Scheme == Uri.UriSchemeHttp;
+    if ((uri.Scheme != Uri.UriSchemeHttps && !loopbackHttp)
+        || uri.UserInfo.Length != 0 || uri.AbsolutePath != "/" || uri.Query.Length != 0 || uri.Fragment.Length != 0)
+    {
+        throw new InvalidOperationException(
+            "Security:Passkeys:Origin must be one exact canonical HTTPS origin; loopback HTTP is allowed only in Development/Testing.");
+    }
+
+    passkeyRelyingParty = new PasskeyRelyingParty(uri.GetLeftPart(UriPartial.Authority), uri.Host);
+}
+
+var passkeyOriginConfigured = passkeyRelyingParty;
+builder.Services.AddSingleton(passkeyRelyingParty ?? PasskeyRelyingParty.Unconfigured);
+builder.Services.Configure<IdentityPasskeyOptions>(options =>
+{
+    if (passkeyOriginConfigured is null)
+    {
+        return;
+    }
+
+    options.ServerDomain = passkeyOriginConfigured.Host;
+    options.UserVerificationRequirement = "required";
+    options.ValidateOrigin = ctx => ValueTask.FromResult(
+        !ctx.CrossOrigin
+        && string.Equals(ctx.Origin, passkeyOriginConfigured.Origin, StringComparison.Ordinal));
+});
+
+var trustedProxyEntries = (builder.Configuration["Security:TrustedProxyAddresses"] ?? string.Empty)
+    .Split(new[] { ';', ',', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+var trustedProxies = new List<System.Net.IPAddress>();
+foreach (var entry in trustedProxyEntries)
+{
+    if (!System.Net.IPAddress.TryParse(entry, out var parsed))
+    {
+        throw new InvalidOperationException(
+            $"Security:TrustedProxyAddresses entry '{entry}' is not a valid IP literal.");
+    }
+
+    trustedProxies.Add(parsed);
+}
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+    options.ForwardLimit = 1;
+    options.KnownProxies.Clear();
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Add(System.Net.IPAddress.Loopback);
+    options.KnownProxies.Add(System.Net.IPAddress.IPv6Loopback);
+    foreach (var proxy in trustedProxies)
+    {
+        options.KnownProxies.Add(proxy);
+    }
 });
 
 builder.Services.AddAntiforgery(options =>
@@ -131,7 +246,12 @@ builder.Services.AddAntiforgery(options =>
     options.HeaderName = "X-CSRF-Token";
 });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 builder.Services.AddScoped<TenantScopeExecutor>();
 builder.Services.AddScoped<TenantOutboxProcessor>();
 builder.Services.AddSingleton<ITenantOutboxSignal, TenantOutboxSignal>();
@@ -142,12 +262,18 @@ builder.Services.AddOpenApi("v1");
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseForwardedHeaders();
 app.UseAuthentication();
 app.UseMiddleware<CsrfProtectionMiddleware>();
 app.UseAuthorization();
 
-app.MapOpenApi("/openapi/{documentName}.json");
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi("/openapi/{documentName}.json").AllowAnonymous();
+}
+
 app.MapHealthAndAuthEndpoints();
+app.MapSecurityAuthEndpoints();
 app.MapWorkspaceEndpoints();
 app.MapAdminAndApprovalEndpoints();
 app.MapMasterDataEndpoints();
@@ -163,7 +289,23 @@ app.MapFulfillmentEndpoints();
 app.MapBillingEndpoints();
 app.MapReceivablesEndpoints();
 app.MapReportsEndpoints();
-app.MapDocumentsEndpoints();
+
+var configuredKey = app.Configuration["Security:DocumentDownloadSigningKey"];
+byte[] downloadSigningKey;
+if (!string.IsNullOrWhiteSpace(configuredKey))
+{
+    downloadSigningKey = SHA256.HashData(Encoding.UTF8.GetBytes(configuredKey));
+}
+else if (app.Environment.IsDevelopment() || isOpenApiMode || isMigrateMode || isSeedDemoMode || isProtectTokensMode)
+{
+    downloadSigningKey = RandomNumberGenerator.GetBytes(32);
+}
+else
+{
+    throw new InvalidOperationException("Security:DocumentDownloadSigningKey is required.");
+}
+
+app.MapDocumentsEndpoints(downloadSigningKey);
 
 if (isMigrateMode)
 {
@@ -185,6 +327,23 @@ if (isSeedDemoMode)
     return;
 }
 
+if (isProtectTokensMode)
+{
+    var migratorConnectionString = app.Configuration["ConnectionStrings:Migrator"];
+    if (string.IsNullOrWhiteSpace(migratorConnectionString))
+    {
+        throw new InvalidOperationException(
+            "ConnectionStrings:Migrator is required for --protect-identity-tokens.");
+    }
+
+    using var scope = app.Services.CreateScope();
+    var dp = scope.ServiceProvider.GetRequiredService<IDataProtectionProvider>();
+    var sealedCount = await IdentityTokenMaintenance.ProtectLegacyTokensAsync(
+        migratorConnectionString, dp, CancellationToken.None);
+    Console.WriteLine($"Identity token protection complete: {sealedCount} legacy row(s) sealed; existing envelopes validated.");
+    return;
+}
+
 if (isOpenApiMode)
 {
     var outputPath = openApiIndex + 1 < args.Length
@@ -197,12 +356,10 @@ if (isOpenApiMode)
 
     try
     {
-        var serverAddresses = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()
-            ?? throw new InvalidOperationException("Unable to resolve server address for OpenAPI export.");
-        var baseUrl = serverAddresses.Addresses.First();
-
-        using var http = new HttpClient();
-        var openApiJson = await http.GetStringAsync($"{baseUrl}/openapi/v1.json");
+        using var scope = app.Services.CreateScope();
+        var provider = scope.ServiceProvider.GetRequiredKeyedService<IOpenApiDocumentProvider>("v1");
+        var document = await provider.GetOpenApiDocumentAsync(CancellationToken.None);
+        var openApiJson = await document.SerializeAsJsonAsync(OpenApiSpecVersion.OpenApi3_1);
         var root = System.Text.Json.Nodes.JsonNode.Parse(openApiJson)!.AsObject();
         root["servers"] = new System.Text.Json.Nodes.JsonArray
         {

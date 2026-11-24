@@ -1,11 +1,15 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Orphac.Athera.Api.Contracts;
+using Orphac.Athera.Api.Security;
+using Orphac.Athera.Modules.Audit;
 using Orphac.Athera.Modules.Identity;
 using Orphac.Athera.Modules.Persistence;
+using SignInResult = Microsoft.AspNetCore.Identity.SignInResult;
 using Orphac.Athera.Modules.Platform;
 
 namespace Orphac.Athera.Api.Endpoints;
@@ -32,6 +36,7 @@ public static class HealthAndAuthEndpoints
                     "PostgreSQL health check failed.");
             }
         })
+        .AllowAnonymous()
         .WithName("GetHealth")
         .Produces<HealthResponse>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status503ServiceUnavailable);
@@ -44,6 +49,7 @@ public static class HealthAndAuthEndpoints
                 tokens.HeaderName ?? "X-CSRF-Token",
                 tokens.RequestToken ?? string.Empty));
         })
+        .AllowAnonymous()
         .WithName("GetCsrfToken")
         .Produces<CsrfTokenResponse>(StatusCodes.Status200OK);
 
@@ -54,6 +60,7 @@ public static class HealthAndAuthEndpoints
             AtheraDbContext db,
             TenantScopeExecutor scopeExecutor,
             IAntiforgery antiforgery,
+            TimeProvider clock,
             HttpContext httpContext,
             CancellationToken ct) =>
         {
@@ -70,9 +77,20 @@ public static class HealthAndAuthEndpoints
                     "Email and password are required.");
             }
 
+            if (httpContext.User.Identity?.IsAuthenticated == true)
+            {
+                return ProblemResults.Create(
+                    httpContext,
+                    StatusCodes.Status409Conflict,
+                    "session_conflict",
+                    "Active session",
+                    "An authenticated session already exists. Sign out before signing in again.");
+            }
+
             var user = await userManager.FindByEmailAsync(normalizedEmail);
             if (user is null)
             {
+                await RecordLoginFailureAsync(db, userId: null, httpContext, clock);
                 return ProblemResults.Create(
                     httpContext,
                     StatusCodes.Status401Unauthorized,
@@ -81,61 +99,107 @@ public static class HealthAndAuthEndpoints
                     "The email or password is incorrect.");
             }
 
-            var check = await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
-            if (check.IsLockedOut)
+            var outcome = await ActorScope.InActorScopeAsync(
+                db, user.Id, async innerCt =>
+                {
+                    var account = await db.UserAccounts.SingleOrDefaultAsync(x => x.UserId == user.Id, innerCt);
+                    if (account is not { IsActive: true })
+                    {
+                        var validPassword = await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
+                        AuditLoginFailure(db, user.Id, httpContext, clock);
+                        await db.SaveChangesAsync(innerCt);
+                        return (State: validPassword.Succeeded ? "inactive" : "failed", Nonce: Guid.Empty);
+                    }
+
+                    VerifiedAuthGrantContext.Set(httpContext, VerifiedAuthGrant.PasswordOnly);
+                    SignInResult result;
+                    try
+                    {
+                        result = await signInManager.PasswordSignInAsync(
+                            user, request.Password, request.RememberMe, lockoutOnFailure: true);
+                    }
+                    finally
+                    {
+                        VerifiedAuthGrantContext.Clear(httpContext);
+                    }
+
+                    if (result.Succeeded)
+                    {
+                        account.RecordSignIn(clock.GetUtcNow());
+                        await db.SaveChangesAsync(innerCt);
+                        return (State: "signed_in", Nonce: Guid.Empty);
+                    }
+
+                    if (result.RequiresTwoFactor)
+                    {
+                        var nonce = Guid.NewGuid();
+                        await db.Database.ExecuteSqlInterpolatedAsync(
+                            $"DELETE FROM identity.login_challenges WHERE user_id = {user.Id} AND expires_at_utc <= {clock.GetUtcNow()}", innerCt);
+                        db.LoginChallenges.Add(LoginChallenge.Create(
+                            nonce,
+                            user.Id,
+                            await userManager.GetSecurityStampAsync(user) ?? string.Empty,
+                            request.RememberMe,
+                            clock.GetUtcNow().AddMinutes(5)));
+                        await db.SaveChangesAsync(innerCt);
+                        return (State: "mfa_required", Nonce: nonce);
+                    }
+
+                    AuditLoginFailure(db, user.Id, httpContext, clock);
+                    await db.SaveChangesAsync(innerCt);
+                    return (State: result.IsLockedOut ? "locked" : "failed", Nonce: Guid.Empty);
+                },
+                ct, httpContext);
+
+            var account = await db.UserAccounts.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.UserId == user.Id, ct);
+
+            switch (outcome.State)
             {
-                return ProblemResults.Create(
-                    httpContext,
-                    StatusCodes.Status423Locked,
-                    "account_locked",
-                    "Account locked",
-                    "Too many failed sign-in attempts. Wait before trying again.");
+                case "inactive":
+                    return ProblemResults.Create(
+                        httpContext,
+                        StatusCodes.Status403Forbidden,
+                        "account_inactive",
+                        "Account inactive",
+                        "Your account is inactive. Contact an organization administrator.");
+                case "locked":
+                    return ProblemResults.Create(
+                        httpContext,
+                        StatusCodes.Status423Locked,
+                        "account_locked",
+                        "Account locked",
+                        "Too many failed sign-in attempts. Wait before trying again.");
+                case "failed":
+                    return ProblemResults.Create(
+                        httpContext,
+                        StatusCodes.Status401Unauthorized,
+                        "invalid_credentials",
+                        "Invalid credentials",
+                        "The email or password is incorrect.");
+                case "mfa_required":
+                    var pendingIdentity = new ClaimsIdentity(IdentityConstants.TwoFactorUserIdScheme);
+                    pendingIdentity.AddClaim(new Claim(ClaimTypes.Name, user.Id.ToString("D")));
+                    pendingIdentity.AddClaim(new Claim(SecurityAuthEndpoints.MfaNonceClaim, outcome.Nonce.ToString("N")));
+                    await httpContext.SignInAsync(
+                        IdentityConstants.TwoFactorUserIdScheme,
+                        new ClaimsPrincipal(pendingIdentity),
+                        new AuthenticationProperties
+                        {
+                            IsPersistent = false,
+                            ExpiresUtc = clock.GetUtcNow().AddMinutes(5)
+                        });
+                    return ProblemResults.Create(
+                        httpContext,
+                        StatusCodes.Status401Unauthorized,
+                        "mfa_challenge_required",
+                        "MFA required",
+                        "Multi-factor authentication is required to complete sign-in.");
+                default:
+                    return await FinishLoginAsync(user!, antiforgery, scopeExecutor, httpContext, ct, account);
             }
-
-            if (!check.Succeeded)
-            {
-                return ProblemResults.Create(
-                    httpContext,
-                    StatusCodes.Status401Unauthorized,
-                    "invalid_credentials",
-                    "Invalid credentials",
-                    "The email or password is incorrect.");
-            }
-
-            var account = await db.UserAccounts.SingleOrDefaultAsync(x => x.UserId == user.Id, ct);
-            if (account is not { IsActive: true })
-            {
-                return ProblemResults.Create(
-                    httpContext,
-                    StatusCodes.Status403Forbidden,
-                    "account_inactive",
-                    "Account inactive",
-                    "Your account is inactive. Contact an organization administrator.");
-            }
-
-            var nowUtc = DateTimeOffset.UtcNow;
-            account.RecordSignIn(nowUtc);
-            await db.SaveChangesAsync(ct);
-
-            await signInManager.SignInAsync(user, isPersistent: request.RememberMe);
-            httpContext.User = await signInManager.CreateUserPrincipalAsync(user);
-
-            var rotatedTokens = antiforgery.GetAndStoreTokens(httpContext);
-            var (workspaceStatus, workspaceCount) = await ResolveWorkspaceAccessSummaryAsync(scopeExecutor, user.Id, ct);
-            var currentUser = new CurrentUserResponse(
-                user.Id,
-                user.Email ?? normalizedEmail,
-                account.DisplayName,
-                account.PreferredLocale,
-                account.LastSignedInAtUtc,
-                workspaceStatus,
-                workspaceCount,
-                user.TwoFactorEnabled);
-
-            return Results.Ok(new AuthSessionResponse(
-                currentUser,
-                rotatedTokens.RequestToken ?? string.Empty));
         })
+        .AllowAnonymous()
         .WithName("Login")
         .Produces<AuthSessionResponse>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
@@ -155,6 +219,7 @@ public static class HealthAndAuthEndpoints
             var tokens = antiforgery.GetAndStoreTokens(httpContext);
             return Results.Ok(new LogoutResponse(true, tokens.RequestToken ?? string.Empty));
         })
+        .AllowAnonymous()
         .WithName("Logout")
         .Produces<LogoutResponse>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden);
@@ -226,7 +291,10 @@ public static class HealthAndAuthEndpoints
 
         app.MapPost("/api/auth/mfa/setup", async (
             UserManager<ApplicationUser> userManager,
-            HttpContext httpContext) =>
+            SignInManager<ApplicationUser> signInManager,
+            AtheraDbContext db,
+            HttpContext httpContext,
+            CancellationToken ct) =>
         {
             SetNoStoreHeaders(httpContext);
             var user = await userManager.GetUserAsync(httpContext.User);
@@ -235,27 +303,61 @@ public static class HealthAndAuthEndpoints
                 return ProblemResults.Create(httpContext, StatusCodes.Status401Unauthorized, "unauthenticated", "Authentication required", "Sign in to manage MFA.");
             }
 
-            var key = await userManager.GetAuthenticatorKeyAsync(user);
-            if (string.IsNullOrWhiteSpace(key))
+            if (user.TwoFactorEnabled)
             {
-                await userManager.ResetAuthenticatorKeyAsync(user);
-                key = await userManager.GetAuthenticatorKeyAsync(user);
+                return ProblemResults.Create(httpContext, StatusCodes.Status409Conflict, "mfa_already_enabled", "MFA already enabled", "An authenticator is already enrolled.");
             }
 
-            var email = Uri.EscapeDataString(user.Email ?? user.UserName ?? user.Id.ToString("D"));
-            var uri = $"otpauth://totp/Orphac%20Athera:{email}?secret={key}&issuer=Orphac%20Athera&digits=6";
-            return Results.Ok(new MfaSetupResponse(key ?? string.Empty, uri));
+            var setup = await ActorScope.InActorScopeAsync(db, user.Id, async innerCt =>
+            {
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT 1 FROM identity.asp_net_users WHERE \"Id\" = {user.Id} FOR UPDATE", innerCt);
+                await db.Entry(user).ReloadAsync(innerCt);
+                if (user.TwoFactorEnabled)
+                {
+                    return (IResult)ProblemResults.Create(httpContext, StatusCodes.Status409Conflict, "mfa_already_enabled", "MFA already enabled", "An authenticator is already enrolled.");
+                }
+                var key = await userManager.GetAuthenticatorKeyAsync(user);
+                if (string.IsNullOrWhiteSpace(key))
+                {
+                    var reset = await userManager.ResetAuthenticatorKeyAsync(user);
+                    if (reset.Succeeded)
+                    {
+                        key = await userManager.GetAuthenticatorKeyAsync(user);
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(key))
+                {
+                    return ProblemResults.Create(httpContext, StatusCodes.Status409Conflict, "mfa_key_unavailable", "MFA setup unavailable", "Could not prepare authenticator enrollment.");
+                }
+
+                var email = Uri.EscapeDataString(user.Email ?? user.UserName ?? user.Id.ToString("D"));
+                var uri = $"otpauth://totp/Orphac%20Athera:{email}?secret={key}&issuer=Orphac%20Athera&digits=6";
+                return Results.Ok(new MfaSetupResponse(key, uri));
+            }, ct);
+            if (setup is IStatusCodeHttpResult { StatusCode: StatusCodes.Status200OK })
+            {
+                await signInManager.RefreshSignInAsync(user);
+            }
+            return setup;
         })
         .RequireAuthorization()
+        .RequireRecentAuth()
         .WithName("SetupMfa")
         .Produces<MfaSetupResponse>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
-        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden);
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .ProducesProblem(StatusCodes.Status409Conflict);
 
         app.MapPost("/api/auth/mfa/verify", async (
             MfaVerifyRequest request,
             UserManager<ApplicationUser> userManager,
-            HttpContext httpContext) =>
+            SignInManager<ApplicationUser> signInManager,
+            AtheraDbContext db,
+            TimeProvider clock,
+            HttpContext httpContext,
+            CancellationToken ct) =>
         {
             SetNoStoreHeaders(httpContext);
             var user = await userManager.GetUserAsync(httpContext.User);
@@ -270,24 +372,69 @@ public static class HealthAndAuthEndpoints
                 return ProblemResults.Create(httpContext, StatusCodes.Status400BadRequest, "mfa_code_required", "Verification code required", "Enter the 6-digit authenticator code.");
             }
 
-            var isValid = await userManager.VerifyTwoFactorTokenAsync(
-                user,
-                userManager.Options.Tokens.AuthenticatorTokenProvider,
-                cleanCode);
-            if (!isValid)
+            StepUpRequirement.TryGetValidatedSession(httpContext, out _, out var currentSid);
+            var nowUtc = clock.GetUtcNow();
+            var verified = await ActorScope.InActorScopeAsync(db, user.Id, async innerCt =>
             {
-                return ProblemResults.Create(httpContext, StatusCodes.Status400BadRequest, "mfa_code_invalid", "Invalid verification code", "The 6-digit authenticator code could not be verified.");
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT 1 FROM identity.asp_net_users WHERE \"Id\" = {user.Id} FOR UPDATE", innerCt);
+                await db.Entry(user).ReloadAsync(innerCt);
+                if (user.TwoFactorEnabled)
+                {
+                    return (Result: (IResult)ProblemResults.Create(httpContext, StatusCodes.Status409Conflict, "mfa_already_enabled", "MFA already enabled", "Use step-up to verify an enrolled authenticator."), Succeeded: false);
+                }
+                var isValid = await userManager.VerifyTwoFactorTokenAsync(
+                    user,
+                    userManager.Options.Tokens.AuthenticatorTokenProvider,
+                    cleanCode);
+                if (!isValid)
+                {
+                    await userManager.AccessFailedAsync(user);
+                    AccountSecurityEvents.Append(db, user.Id, currentSid, AccountSecurityEvents.MfaFailed,
+                        httpContext.Connection.RemoteIpAddress, httpContext.Request.Headers.UserAgent.ToString(), nowUtc);
+                    await db.SaveChangesAsync(innerCt);
+                    return (Result: (IResult)ProblemResults.Create(httpContext, StatusCodes.Status400BadRequest, "mfa_code_invalid", "Invalid verification code", "The 6-digit authenticator code could not be verified."), Succeeded: false);
+                }
+
+                var enabled = await userManager.SetTwoFactorEnabledAsync(user, true);
+                if (!enabled.Succeeded)
+                {
+                    return (Result: (IResult)ProblemResults.Create(httpContext, StatusCodes.Status409Conflict, "mfa_enable_failed", "MFA verification failed", "Could not enable multi-factor authentication."), Succeeded: false);
+                }
+
+                // A verified enrollment code is a real factor proof: upgrade
+                // this session's amr and revoke all other sessions.
+                var (ip, ua) = (httpContext.Connection.RemoteIpAddress, httpContext.Request.Headers.UserAgent.ToString());
+                await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    UPDATE identity.user_sessions s
+                    SET amr = CASE WHEN 'mfa' = ANY(s.amr) THEN s.amr ELSE array_append(s.amr, 'mfa') END
+                    WHERE s.session_id = {currentSid}
+                      AND s.user_id = {user.Id}
+                      AND s.revoked_at IS NULL
+                    """, innerCt);
+                await SecurityAuthEndpoints.RevokeOtherSessionsAsync(db, user.Id, currentSid, httpContext, nowUtc, innerCt);
+                AccountSecurityEvents.Append(db, user.Id, currentSid, AccountSecurityEvents.MfaEnrolled, ip, ua, nowUtc);
+                await db.SaveChangesAsync(innerCt);
+                return (Result: (IResult)Results.Ok(new MfaVerifyResponse(true)), Succeeded: true);
+            }, ct, httpContext);
+
+            if (verified.Succeeded)
+            {
+                // Renew only after the credential change committed, so the
+                // ticket store never seals a stale stamp.
+                await signInManager.RefreshSignInAsync(user);
             }
 
-            await userManager.SetTwoFactorEnabledAsync(user, true);
-            return Results.Ok(new MfaVerifyResponse(true));
+            return verified.Result;
         })
         .RequireAuthorization()
+        .RequireRecentAuth()
         .WithName("VerifyMfa")
         .Produces<MfaVerifyResponse>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
-        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden);
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .ProducesProblem(StatusCodes.Status409Conflict);
 
         return app;
     }
@@ -300,6 +447,67 @@ public static class HealthAndAuthEndpoints
         var workspaces = await scopeExecutor.DiscoverWorkspacesForUserAsync(userId, ct);
         var count = workspaces.Sum(t => t.Entities.Count);
         return (count > 0 ? "ACTIVE_WORKSPACES" : "NO_ACTIVE_WORKSPACE", count);
+    }
+
+    private static void AuditLoginFailure(
+        AtheraDbContext db,
+        Guid? userId,
+        HttpContext httpContext,
+        TimeProvider clock)
+    {
+        AccountSecurityEvents.Append(
+            db, userId, sessionId: null, AccountSecurityEvents.LoginFailed,
+            httpContext.Connection.RemoteIpAddress,
+            httpContext.Request.Headers.UserAgent.ToString(),
+            clock.GetUtcNow());
+    }
+
+    private static async Task RecordLoginFailureAsync(
+        AtheraDbContext db,
+        Guid? userId,
+        HttpContext httpContext,
+        TimeProvider clock)
+    {
+        await ActorScope.InActorScopeAsync(db, userId ?? Guid.Empty, async ct =>
+        {
+            AuditLoginFailure(db, userId, httpContext, clock);
+            await db.SaveChangesAsync(ct);
+        }, CancellationToken.None, httpContext);
+    }
+
+    /// <summary>
+    /// Completes an authenticated sign-in after the authentication actor
+    /// transaction has committed: rotates the CSRF token against the final
+    /// principal and resolves the workspace summary outside the auth scope.
+    /// </summary>
+    internal static async Task<IResult> FinishLoginAsync(
+        ApplicationUser user,
+        IAntiforgery antiforgery,
+        TenantScopeExecutor scopeExecutor,
+        HttpContext httpContext,
+        CancellationToken ct,
+        UserAccount? account = null)
+    {
+        httpContext.User = new ClaimsPrincipal(
+            await httpContext.RequestServices
+                .GetRequiredService<IUserClaimsPrincipalFactory<ApplicationUser>>()
+                .CreateAsync(user));
+        var rotatedTokens = antiforgery.GetAndStoreTokens(httpContext);
+        account ??= await httpContext.RequestServices
+            .GetRequiredService<AtheraDbContext>()
+            .UserAccounts.AsNoTracking()
+            .SingleAsync(x => x.UserId == user.Id, ct);
+        var (workspaceStatus, workspaceCount) = await ResolveWorkspaceAccessSummaryAsync(scopeExecutor, user.Id, ct);
+        var currentUser = new CurrentUserResponse(
+            user.Id,
+            user.Email ?? string.Empty,
+            account.DisplayName,
+            account.PreferredLocale,
+            account.LastSignedInAtUtc,
+            workspaceStatus,
+            workspaceCount,
+            user.TwoFactorEnabled);
+        return Results.Ok(new AuthSessionResponse(currentUser, rotatedTokens.RequestToken ?? string.Empty));
     }
 
     internal static void SetNoStoreHeaders(HttpContext context)

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Orphac.Athera.Api.Contracts;
+using Orphac.Athera.Api.Security;
 using Orphac.Athera.Modules.Approval;
 using Orphac.Athera.Modules.Catalog;
 using Orphac.Athera.Modules.Identity;
@@ -559,7 +560,8 @@ public static class ProcurementEndpoints
                         request.Decision,
                         request.Reason,
                         actorUserId,
-                        DateTimeOffset.UtcNow),
+                        DateTimeOffset.UtcNow,
+                        StepUpRequirement.TrustedSessionId(httpContext, actorUserId)),
                     innerCt),
                 ct))
         .RequireAuthorization()

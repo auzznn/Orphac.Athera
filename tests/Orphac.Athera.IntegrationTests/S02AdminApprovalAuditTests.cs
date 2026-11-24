@@ -22,6 +22,27 @@ public sealed class S02AdminApprovalAuditTests
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+    [Fact]
+    public async Task ChangedSecurityStampRejectsExistingCookieOnNextRequest()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var account = await fx.CreateTestUserAsync("stamp@test.local", "Stamp Test", "Pass!word1234");
+        using var factory = fx.CreateApiFactory();
+        using var client = await CreateSignedInClientAsync(factory, account.Email, account.Password);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/auth/me")).StatusCode);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = await users.FindByIdAsync(account.UserId.ToString());
+            Assert.NotNull(user);
+            Assert.True((await users.UpdateSecurityStampAsync(user)).Succeeded);
+        }
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/auth/me")).StatusCode);
+    }
+
     private sealed record S02SeedWorld(
         Guid TenantAId,
         Guid EntityA1Id,
@@ -174,26 +195,28 @@ public sealed class S02AdminApprovalAuditTests
         await fx.InitializeAsync();
         var world = await SeedWorldAsync(fx);
 
-        // Give Unassigned user existing memberships & grants on A1 and A2 BEFORE revoking membership to prove rejoin never reactivates stale A2 grants
+        // Unassigned user holds an ACTIVE tenant membership with entity-scoped REVOKED A2
+        // grants (sibling-entity revoke never touches tenant membership). Rejoin via a new
+        // A1 invitation must not reactivate the stale A2 grants.
         await using (var migDb = fx.CreateMigratorDbContext())
         {
             var now = DateTimeOffset.UtcNow.AddMinutes(-20);
             migDb.TenantMemberships.Add(TenantMembership.Create(Guid.NewGuid(), world.TenantAId, world.UnassignedId, now));
-            migDb.EntityAccessGrants.AddRange(
-                EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, world.UnassignedId, PermissionCodes.WorkspaceView, now, null, now),
+            var staleA2Grants = new[]
+            {
                 EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA2Id, world.UnassignedId, PermissionCodes.WorkspaceView, now, null, now),
-                EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA2Id, world.UnassignedId, PermissionCodes.FinanceRead, now, null, now));
+                EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA2Id, world.UnassignedId, PermissionCodes.FinanceRead, now, null, now)
+            };
+            foreach (var grant in staleA2Grants)
+            {
+                grant.Revoke(now.AddMinutes(10));
+            }
+            migDb.EntityAccessGrants.AddRange(staleA2Grants);
             await migDb.SaveChangesAsync();
         }
 
         using var factory = fx.CreateApiFactory();
         using var adminClient = await CreateSignedInClientAsync(factory, world.AdminEmail, world.Password);
-
-        // Revoke membership of Unassigned user on Tenant A
-        var revokeRes = await adminClient.PostAsync(
-            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/members/{world.UnassignedId}/revoke",
-            null);
-        Assert.Equal(HttpStatusCode.OK, revokeRes.StatusCode);
 
         // Create invite #1 and immediately revoke it
         var inv1Res = await adminClient.PostAsJsonAsync(
@@ -245,6 +268,59 @@ public sealed class S02AdminApprovalAuditTests
         Assert.Equal(HttpStatusCode.NotFound, (await rejoinClient.GetAsync($"/api/workspaces/{world.TenantAId}/entities/{world.EntityA2Id}")).StatusCode);
     }
 
+    [Theory]
+    [InlineData("SUSPENDED")]
+    [InlineData("REVOKED")]
+    public async Task S02_API_01b_InactiveTenantMembershipCannotAcceptInvitation(string seededStatus)
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx);
+
+        var now = DateTimeOffset.UtcNow;
+        await using (var migDb = fx.CreateMigratorDbContext())
+        {
+            var inactive = TenantMembership.Create(Guid.NewGuid(), world.TenantAId, world.UnassignedId, now);
+            if (seededStatus == "SUSPENDED")
+            {
+                inactive.Suspend(now);
+            }
+            else
+            {
+                inactive.Revoke(now);
+            }
+            migDb.TenantMemberships.Add(inactive);
+            await migDb.SaveChangesAsync();
+        }
+
+        using var factory = fx.CreateApiFactory();
+        using var adminClient = await CreateSignedInClientAsync(factory, world.AdminEmail, world.Password);
+
+        var invRes = await adminClient.PostAsJsonAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/invitations",
+            new CreateInvitationRequest(world.UnassignedEmail, RoleTemplates.ProcurementOfficer, 24));
+        Assert.Equal(HttpStatusCode.Created, invRes.StatusCode);
+        var inv = await invRes.Content.ReadFromJsonAsync<CreateInvitationResponse>(JsonOptions);
+
+        using var inviteeClient = await CreateSignedInClientAsync(factory, world.UnassignedEmail, world.Password);
+        var acceptRes = await inviteeClient.PostAsJsonAsync("/api/invitations/accept", new AcceptInvitationRequest(inv!.InviteToken));
+        Assert.Equal(HttpStatusCode.Forbidden, acceptRes.StatusCode);
+        Assert.Contains("membership_inactive", await acceptRes.Content.ReadAsStringAsync());
+
+        await using (var migDb = fx.CreateMigratorDbContext())
+        {
+            var membership = await migDb.TenantMemberships.SingleAsync(
+                m => m.TenantId == world.TenantAId && m.UserId == world.UnassignedId);
+            Assert.Equal(seededStatus, membership.Status);
+
+            var invitation = await migDb.UserInvitations.SingleAsync(i => i.InvitationId == inv.InvitationId);
+            Assert.Equal(InvitationStatuses.Pending, invitation.Status);
+
+            Assert.False(await migDb.EntityAccessGrants.AnyAsync(
+                g => g.TenantId == world.TenantAId && g.LegalEntityId == world.EntityA1Id && g.UserId == world.UnassignedId));
+        }
+    }
+
     [Fact]
     public async Task S02_API_02_PrivilegeEscalationAndEntityBoundariesBlocked()
     {
@@ -255,6 +331,8 @@ public sealed class S02AdminApprovalAuditTests
         using var factory = fx.CreateApiFactory();
         using var opClient = await CreateSignedInClientAsync(factory, world.OperatorEmail, world.Password);
         using var adminClient = await CreateSignedInClientAsync(factory, world.AdminEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(adminClient, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(opClient, world.Password);
 
         // Operator without admin.manage cannot invite or grant
         var opInvite = await opClient.PostAsJsonAsync(
@@ -267,11 +345,174 @@ public sealed class S02AdminApprovalAuditTests
             new GrantPermissionRequest(world.OperatorId, PermissionCodes.AdminManage));
         Assert.Equal(HttpStatusCode.Forbidden, opGrant.StatusCode);
 
+        // Operator without admin.manage targeting a DIFFERENT user is still denied
+        var opOtherGrant = await opClient.PostAsJsonAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/grants",
+            new GrantPermissionRequest(world.UnassignedId, PermissionCodes.InventoryRead));
+        Assert.Equal(HttpStatusCode.Forbidden, opOtherGrant.StatusCode);
+
         // Unknown / escalated permission rejected with 400 Bad Request
         var craftGrant = await adminClient.PostAsJsonAsync(
             $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/grants",
             new GrantPermissionRequest(world.OperatorId, "superadmin.root"));
         Assert.Equal(HttpStatusCode.BadRequest, craftGrant.StatusCode);
+
+        // Authorized admin self-grant refused with 403 self_grant_forbidden and no grant persisted
+        var selfGrant = await adminClient.PostAsJsonAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/grants",
+            new GrantPermissionRequest(world.AdminId, PermissionCodes.InventoryRead));
+        Assert.Equal(HttpStatusCode.Forbidden, selfGrant.StatusCode);
+        Assert.Contains("self_grant_forbidden", await selfGrant.Content.ReadAsStringAsync());
+        await using (var migDb = fx.CreateMigratorDbContext())
+        {
+            Assert.False(await migDb.EntityAccessGrants.AnyAsync(
+                g => g.TenantId == world.TenantAId
+                    && g.LegalEntityId == world.EntityA1Id
+                    && g.UserId == world.AdminId
+                    && g.PermissionCode == PermissionCodes.InventoryRead));
+        }
+
+        // Self-issued invitation cannot be accepted by its own issuer
+        var selfInviteRes = await adminClient.PostAsJsonAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/invitations",
+            new CreateInvitationRequest(world.AdminEmail, RoleTemplates.EntityAdmin, 24));
+        Assert.Equal(HttpStatusCode.Created, selfInviteRes.StatusCode);
+        var selfInvite = await selfInviteRes.Content.ReadFromJsonAsync<CreateInvitationResponse>(JsonOptions);
+
+        var selfAccept = await adminClient.PostAsJsonAsync("/api/invitations/accept", new AcceptInvitationRequest(selfInvite!.InviteToken));
+        Assert.Equal(HttpStatusCode.Forbidden, selfAccept.StatusCode);
+        Assert.Contains("self_grant_forbidden", await selfAccept.Content.ReadAsStringAsync());
+        await using (var migDb2 = fx.CreateMigratorDbContext())
+        {
+            var invite = await migDb2.UserInvitations.SingleAsync(i => i.InvitationId == selfInvite.InvitationId);
+            Assert.Equal(InvitationStatuses.Pending, invite.Status);
+        }
+    }
+
+    [Fact]
+    public async Task S02_API_02b_EntityScopedSuspendRevokePreservesSiblingAccess()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx);
+
+        var (a2OnlyId, _, _) = await fx.CreateTestUserAsync("a2only.s02@test.local", "A2 Only Member", world.Password);
+        var (dualId, dualEmail, _) = await fx.CreateTestUserAsync("dual.s02@test.local", "Dual Entity Member", world.Password);
+
+        var now = DateTimeOffset.UtcNow;
+        var (siblingInvite, _) = UserInvitation.Create(
+            Guid.NewGuid(), world.TenantAId, world.EntityA2Id, dualEmail,
+            RoleTemplates.InventoryClerk, world.AdminId, now.AddHours(24), now);
+        await using (var migDb = fx.CreateMigratorDbContext())
+        {
+            migDb.TenantMemberships.AddRange(
+                TenantMembership.Create(Guid.NewGuid(), world.TenantAId, a2OnlyId, now),
+                TenantMembership.Create(Guid.NewGuid(), world.TenantAId, dualId, now));
+            migDb.EntityAccessGrants.AddRange(
+                EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA2Id, a2OnlyId, PermissionCodes.WorkspaceView, now, null, now),
+                EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, dualId, PermissionCodes.WorkspaceView, now, null, now),
+                EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA2Id, dualId, PermissionCodes.WorkspaceView, now, null, now));
+            migDb.UserInvitations.Add(siblingInvite);
+            await migDb.SaveChangesAsync();
+        }
+
+        using var factory = fx.CreateApiFactory();
+        using var adminClient = await CreateSignedInClientAsync(factory, world.AdminEmail, world.Password);
+        using var dualClient = await CreateSignedInClientAsync(factory, dualEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(adminClient, world.Password);
+
+        var overviewRes = await adminClient.GetAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/overview");
+        Assert.Equal(HttpStatusCode.OK, overviewRes.StatusCode);
+        var overview = await overviewRes.Content.ReadFromJsonAsync<AdminOverviewResponse>(JsonOptions);
+        Assert.NotNull(overview);
+        Assert.DoesNotContain(overview!.Members, m => m.UserId == a2OnlyId);
+        Assert.Contains(overview.Members, m => m.UserId == dualId && m.MembershipStatus == "ACTIVE");
+
+        // A2-only member cannot be suspended or revoked through entity A1
+        Assert.Equal(HttpStatusCode.NotFound, (await adminClient.PostAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/members/{a2OnlyId}/suspend", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await adminClient.PostAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/members/{a2OnlyId}/revoke", null)).StatusCode);
+
+        // Outstanding A1 invitation for the target exists before the transition
+        var inv1Res = await adminClient.PostAsJsonAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/invitations",
+            new CreateInvitationRequest(dualEmail, RoleTemplates.InventoryClerk, 24));
+        Assert.Equal(HttpStatusCode.Created, inv1Res.StatusCode);
+        var inv1 = await inv1Res.Content.ReadFromJsonAsync<CreateInvitationResponse>(JsonOptions);
+
+        // Suspend dual member on A1: scoped grant suspended, sibling A2 access preserved
+        var suspendRes = await adminClient.PostAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/members/{dualId}/suspend", null);
+        Assert.Equal(HttpStatusCode.OK, suspendRes.StatusCode);
+        var suspend = await suspendRes.Content.ReadFromJsonAsync<MemberStatusResponse>(JsonOptions);
+        Assert.Equal("SUSPENDED", suspend!.MembershipStatus);
+        Assert.Equal(1, suspend.AffectedGrants);
+
+        // Suspend canceled the outstanding A1 invitation
+        var staleAccept = await dualClient.PostAsJsonAsync("/api/invitations/accept", new AcceptInvitationRequest(inv1!.InviteToken));
+        Assert.Equal(HttpStatusCode.Conflict, staleAccept.StatusCode);
+        Assert.Contains("invitation_revoked", await staleAccept.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.NotFound, (await dualClient.GetAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await dualClient.GetAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA2Id}")).StatusCode);
+
+        // A second invite issued after suspend is canceled by the revoke transition
+        var inv2Res = await adminClient.PostAsJsonAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/invitations",
+            new CreateInvitationRequest(dualEmail, RoleTemplates.InventoryClerk, 24));
+        Assert.Equal(HttpStatusCode.Created, inv2Res.StatusCode);
+        var inv2 = await inv2Res.Content.ReadFromJsonAsync<CreateInvitationResponse>(JsonOptions);
+
+        // Revoke dual member on A1: all remaining A1 grants revoked, tenant membership intact
+        var revokeRes = await adminClient.PostAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/members/{dualId}/revoke", null);
+        Assert.Equal(HttpStatusCode.OK, revokeRes.StatusCode);
+        var revoke = await revokeRes.Content.ReadFromJsonAsync<MemberStatusResponse>(JsonOptions);
+        Assert.Equal("REVOKED", revoke!.MembershipStatus);
+        Assert.Equal(1, revoke.AffectedGrants);
+
+        // Revoke also canceled the second outstanding A1 invitation
+        var staleAccept2 = await dualClient.PostAsJsonAsync("/api/invitations/accept", new AcceptInvitationRequest(inv2!.InviteToken));
+        Assert.Equal(HttpStatusCode.Conflict, staleAccept2.StatusCode);
+        Assert.Contains("invitation_revoked", await staleAccept2.Content.ReadAsStringAsync());
+
+        await using (var migDb = fx.CreateMigratorDbContext())
+        {
+            var a1Statuses = await migDb.EntityAccessGrants
+                .Where(g => g.TenantId == world.TenantAId && g.LegalEntityId == world.EntityA1Id && g.UserId == dualId)
+                .Select(g => g.Status)
+                .ToListAsync();
+            Assert.NotEmpty(a1Statuses);
+            Assert.All(a1Statuses, s => Assert.Equal(GrantStatuses.Revoked, s));
+
+            var a2Statuses = await migDb.EntityAccessGrants
+                .Where(g => g.TenantId == world.TenantAId && g.LegalEntityId == world.EntityA2Id && g.UserId == dualId)
+                .Select(g => g.Status)
+                .ToListAsync();
+            Assert.All(a2Statuses, s => Assert.Equal(GrantStatuses.Active, s));
+
+            var membership = await migDb.TenantMemberships.SingleAsync(
+                m => m.TenantId == world.TenantAId && m.UserId == dualId);
+            Assert.Equal(MembershipStatuses.Active, membership.Status);
+
+            // Sibling-entity invitation untouched by A1 transitions
+            var a2Invite = await migDb.UserInvitations.SingleAsync(i => i.InvitationId == siblingInvite.InvitationId);
+            Assert.Equal(InvitationStatuses.Pending, a2Invite.Status);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await dualClient.GetAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await dualClient.GetAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA2Id}")).StatusCode);
+
+        var overview2Res = await adminClient.GetAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/overview");
+        var overview2 = await overview2Res.Content.ReadFromJsonAsync<AdminOverviewResponse>(JsonOptions);
+        Assert.Contains(overview2!.Members, m => m.UserId == dualId && m.MembershipStatus == "REVOKED" && m.Permissions.Count == 0);
     }
 
     [Fact]
@@ -351,6 +592,8 @@ public sealed class S02AdminApprovalAuditTests
         Assert.Contains("mfa_required", noMfaBody, StringComparison.OrdinalIgnoreCase);
 
         // Enroll and verify RFC 6238 TOTP MFA via ASP.NET Core Identity
+        // (guarded routes demand a fresh step-up on this session first)
+        await TestAuthFlow.StepUpWithPasswordAsync(approver1Client, world.Password);
         var setupRes = await approver1Client.PostAsync("/api/auth/mfa/setup", null);
         Assert.Equal(HttpStatusCode.OK, setupRes.StatusCode);
         var mfaSetup = await setupRes.Content.ReadFromJsonAsync<MfaSetupResponse>(JsonOptions);
@@ -358,6 +601,14 @@ public sealed class S02AdminApprovalAuditTests
 
         var verifyRes = await approver1Client.PostAsJsonAsync("/api/auth/mfa/verify", new MfaVerifyRequest(totpCode));
         Assert.Equal(HttpStatusCode.OK, verifyRes.StatusCode);
+
+        // Second setup on an already-enrolled authenticator -> 409 problem with no key or URI
+        var secondSetupRes = await approver1Client.PostAsync("/api/auth/mfa/setup", null);
+        Assert.Equal(HttpStatusCode.Conflict, secondSetupRes.StatusCode);
+        var secondSetupBody = await secondSetupRes.Content.ReadAsStringAsync();
+        Assert.Contains("mfa_already_enabled", secondSetupBody);
+        Assert.DoesNotContain("otpauth://", secondSetupBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("sharedKey", secondSetupBody, StringComparison.OrdinalIgnoreCase);
 
         // Retry approval after MFA verified -> 200 OK
         var withMfaApprove = await approver1Client.PostAsJsonAsync(

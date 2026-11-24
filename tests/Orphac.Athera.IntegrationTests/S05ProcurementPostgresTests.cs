@@ -337,6 +337,10 @@ public sealed class S05ProcurementPostgresTests
         Assert.Equal(HttpStatusCode.Forbidden, buyerApproveAttempt.StatusCode);
 
         // 4. Independent approver approves Rev 1 -> APPROVED
+        await TestAuthFlow.RequireSessionMfaForDecisionAsync(fx, approver, world.TenantAId, world.EntityA1Id,
+            PurchaseOrderWorkflowService.PoApprovalPolicyCode,
+            $"{baseA1}/purchase-orders/{created.PurchaseOrderId:D}/revisions/{rev1.RevisionId:D}/decide",
+            new DecidePoRevisionRequest("APPROVED", "Independent approval"), world.Password);
         var approveRes = await approver.PostAsJsonAsync(
             $"{baseA1}/purchase-orders/{created.PurchaseOrderId:D}/revisions/{rev1.RevisionId:D}/decide",
             new DecidePoRevisionRequest("APPROVED", "Disetujui empat mata"));

@@ -112,6 +112,10 @@ public sealed class S00AuthAndMigrationTests
         var unauth = await client.GetAsync("/api/auth/me");
         Assert.Equal(HttpStatusCode.Unauthorized, unauth.StatusCode);
 
+        // Fallback authorization policy: unmapped routes require authentication
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/definitely-not-mapped")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/openapi/v1.json")).StatusCode);
+
         // Missing CSRF token on login fails with 403
         var missingCsrf = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(user.Email, user.Password, false));
         Assert.Equal(HttpStatusCode.Forbidden, missingCsrf.StatusCode);
@@ -159,6 +163,10 @@ public sealed class S00AuthAndMigrationTests
         Assert.NotNull(me);
         Assert.Equal("Rina Utami", me.DisplayName);
         Assert.NotNull(me.LastSignedInAtUtc);
+
+        // Authenticated callers reach routing: unmapped routes 404, OpenAPI is not served outside Development
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/definitely-not-mapped")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/openapi/v1.json")).StatusCode);
 
         // Logout with rotated CSRF clears session
         using (var logoutReq = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout"))

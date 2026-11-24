@@ -1,0 +1,26 @@
+dotnet test Orphac.Athera.sln (isolated PostgreSQL 18)
+Passed!  - Failed:     0, Passed:    79, Skipped:     0, Total:    79, Duration: 1 s - Orphac.Athera.UnitTests.dll (net10.0)
+  Failed Orphac.Athera.IntegrationTests.S06ReceivingPostgresTests.S06_API_04_RbacAndCrossTenantBoundariesEnforced [19 s]
+---- Npgsql.NpgsqlException : The operation has timed out
+  Failed Orphac.Athera.IntegrationTests.S10SupplierReturnsPostgresTests.S10_PG_01_ForcedRlsMissingContextAndAppendOnlyImmutability [16 s]
+---- Npgsql.NpgsqlException : The operation has timed out
+Failed!  - Failed:     2, Passed:   130, Skipped:     0, Total:   132, Duration: 1 h 22 m - Orphac.Athera.IntegrationTests.dll (net10.0)
+
+Isolated retry: S06_API_04_RbacAndCrossTenantBoundariesEnforced and S10_PG_01_ForcedRlsMissingContextAndAppendOnlyImmutability
+
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 2 m 38 s - Orphac.Athera.IntegrationTests.dll (net10.0)
+
+Final focused storage, stamp and MFA tests
+Passed!  - Failed:     0, Passed:    21, Skipped:     0, Total:    21, Duration: 15 m 2 s - Orphac.Athera.IntegrationTests.dll (net10.0)
+
+Chromium: WebAuthn registration/assertion/replay and S00 login/logout
+
+2 passed (4.4m)
+
+Chromium: S02 admin and S11 payment release
+  3 passed (3.3m)
+
+Default Next.js production build
+✓ Compiled successfully in 49s
+Vitest: 62 passed; additional MFA login UI regression: 1 passed.
+TypeScript typecheck, ESLint, OpenAPI generation and api:check: passed.

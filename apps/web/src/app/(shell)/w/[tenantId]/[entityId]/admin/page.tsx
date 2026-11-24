@@ -414,7 +414,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           ))
                         )}
                       </div>
-                      {canManage && isActive && remainingPerms.length > 0 ? (
+                      {canManage && !isSelf && isActive && remainingPerms.length > 0 ? (
                         <div className="mt-2 flex flex-wrap items-center gap-1.5">
                           <select
                             aria-label={`${t.admin.addPermissionLabel} ${m.email}`}

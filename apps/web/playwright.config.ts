@@ -30,6 +30,7 @@ export default defineConfig({
       env: {
         ASPNETCORE_ENVIRONMENT: "Development",
         ASPNETCORE_URLS: "http://127.0.0.1:5200",
+        Security__Passkeys__Origin: "http://localhost:3200",
         ConnectionStrings__Runtime:
           process.env.ConnectionStrings__Runtime ??
           "Host=127.0.0.1;Port=55433;Database=athera_dev;Username=athera_app;Password=athera_dev_local_app_pw",

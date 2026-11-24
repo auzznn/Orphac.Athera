@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -25,6 +26,7 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
     {
         _adminConnectionString = Environment.GetEnvironmentVariable("ATHERA_TEST_PG_ADMIN")
             ?? "Host=127.0.0.1;Port=55433;Username=athera_dev_admin;Password=athera_dev_local_admin_pw;Database=athera_dev";
+        TestDataProtection.Shared.Value.ApplyEnvironment();
     }
 
     public async Task InitializeAsync()
@@ -83,13 +85,16 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
             builder.UseEnvironment("Testing");
             builder.ConfigureAppConfiguration((_, config) =>
             {
-                config.AddInMemoryCollection(new Dictionary<string, string?>
+                var settings = new Dictionary<string, string?>
                 {
                     ["ConnectionStrings:Runtime"] = RuntimeConnectionString,
                     ["ConnectionStrings:Migrator"] = MigratorConnectionString,
                     ["Security:AllowedBrowserOrigins:0"] = "http://127.0.0.1:3200",
-                    ["Security:AllowedBrowserOrigins:1"] = "http://localhost"
-                });
+                    ["Security:AllowedBrowserOrigins:1"] = "http://localhost",
+                    ["Security:DocumentDownloadSigningKey"] = Convert.ToHexString(RandomNumberGenerator.GetBytes(32))
+                };
+                TestDataProtection.Shared.Value.AddTo(settings);
+                config.AddInMemoryCollection(settings);
             });
 
             if (configureServices is not null)
@@ -160,18 +165,30 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
 
     private static async Task EnsureRolesExistAsync(NpgsqlConnection adminConn)
     {
-        await using var cmd = adminConn.CreateCommand();
-        cmd.CommandText = $"""
-            DO $$
-            BEGIN
-              IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'athera_migrator') THEN
-                CREATE ROLE athera_migrator LOGIN PASSWORD '{DefaultMigratorPassword}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
-              END IF;
-              IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'athera_app') THEN
-                CREATE ROLE athera_app LOGIN PASSWORD '{DefaultAppPassword}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
-              END IF;
-            END $$;
-            """;
-        await cmd.ExecuteNonQueryAsync();
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                await using var cmd = adminConn.CreateCommand();
+                cmd.CommandText = $"""
+                    DO $$
+                    BEGIN
+                      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'athera_migrator') THEN
+                        CREATE ROLE athera_migrator LOGIN PASSWORD '{DefaultMigratorPassword}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+                      END IF;
+                      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'athera_app') THEN
+                        CREATE ROLE athera_app LOGIN PASSWORD '{DefaultAppPassword}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+                      END IF;
+                    END $$;
+                    """;
+                await cmd.ExecuteNonQueryAsync();
+                return;
+            }
+            catch (PostgresException ex) when (ex.SqlState == "23505" && attempt < 3)
+            {
+                // Parallel fixtures race on CREATE ROLE; retry once the role exists.
+                await Task.Delay(100);
+            }
+        }
     }
 }

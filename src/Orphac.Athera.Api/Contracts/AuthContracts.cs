@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace Orphac.Athera.Api.Contracts;
 
 public sealed record HealthResponse(
@@ -41,3 +43,45 @@ public sealed record MfaVerifyRequest(
 
 public sealed record MfaVerifyResponse(
     bool MfaEnabled);
+
+public sealed record MfaChallengeRequest(
+    string Code);
+
+public sealed record StepUpRequest(
+    string Method,
+    string? Password = null,
+    string? Code = null,
+    JsonElement? Credential = null);
+
+public sealed record StepUpResponse(
+    bool Elevated,
+    DateTimeOffset SudoUntilUtc);
+
+public sealed record AuthSessionItemResponse(
+    Guid SessionId,
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset LastSeenAtUtc,
+    DateTimeOffset AbsoluteExpiryUtc,
+    string? IpAddress,
+    string? UserAgent,
+    bool IsCurrent);
+
+public sealed record AuthSessionListResponse(
+    IReadOnlyList<AuthSessionItemResponse> Sessions);
+
+public sealed record SecurityEventItemResponse(
+    string EventType,
+    DateTimeOffset OccurredAtUtc,
+    string? IpAddress);
+
+public sealed record SecurityEventListResponse(
+    IReadOnlyList<SecurityEventItemResponse> Events);
+
+public sealed record PasskeyOptionsResponse(
+    string Options);
+
+public sealed record PasskeyRegistrationRequest(
+    JsonElement Credential);
+
+public sealed record PasskeyRegistrationResponse(
+    bool Registered);

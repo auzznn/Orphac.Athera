@@ -39,6 +39,9 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<ApprovalCase> ApprovalCases => Set<ApprovalCase>();
     public DbSet<ApprovalDecision> ApprovalDecisions => Set<ApprovalDecision>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+    public DbSet<AccountSecurityEvent> AccountSecurityEvents => Set<AccountSecurityEvent>();
+    public DbSet<UserSession> UserSessions => Set<UserSession>();
+    public DbSet<LoginChallenge> LoginChallenges => Set<LoginChallenge>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<InboxReceipt> InboxReceipts => Set<InboxReceipt>();
     public DbSet<CommandIdempotency> CommandIdempotencies => Set<CommandIdempotency>();
@@ -150,7 +153,92 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
         builder.Entity<IdentityUserClaim<Guid>>().ToTable("asp_net_user_claims", "identity");
         builder.Entity<IdentityUserLogin<Guid>>().ToTable("asp_net_user_logins", "identity");
         builder.Entity<IdentityRoleClaim<Guid>>().ToTable("asp_net_role_claims", "identity");
-        builder.Entity<IdentityUserToken<Guid>>().ToTable("asp_net_user_tokens", "identity");
+        builder.Entity<IdentityUserToken<Guid>>().ToTable("asp_net_user_tokens", "identity", t =>
+        {
+            t.HasCheckConstraint("ck_asp_net_user_tokens_protected", "\"Value\" IS NULL OR left(\"Value\", 4) = 'dp1:'");
+        });
+
+        builder.Entity<IdentityUserPasskey<Guid>>(p =>
+        {
+            p.HasKey(x => x.CredentialId);
+            p.Property(x => x.CredentialId).HasMaxLength(1024);
+            p.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId);
+            p.OwnsOne(x => x.Data).ToJson();
+            p.ToTable("asp_net_user_passkeys", "identity");
+        });
+
+        builder.Entity<UserSession>(entity =>
+        {
+            entity.ToTable("user_sessions", "identity");
+            entity.HasKey(x => x.SessionId);
+            entity.Property(x => x.SessionId).HasColumnName("session_id").ValueGeneratedNever();
+            entity.Property(x => x.UserId).HasColumnName("user_id").IsRequired();
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
+            entity.Property(x => x.LastSeenAt).HasColumnName("last_seen_at").IsRequired();
+            entity.Property(x => x.AbsoluteExpiry).HasColumnName("absolute_expiry").IsRequired();
+            entity.Property(x => x.IdleExpiry).HasColumnName("idle_expiry").IsRequired();
+            entity.Property(x => x.AuthTime).HasColumnName("auth_time").IsRequired();
+            entity.Property(x => x.Amr).HasColumnName("amr").HasColumnType("text[]").IsRequired();
+            entity.Property(x => x.SudoUntil).HasColumnName("sudo_until");
+            entity.Property(x => x.Ip).HasColumnName("ip").HasColumnType("inet");
+            entity.Property(x => x.UserAgent).HasColumnName("user_agent").HasMaxLength(256);
+            entity.Property(x => x.RevokedAt).HasColumnName("revoked_at");
+            entity.Property(x => x.ProtectedTicket).HasColumnName("protected_ticket").IsRequired();
+            entity.Property(x => x.PasskeyState).HasColumnName("passkey_state").HasMaxLength(4000);
+            entity.Property(x => x.PasskeyOperation).HasColumnName("passkey_operation").HasMaxLength(64);
+            entity.Property(x => x.PasskeyExpiresAt).HasColumnName("passkey_expires_at");
+
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(x => x.UserId);
+        });
+
+        builder.Entity<AccountSecurityEvent>(entity =>
+        {
+            entity.ToTable("account_security_events", "audit");
+            entity.HasKey(x => x.EventId);
+            entity.Property(x => x.EventId).HasColumnName("event_id").ValueGeneratedNever();
+            entity.Property(x => x.UserId).HasColumnName("user_id");
+            entity.Property(x => x.SessionId).HasColumnName("session_id");
+            entity.Property(x => x.OccurredAtUtc).HasColumnName("occurred_at_utc").IsRequired();
+            entity.Property(x => x.EventType).HasColumnName("event_type").HasMaxLength(48).IsRequired();
+            entity.Property(x => x.Ip).HasColumnName("ip").HasColumnType("inet");
+            entity.Property(x => x.UserAgent).HasColumnName("user_agent").HasMaxLength(256);
+
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<UserSession>()
+                .WithMany()
+                .HasForeignKey(x => x.SessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(x => x.UserId);
+            entity.HasIndex(x => x.SessionId);
+        });
+
+        builder.Entity<LoginChallenge>(entity =>
+        {
+            entity.ToTable("login_challenges", "identity");
+            entity.HasKey(x => x.ChallengeId);
+            entity.Property(x => x.ChallengeId).HasColumnName("challenge_id").ValueGeneratedNever();
+            entity.Property(x => x.UserId).HasColumnName("user_id").IsRequired();
+            entity.Property(x => x.SecurityStamp).HasColumnName("security_stamp").HasMaxLength(256).IsRequired();
+            entity.Property(x => x.RememberMe).HasColumnName("remember_me").IsRequired();
+            entity.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc").IsRequired();
+
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(x => x.UserId);
+        });
 
         builder.Entity<UserAccount>(entity =>
         {
