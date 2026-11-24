@@ -118,3 +118,26 @@ wrapped by an RSA certificate). There is no unencrypted fallback.
   the BFF peer addresses (comma-separated) and prevent direct public access
   to the API. Without trusted forwarding, audit records identify the transport
   peer, not necessarily the browser.
+
+## 8. Account security settings (M20)
+
+The Authentication tab uses SMTP only for email changes. Supply
+`Security__AccountMail__SmtpHost`, `Security__AccountMail__SmtpPort` (default
+`587`) and `Security__AccountMail__FromAddress` on the API. Where the relay
+requires authentication, inject `Security__AccountMail__SmtpUsername` and
+`Security__AccountMail__SmtpPassword` from the secret store. The relay must
+support STARTTLS and have a certificate trusted by the API host. Never put
+these settings in `NEXT_PUBLIC_*`. An unavailable mail channel must leave
+the sign-in address unchanged; other account tabs do not depend on SMTP.
+
+The old inbox receives the revocation code, and the requested inbox receives
+a different confirmation code. Neither email changes the account by being
+opened. Sign in, open **Profile → Authentication**, verify when prompted,
+then enter the appropriate code. If the old address has already changed,
+use the current sign-in address. A user who has lost all sign-in factors
+needs operator-assisted recovery; these forms do not bypass authentication.
+Do not ask support personnel to collect codes, TOTP keys or passwords.
+
+Use a capturing test mailer for automated checks. A real delivery rehearsal
+needs explicit operator approval and controlled mailboxes; a passing fake
+transport test does not establish that the production relay delivers mail.

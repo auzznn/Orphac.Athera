@@ -45,7 +45,8 @@ public sealed record MfaVerifyResponse(
     bool MfaEnabled);
 
 public sealed record MfaChallengeRequest(
-    string Code);
+    string? Code = null,
+    string? RecoveryCode = null);
 
 public sealed record StepUpRequest(
     string Method,
@@ -85,3 +86,34 @@ public sealed record PasskeyRegistrationRequest(
 
 public sealed record PasskeyRegistrationResponse(
     bool Registered);
+
+public sealed record PasswordChangeRequest(
+    string CurrentPassword,
+    string NewPassword);
+
+public sealed record EmailChangeRequest(
+    string NewEmail);
+
+public sealed record EmailCodeRequest(
+    string Code);
+
+public sealed record MfaResetConfirmRequest(
+    string Code);
+
+public sealed record RecoveryCodesResponse(
+    string[] Codes);
+
+public sealed record PasskeyItemResponse(
+    string Id,
+    string? Name,
+    DateTimeOffset CreatedAtUtc);
+
+public sealed record PasskeyListResponse(
+    bool Configured,
+    IReadOnlyList<PasskeyItemResponse> Passkeys);
+
+public sealed record RevokeSessionResponse(
+    bool Revoked);
+
+public sealed record RevokeOtherSessionsResponse(
+    int RevokedCount);

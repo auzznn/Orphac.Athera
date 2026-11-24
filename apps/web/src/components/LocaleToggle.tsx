@@ -1,41 +1,70 @@
 "use client";
 
+import { useState } from "react";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import type { SupportedLocale } from "@/lib/i18n/messages";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
-export function LocaleToggle({ vertical = false }: { vertical?: boolean }) {
+export function LocaleToggle({
+  confirmChange = false,
+  vertical = false,
+}: { confirmChange?: boolean; vertical?: boolean }) {
   const { locale, setLocale, t } = useLocale();
 
   const options: { value: SupportedLocale; short: string; label: string }[] = [
     { value: "id-ID", short: "ID", label: "Bahasa Indonesia" },
     { value: "en-US", short: "EN", label: "English" },
   ];
+  const [pending, setPending] = useState<(typeof options)[number] | null>(null);
 
   return (
-    <div
-      className={`inline-flex rounded-sm border border-hairline bg-surface p-[3px] ${
-        vertical ? "flex-col items-stretch" : "items-center"
-      }`}
-      role="group"
-      aria-label={t.localeLabel}
-    >
-      {options.map((opt) => {
-        const active = locale === opt.value;
-        return (
-          <button
-            key={opt.value}
-            type="button"
-            onClick={() => setLocale(opt.value)}
-            aria-label={opt.label}
-            aria-pressed={active}
-            className={`min-h-9 min-w-10 rounded-xs px-2.5 text-xs font-semibold transition-colors ${
-              active ? "bg-cobalt-wash text-ink" : "text-pebble hover:text-ink"
-            }`}
-          >
-            {opt.short}
-          </button>
-        );
-      })}
-    </div>
+    <>
+      <div
+        className={`inline-flex w-fit max-w-full rounded-sm border border-hairline bg-surface p-[3px] ${vertical ? "flex-col items-stretch" : "items-center"}`}
+        role="group"
+        aria-label={t.localeLabel}
+      >
+        {options.map((opt) => {
+          const active = locale === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              lang={opt.value}
+              onClick={(event) => {
+                if (!confirmChange) {
+                  setLocale(opt.value);
+                  return;
+                }
+                if (!active) {
+                  event.currentTarget.focus();
+                  setPending(opt);
+                }
+              }}
+              aria-label={opt.label}
+              aria-pressed={active}
+              className={`rounded-xs font-semibold transition-colors ${
+                confirmChange ? "min-h-11 px-4 text-sm" : "min-h-9 min-w-10 px-2.5 text-xs"
+              } ${active ? "bg-cobalt-wash text-ink" : "text-pebble hover:text-ink"}`}
+            >
+              {confirmChange ? opt.label : opt.short}
+            </button>
+          );
+        })}
+      </div>
+      {confirmChange ? (
+        <ConfirmDialog
+          open={pending !== null}
+          title={t.profile.switchLanguage.replace("{language}", pending?.label ?? "")}
+          description={t.profile.languageScope}
+          confirmLabel={t.profile.applyLanguage}
+          onCancel={() => setPending(null)}
+          onConfirm={() => {
+            if (pending) setLocale(pending.value);
+            setPending(null);
+          }}
+        />
+      ) : null}
+    </>
   );
 }

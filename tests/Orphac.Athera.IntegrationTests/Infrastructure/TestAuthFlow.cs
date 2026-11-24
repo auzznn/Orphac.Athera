@@ -78,6 +78,30 @@ public static class TestAuthFlow
         return client;
     }
 
+    /// <summary>Signs in to the pending-MFA state; returns client + anonymous CSRF token.</summary>
+    public static async Task<(HttpClient Client, string CsrfToken)> SignInPendingMfaAsync(
+        WebApplicationFactory<Program> factory, string email, string password)
+    {
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            HandleCookies = true
+        });
+        client.DefaultRequestHeaders.Add("Origin", "http://127.0.0.1:3200");
+        var csrf = await (await client.GetAsync("/api/auth/csrf"))
+            .Content.ReadFromJsonAsync<CsrfTokenResponse>(JsonOptions);
+        using var loginReq = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        {
+            Content = JsonContent.Create(new LoginRequest(email, password, false))
+        };
+        loginReq.Headers.Add(csrf!.HeaderName, csrf.RequestToken);
+        var pending = await client.SendAsync(loginReq);
+        Assert.Equal(HttpStatusCode.Unauthorized, pending.StatusCode);
+        Assert.Contains("mfa_challenge_required", await pending.Content.ReadAsStringAsync());
+        client.DefaultRequestHeaders.Add("X-CSRF-Token", csrf.RequestToken);
+        return (client, csrf.RequestToken);
+    }
+
     /// <summary>Attempts the real MFA challenge endpoint on a pending client.</summary>
     public static async Task<HttpResponseMessage> CompleteMfaChallengeAsync(HttpClient client, string code)
         => await client.PostAsJsonAsync("/api/auth/mfa/challenge", new MfaChallengeRequest(code));

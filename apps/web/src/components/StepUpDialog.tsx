@@ -1,10 +1,16 @@
 "use client";
 
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { ApiProblemError, STEP_UP_REQUIRED_EVENT, stepUp, type StepUpProof } from "@/lib/api/client";
+import {
+  ApiProblemError,
+  STEP_UP_REQUIRED_EVENT,
+  fetchPasskeyStepUpOptions,
+  stepUp,
+  type StepUpProof,
+} from "@/lib/api/client";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
-type StepUpMethod = "password" | "totp";
+type StepUpMethod = "password" | "totp" | "passkey";
 
 export function StepUpDialog() {
   const { t } = useLocale();
@@ -71,6 +77,25 @@ export function StepUpDialog() {
     }
   }
 
+  async function handlePasskey() {
+    setErrorCode(null);
+    setSubmitting(true);
+    try {
+      const { options } = await fetchPasskeyStepUpOptions();
+      const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(JSON.parse(options));
+      const credential = (await navigator.credentials.get({ publicKey })) as PublicKeyCredential;
+      if (!credential) return;
+      await stepUp({ method: "passkey", credential: credential.toJSON() });
+      setSucceeded(true);
+    } catch (err) {
+      if ((err as DOMException)?.name === "NotAllowedError") return;
+      const problem = err as ApiProblemError;
+      setErrorCode(problem.errorCode ?? "unknown");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   const st = t.stepUp;
   const resolvedError = errorCode ? (st.errors[errorCode] ?? st.errors.unknown) : null;
 
@@ -123,7 +148,7 @@ export function StepUpDialog() {
           ) : null}
 
           <div role="tablist" aria-label={st.title} className="mt-4 flex rounded-sm border border-hairline">
-            {(["password", "totp"] as const).map((m) => (
+            {(["password", "totp", "passkey"] as const).map((m) => (
               <button
                 key={m}
                 type="button"
@@ -133,11 +158,11 @@ export function StepUpDialog() {
                   setMethod(m);
                   setErrorCode(null);
                 }}
-                className={`flex-1 px-3 py-2 text-sm font-medium ${
+                className={`min-h-11 flex-1 px-3 py-2 text-sm font-medium ${
                   method === m ? "bg-ink text-canvas" : "bg-surface text-pebble hover:bg-canvas"
                 }`}
               >
-                {m === "password" ? st.passwordTab : st.totpTab}
+                {m === "password" ? st.passwordTab : m === "totp" ? st.totpTab : st.passkeyTab}
               </button>
             ))}
           </div>
@@ -158,7 +183,7 @@ export function StepUpDialog() {
                   className="mt-1.5 block min-h-11 w-full rounded-sm border border-control bg-surface px-3 py-2 text-sm text-ink"
                 />
               </div>
-            ) : (
+            ) : method === "totp" ? (
               <div>
                 <label htmlFor="step-up-code" className="block text-sm font-medium text-ink">
                   {st.codeLabel}
@@ -177,6 +202,8 @@ export function StepUpDialog() {
                   className="mt-1.5 block min-h-11 w-full rounded-sm border border-control bg-surface px-3 py-2 text-sm text-ink"
                 />
               </div>
+            ) : (
+              <p className="text-sm leading-relaxed text-pebble">{st.passkeyHint}</p>
             )}
 
             <div className="flex flex-wrap justify-end gap-2 pt-1">
@@ -187,13 +214,24 @@ export function StepUpDialog() {
               >
                 {st.cancel}
               </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="inline-flex min-h-11 items-center rounded-sm bg-ink px-4 text-sm font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
-              >
-                {submitting ? st.submitBusy : st.submitIdle}
-              </button>
+              {method === "passkey" ? (
+                <button
+                  type="button"
+                  onClick={() => void handlePasskey()}
+                  disabled={submitting}
+                  className="inline-flex min-h-11 items-center rounded-sm bg-ink px-4 text-sm font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
+                >
+                  {submitting ? st.submitBusy : st.submitIdle}
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex min-h-11 items-center rounded-sm bg-ink px-4 text-sm font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
+                >
+                  {submitting ? st.submitBusy : st.submitIdle}
+                </button>
+              )}
             </div>
           </form>
         </>

@@ -43,6 +43,8 @@ var connectionKey = (isMigrateMode || isSeedDemoMode || isProtectTokensMode)
     : "ConnectionStrings:Runtime";
 
 builder.Services.Configure<SecurityOptions>(builder.Configuration.GetSection("Security"));
+builder.Services.Configure<AccountMailOptions>(builder.Configuration.GetSection("Security:AccountMail"));
+builder.Services.AddTransient<IAccountSecurityMail, SmtpAccountSecurityMail>();
 
 var dataProtection = builder.Services.AddDataProtection()
     .SetApplicationName(AtheraDataProtection.ApplicationName);
@@ -82,6 +84,7 @@ builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
     options.Password.RequireLowercase = true;
     options.Password.RequireUppercase = true;
     options.Password.RequireNonAlphanumeric = true;
+    options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
     options.Lockout.MaxFailedAccessAttempts = 5;
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
     options.Lockout.AllowedForNewUsers = true;
@@ -274,6 +277,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapHealthAndAuthEndpoints();
 app.MapSecurityAuthEndpoints();
+app.MapAccountCredentialEndpoints();
 app.MapWorkspaceEndpoints();
 app.MapAdminAndApprovalEndpoints();
 app.MapMasterDataEndpoints();

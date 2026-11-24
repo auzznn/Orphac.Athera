@@ -9,9 +9,15 @@ public sealed record VerifiedAuthGrant(IReadOnlyList<string> Amr)
 {
     public const string PasswordFactor = "pwd";
     public const string MfaFactor = "mfa";
+    public const string RecoveryFactor = "recovery";
 
     public static readonly VerifiedAuthGrant PasswordOnly = new([PasswordFactor]);
     public static readonly VerifiedAuthGrant PasswordAndMfa = new([PasswordFactor, MfaFactor]);
+
+    // Recovery-code completion is a weaker proof than a live second factor:
+    // it deliberately does not earn the "mfa" method needed for guarded
+    // approvals; the user can still elevate later with TOTP or passkey.
+    public static readonly VerifiedAuthGrant PasswordAndRecovery = new([PasswordFactor, RecoveryFactor]);
 }
 
 /// <summary>

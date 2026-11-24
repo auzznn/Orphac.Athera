@@ -65,6 +65,14 @@ public static class AccountSecurityEvents
     public const string StepUpSucceeded = "STEP_UP_SUCCEEDED";
     public const string StepUpFailed = "STEP_UP_FAILED";
     public const string PasskeyRegistered = "PASSKEY_REGISTERED";
+    public const string PasskeyRevoked = "PASSKEY_REVOKED";
+    public const string PasswordChanged = "PASSWORD_CHANGED";
+    public const string EmailChangeRequested = "EMAIL_CHANGE_REQUESTED";
+    public const string EmailChanged = "EMAIL_CHANGED";
+    public const string EmailChangeRevoked = "EMAIL_CHANGE_REVOKED";
+    public const string MfaReset = "MFA_RESET";
+    public const string MfaDisabled = "MFA_DISABLED";
+    public const string RecoveryCodesGenerated = "RECOVERY_CODES_GENERATED";
 
     /// <summary>
     /// Appends an account security event bound to the scoped actor/session and

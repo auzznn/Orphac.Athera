@@ -19,6 +19,7 @@ export default function LoginPage() {
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState("");
+  const [mfaMethod, setMfaMethod] = useState<"totp" | "recovery">("totp");
   const [challengePending, setChallengePending] = useState(false);
   const [mfaCodeInvalid, setMfaCodeInvalid] = useState(false);
   const [emailInvalid, setEmailInvalid] = useState(false);
@@ -58,6 +59,8 @@ export default function LoginPage() {
       setErrorDetail(problem.detail ?? null);
       if (code === "mfa_challenge_required") {
         setChallengePending(true);
+        setMfaMethod("totp");
+        setMfaCode("");
         setErrorCode(null);
         // Never retain the password once a pending challenge is issued.
         setPassword("");
@@ -78,7 +81,7 @@ export default function LoginPage() {
     setErrorDetail(null);
 
     const code = mfaCode.trim();
-    if (!/^\d{6}$/.test(code)) {
+    if (mfaMethod === "totp" ? !/^\d{6}$/.test(code) : code.length === 0 || code.length > 64) {
       setMfaCodeInvalid(true);
       setErrorCode("mfa_code_required");
       return;
@@ -87,7 +90,7 @@ export default function LoginPage() {
     setMfaCodeInvalid(false);
     setSubmitting(true);
     try {
-      await completeMfaLogin(code);
+      await completeMfaLogin(code, mfaMethod);
       router.replace("/");
       router.refresh();
     } catch (err) {
@@ -146,26 +149,56 @@ export default function LoginPage() {
                 <p className="text-sm leading-relaxed text-pebble">
                   {t.login.mfaChallengeBody}
                 </p>
+                <div role="tablist" className="flex rounded-sm border border-hairline">
+                  {(["totp", "recovery"] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      role="tab"
+                      aria-selected={mfaMethod === m}
+                      onClick={() => {
+                        setMfaMethod(m);
+                        setMfaCode("");
+                        setMfaCodeInvalid(false);
+                        setErrorCode(null);
+                        setErrorDetail(null);
+                      }}
+                      className={`min-h-11 flex-1 px-3 py-2 text-sm font-medium ${
+                        mfaMethod === m
+                          ? "bg-ink text-canvas"
+                          : "bg-surface text-pebble hover:bg-canvas"
+                      }`}
+                    >
+                      {m === "totp" ? t.login.mfaMethodTotp : t.login.mfaMethodRecovery}
+                    </button>
+                  ))}
+                </div>
                 <div>
                   <label htmlFor="mfaCode" className="block text-sm font-medium text-ink">
-                    {t.login.mfaCodeLabel}
+                    {mfaMethod === "totp" ? t.login.mfaCodeLabel : t.login.mfaRecoveryLabel}
                   </label>
                   <input
                     id="mfaCode"
                     name="mfaCode"
                     type="text"
                     autoComplete="one-time-code"
-                    inputMode="numeric"
-                    pattern="\d{6}"
-                    maxLength={6}
+                    inputMode={mfaMethod === "totp" ? "numeric" : "text"}
+                    pattern={mfaMethod === "totp" ? "\\d{6}" : undefined}
+                    maxLength={mfaMethod === "totp" ? 6 : 64}
                     required
                     value={mfaCode}
                     onChange={(e) => {
-                      setMfaCode(e.target.value.replace(/\D/g, ""));
+                      setMfaCode(
+                        mfaMethod === "totp" ? e.target.value.replace(/\D/g, "") : e.target.value,
+                      );
                       if (mfaCodeInvalid) setMfaCodeInvalid(false);
                     }}
                     aria-invalid={mfaCodeInvalid ? "true" : "false"}
-                    placeholder={t.login.mfaCodePlaceholder}
+                    placeholder={
+                      mfaMethod === "totp"
+                        ? t.login.mfaCodePlaceholder
+                        : t.login.mfaRecoveryPlaceholder
+                    }
                     className="mt-1.5 block min-h-11 w-full rounded-sm border border-control bg-surface px-3 py-2 text-sm text-ink placeholder:text-pebble aria-[invalid=true]:border-danger"
                   />
                 </div>

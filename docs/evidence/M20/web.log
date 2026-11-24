@@ -1,0 +1,6 @@
+Command: npm test -- --run  (vitest run --run), apps/web, repo working tree (no dev-server .next interaction; vitest uses jsdom + node environments only)
+Result: Test Files 21 passed (21) | Tests 66 passed (66) | Failed 0 | Skipped 0 | Duration 3.79s | vitest 5.1.0
+
+Production build (isolated copy at /tmp/m20-web, src/ + package.json verified identical to repo):
+Command: npm run build  =>  next build
+Result: PASS — Next.js 16.4.6 (Turbopack); compiled 539ms; TypeScript pass; all app routes generated (profile, login, api/[...path] dynamic; rest static).

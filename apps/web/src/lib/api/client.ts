@@ -13,6 +13,14 @@ export type EntityWorkspaceDetailResponse = components["schemas"]["EntityWorkspa
 export type ModuleNavigationItemDto = components["schemas"]["ModuleNavigationItemDto"];
 
 export type MfaSetupResponse = components["schemas"]["MfaSetupResponse"];
+export type RecoveryCodesResponse = components["schemas"]["RecoveryCodesResponse"];
+export type PasskeyListResponse = components["schemas"]["PasskeyListResponse"];
+export type PasskeyItemResponse = components["schemas"]["PasskeyItemResponse"];
+export type PasskeyOptionsResponse = components["schemas"]["PasskeyOptionsResponse"];
+export type AuthSessionListResponse = components["schemas"]["AuthSessionListResponse"];
+export type AuthSessionItemResponse = components["schemas"]["AuthSessionItemResponse"];
+export type SecurityEventListResponse = components["schemas"]["SecurityEventListResponse"];
+export type SecurityEventItemResponse = components["schemas"]["SecurityEventItemResponse"];
 export type MfaVerifyResponse = components["schemas"]["MfaVerifyResponse"];
 export type AdminOverviewResponse = components["schemas"]["AdminOverviewResponse"];
 export type EntityMemberDto = components["schemas"]["EntityMemberDto"];
@@ -366,11 +374,14 @@ export async function loginWithPassword(
   return data;
 }
 
-export async function completeMfaLogin(code: string): Promise<AuthSessionResponse> {
+export async function completeMfaLogin(
+  code: string,
+  method: "totp" | "recovery" = "totp",
+): Promise<AuthSessionResponse> {
   const csrf = await ensureCsrfToken();
   const { data, error, response } = await rawClient.POST("/api/auth/mfa/challenge", {
     headers: { "X-CSRF-Token": csrf },
-    body: { code },
+    body: method === "recovery" ? { recoveryCode: code } : { code },
     cache: "no-store",
   });
 
@@ -386,7 +397,8 @@ export async function completeMfaLogin(code: string): Promise<AuthSessionRespons
 
 export type StepUpProof =
   | { method: "password"; password: string }
-  | { method: "totp"; code: string };
+  | { method: "totp"; code: string }
+  | { method: "passkey"; credential: unknown };
 
 export async function stepUp(proof: StepUpProof): Promise<StepUpResponse> {
   const csrf = await ensureCsrfToken();
@@ -395,7 +407,9 @@ export async function stepUp(proof: StepUpProof): Promise<StepUpResponse> {
     body:
       proof.method === "password"
         ? { method: "password", password: proof.password }
-        : { method: "totp", code: proof.code },
+        : proof.method === "totp"
+          ? { method: "totp", code: proof.code }
+          : { method: "passkey", credential: proof.credential },
     cache: "no-store",
   });
 
@@ -3620,5 +3634,145 @@ export async function retryOutboxMessage(
     handleCsrfFailure(status);
     throw extractProblemError(error, status);
   }
+  return data;
+}
+
+async function mutationHeaders(): Promise<{ "X-CSRF-Token": string }> {
+  return { "X-CSRF-Token": await ensureCsrfToken() };
+}
+
+function checked<T>(result: { data?: T; error?: unknown; response: Response }): T {
+  if (!result.response.ok) {
+    const status = result.response.status;
+    handleCsrfFailure(status);
+    throw extractProblemError(result.error, status);
+  }
+
+  return result.data as T;
+}
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  checked(await rawClient.POST("/api/auth/password/change", {
+    headers: await mutationHeaders(),
+    body: { currentPassword, newPassword },
+    cache: "no-store",
+  }));
+}
+
+export async function requestEmailChange(newEmail: string): Promise<void> {
+  checked(await rawClient.POST("/api/auth/email/change", {
+    headers: await mutationHeaders(),
+    body: { newEmail },
+    cache: "no-store",
+  }));
+}
+
+export async function confirmEmailChange(code: string): Promise<void> {
+  checked(await rawClient.POST("/api/auth/email/confirm", {
+    headers: await mutationHeaders(),
+    body: { code },
+    cache: "no-store",
+  }));
+}
+
+export async function revokeEmailChange(code: string): Promise<void> {
+  checked(await rawClient.POST("/api/auth/email/revoke", {
+    headers: await mutationHeaders(),
+    body: { code },
+    cache: "no-store",
+  }));
+}
+
+export async function resetMfa(): Promise<MfaSetupResponse> {
+  return checked(await rawClient.POST("/api/auth/mfa/reset", {
+    headers: await mutationHeaders(),
+    cache: "no-store",
+  }));
+}
+
+export async function confirmMfaReset(code: string): Promise<void> {
+  checked(await rawClient.POST("/api/auth/mfa/reset/confirm", {
+    headers: await mutationHeaders(),
+    body: { code },
+    cache: "no-store",
+  }));
+}
+
+export async function disableMfa(): Promise<void> {
+  checked(await rawClient.POST("/api/auth/mfa/disable", {
+    headers: await mutationHeaders(),
+    cache: "no-store",
+  }));
+}
+
+export async function generateRecoveryCodes(): Promise<RecoveryCodesResponse> {
+  return checked(await rawClient.POST("/api/auth/mfa/recovery-codes", {
+    headers: await mutationHeaders(),
+    cache: "no-store",
+  }));
+}
+
+export async function fetchPasskeys(): Promise<PasskeyListResponse> {
+  const { data, error, response } = await rawClient.GET("/api/auth/passkeys", { cache: "no-store" });
+  if (error || !data) throw extractProblemError(error, (response as Response).status);
+  return data;
+}
+
+export async function fetchPasskeyRegistrationOptions(): Promise<PasskeyOptionsResponse> {
+  return checked(await rawClient.POST("/api/auth/passkeys/register/options", {
+    headers: await mutationHeaders(),
+    cache: "no-store",
+  }));
+}
+
+export async function registerPasskey(
+  credential: components["schemas"]["JsonElement"],
+): Promise<void> {
+  checked(await rawClient.POST("/api/auth/passkeys/register", {
+    headers: await mutationHeaders(),
+    body: { credential },
+    cache: "no-store",
+  }));
+}
+
+export async function deletePasskey(id: string): Promise<void> {
+  checked(await rawClient.DELETE("/api/auth/passkeys/{id}", {
+    params: { path: { id } },
+    headers: await mutationHeaders(),
+    cache: "no-store",
+  }));
+}
+
+export async function fetchPasskeyStepUpOptions(): Promise<PasskeyOptionsResponse> {
+  return checked(await rawClient.POST("/api/auth/step-up/passkey/options", {
+    headers: await mutationHeaders(),
+    cache: "no-store",
+  }));
+}
+
+export async function fetchAuthSessions(): Promise<AuthSessionListResponse> {
+  const { data, error, response } = await rawClient.GET("/api/auth/sessions", { cache: "no-store" });
+  if (error || !data) throw extractProblemError(error, (response as Response).status);
+  return data;
+}
+
+export async function revokeAuthSession(sessionId: string): Promise<void> {
+  checked(await rawClient.DELETE("/api/auth/sessions/{sessionId}", {
+    params: { path: { sessionId } },
+    headers: await mutationHeaders(),
+    cache: "no-store",
+  }));
+}
+
+export async function revokeOtherSessions(): Promise<void> {
+  checked(await rawClient.POST("/api/auth/sessions/revoke-others", {
+    headers: await mutationHeaders(),
+    cache: "no-store",
+  }));
+}
+
+export async function fetchSecurityEvents(): Promise<SecurityEventListResponse> {
+  const { data, error, response } = await rawClient.GET("/api/auth/security-events", { cache: "no-store" });
+  if (error || !data) throw extractProblemError(error, (response as Response).status);
   return data;
 }

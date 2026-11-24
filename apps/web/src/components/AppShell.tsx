@@ -9,6 +9,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   CreditCard,
   FileSpreadsheet,
   FileText,
@@ -604,7 +605,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const allNavItems = [...topNavItems, ...liveEntityModules];
   const navItemByKey = new Map(allNavItems.map((item) => [item.key, item]));
-  const currentPageLabel = allNavItems.find((item) => item.active)?.label ?? t.appName;
+  const isProfile = pathname === "/profile";
+  const currentPageLabel = isProfile
+    ? t.profile.title
+    : (allNavItems.find((item) => item.active)?.label ?? t.appName);
 
   const navGroups: { header?: string; keys: string[] }[] = [
     { keys: ["overview", "workspaces", "invitations"] },
@@ -930,24 +934,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
 
               <div className="border-t border-hairline p-2.5">
-                <div
-                  className={`flex items-center gap-2.5 ${
-                    navCollapsed ? "lg:justify-center" : ""
-                  }`}
+                <Link
+                  href="/profile"
+                  aria-label={t.profile.title}
+                  aria-current={isProfile ? "page" : undefined}
+                  title={t.profile.title}
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    setScopeMenuOpen(false);
+                  }}
+                  className={`flex min-h-11 w-full items-center gap-2.5 rounded-sm px-2 text-left hover:bg-canvas ${
+                    isProfile ? "bg-cobalt-wash text-ink" : "text-ink"
+                  } ${navCollapsed ? "lg:justify-center lg:px-0" : ""}`}
                 >
-                  <span
-                    title={navCollapsed ? user.displayName : undefined}
-                    className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-inkline text-[11px] font-semibold text-canvas"
-                  >
+                  <span className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-inkline text-[11px] font-semibold text-canvas">
                     {userInitials}
                   </span>
                   <span className={`min-w-0 ${navCollapsed ? "lg:hidden" : ""}`}>
-                    <span className="block truncate text-[13px] font-semibold leading-tight text-ink">
+                    <span className="block truncate text-[13px] font-semibold leading-tight">
+                      {t.profile.title}
+                    </span>
+                    <span className="block truncate text-xs leading-tight text-pebble">
                       {user.displayName}
                     </span>
-                    <span className="block truncate text-xs leading-tight text-pebble">{user.email}</span>
                   </span>
-                </div>
+                  <ChevronRight
+                    className="ml-auto h-3.5 w-3.5 shrink-0 text-pebble lg:hidden"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                </Link>
                 <div
                   className={`mt-2.5 flex items-center gap-2 ${
                     navCollapsed ? "lg:flex-col lg:items-center" : "justify-between"

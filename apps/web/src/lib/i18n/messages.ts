@@ -4,6 +4,17 @@ export interface Dictionary {
   appName: string;
   envLabel: string;
   localeLabel: string;
+  profile: {
+    title: string;
+    identity: string;
+    language: string;
+    languageScope: string;
+    switchLanguage: string;
+    applyLanguage: string;
+    cancel: string;
+    signOutTitle: string;
+    signOutBody: string;
+  };
   login: {
     heading: string;
     subtitle: string;
@@ -15,6 +26,16 @@ export interface Dictionary {
     submitBusy: string;
     showPassword: string;
     hidePassword: string;
+    mfaChallengeBody: string;
+    mfaCodeLabel: string;
+    mfaCodePlaceholder: string;
+    mfaMethodTotp: string;
+    mfaMethodRecovery: string;
+    mfaRecoveryLabel: string;
+    mfaRecoveryPlaceholder: string;
+    mfaSubmitIdle: string;
+    mfaSubmitBusy: string;
+    mfaBackToPassword: string;
     securityNoteTitle: string;
     securityPoints: string[];
     demoHintTitle: string;
@@ -26,12 +47,6 @@ export interface Dictionary {
     scopeUnboundBadge: string;
     scopeCompactBadge: string;
     scopeUnboundHint: string;
-    mfaChallengeBody: string;
-    mfaCodeLabel: string;
-    mfaCodePlaceholder: string;
-    mfaSubmitIdle: string;
-    mfaSubmitBusy: string;
-    mfaBackToPassword: string;
     scopeBoundHint: string;
     selectScope: string;
     switchScopeLabel: string;
@@ -100,22 +115,13 @@ export interface Dictionary {
     errorRetry: string;
     errorBackToLogin: string;
   };
-  mfa: {
-    cardTitle: string;
-    enabledBadge: string;
-    disabledBadge: string;
-    description: string;
-    setupButton: string;
-    setupBusy: string;
-    sharedKeyLabel: string;
-    codeLabel: string;
-    codePlaceholder: string;
-    verifyButton: string;
   stepUp: {
     title: string;
     description: string;
     passwordTab: string;
     totpTab: string;
+    passkeyTab: string;
+    passkeyHint: string;
     passwordLabel: string;
     codeLabel: string;
     codePlaceholder: string;
@@ -127,6 +133,17 @@ export interface Dictionary {
     retryHint: string;
     errors: Record<string, string>;
   };
+  mfa: {
+    cardTitle: string;
+    enabledBadge: string;
+    disabledBadge: string;
+    description: string;
+    setupButton: string;
+    setupBusy: string;
+    sharedKeyLabel: string;
+    codeLabel: string;
+    codePlaceholder: string;
+    verifyButton: string;
     verifyBusy: string;
     verifiedNotice: string;
     codeRequiredError: string;
@@ -2454,6 +2471,17 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     appName: "Orphac Athera",
     envLabel: "Fondasi Terverifikasi · PostgreSQL",
     localeLabel: "Bahasa",
+    profile: {
+      title: "Profil akun",
+      identity: "Detail akun",
+      language: "Bahasa tampilan",
+      languageScope: "Pengaturan ini berlaku untuk Athera di browser ini.",
+      switchLanguage: "Ganti bahasa ke {language}?",
+      applyLanguage: "Ganti bahasa",
+      cancel: "Batal",
+      signOutTitle: "Keluar dari Athera?",
+      signOutBody: "Anda perlu masuk lagi untuk membuka ruang kerja.",
+    },
     login: {
       heading: "Masuk ke Sistem Operasional",
       subtitle: "Gunakan akun ASP.NET Core Identity yang terdaftar pada direktori organisasi Anda.",
@@ -2465,6 +2493,16 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       submitBusy: "Memverifikasi kredensial...",
       showPassword: "Tampilkan kata sandi",
       hidePassword: "Sembunyikan kata sandi",
+      mfaChallengeBody: "Masukkan kode 6 digit dari aplikasi Authenticator untuk menyelesaikan proses masuk.",
+      mfaCodeLabel: "Kode Sekali Pakai",
+      mfaCodePlaceholder: "123456",
+      mfaMethodTotp: "Kode authenticator",
+      mfaMethodRecovery: "Kode pemulihan",
+      mfaRecoveryLabel: "Kode Pemulihan",
+      mfaRecoveryPlaceholder: "XXXXX-XXXXX",
+      mfaSubmitIdle: "Verifikasi & Masuk",
+      mfaSubmitBusy: "Memverifikasi kode...",
+      mfaBackToPassword: "Kembali ke kata sandi",
       securityNoteTitle: "Batas Keamanan Sesi",
       securityPoints: [
         "Kredensial hanya diverifikasi oleh server ASP.NET Core Identity.",
@@ -2479,6 +2517,11 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         account_inactive: "Akun Anda dinonaktifkan. Hubungi Administrator Organisasi.",
         csrf_validation_failed: "Token keamanan formulir kedaluwarsa. Muat ulang dan coba lagi.",
         validation_error: "Isi alamat email dan kata sandi terlebih dahulu.",
+        mfa_challenge_required: "Verifikasi MFA diperlukan. Masukkan kode 6 digit dari aplikasi Authenticator.",
+        mfa_challenge_invalid: "Kode verifikasi tidak valid atau tantangan kedaluwarsa. Masuk kembali.",
+        mfa_code_required: "Masukkan kode 6 digit dari aplikasi Authenticator.",
+        session_conflict: "Sesi aktif sudah ada. Keluar terlebih dahulu sebelum masuk lagi.",
+        step_up_required: "Aksi ini memerlukan verifikasi ulang identitas terbaru.",
         upstream_unavailable: "Layanan API backend tidak dapat dijangkau. Pastikan API berjalan.",
         unknown: "Gagal memproses permintaan masuk. Coba beberapa saat lagi.",
       },
@@ -2487,12 +2530,6 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       skipToMain: "Lewati ke konten utama",
       scopeUnboundBadge: "Tanpa Ruang Kerja Aktif (Default-Deny)",
       scopeCompactBadge: "Belum ada ruang kerja aktif",
-      mfaChallengeBody: "Masukkan kode 6 digit dari aplikasi Authenticator untuk menyelesaikan proses masuk.",
-      mfaCodeLabel: "Kode Sekali Pakai",
-      mfaCodePlaceholder: "123456",
-      mfaSubmitIdle: "Verifikasi & Masuk",
-      mfaSubmitBusy: "Memverifikasi kode...",
-      mfaBackToPassword: "Kembali ke kata sandi",
       scopeUnboundHint: "Hubungi Administrator Organisasi untuk keanggotaan tenant dan izin entitas.",
       scopeBoundHint: "Konteks tenant dan entitas dikunci server melalui PostgreSQL RLS per transaksi.",
       selectScope: "Pilih Entitas",
@@ -2507,11 +2544,6 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       openMenu: "Buka menu navigasi",
       closeMenu: "Tutup menu navigasi",
       navItems: {
-        mfa_challenge_required: "Verifikasi MFA diperlukan. Masukkan kode 6 digit dari aplikasi Authenticator.",
-        mfa_challenge_invalid: "Kode verifikasi tidak valid atau tantangan kedaluwarsa. Masuk kembali.",
-        mfa_code_required: "Masukkan kode 6 digit dari aplikasi Authenticator.",
-        session_conflict: "Sesi aktif sudah ada. Keluar terlebih dahulu sebelum masuk lagi.",
-        step_up_required: "Aksi ini memerlukan verifikasi ulang identitas terbaru.",
         overview: "Ringkasan Sesi",
         workspaces: "Ruang Kerja Entitas",
         invitations: "Terima Undangan",
@@ -2570,6 +2602,29 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       errorRetry: "Coba Lagi",
       errorBackToLogin: "Kembali ke Masuk",
     },
+    stepUp: {
+      title: "Verifikasi Ulang Diperlukan",
+      description: "Aksi yang Anda coba memerlukan bukti identitas terbaru pada sesi ini.",
+      passwordTab: "Kata Sandi",
+      totpTab: "Kode TOTP",
+      passkeyTab: "Passkey",
+      passkeyHint: "Gunakan passkey terdaftar pada akun ini untuk memverifikasi.",
+      passwordLabel: "Kata Sandi Akun",
+      codeLabel: "Kode 6 Digit Authenticator",
+      codePlaceholder: "123456",
+      submitIdle: "Verifikasi",
+      submitBusy: "Memverifikasi...",
+      cancel: "Batal",
+      close: "Tutup",
+      successBody: "Verifikasi berhasil untuk sesi ini dalam beberapa menit ke depan.",
+      retryHint: "Ulangi aksi Anda yang tadi untuk melanjutkan.",
+      errors: {
+        step_up_failed: "Bukti tidak dapat diverifikasi. Periksa dan coba lagi.",
+        invalid_step_up_request: "Pilih satu metode dan lengkapi bukti yang diminta.",
+        unauthenticated: "Sesi berakhir. Masuk kembali untuk melanjutkan.",
+        unknown: "Verifikasi gagal diproses. Coba beberapa saat lagi.",
+      },
+    },
     mfa: {
       cardTitle: "Keamanan MFA TOTP (Persetujuan Berisiko Tinggi)",
       enabledBadge: "MFA Aktif",
@@ -2592,27 +2647,6 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       tokenLabel: "Token Undangan",
       tokenPlaceholder: "Tempel token undangan di sini",
       submitButton: "Terima Undangan & Aktifkan Akses",
-    stepUp: {
-      title: "Verifikasi Ulang Diperlukan",
-      description: "Aksi yang Anda coba memerlukan bukti identitas terbaru pada sesi ini.",
-      passwordTab: "Kata Sandi",
-      totpTab: "Kode TOTP",
-      passwordLabel: "Kata Sandi Akun",
-      codeLabel: "Kode 6 Digit Authenticator",
-      codePlaceholder: "123456",
-      submitIdle: "Verifikasi",
-      submitBusy: "Memverifikasi...",
-      cancel: "Batal",
-      close: "Tutup",
-      successBody: "Verifikasi berhasil untuk sesi ini dalam beberapa menit ke depan.",
-      retryHint: "Ulangi aksi Anda yang tadi untuk melanjutkan.",
-      errors: {
-        step_up_failed: "Bukti tidak dapat diverifikasi. Periksa dan coba lagi.",
-        invalid_step_up_request: "Pilih satu metode dan lengkapi bukti yang diminta.",
-        unauthenticated: "Sesi berakhir. Masuk kembali untuk melanjutkan.",
-        unknown: "Verifikasi gagal diproses. Coba beberapa saat lagi.",
-      },
-    },
       submitBusy: "Memvalidasi undangan...",
       successTitle: "Undangan Diterima",
       successBody: "Keanggotaan dan izin entitas baru telah diaktifkan tanpa mengaktifkan ulang izin lama yang pernah dicabut.",
@@ -5804,6 +5838,17 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     appName: "Orphac Athera",
     envLabel: "Verified Foundation · PostgreSQL",
     localeLabel: "Language",
+    profile: {
+      title: "Account profile",
+      identity: "Account details",
+      language: "Display language",
+      languageScope: "This setting applies to Athera in this browser.",
+      switchLanguage: "Switch to {language}?",
+      applyLanguage: "Change language",
+      cancel: "Cancel",
+      signOutTitle: "Sign out of Athera?",
+      signOutBody: "You’ll need to sign in again to open your workspace.",
+    },
     login: {
       heading: "Sign In to Operations",
       subtitle: "Authenticate using your organization's ASP.NET Core Identity account.",
@@ -5815,6 +5860,16 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       submitBusy: "Verifying credentials...",
       showPassword: "Show password",
       hidePassword: "Hide password",
+      mfaChallengeBody: "Enter the 6-digit code from your authenticator app to finish signing in.",
+      mfaCodeLabel: "One-time code",
+      mfaCodePlaceholder: "123456",
+      mfaMethodTotp: "Authenticator code",
+      mfaMethodRecovery: "Recovery code",
+      mfaRecoveryLabel: "Recovery code",
+      mfaRecoveryPlaceholder: "XXXXX-XXXXX",
+      mfaSubmitIdle: "Verify & Sign In",
+      mfaSubmitBusy: "Verifying code...",
+      mfaBackToPassword: "Back to password",
       securityNoteTitle: "Session Security Boundary",
       securityPoints: [
         "Credentials are verified exclusively by ASP.NET Core Identity on the API server.",
@@ -5829,6 +5884,11 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         account_inactive: "This account is inactive. Contact your organization administrator.",
         csrf_validation_failed: "Form security token expired. Please retry.",
         validation_error: "Enter both email and password before signing in.",
+        mfa_challenge_required: "MFA verification required. Enter the 6-digit code from your authenticator app.",
+        mfa_challenge_invalid: "Invalid verification code or expired challenge. Sign in again.",
+        mfa_code_required: "Enter the 6-digit code from your authenticator app.",
+        session_conflict: "An active session already exists. Sign out before signing in again.",
+        step_up_required: "This action requires a fresh identity verification.",
         upstream_unavailable: "Backend API service is unreachable. Ensure the API server is running.",
         unknown: "Unable to sign in right now. Please try again.",
       },
@@ -5848,12 +5908,6 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       signingOut: "Signing out...",
       logoutError: "Failed to sign out cleanly. Try again.",
       navTitle: "Operational Modules",
-      mfaChallengeBody: "Enter the 6-digit code from your authenticator app to finish signing in.",
-      mfaCodeLabel: "One-time code",
-      mfaCodePlaceholder: "123456",
-      mfaSubmitIdle: "Verify & Sign In",
-      mfaSubmitBusy: "Verifying code...",
-      mfaBackToPassword: "Back to password",
       openMenu: "Open navigation menu",
       closeMenu: "Close navigation menu",
       navItems: {
@@ -5868,11 +5922,6 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         returns: "Returns & Credits",
         inventory: "Inventory",
         payables: "Accounts Payable",
-        mfa_challenge_required: "MFA verification required. Enter the 6-digit code from your authenticator app.",
-        mfa_challenge_invalid: "Invalid verification code or expired challenge. Sign in again.",
-        mfa_code_required: "Enter the 6-digit code from your authenticator app.",
-        session_conflict: "An active session already exists. Sign out before signing in again.",
-        step_up_required: "This action requires a fresh identity verification.",
         payments: "Payments & Bank",
         sales: "Sales",
         fulfillment: "Fulfillment & Dispatch",
@@ -5920,6 +5969,29 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       errorRetry: "Retry",
       errorBackToLogin: "Back to Sign In",
     },
+    stepUp: {
+      title: "Re-authentication Required",
+      description: "The action you attempted requires fresh identity proof on this session.",
+      passwordTab: "Password",
+      totpTab: "TOTP Code",
+      passkeyTab: "Passkey",
+      passkeyHint: "Use a passkey registered on this account to verify.",
+      passwordLabel: "Account Password",
+      codeLabel: "6-Digit Authenticator Code",
+      codePlaceholder: "123456",
+      submitIdle: "Verify",
+      submitBusy: "Verifying...",
+      cancel: "Cancel",
+      close: "Close",
+      successBody: "Verification succeeded; this session is elevated for a few minutes.",
+      retryHint: "Retry your original action to continue.",
+      errors: {
+        step_up_failed: "The proof could not be verified. Check it and try again.",
+        invalid_step_up_request: "Choose one method and complete the required proof.",
+        unauthenticated: "Session expired. Sign in again to continue.",
+        unknown: "Verification could not be processed. Try again shortly.",
+      },
+    },
     mfa: {
       cardTitle: "TOTP MFA Security (Elevated Approvals)",
       enabledBadge: "MFA Active",
@@ -5953,27 +6025,6 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         invitation_revoked: "This invitation was revoked by an administrator.",
         invitation_already_accepted: "This invitation token has already been redeemed.",
         invitation_email_mismatch: "Your signed-in email does not match the invited recipient.",
-    stepUp: {
-      title: "Re-authentication Required",
-      description: "The action you attempted requires fresh identity proof on this session.",
-      passwordTab: "Password",
-      totpTab: "TOTP Code",
-      passwordLabel: "Account Password",
-      codeLabel: "6-Digit Authenticator Code",
-      codePlaceholder: "123456",
-      submitIdle: "Verify",
-      submitBusy: "Verifying...",
-      cancel: "Cancel",
-      close: "Close",
-      successBody: "Verification succeeded; this session is elevated for a few minutes.",
-      retryHint: "Retry your original action to continue.",
-      errors: {
-        step_up_failed: "The proof could not be verified. Check it and try again.",
-        invalid_step_up_request: "Choose one method and complete the required proof.",
-        unauthenticated: "Session expired. Sign in again to continue.",
-        unknown: "Verification could not be processed. Try again shortly.",
-      },
-    },
       },
     },
     workspaces: {

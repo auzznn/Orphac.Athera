@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 using Orphac.Athera.Modules.AccountsPayable;
 using Orphac.Athera.Modules.Approval;
 using Orphac.Athera.Modules.Audit;
@@ -143,9 +145,46 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<BusinessDocument> BusinessDocuments => Set<BusinessDocument>();
     public DbSet<DocumentLink> DocumentLinks => Set<DocumentLink>();
 
+    private static readonly IServiceProvider IdentityStoreOptionsProvider = new ServiceCollection()
+        .Configure<IdentityOptions>(o => o.Stores.SchemaVersion = IdentitySchemaVersions.Version3)
+        .BuildServiceProvider();
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        // The Identity schema dispatch reads GetStoreOptions()?.SchemaVersion
+        // from the application service provider recorded in the context
+        // options; the OnModelCreatingVersion* methods on IdentityUserContext
+        // are internal in the framework, so supplying options is the only
+        // supported lever. Contexts built outside the host (design-time
+        // factory, test fixtures) would otherwise fall back to the v1 model.
+        if (optionsBuilder.Options.FindExtension<CoreOptionsExtension>()?.ApplicationServiceProvider is null)
+        {
+            optionsBuilder.UseApplicationServiceProvider(IdentityStoreOptionsProvider);
+        }
+
+        base.OnConfiguring(optionsBuilder);
+    }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        // Version3 narrows columns the M19 tables already persist as text;
+        // keep the existing types rather than shrinking live columns.
+        builder.Entity<IdentityUserLogin<Guid>>(e =>
+        {
+            e.Property(x => x.LoginProvider).Metadata.SetMaxLength(null);
+            e.Property(x => x.ProviderKey).Metadata.SetMaxLength(null);
+        });
+        builder.Entity<IdentityUserToken<Guid>>(e =>
+        {
+            e.Property(x => x.LoginProvider).Metadata.SetMaxLength(null);
+            e.Property(x => x.Name).Metadata.SetMaxLength(null);
+        });
+        builder.Entity<ApplicationUser>(e =>
+        {
+            e.Property(x => x.PhoneNumber).Metadata.SetMaxLength(null);
+        });
 
         builder.Entity<ApplicationUser>().ToTable("asp_net_users", "identity");
         builder.Entity<ApplicationRole>().ToTable("asp_net_roles", "identity");

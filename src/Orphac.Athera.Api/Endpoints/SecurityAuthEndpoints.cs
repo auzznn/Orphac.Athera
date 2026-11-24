@@ -49,8 +49,13 @@ public static class SecurityAuthEndpoints
                 return SessionConflict(httpContext);
             }
 
+            var hasCode = !string.IsNullOrWhiteSpace(request.Code);
+            var hasRecovery = !string.IsNullOrWhiteSpace(request.RecoveryCode);
             var cleanCode = (request.Code ?? string.Empty).Replace(" ", string.Empty).Replace("-", string.Empty);
-            if (cleanCode.Length == 0 || cleanCode.Length > 10)
+            var cleanRecovery = (request.RecoveryCode ?? string.Empty).Replace(" ", string.Empty);
+            if (hasCode == hasRecovery
+                || (hasCode && cleanCode.Length is 0 or > 10)
+                || (hasRecovery && cleanRecovery.Length is 0 or > 64))
             {
                 return ChallengeInvalid(httpContext);
             }
@@ -101,12 +106,16 @@ public static class SecurityAuthEndpoints
                         return "invalid";
                     }
 
-                    VerifiedAuthGrantContext.Set(httpContext, VerifiedAuthGrant.PasswordAndMfa);
+                    VerifiedAuthGrantContext.Set(
+                        httpContext,
+                        hasRecovery ? VerifiedAuthGrant.PasswordAndRecovery : VerifiedAuthGrant.PasswordAndMfa);
                     SignInResult result;
                     try
                     {
-                        result = await signInManager.TwoFactorAuthenticatorSignInAsync(
-                            cleanCode, isPersistent: challenge!.RememberMe, rememberClient: false);
+                        result = hasRecovery
+                            ? await signInManager.TwoFactorRecoveryCodeSignInAsync(cleanRecovery)
+                            : await signInManager.TwoFactorAuthenticatorSignInAsync(
+                                cleanCode, isPersistent: challenge!.RememberMe, rememberClient: false);
                     }
                     finally
                     {
@@ -115,10 +124,19 @@ public static class SecurityAuthEndpoints
 
                     if (result.Succeeded)
                     {
-                        db.LoginChallenges.Remove(challenge);
+                        db.LoginChallenges.Remove(challenge!);
                         account!.RecordSignIn(now);
                         await db.SaveChangesAsync(innerCt);
                         return "signed_in";
+                    }
+
+                    // TwoFactorRecoveryCodeSignInAsync does not count bad
+                    // codes; the authenticator path already counts internally.
+                    var locked = result.IsLockedOut;
+                    if (hasRecovery)
+                    {
+                        var failed = await userManager.AccessFailedAsync(user!);
+                        locked = failed.Succeeded && await userManager.IsLockedOutAsync(user!);
                     }
 
                     AccountSecurityEvents.Append(
@@ -126,7 +144,7 @@ public static class SecurityAuthEndpoints
                         httpContext.Connection.RemoteIpAddress,
                         httpContext.Request.Headers.UserAgent.ToString(), now);
                     await db.SaveChangesAsync(innerCt);
-                    return result.IsLockedOut ? "locked" : "failed";
+                    return locked ? "locked" : "failed";
                 },
                 ct, httpContext);
 
@@ -308,6 +326,7 @@ public static class SecurityAuthEndpoints
         app.MapGet("/api/auth/sessions", async (
             UserManager<ApplicationUser> userManager,
             AtheraDbContext db,
+            TimeProvider clock,
             HttpContext httpContext,
             CancellationToken ct) =>
         {
@@ -317,11 +336,14 @@ public static class SecurityAuthEndpoints
                 return ProblemResults.Create(httpContext, StatusCodes.Status401Unauthorized, "unauthenticated", "Authentication required", "Sign in to view sessions.");
             }
 
+            var now = clock.GetUtcNow();
             var sessions = await ActorScope.InActorScopeAsync(
                 db, userId, async innerCt =>
                     await db.UserSessions.AsNoTracking()
-                        .Where(s => s.UserId == userId && s.RevokedAt == null)
-                        .OrderByDescending(s => s.LastSeenAt)
+                        .Where(s => s.UserId == userId && s.RevokedAt == null
+                            && s.IdleExpiry > now && s.AbsoluteExpiry > now)
+                        .OrderByDescending(s => s.SessionId == currentSid)
+                        .ThenByDescending(s => s.LastSeenAt)
                         .Take(50)
                         .Select(s => new AuthSessionItemResponse(
                             s.SessionId, s.CreatedAt, s.LastSeenAt, s.AbsoluteExpiry,
@@ -376,12 +398,12 @@ public static class SecurityAuthEndpoints
                 await signInManager.SignOutAsync();
             }
 
-            return Results.Ok(new { revoked });
+            return Results.Ok(new RevokeSessionResponse(revoked));
         })
         .RequireAuthorization()
         .RequireRecentAuth()
         .WithName("RevokeAuthSession")
-        .Produces<object>(StatusCodes.Status200OK)
+        .Produces<RevokeSessionResponse>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden);
 
@@ -398,12 +420,12 @@ public static class SecurityAuthEndpoints
                 db, userId, innerCt => RevokeOtherSessionsAsync(db, userId, currentSid, httpContext, now, innerCt),
                 ct, httpContext);
 
-            return Results.Ok(new { revokedCount = count });
+            return Results.Ok(new RevokeOtherSessionsResponse(count));
         })
         .RequireAuthorization()
         .RequireRecentAuth()
         .WithName("RevokeOtherAuthSessions")
-        .Produces<object>(StatusCodes.Status200OK)
+        .Produces<RevokeOtherSessionsResponse>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden);
 
@@ -423,6 +445,7 @@ public static class SecurityAuthEndpoints
                     await db.AccountSecurityEvents.AsNoTracking()
                         .Where(e => e.UserId == userId)
                         .OrderByDescending(e => e.OccurredAtUtc)
+                        .ThenByDescending(e => e.EventId)
                         .Take(50)
                         .Select(e => new SecurityEventItemResponse(
                             e.EventType, e.OccurredAtUtc, e.Ip != null ? e.Ip.ToString() : null))
