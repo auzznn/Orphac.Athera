@@ -59,3 +59,35 @@ only adds `retired_at` and `replaced_by_session_id`.
 
 Use local test material only. Never attach cookies, protected tickets,
 security stamps, or seeded credentials to a support ticket.
+
+## Final full-suite run: `aee37c4` (2026-11-24 UTC)
+
+Detached `git worktree add --detach /tmp/athera-m21-verify aee37c4`;
+verified HEAD `aee37c4b04556003554780dfae04489fe73401c6` and clean Git
+status before setup and after the run. The test process used a fresh
+PostgreSQL 18.3 instance on loopback, not the development database.
+Dependencies came from the checkout (`npm ci`); no local web edits or
+build outputs were copied in.
+
+| Command | Exit | Result |
+|---|---:|---|
+| `dotnet build Orphac.Athera.sln --configuration Release` | 0 | 0 warnings, 0 errors (.NET SDK 10.0.401) |
+| `dotnet test Orphac.Athera.sln --configuration Release --no-build` | 0 | 79/79 unit; 154/154 PostgreSQL integration |
+| `npm ci --no-audit --no-fund` (in `apps/web`) | 0 | Clean install (Node 26.13.1, npm 11.20.0) |
+| `npm test` (in `apps/web`) | 0 | 67/67 web tests in 21 files |
+
+Both suites ran once, unfiltered, with no retries or skips. The integration
+count increased from 153 to 154 because this commit includes
+`RequestBlockedBehindUncommittedRetirementGets401NotWipe`.
+
+```text
+Passed!  - Failed:     0, Passed:    79, Skipped:     0, Total:    79, Duration: 68 ms - Orphac.Athera.UnitTests.dll (net10.0)
+Passed!  - Failed:     0, Passed:   154, Skipped:     0, Total:   154, Duration: 6 m 4 s - Orphac.Athera.IntegrationTests.dll (net10.0)
+ Test Files  21 passed (21)
+      Tests  67 passed (67)
+```
+
+The temporary worktree and test database instance were removed. This is
+local test evidence, not a deployment or Owner sign-off. The [M21 cutover
+checklist](../../runbooks/LOCAL_AND_STAGING_OPERATIONS_RUNBOOK.md#m21-cutover-no-mixed-versions)
+defines the separate post-deploy smoke test.

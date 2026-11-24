@@ -70,7 +70,33 @@ dotnet ef database update \
 1. Product Owner reviews & signs `docs/evidence/S18/PO-FOUR-PILLAR-ACCEPTANCE-PACKET.md` and resolves `OD-01`–`OD-13` (`docs/decisions/ATH-CR-001`–`ATH-CR-015`).
 2. Provision dedicated managed PostgreSQL 18 instance with distinct `athera_migrator` / `athera_app` credentials stored in a secret manager, TLS (`sslmode=require`), and automated daily WAL/base backups.
 3. Configure strong production `Security:DocumentDownloadSigningKey`, ASP.NET Core DataProtection key ring persistence, and strict HTTPS cookies (`SameSite=Lax; Secure; HttpOnly`).
-4. Execute dry-run cutover of opening balances (`OD-11`) in staging, verify 5/5 control accounts reconcile with 0.00 variance, then promote signed build artifact.
+4. Execute dry-run cutover of opening balances (`OD-11`) in staging and verify 5/5 control accounts reconcile with 0.00 variance. Use the same signed release artifacts and the cutover below for staging and, only if authorized, production.
+
+### M21 cutover: no mixed versions
+
+Run these gates in order. Pre-M21 APIs do not recognize retired session handles; a rolling restart or automatic rollback to an older API is unsafe even though the schema change is additive.
+
+1. **Quiesce.** Enable a `503` maintenance response at public ingress. Drain outstanding requests, suspend automatic restarts/scaling of the old release, and scale **all .NET 10 API replicas to `0`**. Verify zero running API instances and no old writer can reconnect. Keep maintenance enabled through the smoke test.
+2. **Migrate offline.** Verify the target database and backup, the M19 starting schema, and that M21 is the only pending migration for this release. From the API image built at `aee37c4`, run one migration job with `--migrate` only, the `athera_migrator` credential and the environment's existing Data Protection ring. Do not seed. Require exit `0` and run both read-only checks against the same database:
+
+   ```sql
+   SELECT "MigrationId" FROM identity.__ef_migrations_history
+   WHERE "MigrationId" = '20261124131756_M21_SessionHandleRotation';
+
+   SELECT column_name, data_type, is_nullable
+   FROM information_schema.columns
+   WHERE table_schema = 'identity' AND table_name = 'user_sessions'
+     AND column_name IN ('retired_at', 'replaced_by_session_id')
+   ORDER BY column_name;
+   ```
+
+   Require one matching history row and exactly two column rows: `replaced_by_session_id | uuid | YES` and `retired_at | timestamp with time zone | YES`. Do not start the services on a mismatch.
+3. **Start the matched pair.** Replace the old Next.js containers and start the Next.js and API containers together as one release, both built from `aee37c4`. Check both image digests against the release manifest and readiness of both services. The API must use `athera_app`, not the migration credential. Only the new pair may receive the operator's smoke traffic.
+4. **Run one sequential smoke through the HTTPS Next.js origin**, not directly against .NET. Use one cookie jar, valid CSRF tokens on mutations, and an approved synthetic account with a disposable registered passkey and an independent sign-in method. Never use an employee's credential or record cookie, token, or passkey values.
+   - Log in normally (complete MFA if required). `GET /api/auth/sessions` must return `200` with one `isCurrent` row. Note its `sessionId` in memory.
+   - `POST /api/auth/step-up` with valid proof. Wait for `200` and `elevated: true`, then fetch sessions again. The current `sessionId` must differ. **Do not replay the old cookie**; replay signs out all sessions for that account.
+   - Within the elevation window, `DELETE /api/auth/passkeys/{id}` for **only the designated disposable passkey**. Require `204`, zero response-body bytes, `Cache-Control: no-store` and a replacement `athera.session` cookie applied by the client. With that same jar, `GET /api/auth/passkeys` must return `200` and omit the removed key. This checks both the committed mutation and cookie forwarding through the BFF.
+5. **Reopen or hold.** Reopen public ingress only after all gates pass; resume scaling only for the new release. On failure keep maintenance active and escalate. Do not retry a credential mutation blindly, start a pre-M21 API against rotated sessions, or run a `Down` migration as an automatic rollback.
 
 ## 7. Data Protection Key Ring (M19)
 
