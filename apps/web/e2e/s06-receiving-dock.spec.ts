@@ -125,7 +125,9 @@ test.describe("S06 Dock Custody & Receiving Gate One (Unvalued)", () => {
     await page.locator("#rcv-vehicle-ref").fill("B 9104 UX · Segel A-09");
     await selectOptionMatching(page.locator("#rcv-line-uom-0"), /BOX/);
     await page.locator("#rcv-line-qty-0").fill("1");
-    await expect(page.locator("form")).toContainText(/24 PCS/);
+    await expect(page.locator("#rcv-panel-arrival").getByText(
+      /^(?:Konversi satuan dasar|Converted base quantity): 24 PCS$/,
+    )).toBeVisible();
 
     await assertNoLayoutClipping(page);
     await page.evaluate(() => window.scrollTo(0, 0));

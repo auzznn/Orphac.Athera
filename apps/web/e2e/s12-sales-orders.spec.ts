@@ -96,7 +96,8 @@ test.describe("S12 Customer Sales Orders and Commercial Commitments", () => {
     await expect(page.locator("#so-panel-editor")).toBeVisible();
 
     await selectOptionMatching(page.locator("#so-ed-customer"), /PT-CUST-001/);
-    await page.locator("#so-ed-req-date").fill("2026-11-26");
+    const orderDate = await page.locator("#so-ed-order-date").inputValue();
+    await page.locator("#so-ed-req-date").fill(orderDate);
     await page.locator("#so-ed-address").fill("Kawasan Industri Jababeka Blok K-14 Bekasi");
     await page.locator("#so-ed-cust-ref").fill(customerRef);
 
@@ -137,9 +138,9 @@ test.describe("S12 Customer Sales Orders and Commercial Commitments", () => {
       .fill("Verified customer PO reference, stock availability, and PPN-OUT-11 output VAT.");
     await page.locator("#so-approve-btn").click();
 
-    await expect(page.locator("#so-detail-sheet h2")).toContainText(/^SO-2026-/);
-    const committedSoNumber = ((await page.locator("#so-detail-sheet h2").textContent()) ?? "").trim();
-    expect(committedSoNumber).toMatch(/^SO-2026-\d{5}$/);
+    const committedHeading = page.locator("#so-detail-sheet h2");
+    await expect(committedHeading).toHaveText(new RegExp(`^SO-${orderDate.slice(0, 4)}-\\d{5}$`));
+    const committedSoNumber = (await committedHeading.innerText()).trim();
     await assertNoLayoutClipping(page);
     await captureTopScreenshot(page, "03-sales-order-four-eyes-approve-desktop.png");
 
