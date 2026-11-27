@@ -2,6 +2,8 @@
 
 **Status:** CODE_COMPLETE, focused ENGINEERING_PASS, Product Owner acceptance pending. This is a local-only development tool, not billing and not production tenant administration.
 
+Implementation: `bc0be96999e771ca8b226b114125a06f014d5bc6`. Focused runs used the local worktree; no full-suite or clean-checkout run is claimed.
+
 ## Scope proven
 
 - Dedicated synthetic operator `operator@demo.athera.local` / fixed id `11111111-1111-1111-1111-1111111111d0`, seeded only when Development and `DevConsole:Enabled=true` are both active.
