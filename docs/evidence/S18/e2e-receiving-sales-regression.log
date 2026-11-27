@@ -1,0 +1,36 @@
+# S06/S12 regression fix verification — focused + full Chromium E2E
+
+Scope: local synthetic verification of the two E2E test fixes committed as `f28ebdd`
+(`test(e2e): fix receiving and sales order checks`). Runs used the previously built web app
+and a private mirror of the working tree, which includes pre-existing uncommitted UI/spec
+changes; this is not clean-checkout proof. Each run used a fresh uniquely named PostgreSQL 18
+database with migrations and demo seed, low-privilege runtime role, and `--dev-console` opt-in.
+No retries. Not Product Owner acceptance.
+
+Focused invocation (2 tests):
+
+    scripts/dev/e2e-fresh-db.sh --dev-console --grep 'S06-E2E-01|S12-E2E-01'
+
+Fresh local database (retained for inspection): athera_e2e_20261127115353_56681
+Running 2 tests using 1 worker
+✓  1 [chromium] › e2e/s06-receiving-dock.spec.ts:69:3 › S06 Dock Custody & Receiving Gate One (Unvalued) › S06-E2E-01 Partial arrival, unvalued rejection split, OD-01 overdelivery hold & release block, and zero GL/GRNI proof (9.4s)
+✓  2 [chromium] › e2e/s12-sales-orders.spec.ts:66:3 › S12 Customer Sales Orders and Commercial Commitments › S12-E2E-01 Live availability + Output VAT draft/submit (U5), four-eyes commitment approve (U2), Rev 2 amendment diff, read-only NUSA-SBY & mobile (7.7s)
+2 passed (24.4s)
+
+Full invocation (entire suite, no grep):
+
+    scripts/dev/e2e-fresh-db.sh --dev-console
+
+Fresh local database (retained for inspection): athera_e2e_20261127145750_80606
+Running 38 tests using 1 worker
+✓  16 [chromium] › e2e/s06-receiving-dock.spec.ts:69:3 › S06 Dock Custody & Receiving Gate One (Unvalued) › S06-E2E-01 Partial arrival, unvalued rejection split, OD-01 overdelivery hold & release block, and zero GL/GRNI proof (7.0s)
+✓  28 [chromium] › e2e/s12-sales-orders.spec.ts:66:3 › S12 Customer Sales Orders and Commercial Commitments › S12-E2E-01 Live availability + Output VAT draft/submit (U5), four-eyes commitment approve (U2), Rev 2 amendment diff, read-only NUSA-SBY & mobile (7.6s)
+✓  38 [chromium] › e2e/s02-dev-console.spec.ts:27:3 › S02 local development console › operator provisions a real login and pause/resume controls existing access (4.1s)
+38 passed (2.6m)
+exit=0
+
+Note: an earlier full attempt on the same mirror failed 8 tests with timeouts during a period
+of heavy machine load (logins stuck at 'Memverifikasi kredensial'); the same mirror, same build
+and same harness completed at healthy speed once the load cleared. The failing run is retained
+in the private scratch mirror and is not evidence of a product defect. Spare ports 3210/5210
+were released after each run; the Owner dev-console stack on 3200/5200 was not touched.

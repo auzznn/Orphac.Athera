@@ -11,6 +11,7 @@
 - S18 local verification and release evidence SHA: `f6de2aaf5187e751f8c2b060b983d464aabba231` (`greenfield/mvp`; not an Owner sign-off).
 - S18 supplier-bill confirmation follow-up: `f7269471d5dc0e24150197753487c8ae51c0ce03`; [targeted verification](../evidence/S18/supplier-bill-confirmation.log). Release status unchanged.
 - S02 local-only development operator console (`bc0be96`): **CODE_COMPLETE, focused ENGINEERING_PASS, PO_ACCEPTANCE_PENDING**; [focused evidence and manual test](../evidence/S02/dev-console/README.md). Release gate unchanged.
+- S06/S12 E2E regression fix (`f28ebdd`): focused 2/2 then **full Chromium suite 38/38 PASS (2.6m)** on fresh PostgreSQL, no retries; [verification log](../evidence/S18/e2e-receiving-sales-regression.log). One earlier attempt failed 8 tests under heavy machine load; not a product defect. Release gate unchanged.
 - PostgreSQL test instance: VERIFIED (`athera-greenfield-pg` healthy on `127.0.0.1:55433/athera_dev`; low-privilege `athera_app` + `athera_migrator` verified).
 - Ponytail skill availability: AVAILABLE (`v5.3.3` `full`).
 - Impeccable skill availability: AVAILABLE (`v4.9.1`).
