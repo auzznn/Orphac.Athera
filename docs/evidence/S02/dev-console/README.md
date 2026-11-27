@@ -65,7 +65,7 @@ This allocates a new uniquely named retained database, provisions Data Protectio
 
 ## Manual Owner path
 
-1. Open `http://127.0.0.1:3200/login`.
+1. Open `http://127.0.0.1:3200/login`. Use this address directly. The API rejects sign-in from any other origin with `csrf_validation_failed` (shown as "Form security token expired"); an IDE browser preview on another port needs its origin added at API start, e.g. `Security__AllowedBrowserOrigins__2=http://127.0.0.1:<preview-port>`.
 2. Sign in as `operator@demo.athera.local` using the private credential retrieval command above.
 3. Open `/workspaces`, then **Konsol Pengembangan / Development Console**.
 4. Select NUSA or SMDR, inspect status, create a login with a locally chosen password, then use a second browser/profile to sign in with the receipt email.
