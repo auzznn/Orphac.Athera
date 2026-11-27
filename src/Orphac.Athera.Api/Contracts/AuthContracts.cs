@@ -24,7 +24,8 @@ public sealed record CurrentUserResponse(
     DateTimeOffset? LastSignedInAtUtc,
     string WorkspaceAccessStatus,
     int AuthorizedWorkspaceCount,
-    bool MfaEnabled);
+    bool MfaEnabled,
+    bool? CanUseDevConsole = null);
 
 public sealed record AuthSessionResponse(
     CurrentUserResponse User,

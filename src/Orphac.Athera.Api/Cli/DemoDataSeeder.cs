@@ -29,6 +29,7 @@ public static partial class DemoDataSeeder
     public static async Task SeedAsync(
         IServiceProvider services,
         IHostEnvironment environment,
+        IConfiguration configuration,
         string demoPassword,
         CancellationToken ct)
     {
@@ -106,6 +107,11 @@ public static partial class DemoDataSeeder
 
         var nusaId = await EnsureTenantAsync(db, TenantNusaId, "NUSA", "PT Nusantara Niaga Utama", nowUtc, ct);
         var smdrId = await EnsureTenantAsync(db, TenantSamudraId, "SMDR", "CV Samudra Teknik Mandiri", nowUtc, ct);
+
+        if (Security.DevConsole.IsEnabled(environment, configuration))
+        {
+            await SeedDevOperatorAsync(userManager, db, nusaId, smdrId, demoPassword, nowUtc, ct);
+        }
 
         var nusaJktId = await EnsureEntityAsync(
             db,
@@ -441,6 +447,73 @@ public static partial class DemoDataSeeder
             u2Id,
             nowUtc,
             ct);
+    }
+
+    private static async Task SeedDevOperatorAsync(
+        UserManager<ApplicationUser> userManager,
+        AtheraDbContext db,
+        Guid nusaId,
+        Guid smdrId,
+        string demoPassword,
+        DateTimeOffset nowUtc,
+        CancellationToken ct)
+    {
+        var password = Environment.GetEnvironmentVariable("ATHERA_DEV_OPERATOR_PASSWORD");
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            throw new InvalidOperationException(
+                "Set ATHERA_DEV_OPERATOR_PASSWORD before seeding the local development operator. No default exists.");
+        }
+
+        if (string.Equals(password, demoPassword, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("ATHERA_DEV_OPERATOR_PASSWORD must be independent of ATHERA_DEMO_PASSWORD.");
+        }
+
+        var operatorId = Security.DevConsole.OperatorUserId;
+        var byEmail = await userManager.FindByEmailAsync(Security.DevConsole.OperatorEmail);
+        var byId = await userManager.FindByIdAsync(operatorId.ToString("D"));
+        if ((byEmail is not null && byEmail.Id != operatorId)
+            || (byId is not null && !string.Equals(byId.Email, Security.DevConsole.OperatorEmail, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidOperationException("Development operator seed conflicts with a preexisting Identity row; refusing takeover.");
+        }
+
+        if (byEmail is null && byId is not null)
+        {
+            throw new InvalidOperationException("Development operator id is already used by another account; refusing takeover.");
+        }
+
+        var user = byEmail ?? byId;
+        if (user is null)
+        {
+            user = new ApplicationUser
+            {
+                Id = operatorId,
+                UserName = Security.DevConsole.OperatorEmail,
+                Email = Security.DevConsole.OperatorEmail,
+                EmailConfirmed = true
+            };
+            var result = await userManager.CreateAsync(user, password);
+            if (!result.Succeeded)
+            {
+                throw new InvalidOperationException(string.Join("; ", result.Errors.Select(e => e.Description)));
+            }
+        }
+
+        var account = await db.UserAccounts.SingleOrDefaultAsync(x => x.UserId == operatorId, ct);
+        if (account is null)
+        {
+            db.UserAccounts.Add(UserAccount.Create(
+                operatorId,
+                "Local Development Operator",
+                SupportedLocales.Indonesian,
+                nowUtc));
+            await db.SaveChangesAsync(ct);
+        }
+
+        await EnsureMembershipAsync(db, nusaId, operatorId, nowUtc, ct);
+        await EnsureMembershipAsync(db, smdrId, operatorId, nowUtc, ct);
     }
 
     private static async Task<Guid> EnsureUserAsync(

@@ -1988,6 +1988,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dev-admin/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListDevConsoleWorkspaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dev-admin/workspaces/{tenantId}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["UpdateDevConsoleWorkspaceSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dev-admin/workspaces/{tenantId}/entities/{entityId}/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreateDevConsoleUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/fulfillment/overview": {
         parameters: {
             query?: never;
@@ -3187,6 +3235,18 @@ export interface components {
             notes: null | string;
             lines: components["schemas"]["CreateCustomerInvoiceLineRequest"][];
         };
+        CreateDevUserRequest: {
+            alias: string;
+            displayName: string;
+            password: string;
+            roleTemplateCode: string;
+        };
+        CreateDevUserResponse: {
+            /** Format: uuid */
+            userId: string;
+            email: string;
+            roleTemplateCode: string;
+        };
         CreateFinancialPeriodRequest: {
             periodCode: string;
             /** Format: int32 */
@@ -3442,6 +3502,7 @@ export interface components {
             /** Format: int32 */
             authorizedWorkspaceCount: number | string;
             mfaEnabled: boolean;
+            canUseDevConsole?: null | boolean;
         };
         CustomerInvoiceDto: {
             /** Format: uuid */
@@ -3635,6 +3696,27 @@ export interface components {
             allowUnlimitedOverdelivery: boolean;
             reviewStatus: string;
             isDefault: boolean;
+        };
+        DevConsoleEntityDto: {
+            /** Format: uuid */
+            entityId: string;
+            code: string;
+            name: string;
+        };
+        DevConsoleWorkspaceDto: {
+            /** Format: uuid */
+            tenantId: string;
+            code: string;
+            name: string;
+            subscriptionActive: boolean;
+            entities: components["schemas"]["DevConsoleEntityDto"][];
+        };
+        DevConsoleWorkspacesResponse: {
+            workspaces: components["schemas"]["DevConsoleWorkspaceDto"][];
+            roleTemplates: string[];
+        };
+        DevSubscriptionResponse: {
+            active: boolean;
         };
         DispatchSalesShipmentRequest: {
             /** Format: uuid */
@@ -7470,6 +7552,9 @@ export interface components {
         UpdateBillPaymentBlockRequest: {
             targetBlockStatus: string;
             reason: string;
+        };
+        UpdateDevSubscriptionRequest: {
+            active: null | boolean;
         };
         UpdateGlAccountRequest: {
             name: string;
@@ -16014,6 +16099,151 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SalesOrderDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListDevConsoleWorkspaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevConsoleWorkspacesResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateDevConsoleWorkspaceSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDevSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevSubscriptionResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CreateDevConsoleUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDevUserRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateDevUserResponse"];
                 };
             };
             /** @description Bad Request */

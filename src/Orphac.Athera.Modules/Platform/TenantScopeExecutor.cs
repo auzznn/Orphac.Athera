@@ -79,11 +79,10 @@ public sealed class TenantScopeExecutor(AtheraDbContext db, TimeProvider? timePr
 
         var activeTenants = await (
             from membership in _db.TenantMemberships.AsNoTracking()
-            join tenant in _db.Tenants.AsNoTracking()
+            join tenant in _db.Tenants.AsNoTracking().AccessibleForBusiness()
                 on membership.TenantId equals tenant.TenantId
             where membership.UserId == userId
                 && membership.Status == MembershipStatuses.Active
-                && tenant.Status == TenantStatuses.Active
             orderby tenant.Code
             select tenant)
             .ToListAsync(ct);
@@ -155,12 +154,11 @@ public sealed class TenantScopeExecutor(AtheraDbContext db, TimeProvider? timePr
 
         var tenant = await (
             from membership in _db.TenantMemberships.AsNoTracking()
-            join t in _db.Tenants.AsNoTracking()
+            join t in _db.Tenants.AsNoTracking().AccessibleForBusiness()
                 on membership.TenantId equals t.TenantId
             where membership.TenantId == requestedTenantId
                 && membership.UserId == userId
                 && membership.Status == MembershipStatuses.Active
-                && t.Status == TenantStatuses.Active
             select t)
             .SingleOrDefaultAsync(ct);
 

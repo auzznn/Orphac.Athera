@@ -25,7 +25,15 @@ export default function WorkspacesDirectoryPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-4 text-xs text-pebble">
+        <div className="flex flex-wrap items-center gap-4 text-xs text-pebble">
+          {user.canUseDevConsole === true ? (
+            <Link
+              href="/dev-admin"
+              className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+            >
+              {t.workspaces.devConsoleCta}
+            </Link>
+          ) : null}
           <span>
             {t.workspaces.tenantCountLabel}:{" "}
             <strong className="font-code tabular-nums text-ink">

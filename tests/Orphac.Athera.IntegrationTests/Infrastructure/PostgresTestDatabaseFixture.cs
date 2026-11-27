@@ -78,11 +78,11 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
         return new AtheraDbContext(options);
     }
 
-    public WebApplicationFactory<Program> CreateApiFactory(Action<IServiceCollection>? configureServices = null)
+    public WebApplicationFactory<Program> CreateApiFactory(Action<IServiceCollection>? configureServices = null, string environment = "Testing", bool? devConsoleEnabled = null)
     {
         return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.UseEnvironment("Testing");
+            builder.UseEnvironment(environment);
             builder.ConfigureAppConfiguration((_, config) =>
             {
                 var settings = new Dictionary<string, string?>
@@ -93,6 +93,10 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
                     ["Security:AllowedBrowserOrigins:1"] = "http://localhost",
                     ["Security:DocumentDownloadSigningKey"] = Convert.ToHexString(RandomNumberGenerator.GetBytes(32))
                 };
+                if (devConsoleEnabled.HasValue)
+                {
+                    settings["DevConsole:Enabled"] = devConsoleEnabled.Value ? "true" : "false";
+                }
                 TestDataProtection.Shared.Value.AddTo(settings);
                 config.AddInMemoryCollection(settings);
             });
@@ -103,6 +107,9 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
             }
         });
     }
+
+    public WebApplicationFactory<Program> CreateDevConsoleApiFactory(bool enabled = true, string environment = "Development") =>
+        CreateApiFactory(environment: environment, devConsoleEnabled: enabled);
 
     public async Task<(Guid UserId, string Email, string Password)> CreateTestUserAsync(
         string email,

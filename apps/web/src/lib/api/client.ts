@@ -37,6 +37,11 @@ export type CreateApprovalCaseRequest = components["schemas"]["CreateApprovalCas
 export type DecideApprovalCaseRequest = components["schemas"]["DecideApprovalCaseRequest"];
 export type OutboxDispatchResponse = components["schemas"]["OutboxDispatchResponse"];
 
+export type DevConsoleWorkspacesResponse = components["schemas"]["DevConsoleWorkspacesResponse"];
+export type CreateDevUserRequest = components["schemas"]["CreateDevUserRequest"];
+export type CreateDevUserResponse = components["schemas"]["CreateDevUserResponse"];
+export type DevSubscriptionResponse = components["schemas"]["DevSubscriptionResponse"];
+
 export type PartnerContactDto = components["schemas"]["PartnerContactDto"];
 export type PartnerEntityProfileDto = components["schemas"]["PartnerEntityProfileDto"];
 export type PartnerListItemDto = components["schemas"]["PartnerListItemDto"];
@@ -479,6 +484,59 @@ export async function fetchEntityAdminOverview(
     },
   );
   if (error || !data) throw extractProblemError(error, (response as Response).status);
+  return data;
+}
+
+export async function fetchDevConsoleWorkspaces(): Promise<DevConsoleWorkspacesResponse> {
+  const { data, error, response } = await rawClient.GET("/api/dev-admin/workspaces", {
+    cache: "no-store",
+  });
+  if (error || !data) throw extractProblemError(error, (response as Response).status);
+  return data;
+}
+
+export async function updateDevWorkspaceSubscription(
+  tenantId: string,
+  active: boolean,
+): Promise<DevSubscriptionResponse> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST(
+    "/api/dev-admin/workspaces/{tenantId}/subscription",
+    {
+      params: { path: { tenantId } },
+      headers: { "X-CSRF-Token": csrf },
+      body: { active },
+      cache: "no-store",
+    },
+  );
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function createDevConsoleUser(
+  tenantId: string,
+  entityId: string,
+  payload: CreateDevUserRequest,
+): Promise<CreateDevUserResponse> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST(
+    "/api/dev-admin/workspaces/{tenantId}/entities/{entityId}/users",
+    {
+      params: { path: { tenantId, entityId } },
+      headers: { "X-CSRF-Token": csrf },
+      body: payload,
+      cache: "no-store",
+    },
+  );
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
   return data;
 }
 

@@ -319,6 +319,10 @@ app.MapFulfillmentEndpoints();
 app.MapBillingEndpoints();
 app.MapReceivablesEndpoints();
 app.MapReportsEndpoints();
+if (DevConsole.IsEnabled(app.Environment, app.Configuration) || isOpenApiMode)
+{
+    app.MapDevConsoleEndpoints();
+}
 
 var configuredKey = app.Configuration["Security:DocumentDownloadSigningKey"];
 byte[] downloadSigningKey;
@@ -352,7 +356,7 @@ if (isMigrateMode)
 if (isSeedDemoMode)
 {
     var demoPassword = Environment.GetEnvironmentVariable("ATHERA_DEMO_PASSWORD") ?? string.Empty;
-    await DemoDataSeeder.SeedAsync(app.Services, app.Environment, demoPassword, CancellationToken.None);
+    await DemoDataSeeder.SeedAsync(app.Services, app.Environment, app.Configuration, demoPassword, CancellationToken.None);
     Console.WriteLine("Disposable demo identities seeded successfully.");
     return;
 }

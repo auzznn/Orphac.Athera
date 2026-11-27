@@ -3,6 +3,23 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
+if [[ -z "${Security__DataProtection__CertificatePath:-}" || -z "${Security__DataProtection__KeyRingPath:-}" ]]; then
+  dp_base="${ATHERA_DP_HOME:-$HOME/.athera/dp}"
+  "$ROOT_DIR/scripts/dev/dp-setup.sh" >/dev/null
+  export Security__DataProtection__CertificatePath="$dp_base/athera-dataprotection.pfx"
+  export Security__DataProtection__CertificatePassword="$(cat "$dp_base/cert-password")"
+  export Security__DataProtection__KeyRingPath="$dp_base/keyring"
+fi
+
+unset ATHERA_DEV_CONSOLE_E2E
+
+dev_console=0
+prepare_only=0
+while [[ "${1:-}" == --dev-console || "${1:-}" == --prepare-dev-console ]]; do
+  if [[ "$1" == --dev-console ]]; then dev_console=1; else dev_console=1; prepare_only=1; fi
+  shift
+done
+
 if [[ -n "${ATHERA_E2E_DB+x}" ]]; then
   echo 'e2e:fresh allocates its own database; unset ATHERA_E2E_DB' >&2
   exit 2
@@ -31,8 +48,36 @@ printf 'Fresh local database (retained for inspection): %s\n' "$db"
 base="Host=127.0.0.1;Port=$port;Database=$db"
 migrator_pw="${ATHERA_PG_MIGRATOR_PASSWORD:-athera_dev_local_migrator_pw}"
 app_pw="${ATHERA_PG_APP_PASSWORD:-athera_dev_local_app_pw}"
+migrator_connection="$base;Username=athera_migrator;Password=\"${migrator_pw//\"/\"\"}\""
+runtime_connection="$base;Username=athera_app;Password=\"${app_pw//\"/\"\"}\""
 export ATHERA_DEMO_PASSWORD="${ATHERA_DEMO_PASSWORD:-AtheraDemo!2026}"
-ASPNETCORE_ENVIRONMENT=Development ConnectionStrings__Migrator="$base;Username=athera_migrator;Password=\"${migrator_pw//\"/\"\"}\"" dotnet run --project "$ROOT_DIR/src/Orphac.Athera.Api" --no-launch-profile -- --migrate --seed-demo
-export ConnectionStrings__Runtime="$base;Username=athera_app;Password=\"${app_pw//\"/\"\"}\""
-export PLAYWRIGHT_BASE_URL=http://127.0.0.1:3200
-exec npm --prefix "$ROOT_DIR/apps/web" run e2e -- "$@"
+if (( dev_console )); then
+  operator_pw_file="${ATHERA_DEV_OPERATOR_PASSWORD_FILE:-$HOME/.athera/dev-console-password}"
+  if [[ ! -s "$operator_pw_file" ]]; then
+    mkdir -p "$(dirname "$operator_pw_file")"
+    (umask 077; set -o noclobber; printf 'Aa!%s' "$(openssl rand -hex 24)" > "$operator_pw_file")
+  fi
+  export DevConsole__Enabled=true
+  ASPNETCORE_ENVIRONMENT=Development DevConsole__Enabled=true ATHERA_DEV_OPERATOR_PASSWORD="$(cat "$operator_pw_file")" ConnectionStrings__Migrator="$migrator_connection" dotnet run --project "$ROOT_DIR/src/Orphac.Athera.Api" --no-launch-profile -- --migrate --seed-demo
+else
+  export DevConsole__Enabled=false
+  ASPNETCORE_ENVIRONMENT=Development ConnectionStrings__Migrator="$migrator_connection" dotnet run --project "$ROOT_DIR/src/Orphac.Athera.Api" --no-launch-profile -- --migrate --seed-demo
+fi
+export ConnectionStrings__Runtime="$runtime_connection"
+
+if (( prepare_only )); then
+  cat <<EOF2
+Prepared development-console sandbox: $db
+PostgreSQL loopback endpoint: 127.0.0.1:$port
+Owner startup guide: docs/evidence/S02/dev-console/README.md
+Next commands: follow "Restart the same retained sandbox after reboot" in that guide, substituting this sandbox ID. The guide never prints connection strings or passwords.
+EOF2
+  exit 0
+fi
+
+web_port="${ATHERA_WEB_PORT:-3200}"
+export PLAYWRIGHT_BASE_URL="http://127.0.0.1:$web_port"
+if (( dev_console )); then
+  export ATHERA_DEV_CONSOLE_E2E=1
+fi
+exec env -u ATHERA_DEV_OPERATOR_PASSWORD -u ConnectionStrings__Migrator -u ATHERA_PG_MIGRATOR_PASSWORD -u ATHERA_PG_ADMIN_PASSWORD -u ATHERA_PG_APP_PASSWORD npm --prefix "$ROOT_DIR/apps/web" run e2e -- "$@"

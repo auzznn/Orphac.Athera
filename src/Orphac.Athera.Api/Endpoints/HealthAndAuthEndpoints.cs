@@ -282,7 +282,11 @@ public static class HealthAndAuthEndpoints
                 account.LastSignedInAtUtc,
                 workspaceStatus,
                 workspaceCount,
-                user.TwoFactorEnabled));
+                user.TwoFactorEnabled,
+                DevConsole.CanUse(
+                    httpContext.RequestServices.GetRequiredService<IHostEnvironment>(),
+                    httpContext.RequestServices.GetRequiredService<IConfiguration>(),
+                    user.Id)));
         })
         .RequireAuthorization()
         .WithName("GetCurrentUser")
@@ -524,7 +528,11 @@ public static class HealthAndAuthEndpoints
             account.LastSignedInAtUtc,
             workspaceStatus,
             workspaceCount,
-            user.TwoFactorEnabled);
+            user.TwoFactorEnabled,
+            DevConsole.CanUse(
+                httpContext.RequestServices.GetRequiredService<IHostEnvironment>(),
+                httpContext.RequestServices.GetRequiredService<IConfiguration>(),
+                user.Id));
         return Results.Ok(new AuthSessionResponse(currentUser, rotatedTokens.RequestToken ?? string.Empty));
     }
 

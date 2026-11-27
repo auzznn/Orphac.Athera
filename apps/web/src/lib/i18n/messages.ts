@@ -185,6 +185,7 @@ export interface Dictionary {
     emptyGuidanceStep1: string;
     emptyGuidanceStep2: string;
     openInvitationCta: string;
+    devConsoleCta: string;
   };
   entitySheet: {
     backToDirectory: string;
@@ -2684,6 +2685,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       emptyGuidanceStep1: "Minta Administrator Organisasi membuat undangan pada menu Administrasi entitas untuk email akun Anda.",
       emptyGuidanceStep2: "Setelah menerima token undangan, buka halaman Terima Undangan untuk mengaktifkan akses entitas.",
       openInvitationCta: "Masukkan Token Undangan",
+      devConsoleCta: "Konsol Pengembangan",
     },
     entitySheet: {
       backToDirectory: "Direktori Ruang Kerja",
@@ -6051,6 +6053,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       emptyGuidanceStep1: "Ask an Organization Administrator to issue an entity invitation token for your account email.",
       emptyGuidanceStep2: "Once received, open Accept Invitation to activate scoped entity access.",
       openInvitationCta: "Redeem Invitation Token",
+      devConsoleCta: "Development Console",
     },
     entitySheet: {
       backToDirectory: "Workspace Directory",

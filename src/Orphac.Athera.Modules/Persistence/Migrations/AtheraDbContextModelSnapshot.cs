@@ -7344,6 +7344,12 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<bool>("DevSubscriptionPaused")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("dev_subscription_paused");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)

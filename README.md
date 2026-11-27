@@ -6,6 +6,7 @@ Industry-neutral ERP for Indonesian SMEs. S00-S18 implemented; local synthetic c
 - [Workstream State Ledger](docs/implementation/WORKSTREAM-STATE.md)
 - [S18 Release Evidence](docs/evidence/S18/README.md)
 - [ATH-CR-015 — Live posting paths under open decisions](docs/decisions/ATH-CR-015-live-posting-paths-under-open-decisions.md)
+- [S02 local development operator console evidence](docs/evidence/S02/dev-console/README.md)
 
 ## Authoritative source order
 1. Latest explicit Product Owner decision or signed change request.

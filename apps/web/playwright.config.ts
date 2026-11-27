@@ -1,5 +1,11 @@
 import { defineConfig } from "@playwright/test";
 
+const apiPort = process.env.ATHERA_API_PORT ?? "5200";
+const webPort = process.env.ATHERA_WEB_PORT ?? "3200";
+if (![webPort, apiPort].every((p) => /^\d{1,5}$/.test(p) && Number(p) > 0 && Number(p) <= 65535)) {
+  throw new Error("Invalid local test port");
+}
+
 export default defineConfig({
   testDir: "./e2e",
   timeout: 45_000,
@@ -11,7 +17,7 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3200",
+    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${webPort}`,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
@@ -24,25 +30,29 @@ export default defineConfig({
   webServer: [
     {
       command: "dotnet run --project ../../src/Orphac.Athera.Api --no-build --no-launch-profile",
-      url: "http://127.0.0.1:5200/api/health",
+      url: `http://127.0.0.1:${apiPort}/api/health`,
       reuseExistingServer: false,
       timeout: 60_000,
       env: {
         ASPNETCORE_ENVIRONMENT: "Development",
-        ASPNETCORE_URLS: "http://127.0.0.1:5200",
-        Security__Passkeys__Origin: "http://localhost:3200",
+        Urls: `http://127.0.0.1:${apiPort}`,
+        Security__Passkeys__Origin: `http://localhost:${webPort}`,
+        Security__AllowedBrowserOrigins__0: `http://127.0.0.1:${webPort}`,
+        Security__AllowedBrowserOrigins__1: `http://localhost:${webPort}`,
         ConnectionStrings__Runtime:
           process.env.ConnectionStrings__Runtime ??
           "Host=127.0.0.1;Port=55433;Database=athera_dev;Username=athera_app;Password=athera_dev_local_app_pw",
       },
     },
     {
-      command: "npm run start",
-      url: "http://127.0.0.1:3200/login",
+      command: `npx --no-install next start --hostname 127.0.0.1 --port ${webPort}`,
+      url: `http://127.0.0.1:${webPort}/login`,
       reuseExistingServer: false,
       timeout: 60_000,
       env: {
-        ATHERA_API_UPSTREAM: "http://127.0.0.1:5200",
+        ATHERA_API_UPSTREAM: `http://127.0.0.1:${apiPort}`,
+        ATHERA_WEB_PORT: webPort,
+        NEXT_DIST_DIR: process.env.NEXT_DIST_DIR ?? ".next",
       },
     },
   ],

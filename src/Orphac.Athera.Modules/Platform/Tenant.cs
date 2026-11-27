@@ -62,6 +62,12 @@ public static class MasterStatuses
     }
 }
 
+public static class TenantAccessRules
+{
+    public static IQueryable<Tenant> AccessibleForBusiness(this IQueryable<Tenant> tenants) =>
+        tenants.Where(t => t.Status == TenantStatuses.Active && !t.DevSubscriptionPaused);
+}
+
 internal static class GuardValidation
 {
     public static Guid RequireNonEmptyGuid(Guid id, string paramName)
@@ -149,6 +155,7 @@ public sealed class Tenant
     public string Code { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public string Status { get; private set; } = TenantStatuses.Active;
+    public bool DevSubscriptionPaused { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset UpdatedAtUtc { get; private set; }
     public long Version { get; private set; }

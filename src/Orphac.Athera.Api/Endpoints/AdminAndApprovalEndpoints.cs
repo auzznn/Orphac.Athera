@@ -366,7 +366,7 @@ public static class AdminAndApprovalEndpoints
                 $"SELECT set_config('app.tenant_id', {tidStr}, true)",
                 ct);
 
-            var tenant = await db.Tenants.AsNoTracking().SingleOrDefaultAsync(t => t.TenantId == invitation.TenantId && t.Status == TenantStatuses.Active, ct);
+            var tenant = await db.Tenants.AsNoTracking().AccessibleForBusiness().SingleOrDefaultAsync(t => t.TenantId == invitation.TenantId, ct);
             var entity = await db.LegalEntities.AsNoTracking().SingleOrDefaultAsync(
                 e => e.TenantId == invitation.TenantId && e.LegalEntityId == invitation.LegalEntityId && e.Status == LegalEntityStatuses.Active,
                 ct);

@@ -1,0 +1,72 @@
+# Sanitized focused verification log
+
+No operator or generated test password appears in this log.
+
+## dotnet test tests/Orphac.Athera.IntegrationTests --filter FullyQualifiedName~DevConsole
+Passed! - Failed: 0, Passed: 5, Skipped: 0, Total: 5, Duration: 28 s
+
+## dotnet test tests/Orphac.Athera.IntegrationTests --filter FullyQualifiedName~S01TenantIsolationTests
+Passed! - Failed: 0, Passed: 8, Skipped: 0, Total: 8, Duration: 35 s
+
+## npm --prefix apps/web run api:check
+openapi-typescript parity diff: no differences
+
+## npm --prefix apps/web run lint
+eslint: pass
+
+## npm --prefix apps/web run typecheck
+tsc --noEmit: pass
+
+## npm --prefix apps/web run build
+next build: pass; /dev-admin present as dynamic route
+
+## scripts/dev/e2e-fresh-db.sh --grep S02 local development console
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261127001235_71347
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (14ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test --grep S02 local development console
+
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/s02-dev-console.spec.ts:26:3 › S02 local development console › operator provisions a real login and pause/resume controls existing access (5.2s)
+
+  1 passed (10.7s)
+
+## secret artifact check
+operator password: not found in docs/evidence/S02/dev-console, apps/web/test-results, or the sanitized Playwright log
+
+## Review-follow-up verification (2026-11-27)
+
+- `bash -n scripts/dev/e2e-fresh-db.sh`: PASS
+- `dotnet test tests/Orphac.Athera.IntegrationTests --filter FullyQualifiedName~DevConsole`: PASS — 5/5 (includes positive endpoint registration guard, stepped-up ordinary-admin mutation denial, concurrent create 201/409, exactly-one-account/grant-set assertions)
+- `npm --prefix apps/web run typecheck`: PASS
+- `npm --prefix apps/web run lint`: PASS
+- `NEXT_DIST_DIR=.next/devconsole-e2e npm --prefix apps/web run build`: PASS; owner `.next` was not rebuilt; `next-env.d.ts` restored to `.next/dev/types/routes.d.ts` and `.next/dev/types/root-params.d.ts`
+- `ATHERA_WEB_PORT=3210 ATHERA_API_PORT=5210 NEXT_DIST_DIR=.next/devconsole-e2e scripts/dev/e2e-fresh-db.sh --dev-console --grep 'S02 local development console'`: PASS — 1/1 on disposable `athera_e2e_20261127002658_73582`; pause disables the create form and resume re-enables it; receipt retains the provisioned entity across selector changes
+- Same spare-port arrangement without `--dev-console`: PASS — focused spec skipped before credential use; disposable non-console database `athera_e2e_20261127002728_73719`
+- Secret artifact scan after final runs: PASS — operator password absent from evidence, test-results, and both sanitized E2E logs
+
+
+## Final mechanical harness review fixes
+
+- Original Npgsql quoted-password escaping restored through shared migrator/runtime connection variables; nonsecret `a;"b` smoke validated doubled-quote output.
+- `--prepare-dev-console` output statically limited to sandbox ID, loopback endpoint, and guide pointer; no connection string or password.
+- `ATHERA_DEV_CONSOLE_E2E` is cleared before argument parsing and exported only after opt-in allocation.
+- Runtime child unsets operator/migrator connection plus inherited PostgreSQL admin/migrator/app password variables.
+- Temporary `.next/devconsole-e2e` tsconfig includes removed; package dev/start scripts restored for Windows npm compatibility; isolated Next distDir constrained to `.next/devconsole-e2e`; Playwright validates numeric local ports and invokes `npx --no-install next start` directly.
+- `bash -n scripts/dev/e2e-fresh-db.sh`: PASS
+- `npm --prefix apps/web run typecheck`: PASS
+- `npm --prefix apps/web run e2e -- --list --grep 'S02 local development console'`: PASS — listed one focused spec without starting servers, databases, browser sessions, or credential use
