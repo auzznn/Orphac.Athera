@@ -35,6 +35,8 @@ public static class ReportsEndpoints
             Guid tenantId,
             Guid entityId,
             [FromQuery] Guid? periodId,
+            [FromQuery] Guid? fromPeriodId,
+            [FromQuery] Guid? toPeriodId,
             [FromQuery] DateOnly? asOfDate,
             UserManager<ApplicationUser> userManager,
             TenantScopeExecutor scopeExecutor,
@@ -64,7 +66,16 @@ public static class ReportsEndpoints
                     var canLock = scope.EffectivePermissions.Contains(PermissionCodes.FinanceConfigManage, StringComparer.Ordinal);
                     var effectiveAsOf = asOfDate ?? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
 
-                    var snap = await AccountingReportsService.BuildSnapshotAsync(db, tenantId, entityId, periodId, effectiveAsOf, innerCt);
+                    AccountingReportsSnapshot snap;
+                    try
+                    {
+                        snap = await AccountingReportsService.BuildSnapshotAsync(db, tenantId, entityId, periodId, effectiveAsOf, innerCt, fromPeriodId, toPeriodId);
+                    }
+                    catch (InvalidOperationException ex) when (ex.Message.StartsWith("invalid_report_range", StringComparison.Ordinal))
+                    {
+                        return (Allowed: true, Payload: (AccountingReportsOverviewResponse?)null);
+                    }
+
                     var dto = new AccountingReportsOverviewResponse(
                         canClose,
                         canLock,
@@ -94,11 +105,25 @@ public static class ReportsEndpoints
                             snap.BalanceSheet.TotalLiabilities,
                             snap.BalanceSheet.TotalEquity,
                             snap.BalanceSheet.CurrentEarnings,
+                            snap.BalanceSheet.PriorYearsUnclosedEarnings,
                             snap.BalanceSheet.TotalLiabilitiesAndEquity,
                             snap.BalanceSheet.IsBalanced,
                             snap.BalanceSheet.AssetLines.Select(l => new StatementAccountLineDto(l.AccountId, l.AccountCode, l.AccountName, l.AccountType, l.Amount)).ToList(),
                             snap.BalanceSheet.LiabilityLines.Select(l => new StatementAccountLineDto(l.AccountId, l.AccountCode, l.AccountName, l.AccountType, l.Amount)).ToList(),
                             snap.BalanceSheet.EquityLines.Select(l => new StatementAccountLineDto(l.AccountId, l.AccountCode, l.AccountName, l.AccountType, l.Amount)).ToList()),
+                        new CashFlowReportDto(
+                            snap.CashFlow.NetIncome,
+                            snap.CashFlow.OperatingActivities,
+                            snap.CashFlow.InvestingActivities,
+                            snap.CashFlow.FinancingActivities,
+                            snap.CashFlow.NetChangeInCash,
+                            snap.CashFlow.OpeningCash,
+                            snap.CashFlow.ClosingCash,
+                            snap.CashFlow.IsReconciled,
+                            snap.CashFlow.OperatingLines.Select(l => new StatementAccountLineDto(l.AccountId, l.AccountCode, l.AccountName, l.AccountType, l.Amount)).ToList(),
+                            snap.CashFlow.FinancingLines.Select(l => new StatementAccountLineDto(l.AccountId, l.AccountCode, l.AccountName, l.AccountType, l.Amount)).ToList()),
+                        snap.FromPeriodId,
+                        snap.ToPeriodId,
                         snap.Reconciliations.Select(r => new ControlReconciliationRowDto(
                             r.PurposeCode, r.ControlLabel, r.AccountCode, r.AccountName, r.AccountId,
                             r.GlBalance, r.SubledgerBalance, r.VarianceAmount, r.Status, r.OpenItemCount, r.Explanation)).ToList(),
@@ -108,7 +133,7 @@ public static class ReportsEndpoints
                         new AgingBucketTotalsDto(
                             snap.ArAging.CurrentAmount, snap.ArAging.Days1To30Amount, snap.ArAging.Days31To60Amount,
                             snap.ArAging.Days61To90Amount, snap.ArAging.Over90Amount, snap.ArAging.TotalOpenAmount, snap.ArAging.OpenItemCount),
-                        snap.Periods.Select(p => new ReportPeriodDto(p.PeriodId, p.PeriodCode, p.StartDate, p.EndDate, p.Status, p.CloseNote, p.ClosedAtUtc)).ToList(),
+                        snap.Periods.Select(p => new ReportPeriodDto(p.PeriodId, p.PeriodCode, p.FiscalYear, p.PeriodNumber, p.StartDate, p.EndDate, p.Status, p.CloseNote, p.ClosedAtUtc)).ToList(),
                         snap.CloseReviews.Select(r => new PeriodCloseReviewDto(
                             r.CloseReviewId, r.PeriodId, r.PeriodCodeSnapshot, r.ActionType,
                             r.TrialBalanceDebits, r.TrialBalanceCredits, r.IsTrialBalanceBalanced,
@@ -123,12 +148,18 @@ public static class ReportsEndpoints
                 return EndpointSupport.MapScopeDenial(httpContext, scoped.DenialReason, scoped.ErrorCode);
             }
 
-            return scoped.Value.Allowed
-                ? Results.Ok(scoped.Value.Payload)
-                : ProblemResults.Create(httpContext, 403, "reports_read_denied", "Reports access denied", "Requires finance.read permission on this legal entity.");
+            if (!scoped.Value.Allowed)
+            {
+                return ProblemResults.Create(httpContext, 403, "reports_read_denied", "Reports access denied", "Requires finance.read permission on this legal entity.");
+            }
+
+            return scoped.Value.Payload is null
+                ? ProblemResults.Create(httpContext, 400, "invalid_report_range", "Invalid report range", "Report range must stay inside one fiscal year and the from-period must not follow the to-period.")
+                : Results.Ok(scoped.Value.Payload);
         })
         .WithName("GetAccountingReportsOverview")
         .Produces<AccountingReportsOverviewResponse>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound);
 

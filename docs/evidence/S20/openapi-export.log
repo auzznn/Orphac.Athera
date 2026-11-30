@@ -1,0 +1,11 @@
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://127.0.0.1:52165
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: /Users/Shared/Workspace/orphac/Orphac.Athera/src/Orphac.Athera.Api
+OpenAPI contract exported to /Users/Shared/Workspace/orphac/Orphac.Athera/src/Orphac.Athera.Api/docs/contracts/openapi.v1.json
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...

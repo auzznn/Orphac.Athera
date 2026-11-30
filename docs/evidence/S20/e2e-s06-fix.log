@@ -1,0 +1,29 @@
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261130155230_19243
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (10ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test e2e/s06-receiving-dock.spec.ts
+
+
+Running 2 tests using 1 worker
+
+S06 INNER CLIPPED: []
+S06 INNER CLIPPED: []
+S06 INNER CLIPPED: []
+S06 INNER CLIPPED: []
+  ✓  1 [chromium] › e2e/s06-receiving-dock.spec.ts:69:3 › S06 Dock Custody & Receiving Gate One (Unvalued) › S06-E2E-01 Partial arrival, unvalued rejection split, OD-01 overdelivery hold & release block, and zero GL/GRNI proof (9.5s)
+S06 INNER CLIPPED: []
+  ✓  2 [chromium] › e2e/s06-receiving-dock.spec.ts:232:3 › S06 Dock Custody & Receiving Gate One (Unvalued) › S06-E2E-02 U2 views NUSA-SBY seeded SJ-SBY-DEMO-001 read-only, gets 403 on SMDR-BDG, and U1 gets 404 on SMDR (2.8s)
+
+  2 passed (18.5s)

@@ -32,7 +32,8 @@ public static class JournalRequestPayloadHash
         string description,
         DateOnly? autoReverseOn,
         Guid? reversalOfJournalId,
-        IReadOnlyList<GlJournalLineInput> lines)
+        IReadOnlyList<GlJournalLineInput> lines,
+        bool useAdjustmentPeriod = false)
     {
         var sb = new StringBuilder()
             .Append(reference).Append('|')
@@ -41,7 +42,8 @@ public static class JournalRequestPayloadHash
             .Append(currencyCode).Append('|')
             .Append(description).Append('|')
             .Append(autoReverseOn?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty).Append('|')
-            .Append(reversalOfJournalId?.ToString("D") ?? string.Empty);
+            .Append(reversalOfJournalId?.ToString("D") ?? string.Empty)
+            .Append(useAdjustmentPeriod ? "|adjustment" : string.Empty);
 
         foreach (var line in lines)
         {
@@ -78,6 +80,7 @@ public sealed class JournalRequest
     public DateOnly? AutoReverseOn { get; private set; }
     public Guid? ReversalOfJournalId { get; private set; }
     public string PayloadHash { get; private set; } = string.Empty;
+    public bool UseAdjustmentPeriod { get; private set; }
     public Guid RequestedByUserId { get; private set; }
     public DateTimeOffset RequestedAtUtc { get; private set; }
     public Guid? DecidedByUserId { get; private set; }
@@ -104,6 +107,22 @@ public sealed class JournalRequest
         string payloadHash,
         Guid requestedByUserId,
         DateTimeOffset requestedAtUtc) =>
+        CreateStandard(journalRequestId, tenantId, legalEntityId, reference, postingDate, currencyCode, description, totalDebit, autoReverseOn, false, payloadHash, requestedByUserId, requestedAtUtc);
+
+    public static JournalRequest CreateStandard(
+        Guid journalRequestId,
+        Guid tenantId,
+        Guid legalEntityId,
+        string reference,
+        DateOnly postingDate,
+        string currencyCode,
+        string description,
+        decimal totalDebit,
+        DateOnly? autoReverseOn,
+        bool useAdjustmentPeriod,
+        string payloadHash,
+        Guid requestedByUserId,
+        DateTimeOffset requestedAtUtc) =>
         Create(
             journalRequestId,
             tenantId,
@@ -116,6 +135,7 @@ public sealed class JournalRequest
             totalDebit,
             autoReverseOn,
             null,
+            useAdjustmentPeriod,
             payloadHash,
             requestedByUserId,
             requestedAtUtc);
@@ -145,6 +165,7 @@ public sealed class JournalRequest
             totalDebit,
             null,
             reversalOfJournalId,
+            false,
             payloadHash,
             requestedByUserId,
             requestedAtUtc);
@@ -161,6 +182,7 @@ public sealed class JournalRequest
         decimal totalDebit,
         DateOnly? autoReverseOn,
         Guid? reversalOfJournalId,
+        bool useAdjustmentPeriod,
         string payloadHash,
         Guid requestedByUserId,
         DateTimeOffset requestedAtUtc)
@@ -210,6 +232,7 @@ public sealed class JournalRequest
             AutoReverseOn = autoReverseOn,
             ReversalOfJournalId = reversalOfJournalId,
             PayloadHash = GuardValidation.RequireName(payloadHash, nameof(payloadHash), 64),
+            UseAdjustmentPeriod = useAdjustmentPeriod,
             RequestedByUserId = requestedByUserId,
             RequestedAtUtc = requestedAtUtc,
             Version = 1L

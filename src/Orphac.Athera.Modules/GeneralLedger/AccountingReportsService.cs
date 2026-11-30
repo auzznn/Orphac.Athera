@@ -56,11 +56,25 @@ public sealed record BalanceSheetReport(
     decimal TotalLiabilities,
     decimal TotalEquity,
     decimal CurrentEarnings,
+    decimal PriorYearsUnclosedEarnings,
     decimal TotalLiabilitiesAndEquity,
     bool IsBalanced,
     IReadOnlyList<StatementAccountLine> AssetLines,
     IReadOnlyList<StatementAccountLine> LiabilityLines,
     IReadOnlyList<StatementAccountLine> EquityLines);
+
+
+public sealed record CashFlowReport(
+    decimal NetIncome,
+    decimal OperatingActivities,
+    decimal InvestingActivities,
+    decimal FinancingActivities,
+    decimal NetChangeInCash,
+    decimal OpeningCash,
+    decimal ClosingCash,
+    bool IsReconciled,
+    IReadOnlyList<StatementAccountLine> OperatingLines,
+    IReadOnlyList<StatementAccountLine> FinancingLines);
 
 public sealed record ControlReconciliationRow(
     string PurposeCode,
@@ -101,6 +115,9 @@ public sealed record AccountingReportsSnapshot(
     TrialBalanceReport TrialBalance,
     ProfitAndLossReport ProfitAndLoss,
     BalanceSheetReport BalanceSheet,
+    CashFlowReport CashFlow,
+    Guid? FromPeriodId,
+    Guid? ToPeriodId,
     IReadOnlyList<ControlReconciliationRow> Reconciliations,
     AgingBucketTotals ApAging,
     AgingBucketTotals ArAging,
@@ -131,129 +148,130 @@ public static class AccountingReportsService
         Guid legalEntityId,
         Guid? requestedPeriodId,
         DateOnly asOfDate,
-        CancellationToken ct)
+        CancellationToken ct,
+        Guid? fromPeriodId = null,
+        Guid? toPeriodId = null)
     {
         var periods = await db.FinancialPeriods.AsNoTracking()
             .Where(p => p.TenantId == tenantId && p.LegalEntityId == legalEntityId)
-            .OrderByDescending(p => p.StartDate)
+            .OrderBy(p => p.FiscalYear).ThenBy(p => p.PeriodNumber)
             .ToListAsync(ct);
 
-        var selectedPeriod = requestedPeriodId.HasValue
-            ? periods.FirstOrDefault(p => p.PeriodId == requestedPeriodId.Value)
-            : periods.FirstOrDefault(p => p.StartDate <= asOfDate && p.EndDate >= asOfDate) ?? periods.FirstOrDefault();
+        var selectedTo = toPeriodId.HasValue
+            ? periods.FirstOrDefault(p => p.PeriodId == toPeriodId.Value)
+            : requestedPeriodId.HasValue
+                ? periods.FirstOrDefault(p => p.PeriodId == requestedPeriodId.Value)
+                : periods.FirstOrDefault(p => p.StartDate <= asOfDate && p.EndDate >= asOfDate) ?? periods.LastOrDefault();
+        var selectedFrom = fromPeriodId.HasValue
+            ? periods.FirstOrDefault(p => p.PeriodId == fromPeriodId.Value)
+            : selectedTo;
+        var explicitSelection = toPeriodId.HasValue || requestedPeriodId.HasValue || fromPeriodId.HasValue;
+        if ((selectedTo is null || selectedFrom is null) && explicitSelection
+            || selectedTo is not null && selectedFrom is not null
+                && (selectedFrom.FiscalYear != selectedTo.FiscalYear || selectedFrom.PeriodNumber > selectedTo.PeriodNumber))
+        {
+            throw new InvalidOperationException("invalid_report_range: Report range must stay inside one fiscal year and from-period must not follow to-period.");
+        }
 
-        var startDate = selectedPeriod?.StartDate ?? new DateOnly(asOfDate.Year, asOfDate.Month, 1);
-        var endDate = selectedPeriod?.EndDate ?? asOfDate;
-        var periodCode = selectedPeriod?.PeriodCode ?? $"{asOfDate:yyyy-MM}";
+        static int PeriodKey(FinancialPeriod p) => p.FiscalYear * 100 + p.PeriodNumber;
+        // No periods configured: an empty report for the as-of month (no projection rows can exist).
+        var fromKey = selectedFrom is null ? 0 : PeriodKey(selectedFrom);
+        var toKey = selectedTo is null ? 0 : PeriodKey(selectedTo);
+        var toFiscalYear = selectedTo?.FiscalYear ?? asOfDate.Year;
+        var startDate = selectedFrom?.StartDate ?? new DateOnly(asOfDate.Year, asOfDate.Month, 1);
+        var endDate = selectedTo?.EndDate ?? asOfDate;
+        var periodCode = selectedTo is null ? $"{asOfDate:yyyy-MM}"
+            : selectedFrom!.PeriodId == selectedTo.PeriodId ? selectedTo.PeriodCode : $"{selectedFrom.PeriodCode}..{selectedTo.PeriodCode}";
 
         var accounts = await db.GlAccounts.AsNoTracking()
             .Where(a => a.TenantId == tenantId && a.LegalEntityId == legalEntityId && a.AllowPosting)
             .OrderBy(a => a.AccountCode)
             .ToListAsync(ct);
 
-        var journalLines = await (
-            from jl in db.JournalLines.AsNoTracking()
-            join je in db.JournalEntries.AsNoTracking()
-                on new { jl.TenantId, jl.LegalEntityId, jl.JournalId } equals new { je.TenantId, je.LegalEntityId, je.JournalId }
-            where jl.TenantId == tenantId
-                && jl.LegalEntityId == legalEntityId
-                && je.PostingDate <= endDate
-            select new { jl.AccountId, je.PostingDate, jl.DebitAmount, jl.CreditAmount })
+        var projectionRows = await (
+            from b in db.PeriodAccountBalances.AsNoTracking()
+            join p in db.FinancialPeriods.AsNoTracking()
+                on new { b.TenantId, b.LegalEntityId, b.PeriodId } equals new { p.TenantId, p.LegalEntityId, p.PeriodId }
+            where b.TenantId == tenantId && b.LegalEntityId == legalEntityId
+            select new { b.AccountId, p.FiscalYear, p.PeriodNumber, b.IsYearEnd, b.DebitTotal, b.CreditTotal })
             .ToListAsync(ct);
+        var rows = projectionRows.Select(x => new {
+            x.AccountId,
+            Key = x.FiscalYear * 100 + x.PeriodNumber,
+            x.FiscalYear,
+            x.IsYearEnd,
+            x.DebitTotal,
+            x.CreditTotal
+        }).ToList();
 
         var tbRows = new List<TrialBalanceRow>();
         decimal totOpenDr = 0m, totOpenCr = 0m, totPerDr = 0m, totPerCr = 0m, totEndDr = 0m, totEndCr = 0m;
         var endingNetByAccountId = new Dictionary<Guid, decimal>();
-        var periodNetByAccountId = new Dictionary<Guid, decimal>();
+        var activityNetByAccountId = new Dictionary<Guid, decimal>();
+        var activityNetExclClosingByAccountId = new Dictionary<Guid, decimal>();
+        var yearToDateNetByAccountId = new Dictionary<Guid, decimal>();
 
         foreach (var acct in accounts)
         {
-            var acctLines = journalLines.Where(x => x.AccountId == acct.AccountId).ToList();
-            var openDrRaw = acctLines.Where(x => x.PostingDate < startDate).Sum(x => x.DebitAmount);
-            var openCrRaw = acctLines.Where(x => x.PostingDate < startDate).Sum(x => x.CreditAmount);
-            var openNet = decimal.Round(openDrRaw - openCrRaw, 2, MidpointRounding.AwayFromZero);
+            var ar = rows.Where(x => x.AccountId == acct.AccountId).ToList();
+            var openNet = ar.Where(x => x.Key < fromKey).Sum(x => x.DebitTotal - x.CreditTotal);
+            var perDr = ar.Where(x => x.Key >= fromKey && x.Key <= toKey).Sum(x => x.DebitTotal);
+            var perCr = ar.Where(x => x.Key >= fromKey && x.Key <= toKey).Sum(x => x.CreditTotal);
+            var endNet = ar.Where(x => x.Key <= toKey).Sum(x => x.DebitTotal - x.CreditTotal);
+            var actNet = perDr - perCr;
+            var actExclClosing = ar.Where(x => x.Key >= fromKey && x.Key <= toKey && !x.IsYearEnd).Sum(x => x.DebitTotal - x.CreditTotal);
+            // Includes the closing journal, so current-year earnings drop to zero once the year is closed into Retained Earnings.
+            var ytd = ar.Where(x => x.FiscalYear == toFiscalYear && x.Key <= toKey).Sum(x => x.DebitTotal - x.CreditTotal);
+            endingNetByAccountId[acct.AccountId] = endNet;
+            activityNetByAccountId[acct.AccountId] = actNet;
+            activityNetExclClosingByAccountId[acct.AccountId] = actExclClosing;
+            yearToDateNetByAccountId[acct.AccountId] = ytd;
+
             var openDr = openNet > 0m ? openNet : 0m;
             var openCr = openNet < 0m ? -openNet : 0m;
-
-            var perDr = decimal.Round(acctLines.Where(x => x.PostingDate >= startDate && x.PostingDate <= endDate).Sum(x => x.DebitAmount), 2, MidpointRounding.AwayFromZero);
-            var perCr = decimal.Round(acctLines.Where(x => x.PostingDate >= startDate && x.PostingDate <= endDate).Sum(x => x.CreditAmount), 2, MidpointRounding.AwayFromZero);
-
-            var endNet = decimal.Round(openNet + perDr - perCr, 2, MidpointRounding.AwayFromZero);
             var endDr = endNet > 0m ? endNet : 0m;
             var endCr = endNet < 0m ? -endNet : 0m;
-
-            endingNetByAccountId[acct.AccountId] = endNet;
-            periodNetByAccountId[acct.AccountId] = decimal.Round(perDr - perCr, 2, MidpointRounding.AwayFromZero);
-
-            if (openDr == 0m && openCr == 0m && perDr == 0m && perCr == 0m)
-            {
-                continue;
-            }
-
-            tbRows.Add(new TrialBalanceRow(
-                acct.AccountId, acct.AccountCode, acct.Name, acct.AccountType, acct.NormalBalance,
+            if (openDr == 0m && openCr == 0m && perDr == 0m && perCr == 0m) continue;
+            tbRows.Add(new TrialBalanceRow(acct.AccountId, acct.AccountCode, acct.Name, acct.AccountType, acct.NormalBalance,
                 openDr, openCr, perDr, perCr, endDr, endCr));
-
-            totOpenDr += openDr;
-            totOpenCr += openCr;
-            totPerDr += perDr;
-            totPerCr += perCr;
-            totEndDr += endDr;
-            totEndCr += endCr;
+            totOpenDr += openDr; totOpenCr += openCr; totPerDr += perDr; totPerCr += perCr; totEndDr += endDr; totEndCr += endCr;
         }
 
-        var tb = new TrialBalanceReport(
-            selectedPeriod?.PeriodId,
-            periodCode,
-            startDate,
-            endDate,
-            decimal.Round(totOpenDr, 2, MidpointRounding.AwayFromZero),
-            decimal.Round(totOpenCr, 2, MidpointRounding.AwayFromZero),
-            decimal.Round(totPerDr, 2, MidpointRounding.AwayFromZero),
-            decimal.Round(totPerCr, 2, MidpointRounding.AwayFromZero),
-            decimal.Round(totEndDr, 2, MidpointRounding.AwayFromZero),
-            decimal.Round(totEndCr, 2, MidpointRounding.AwayFromZero),
-            decimal.Round(totEndDr, 2, MidpointRounding.AwayFromZero) == decimal.Round(totEndCr, 2, MidpointRounding.AwayFromZero),
-            tbRows);
+        var tb = new TrialBalanceReport(selectedTo?.PeriodId, periodCode, startDate, endDate,
+            totOpenDr, totOpenCr, totPerDr, totPerCr, totEndDr, totEndCr, totEndDr == totEndCr, tbRows);
 
-        // Profit & Loss (Cumulative through endDate for Balance Sheet consistency, Revenue credit-normal, Expense debit-normal)
-        var revLines = accounts
-            .Where(a => a.AccountType == GlAccountTypes.Revenue)
-            .Select(a => new StatementAccountLine(a.AccountId, a.AccountCode, a.Name, a.AccountType, decimal.Round(-endingNetByAccountId.GetValueOrDefault(a.AccountId, 0m), 2, MidpointRounding.AwayFromZero)))
-            .Where(x => x.Amount != 0m)
-            .ToList();
-        var expLines = accounts
-            .Where(a => a.AccountType == GlAccountTypes.Expense)
-            .Select(a => new StatementAccountLine(a.AccountId, a.AccountCode, a.Name, a.AccountType, decimal.Round(endingNetByAccountId.GetValueOrDefault(a.AccountId, 0m), 2, MidpointRounding.AwayFromZero)))
-            .Where(x => x.Amount != 0m)
-            .ToList();
-        var totRev = decimal.Round(revLines.Sum(x => x.Amount), 2, MidpointRounding.AwayFromZero);
-        var totExp = decimal.Round(expLines.Sum(x => x.Amount), 2, MidpointRounding.AwayFromZero);
-        var netIncome = decimal.Round(totRev - totExp, 2, MidpointRounding.AwayFromZero);
+        var revLines = accounts.Where(a => a.AccountType == GlAccountTypes.Revenue)
+            .Select(a => new StatementAccountLine(a.AccountId, a.AccountCode, a.Name, a.AccountType, -activityNetExclClosingByAccountId.GetValueOrDefault(a.AccountId)))
+            .Where(x => x.Amount != 0m).ToList();
+        var expLines = accounts.Where(a => a.AccountType == GlAccountTypes.Expense)
+            .Select(a => new StatementAccountLine(a.AccountId, a.AccountCode, a.Name, a.AccountType, activityNetExclClosingByAccountId.GetValueOrDefault(a.AccountId)))
+            .Where(x => x.Amount != 0m).ToList();
+        var totRev = revLines.Sum(x => x.Amount);
+        var totExp = expLines.Sum(x => x.Amount);
+        var netIncome = totRev - totExp;
         var pnl = new ProfitAndLossReport(totRev, totExp, netIncome, revLines, expLines);
 
-        // Balance Sheet (Assets = Liabilities + Equity + CurrentEarnings)
-        var assetLines = accounts
-            .Where(a => a.AccountType == GlAccountTypes.Asset)
-            .Select(a => new StatementAccountLine(a.AccountId, a.AccountCode, a.Name, a.AccountType, decimal.Round(endingNetByAccountId.GetValueOrDefault(a.AccountId, 0m), 2, MidpointRounding.AwayFromZero)))
-            .Where(x => x.Amount != 0m)
-            .ToList();
-        var liabLines = accounts
-            .Where(a => a.AccountType == GlAccountTypes.Liability)
-            .Select(a => new StatementAccountLine(a.AccountId, a.AccountCode, a.Name, a.AccountType, decimal.Round(-endingNetByAccountId.GetValueOrDefault(a.AccountId, 0m), 2, MidpointRounding.AwayFromZero)))
-            .Where(x => x.Amount != 0m)
-            .ToList();
-        var eqLines = accounts
-            .Where(a => a.AccountType == GlAccountTypes.Equity)
-            .Select(a => new StatementAccountLine(a.AccountId, a.AccountCode, a.Name, a.AccountType, decimal.Round(-endingNetByAccountId.GetValueOrDefault(a.AccountId, 0m), 2, MidpointRounding.AwayFromZero)))
-            .Where(x => x.Amount != 0m)
-            .ToList();
+        var assetLines = accounts.Where(a => a.AccountType == GlAccountTypes.Asset)
+            .Select(a => new StatementAccountLine(a.AccountId, a.AccountCode, a.Name, a.AccountType, endingNetByAccountId.GetValueOrDefault(a.AccountId)))
+            .Where(x => x.Amount != 0m).ToList();
+        var liabLines = accounts.Where(a => a.AccountType == GlAccountTypes.Liability)
+            .Select(a => new StatementAccountLine(a.AccountId, a.AccountCode, a.Name, a.AccountType, -endingNetByAccountId.GetValueOrDefault(a.AccountId)))
+            .Where(x => x.Amount != 0m).ToList();
+        var eqLines = accounts.Where(a => a.AccountType == GlAccountTypes.Equity)
+            .Select(a => new StatementAccountLine(a.AccountId, a.AccountCode, a.Name, a.AccountType, -endingNetByAccountId.GetValueOrDefault(a.AccountId)))
+            .Where(x => x.Amount != 0m).ToList();
+        var currentEarnings = accounts.Where(a => a.AccountType is GlAccountTypes.Revenue or GlAccountTypes.Expense)
+            .Sum(a => -yearToDateNetByAccountId.GetValueOrDefault(a.AccountId));
+        var totalPnlToDate = accounts.Where(a => a.AccountType is GlAccountTypes.Revenue or GlAccountTypes.Expense)
+            .Sum(a => -endingNetByAccountId.GetValueOrDefault(a.AccountId));
+        var priorUnclosed = totalPnlToDate - currentEarnings;
+        var totAssets = assetLines.Sum(x => x.Amount);
+        var totLiab = liabLines.Sum(x => x.Amount);
+        var totEq = eqLines.Sum(x => x.Amount);
+        var totLiabEq = totLiab + totEq + currentEarnings + priorUnclosed;
+        var bs = new BalanceSheetReport(totAssets, totLiab, totEq, currentEarnings, priorUnclosed, totLiabEq, totAssets == totLiabEq, assetLines, liabLines, eqLines);
 
-        var totAssets = decimal.Round(assetLines.Sum(x => x.Amount), 2, MidpointRounding.AwayFromZero);
-        var totLiab = decimal.Round(liabLines.Sum(x => x.Amount), 2, MidpointRounding.AwayFromZero);
-        var totEq = decimal.Round(eqLines.Sum(x => x.Amount), 2, MidpointRounding.AwayFromZero);
-        var totLiabEq = decimal.Round(totLiab + totEq + netIncome, 2, MidpointRounding.AwayFromZero);
-        var bs = new BalanceSheetReport(totAssets, totLiab, totEq, netIncome, totLiabEq, totAssets == totLiabEq, assetLines, liabLines, eqLines);
+        var cashFlow = BuildCashFlow(accounts, activityNetExclClosingByAccountId, endingNetByAccountId, netIncome);
 
         // 5-Control Reconciliations (as of current authoritative state across all posted journals)
         var allGlTotals = await (
@@ -338,7 +356,40 @@ public static class AccountingReportsService
             .Take(30)
             .ToListAsync(ct);
 
-        return new AccountingReportsSnapshot(tb, pnl, bs, reconciliations, apAging, arAging, periods, closeReviews);
+        return new AccountingReportsSnapshot(tb, pnl, bs, cashFlow, selectedFrom?.PeriodId, selectedTo?.PeriodId, reconciliations, apAging, arAging,
+            periods.OrderByDescending(p => p.FiscalYear).ThenByDescending(p => p.PeriodNumber).ToList(), closeReviews);
+    }
+
+    /// <summary>Indirect method. Cash = CASH_BANK accounts; financing = equity; investing has no category until S33; all other balance-sheet accounts are operating.</summary>
+    public static CashFlowReport BuildCashFlow(
+        IReadOnlyList<GlAccount> accounts,
+        IReadOnlyDictionary<Guid, decimal> activityNetDebit,
+        IReadOnlyDictionary<Guid, decimal> endingNetDebit,
+        decimal netIncome)
+    {
+        decimal cashDelta = 0m, closingCash = 0m;
+        var operating = new List<StatementAccountLine>();
+        var financing = new List<StatementAccountLine>();
+        foreach (var acct in accounts)
+        {
+            var n = activityNetDebit.GetValueOrDefault(acct.AccountId);
+            if (acct.AccountCategory == GlAccountCategories.CashBank)
+            {
+                cashDelta += n;
+                closingCash += endingNetDebit.GetValueOrDefault(acct.AccountId);
+                continue;
+            }
+
+            if (n == 0m) continue;
+            var line = new StatementAccountLine(acct.AccountId, acct.AccountCode, acct.Name, acct.AccountType, -n);
+            if (acct.AccountType == GlAccountTypes.Equity) financing.Add(line);
+            else if (acct.AccountType is GlAccountTypes.Asset or GlAccountTypes.Liability) operating.Add(line);
+        }
+
+        var op = operating.Sum(l => l.Amount);
+        var fin = financing.Sum(l => l.Amount);
+        return new CashFlowReport(netIncome, op, 0m, fin, cashDelta, closingCash - cashDelta, closingCash,
+            netIncome + op + fin == cashDelta, operating, financing);
     }
 
     public static async Task<IReadOnlyList<AccountLedgerEntryRow>> GetAccountLedgerAsync(
@@ -442,6 +493,27 @@ public static class AccountingReportsService
             return PeriodCloseOutcome.Fail(409, "period_not_open", "Period is not open", $"Financial period '{period.PeriodCode}' is currently '{period.Status}'.");
         }
 
+        var lineTotals = await db.JournalLines.AsNoTracking()
+            .Join(db.JournalEntries.AsNoTracking(),
+                l => new { l.TenantId, l.LegalEntityId, l.JournalId },
+                j => new { j.TenantId, j.LegalEntityId, j.JournalId },
+                (l, j) => new { l, j })
+            .Where(x => x.l.TenantId == tenantId && x.l.LegalEntityId == legalEntityId && x.j.PeriodId == period.PeriodId)
+            .GroupBy(x => new { x.l.AccountId, IsYearEnd = x.j.SourceModule == GlSourceModules.YearEnd })
+            .Select(g => new { g.Key.AccountId, g.Key.IsYearEnd, Debit = g.Sum(x => x.l.DebitAmount), Credit = g.Sum(x => x.l.CreditAmount) })
+            .ToListAsync(ct);
+        var projectionTotals = await db.PeriodAccountBalances.AsNoTracking()
+            .Where(b => b.TenantId == tenantId && b.LegalEntityId == legalEntityId && b.PeriodId == period.PeriodId)
+            .GroupBy(b => new { b.AccountId, b.IsYearEnd })
+            .Select(g => new { g.Key.AccountId, g.Key.IsYearEnd, Debit = g.Sum(x => x.DebitTotal), Credit = g.Sum(x => x.CreditTotal) })
+            .ToListAsync(ct);
+        var projectionMatches = lineTotals.Count == projectionTotals.Count && lineTotals.All(l =>
+            projectionTotals.Any(p => p.AccountId == l.AccountId && p.IsYearEnd == l.IsYearEnd && p.Debit == l.Debit && p.Credit == l.Credit));
+        if (!projectionMatches)
+        {
+            return PeriodCloseOutcome.Fail(409, "period_balance_projection_mismatch", "Period balance projection mismatch", "The period balance projection does not equal posted journal lines; close is blocked.");
+        }
+
         var snap = await BuildSnapshotAsync(db, tenantId, legalEntityId, periodId, period.EndDate, ct);
         if (!snap.TrialBalance.IsBalanced)
         {
@@ -540,7 +612,8 @@ public static class AccountingReportsService
         string reason,
         Guid actorUserId,
         DateTimeOffset nowUtc,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool viaFiscalYearReopen = false)
     {
         if (string.IsNullOrWhiteSpace(reason))
         {
@@ -551,6 +624,13 @@ public static class AccountingReportsService
         if (period is null)
         {
             return PeriodCloseOutcome.Fail(404, "period_not_found", "Financial period not found", "The requested financial period does not exist in this entity.");
+        }
+
+        var yearClosed = await db.FiscalYears.AsNoTracking().AnyAsync(
+            y => y.TenantId == tenantId && y.LegalEntityId == legalEntityId && y.Year == period.FiscalYear && y.Status == FiscalYearStatuses.Closed, ct);
+        if (yearClosed && !viaFiscalYearReopen)
+        {
+            return PeriodCloseOutcome.Fail(409, "fiscal_year_closed", "Fiscal year is closed", $"Fiscal year {period.FiscalYear} is closed; reopen the fiscal year instead of its periods.");
         }
 
         try

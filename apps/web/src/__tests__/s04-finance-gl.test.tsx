@@ -8,6 +8,7 @@ import type {
   CurrentUserResponse,
   EntityWorkspaceDetailResponse,
   FinancialPeriodListResponse,
+  FiscalYearListResponse,
   GlAccountListResponse,
   JournalDetailDto,
   JournalRequestDetailDto,
@@ -263,6 +264,26 @@ const journalRequestDetailPayload: JournalRequestDetailDto = {
   canDecide: false,
   canCancel: true,
   lines: journalDetailPayload.lines,
+  useAdjustmentPeriod: false,
+};
+
+const fiscalYearsPayload: FiscalYearListResponse = {
+  items: [
+    {
+      fiscalYear: 2026,
+      status: "OPEN",
+      periodCount: 13,
+      closedPeriodCount: 10,
+      adjustmentPeriodStatus: "OPEN",
+      closingJournalId: null,
+      closingJournalNumber: null,
+      closedAtUtc: null,
+      closedByDisplayName: null,
+      reopenedAtUtc: null,
+      reopenReason: null,
+      blockers: ["fiscal_year_periods_not_closed"],
+    },
+  ],
 };
 
 const journalRequestsPayload: PagedJournalRequestsResponse = {
@@ -296,6 +317,8 @@ const journalRequestsPayload: PagedJournalRequestsResponse = {
 const submitJournalRequestMock = vi.hoisted(() => vi.fn());
 const getJournalRequestMock = vi.hoisted(() => vi.fn());
 const fetchJournalsMock = vi.hoisted(() => vi.fn());
+const fetchFiscalYearsMock = vi.hoisted(() => vi.fn());
+const closeFiscalYearMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
   useRouter: () => mockRouter,
@@ -314,6 +337,8 @@ vi.mock("@/lib/api/client", async () => {
     fetchEntityWorkspaceDetail: () => fetchDetailMock(),
     fetchGlAccounts: async () => accountsPayload,
     fetchFinancialPeriods: async () => periodsPayload,
+    fetchFiscalYears: fetchFiscalYearsMock,
+    closeFiscalYear: closeFiscalYearMock,
     fetchAccountMappings: async () => mappingsPayload,
     fetchTaxCodes: async () => taxPayload,
     fetchJournals: fetchJournalsMock,
@@ -338,6 +363,9 @@ describe("S04 Finance & GL UI", () => {
     getJournalRequestMock.mockResolvedValue(journalRequestDetailPayload);
     fetchJournalsMock.mockReset();
     fetchJournalsMock.mockResolvedValue(journalsPayload);
+    fetchFiscalYearsMock.mockReset();
+    fetchFiscalYearsMock.mockResolvedValue(fiscalYearsPayload);
+    closeFiscalYearMock.mockReset();
   });
 
   it("tracks live balanced/unbalanced variance cleanly and supports CoA & Tax tabs", async () => {
@@ -520,4 +548,54 @@ describe("S04 Finance & GL UI", () => {
     expect(screen.getByRole("button", { name: "Tolak" })).toBeInTheDocument();
   });
 
+
+  it("S20 lists fiscal-year blockers as text and disables close until they clear", async () => {
+    currentPermissions = ["workspace.view", "finance.read", "finance.config.manage", "finance.journal.post"];
+    render(
+      <LocaleProvider>
+        <FinancePage />
+      </LocaleProvider>,
+    );
+    fireEvent.click(await screen.findByRole("tab", { name: /Periode Fiskal & Pajak/ }));
+
+    expect(screen.getByText("Tahun Buku")).toBeInTheDocument();
+    expect(screen.getByText("10 / 12")).toBeInTheDocument();
+    expect(screen.getByText("Periode 1–12 belum semuanya ditutup")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tutup tahun buku" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Buat 13 periode" })).toBeInTheDocument();
+  });
+
+  it("S20 closes a ready fiscal year and shows the server error text when blocked", async () => {
+    currentPermissions = ["workspace.view", "finance.read", "finance.journal.post"];
+    fetchFiscalYearsMock.mockResolvedValue({ items: [{ ...fiscalYearsPayload.items[0], closedPeriodCount: 12, blockers: [] }] });
+    closeFiscalYearMock.mockRejectedValue({ status: 409, errorCode: "period_close_control_variance", detail: "x" });
+    render(
+      <LocaleProvider>
+        <FinancePage />
+      </LocaleProvider>,
+    );
+    fireEvent.click(await screen.findByRole("tab", { name: /Periode Fiskal & Pajak/ }));
+    expect(screen.getByText("Siap ditutup")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Buat 13 periode" })).not.toBeInTheDocument();
+
+    fireEvent.change(document.getElementById("fiscal-year-note")!, { target: { value: "Tutup buku 2026" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tutup tahun buku" }));
+    await waitFor(() => expect(closeFiscalYearMock).toHaveBeenCalledWith(TENANT_ID, ENTITY_ID, 2026, "Tutup buku 2026"));
+    expect(await screen.findByText(/Ada selisih akun kontrol terhadap subledger/)).toBeInTheDocument();
+  });
+
+  it("S20 sends the adjustment-period flag from the composer", async () => {
+    currentPermissions = ["workspace.view", "finance.read", "finance.config.manage", "finance.journal.post"];
+    render(
+      <LocaleProvider>
+        <FinancePage />
+      </LocaleProvider>,
+    );
+    await screen.findByTestId("draft-balance-badge");
+    fireEvent.click(screen.getByLabelText("Posting ke periode penyesuaian (31 Des)"));
+    await pageSubmitBalancedRequest();
+    await waitFor(() =>
+      expect(submitJournalRequestMock).toHaveBeenCalledWith(TENANT_ID, ENTITY_ID, expect.objectContaining({ useAdjustmentPeriod: true })),
+    );
+  });
 });

@@ -25,7 +25,8 @@ public sealed record GlPostJournalCommand(
     Guid ActorUserId,
     DateTimeOffset NowUtc,
     string EntryKind = JournalEntryKinds.Standard,
-    Guid? ReversalOfJournalId = null);
+    Guid? ReversalOfJournalId = null,
+    bool UseAdjustmentPeriod = false);
 
 public sealed record GlReverseJournalCommand(
     Guid TenantId,
@@ -35,7 +36,8 @@ public sealed record GlReverseJournalCommand(
     DateOnly ReversalPostingDate,
     string Reason,
     Guid ActorUserId,
-    DateTimeOffset NowUtc);
+    DateTimeOffset NowUtc,
+    string SourceModule = GlSourceModules.Reversal);
 
 public sealed record GlPostingOutcome(
     bool Succeeded,
@@ -61,6 +63,7 @@ public static class GlSourceModules
 {
     public const string Manual = "GL_MANUAL";
     public const string Reversal = "GL_REVERSAL";
+    public const string YearEnd = "GL_YEAR_END";
 }
 
 /// <summary>
@@ -160,6 +163,11 @@ public static class GlPostingKernel
             return GlPostingOutcome.Fail(400, "validation_error", ex.Message);
         }
 
+        if (cmd.UseAdjustmentPeriod && (cmd.PostingDate.Month != 12 || cmd.PostingDate.Day != 31))
+        {
+            return GlPostingOutcome.Fail(400, "adjustment_period_date_invalid", "Adjustment-period postings must use posting date 31 December.");
+        }
+
         // Acquire PostgreSQL FOR UPDATE lock on the target financial period so period closes and
         // concurrent duplicate source submissions serialize cleanly within this legal entity/period.
         var matchingPeriods = await db.FinancialPeriods
@@ -173,6 +181,7 @@ public static class GlPostingKernel
                   AND legal_entity_id = {cmd.LegalEntityId}
                   AND start_date <= {cmd.PostingDate}
                   AND end_date >= {cmd.PostingDate}
+                  AND period_number BETWEEN {(cmd.UseAdjustmentPeriod ? 13 : 1)} AND {(cmd.UseAdjustmentPeriod ? 13 : 12)}
                 ORDER BY period_number ASC
                 LIMIT 1
                 FOR UPDATE
@@ -260,7 +269,7 @@ public static class GlPostingKernel
                     $"GL account '{accountId}' does not exist in this legal entity.");
             }
 
-            if (acc.Status != MasterStatuses.Active)
+            if (acc.Status != MasterStatuses.Active && normalizedSourceModule != GlSourceModules.YearEnd)
             {
                 return GlPostingOutcome.Fail(400, "account_inactive", $"GL account '{acc.AccountCode}' is inactive.");
             }
@@ -461,7 +470,7 @@ public static class GlPostingKernel
             cmd.ReversalPostingDate,
             original.CurrencyCode,
             description,
-            GlSourceModules.Reversal,
+            cmd.SourceModule,
             "JOURNAL_REVERSAL",
             original.JournalId.ToString("D"),
             $"reversal:{original.JournalId:D}",
@@ -469,7 +478,9 @@ public static class GlPostingKernel
             cmd.ActorUserId,
             cmd.NowUtc,
             EntryKind: JournalEntryKinds.Reversal,
-            ReversalOfJournalId: original.JournalId);
+            ReversalOfJournalId: original.JournalId,
+            UseAdjustmentPeriod: cmd.ReversalPostingDate == original.PostingDate && await db.FinancialPeriods.AsNoTracking()
+                .AnyAsync(p => p.TenantId == cmd.TenantId && p.LegalEntityId == cmd.LegalEntityId && p.PeriodId == original.PeriodId && p.PeriodNumber == 13, ct));
 
         return await PostJournalAsync(db, reverseCmd, ct);
     }

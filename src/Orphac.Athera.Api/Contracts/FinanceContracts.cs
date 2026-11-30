@@ -58,6 +58,28 @@ public sealed record CreateFinancialPeriodRequest(
     DateOnly StartDate,
     DateOnly EndDate);
 
+public sealed record FiscalYearDto(
+    int FiscalYear,
+    string Status,
+    int PeriodCount,
+    int ClosedPeriodCount,
+    string? AdjustmentPeriodStatus,
+    Guid? ClosingJournalId,
+    string? ClosingJournalNumber,
+    DateTimeOffset? ClosedAtUtc,
+    string? ClosedByDisplayName,
+    DateTimeOffset? ReopenedAtUtc,
+    string? ReopenReason,
+    IReadOnlyList<string> Blockers);
+
+public sealed record FiscalYearListResponse(IReadOnlyList<FiscalYearDto> Items);
+
+public sealed record CreateFiscalYearRequest(int FiscalYear);
+
+public sealed record CloseFiscalYearRequest(string? Note);
+
+public sealed record ReopenFiscalYearRequest(string? Reason);
+
 public sealed record CloseFinancialPeriodRequest(
     string? Note,
     bool HardLock);
@@ -162,7 +184,8 @@ public sealed record SubmitJournalRequestRequest(
     string CurrencyCode,
     string Description,
     IReadOnlyList<JournalLineInputDto> Lines,
-    DateOnly? AutoReverseOn);
+    DateOnly? AutoReverseOn,
+    bool UseAdjustmentPeriod = false);
 
 public sealed record SubmitJournalReversalRequest(
     DateOnly ReversalPostingDate,
@@ -227,7 +250,8 @@ public sealed record JournalRequestDetailDto(
     string? ReversalOfJournalNumber,
     bool CanDecide,
     bool CanCancel,
-    IReadOnlyList<JournalLineDto> Lines);
+    IReadOnlyList<JournalLineDto> Lines,
+    bool UseAdjustmentPeriod);
 
 public sealed record JournalListItemDto(
     Guid JournalId,

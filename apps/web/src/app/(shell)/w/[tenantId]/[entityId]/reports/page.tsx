@@ -59,6 +59,7 @@ export default function AccountingReportsPage() {
 
   const [overview, setOverview] = useState<AccountingReportsOverviewResponse | null>(null);
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>("");
+  const [selectedFromPeriodId, setSelectedFromPeriodId] = useState<string>("");
   const [activeTab, setActiveTab] = useState<ActiveTab>("reconciliation-close");
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -102,7 +103,7 @@ export default function AccountingReportsPage() {
         const data = await fetchAccountingReportsOverview(
           tenantId,
           entityId,
-          periodId ? { periodId } : undefined,
+          periodId ? { toPeriodId: periodId, fromPeriodId: selectedFromPeriodId || undefined } : undefined,
         );
         setOverview(data);
       } catch (err) {
@@ -111,7 +112,7 @@ export default function AccountingReportsPage() {
         setLoading(false);
       }
     },
-    [entityId, resolveError, tenantId],
+    [entityId, resolveError, selectedFromPeriodId, tenantId],
   );
 
   useEffect(() => {
@@ -120,7 +121,9 @@ export default function AccountingReportsPage() {
     fetchAccountingReportsOverview(
       tenantId,
       entityId,
-      selectedPeriodId ? { periodId: selectedPeriodId } : undefined,
+      selectedPeriodId
+        ? { toPeriodId: selectedPeriodId, fromPeriodId: selectedFromPeriodId || undefined }
+        : undefined,
     )
       .then((data) => {
         if (cancelled) return;
@@ -136,9 +139,21 @@ export default function AccountingReportsPage() {
     return () => {
       cancelled = true;
     };
-  }, [entityId, resolveError, selectedPeriodId, tenantId]);
+  }, [entityId, resolveError, selectedFromPeriodId, selectedPeriodId, tenantId]);
 
-  const activePeriodId = selectedPeriodId || overview?.trialBalance.periodId || "";
+  const activePeriodId = selectedPeriodId || overview?.toPeriodId || overview?.trialBalance.periodId || "";
+  const toPeriod = overview?.periods.find((p) => p.periodId === activePeriodId);
+  // From-period options: same fiscal year, not after the to-period (server enforces the same rule).
+  const fromOptions = (overview?.periods ?? [])
+    .filter(
+      (p) =>
+        toPeriod &&
+        Number(p.fiscalYear) === Number(toPeriod.fiscalYear) &&
+        Number(p.periodNumber) <= Number(toPeriod.periodNumber),
+    )
+    .slice()
+    .reverse();
+  const activeFromPeriodId = selectedFromPeriodId || overview?.fromPeriodId || activePeriodId;
 
   const openDrilldown = useCallback(
     async (accountId: string) => {
@@ -282,7 +297,7 @@ export default function AccountingReportsPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
       {/* Header */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+      <div className="flex flex-col gap-3">
         <div className="min-w-0 space-y-1">
           <Link
             href={`/w/${tenantId}/${entityId}`}
@@ -297,14 +312,49 @@ export default function AccountingReportsPage() {
           <p className="text-sm text-pebble">{tr.lead}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+        <div className="flex flex-wrap items-center gap-2">
+          {overview && fromOptions.length > 0 && (
+            <>
+              <label className="flex items-center gap-2 text-xs text-pebble">
+                <span>{tr.range.fromLabel}</span>
+                <select
+                  aria-label={tr.range.fromLabel}
+                  value={activeFromPeriodId}
+                  onChange={(e) => {
+                    setSelectedPeriodId(activePeriodId);
+                    setSelectedFromPeriodId(e.target.value);
+                  }}
+                  className="min-h-10 rounded-sm border border-control bg-surface px-3 py-1.5 text-sm font-medium text-ink"
+                >
+                  {fromOptions.map((p) => (
+                    <option key={p.periodId} value={p.periodId}>
+                      {p.periodCode}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedPeriodId(activePeriodId);
+                  setSelectedFromPeriodId(fromOptions[0]?.periodId ?? "");
+                }}
+                className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-canvas"
+              >
+                {tr.range.ytdButton}
+              </button>
+            </>
+          )}
           {overview && overview.periods.length > 0 && (
             <label className="flex items-center gap-2 text-xs text-pebble">
-              <span className="sr-only">{tr.periodLabel}</span>
+              <span>{tr.range.toLabel}</span>
               <select
-                aria-label={tr.periodLabel}
+                aria-label={tr.range.toLabel}
                 value={activePeriodId}
-                onChange={(e) => setSelectedPeriodId(e.target.value)}
+                onChange={(e) => {
+                  setSelectedPeriodId(e.target.value);
+                  setSelectedFromPeriodId("");
+                }}
                 className="min-h-10 rounded-sm border border-control bg-surface px-3 py-1.5 text-sm font-medium text-ink"
               >
                 {overview.periods.map((p) => (
@@ -974,6 +1024,9 @@ export default function AccountingReportsPage() {
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
             <div className="border-b border-hairline bg-canvas px-4 py-3">
               <h2 className="text-sm font-semibold text-ink">{tr.pnlTitle}</h2>
+              <p className="mt-0.5 font-code text-xs tabular-nums text-pebble">
+                {tr.range.rangeCaption}: {overview.trialBalance.periodCode}
+              </p>
             </div>
             <div className="space-y-4 p-4 text-xs">
               <div>
@@ -1122,6 +1175,14 @@ export default function AccountingReportsPage() {
                       </span>
                     </div>
                   ))}
+                  {formatNumber(overview.balanceSheet.priorYearsUnclosedEarnings) !== 0 && (
+                    <div className="flex items-center justify-between gap-2 py-2 text-pebble">
+                      <span>{tr.range.priorUnclosed}</span>
+                      <span className="font-code tabular-nums text-ink whitespace-nowrap">
+                        {formatIdr(formatNumber(overview.balanceSheet.priorYearsUnclosedEarnings))}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between gap-2 py-2 text-pebble">
                     <span>{tr.bsCurrentEarnings}</span>
                     <span className="font-code tabular-nums text-ink whitespace-nowrap">
@@ -1135,6 +1196,94 @@ export default function AccountingReportsPage() {
                     </span>
                   </div>
                 </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Cash flow (indirect) */}
+          <section id="reports-cash-flow" className="overflow-hidden rounded-md border border-hairline bg-surface lg:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-3">
+              <div>
+                <h2 className="text-sm font-semibold text-ink">{tr.range.cashFlowTitle}</h2>
+                <p className="mt-0.5 font-code text-xs tabular-nums text-pebble">
+                  {tr.range.rangeCaption}: {overview.trialBalance.periodCode}
+                </p>
+              </div>
+              <span
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${
+                  overview.cashFlow.isReconciled ? "bg-ok-wash text-ok" : "bg-danger-wash text-danger"
+                }`}
+              >
+                {overview.cashFlow.isReconciled ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                )}
+                {overview.cashFlow.isReconciled ? tr.range.cashFlowReconciled : tr.range.cashFlowNotReconciled}
+              </span>
+            </div>
+            <div className="divide-y divide-hairline p-4 text-xs">
+              <div className="flex items-center justify-between gap-2 py-1.5 text-ink">
+                <span>{tr.range.cashFlowNetIncome}</span>
+                <span className="font-code tabular-nums whitespace-nowrap">{formatIdr(formatNumber(overview.cashFlow.netIncome))}</span>
+              </div>
+              <div className="py-1.5">
+                <p className="font-semibold text-pebble">{tr.range.cashFlowOperating}</p>
+                {overview.cashFlow.operatingLines.length === 0 ? (
+                  <p className="py-1 text-pebble">{tr.range.cashFlowNoLines}</p>
+                ) : (
+                  overview.cashFlow.operatingLines.map((line) => (
+                    <div key={line.accountId} className="flex items-center justify-between gap-2 py-1 pl-3">
+                      <span>
+                        <span className="font-code">{line.accountCode}</span> · {line.accountName}
+                      </span>
+                      <span className="font-code tabular-nums text-ink whitespace-nowrap">{formatIdr(formatNumber(line.amount))}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+              <div className="flex items-center justify-between gap-2 py-1.5 font-semibold text-ink">
+                <span>{tr.range.cashFlowOperatingTotal}</span>
+                <span className="font-code tabular-nums whitespace-nowrap">
+                  {formatIdr(formatNumber(overview.cashFlow.netIncome) + formatNumber(overview.cashFlow.operatingActivities))}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 py-1.5 font-semibold text-ink">
+                <span>
+                  {tr.range.cashFlowInvesting}
+                  <span className="block font-normal text-pebble">{tr.range.cashFlowInvestingNote}</span>
+                </span>
+                <span className="font-code tabular-nums whitespace-nowrap">
+                  {formatIdr(formatNumber(overview.cashFlow.investingActivities))}
+                </span>
+              </div>
+              <div className="py-1.5">
+                <div className="flex items-center justify-between gap-2 font-semibold text-ink">
+                  <span>{tr.range.cashFlowFinancing}</span>
+                  <span className="font-code tabular-nums whitespace-nowrap">
+                    {formatIdr(formatNumber(overview.cashFlow.financingActivities))}
+                  </span>
+                </div>
+                {overview.cashFlow.financingLines.map((line) => (
+                  <div key={line.accountId} className="flex items-center justify-between gap-2 py-1 pl-3">
+                    <span>
+                      <span className="font-code">{line.accountCode}</span> · {line.accountName}
+                    </span>
+                    <span className="font-code tabular-nums text-ink whitespace-nowrap">{formatIdr(formatNumber(line.amount))}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t-2 border-hairline pt-3 text-sm font-semibold text-ink">
+                <span>{tr.range.cashFlowNetChange}</span>
+                <span className="font-code tabular-nums whitespace-nowrap">{formatIdr(formatNumber(overview.cashFlow.netChangeInCash))}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2 py-1.5 text-pebble">
+                <span>{tr.range.cashFlowOpening}</span>
+                <span className="font-code tabular-nums text-ink whitespace-nowrap">{formatIdr(formatNumber(overview.cashFlow.openingCash))}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2 py-1.5 font-semibold text-ink">
+                <span>{tr.range.cashFlowClosing}</span>
+                <span className="font-code tabular-nums whitespace-nowrap">{formatIdr(formatNumber(overview.cashFlow.closingCash))}</span>
               </div>
             </div>
           </section>

@@ -124,6 +124,7 @@ public static class GlMappingPurposes
     public const string BankMainOperating = "BANK_MAIN_OPERATING";
     public const string SalesRevenueDefault = "SALES_REVENUE_DEFAULT";
     public const string CogsDefault = "COGS_DEFAULT";
+    public const string RetainedEarnings = "RETAINED_EARNINGS";
 
     private static readonly Dictionary<string, IReadOnlyList<string>> AllowedTypes = new(StringComparer.Ordinal)
     {
@@ -139,6 +140,7 @@ public static class GlMappingPurposes
         [BankMainOperating] = [GlAccountTypes.Asset],
         [SalesRevenueDefault] = [GlAccountTypes.Revenue],
         [CogsDefault] = [GlAccountTypes.Expense],
+        [RetainedEarnings] = [GlAccountTypes.Equity],
     };
 
     public static readonly IReadOnlyList<string> All = AllowedTypes.Keys.ToList();
@@ -149,7 +151,8 @@ public static class GlMappingPurposes
         GrniClearing,
         ApTradeControl,
         ArTradeControl,
-        BankOutboundClearing
+        BankOutboundClearing,
+        RetainedEarnings
     ];
 
     public static string Normalize(string? raw)
@@ -359,6 +362,26 @@ public sealed class FinancialPeriod
         if (endDate < startDate)
         {
             throw new ArgumentException("EndDate cannot precede StartDate.", nameof(endDate));
+        }
+
+        if (periodNumber <= 12)
+        {
+            var expectedStart = new DateOnly(fiscalYear, periodNumber, 1);
+            var expectedEnd = expectedStart.AddMonths(1).AddDays(-1);
+            var expectedCode = $"{fiscalYear:D4}-{periodNumber:D2}";
+            if (startDate != expectedStart || endDate != expectedEnd || !string.Equals(periodCode, expectedCode, StringComparison.Ordinal))
+            {
+                throw new ArgumentException($"Calendar period {periodNumber} of fiscal year {fiscalYear} must use code {expectedCode} and dates {expectedStart:yyyy-MM-dd}..{expectedEnd:yyyy-MM-dd}.", nameof(periodNumber));
+            }
+        }
+        else
+        {
+            var adjustmentDate = new DateOnly(fiscalYear, 12, 31);
+            var expectedCode = $"{fiscalYear:D4}-13";
+            if (startDate != adjustmentDate || endDate != adjustmentDate || !string.Equals(periodCode, expectedCode, StringComparison.Ordinal))
+            {
+                throw new ArgumentException($"Adjustment period of fiscal year {fiscalYear} must use code {expectedCode} and date {adjustmentDate:yyyy-MM-dd}.", nameof(periodNumber));
+            }
         }
 
         var normalizedStatus = FinancialPeriodStatuses.Normalize(status);

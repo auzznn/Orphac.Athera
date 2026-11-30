@@ -18,6 +18,7 @@ public static class FinanceEndpoints
     {
         MapAccountRoutes(app);
         MapPeriodRoutes(app);
+        MapFiscalYearRoutes(app);
         MapAccountMappingRoutes(app);
         MapTaxRoutes(app);
         MapJournalRoutes(app);
@@ -374,7 +375,8 @@ public static class FinanceEndpoints
                                 p => p.TenantId == tenantId
                                     && p.LegalEntityId == entityId
                                     && p.StartDate <= request.EndDate
-                                    && p.EndDate >= request.StartDate,
+                                    && p.EndDate >= request.StartDate
+                                    && (p.PeriodNumber == 13) == (request.PeriodNumber == 13),
                                 innerCt);
                         if (overlapping)
                         {
@@ -526,6 +528,184 @@ public static class FinanceEndpoints
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
         .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+    }
+
+    private static void MapFiscalYearRoutes(IEndpointRouteBuilder app)
+    {
+        const string basePath = "/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/fiscal-years";
+
+        app.MapGet(basePath, async (
+            Guid tenantId,
+            Guid entityId,
+            UserManager<ApplicationUser> userManager,
+            TenantScopeExecutor scopeExecutor,
+            AtheraDbContext db,
+            HttpContext httpContext,
+            CancellationToken ct) =>
+        {
+            return await ExecuteFinanceScopeAsync(
+                tenantId,
+                entityId,
+                [PermissionCodes.FinanceRead, PermissionCodes.FinanceConfigManage, PermissionCodes.FinanceJournalPost],
+                userManager,
+                scopeExecutor,
+                httpContext,
+                async (_, _, innerCt) =>
+                {
+                    var items = await FiscalYearService.ListAsync(db, tenantId, entityId, innerCt);
+                    return Results.Ok(new FiscalYearListResponse(await ToFiscalYearDtosAsync(db, tenantId, entityId, items, innerCt)));
+                },
+                ct);
+        })
+        .RequireAuthorization()
+        .WithName("ListFiscalYears")
+        .Produces<FiscalYearListResponse>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound);
+
+        app.MapPost(basePath, async (
+            Guid tenantId,
+            Guid entityId,
+            CreateFiscalYearRequest request,
+            UserManager<ApplicationUser> userManager,
+            TenantScopeExecutor scopeExecutor,
+            AtheraDbContext db,
+            HttpContext httpContext,
+            CancellationToken ct) =>
+        {
+            return await ExecuteMutatingFinanceScopeAsync(
+                tenantId,
+                entityId,
+                [PermissionCodes.FinanceConfigManage],
+                "Your active grants for this legal entity do not permit creating fiscal years.",
+                userManager,
+                scopeExecutor,
+                httpContext,
+                async (scope, actorUserId, innerCt) =>
+                {
+                    var outcome = await FiscalYearService.CreateAsync(db, tenantId, entityId, request.FiscalYear, actorUserId, scope.EvaluatedAtUtc, innerCt);
+                    return await FiscalYearResultAsync(db, tenantId, entityId, request.FiscalYear, outcome, innerCt);
+                },
+                ct);
+        })
+        .RequireAuthorization()
+        .WithName("CreateFiscalYear")
+        .Produces<FiscalYearDto>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
+        .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+        .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+
+        app.MapPost(basePath + "/{fiscalYear:int}/close", async (
+            Guid tenantId,
+            Guid entityId,
+            int fiscalYear,
+            [FromBody] CloseFiscalYearRequest? request,
+            UserManager<ApplicationUser> userManager,
+            TenantScopeExecutor scopeExecutor,
+            AtheraDbContext db,
+            HttpContext httpContext,
+            CancellationToken ct) =>
+        {
+            return await ExecuteMutatingFinanceScopeAsync(
+                tenantId,
+                entityId,
+                [PermissionCodes.FinanceJournalPost, PermissionCodes.FinanceConfigManage],
+                "Your active grants for this legal entity do not permit closing fiscal years.",
+                userManager,
+                scopeExecutor,
+                httpContext,
+                async (scope, actorUserId, innerCt) =>
+                {
+                    var outcome = await FiscalYearService.CloseAsync(db, tenantId, entityId, scope.Entity.FunctionalCurrencyCode, fiscalYear, request?.Note, actorUserId, scope.EvaluatedAtUtc, innerCt);
+                    return await FiscalYearResultAsync(db, tenantId, entityId, fiscalYear, outcome, innerCt);
+                },
+                ct);
+        })
+        .RequireAuthorization()
+        .RequireRecentAuth()
+        .WithName("CloseFiscalYear")
+        .Produces<FiscalYearDto>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
+        .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+        .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+
+        app.MapPost(basePath + "/{fiscalYear:int}/reopen", async (
+            Guid tenantId,
+            Guid entityId,
+            int fiscalYear,
+            ReopenFiscalYearRequest request,
+            UserManager<ApplicationUser> userManager,
+            TenantScopeExecutor scopeExecutor,
+            AtheraDbContext db,
+            HttpContext httpContext,
+            CancellationToken ct) =>
+        {
+            return await ExecuteMutatingFinanceScopeAsync(
+                tenantId,
+                entityId,
+                [PermissionCodes.FinanceConfigManage],
+                "Your active grants for this legal entity do not permit reopening fiscal years.",
+                userManager,
+                scopeExecutor,
+                httpContext,
+                async (scope, actorUserId, innerCt) =>
+                {
+                    var outcome = await FiscalYearService.ReopenAsync(db, tenantId, entityId, scope.Entity.FunctionalCurrencyCode, fiscalYear, request.Reason, actorUserId, scope.EvaluatedAtUtc, innerCt);
+                    return await FiscalYearResultAsync(db, tenantId, entityId, fiscalYear, outcome, innerCt);
+                },
+                ct);
+        })
+        .RequireAuthorization()
+        .RequireRecentAuth()
+        .WithName("ReopenFiscalYear")
+        .Produces<FiscalYearDto>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
+        .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+        .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+    }
+
+    private static async Task<IResult> FiscalYearResultAsync(AtheraDbContext db, Guid tenantId, Guid entityId, int fiscalYear, FiscalYearOutcome outcome, CancellationToken ct)
+    {
+        if (!outcome.Succeeded)
+        {
+            throw new AbortedFinanceException(outcome.FailureHttpStatus, outcome.ErrorCode ?? "fiscal_year_operation_failed", outcome.ErrorDetail ?? "Fiscal year operation failed.");
+        }
+
+        var items = await FiscalYearService.ListAsync(db, tenantId, entityId, ct);
+        var dtos = await ToFiscalYearDtosAsync(db, tenantId, entityId, items.Where(i => i.FiscalYear == fiscalYear).ToList(), ct);
+        return Results.Ok(dtos.Single());
+    }
+
+    private static async Task<IReadOnlyList<FiscalYearDto>> ToFiscalYearDtosAsync(AtheraDbContext db, Guid tenantId, Guid entityId, IReadOnlyList<FiscalYearSummary> items, CancellationToken ct)
+    {
+        var journalIds = items.Where(i => i.ClosingJournalId.HasValue).Select(i => i.ClosingJournalId!.Value).ToList();
+        var numbers = await db.JournalEntries.AsNoTracking()
+            .Where(j => j.TenantId == tenantId && j.LegalEntityId == entityId && journalIds.Contains(j.JournalId))
+            .ToDictionaryAsync(j => j.JournalId, j => j.JournalNumber, ct);
+        var userIds = items.Where(i => i.ClosedByUserId.HasValue).Select(i => i.ClosedByUserId!.Value).Distinct().ToList();
+        var names = await db.UserAccounts.AsNoTracking()
+            .Where(u => userIds.Contains(u.UserId))
+            .ToDictionaryAsync(u => u.UserId, u => u.DisplayName, ct);
+        return items.Select(i => new FiscalYearDto(
+            i.FiscalYear,
+            i.Status,
+            i.PeriodCount,
+            i.ClosedPeriodCount,
+            i.AdjustmentPeriodStatus,
+            i.ClosingJournalId,
+            i.ClosingJournalId is { } jid ? numbers.GetValueOrDefault(jid) : null,
+            i.ClosedAtUtc,
+            i.ClosedByUserId is { } uid ? names.GetValueOrDefault(uid) : null,
+            i.ReopenedAtUtc,
+            i.ReopenReason,
+            i.Blockers)).ToList();
     }
 
     private static void MapAccountMappingRoutes(IEndpointRouteBuilder app)
@@ -1085,7 +1265,8 @@ public static class FinanceEndpoints
                                 .Select(l => new GlJournalLineInput(l.AccountId, l.Description, l.DebitAmount, l.CreditAmount, l.PartnerId, l.ItemId, l.TaxCodeId))
                                 .ToList(),
                             actorUserId,
-                            scope.EvaluatedAtUtc),
+                            scope.EvaluatedAtUtc,
+                            request.UseAdjustmentPeriod),
                         innerCt);
 
                     if (!outcome.Succeeded || outcome.Request is null)
@@ -1479,7 +1660,8 @@ public static class FinanceEndpoints
                 && actorUserId != request.RequestedByUserId
                 && effectivePermissions.Contains(PermissionCodes.FinanceJournalApprove, StringComparer.Ordinal),
             request.Status == JournalRequestStatuses.Pending && actorUserId == request.RequestedByUserId,
-            lineDtos);
+            lineDtos,
+            request.UseAdjustmentPeriod);
     }
 
     private static async Task<IResult> ExecuteMutatingFinanceScopeAsync(

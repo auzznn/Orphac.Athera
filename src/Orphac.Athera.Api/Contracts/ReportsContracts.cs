@@ -46,11 +46,24 @@ public sealed record BalanceSheetReportDto(
     decimal TotalLiabilities,
     decimal TotalEquity,
     decimal CurrentEarnings,
+    decimal PriorYearsUnclosedEarnings,
     decimal TotalLiabilitiesAndEquity,
     bool IsBalanced,
     IReadOnlyList<StatementAccountLineDto> AssetLines,
     IReadOnlyList<StatementAccountLineDto> LiabilityLines,
     IReadOnlyList<StatementAccountLineDto> EquityLines);
+
+public sealed record CashFlowReportDto(
+    decimal NetIncome,
+    decimal OperatingActivities,
+    decimal InvestingActivities,
+    decimal FinancingActivities,
+    decimal NetChangeInCash,
+    decimal OpeningCash,
+    decimal ClosingCash,
+    bool IsReconciled,
+    IReadOnlyList<StatementAccountLineDto> OperatingLines,
+    IReadOnlyList<StatementAccountLineDto> FinancingLines);
 
 public sealed record ControlReconciliationRowDto(
     string PurposeCode,
@@ -77,6 +90,8 @@ public sealed record AgingBucketTotalsDto(
 public sealed record ReportPeriodDto(
     Guid PeriodId,
     string PeriodCode,
+    int FiscalYear,
+    int PeriodNumber,
     DateOnly StartDate,
     DateOnly EndDate,
     string Status,
@@ -103,6 +118,9 @@ public sealed record AccountingReportsOverviewResponse(
     TrialBalanceReportDto TrialBalance,
     ProfitAndLossReportDto ProfitAndLoss,
     BalanceSheetReportDto BalanceSheet,
+    CashFlowReportDto CashFlow,
+    Guid? FromPeriodId,
+    Guid? ToPeriodId,
     IReadOnlyList<ControlReconciliationRowDto> Reconciliations,
     AgingBucketTotalsDto ApAging,
     AgingBucketTotalsDto ArAging,

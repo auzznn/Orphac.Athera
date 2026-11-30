@@ -26,7 +26,12 @@ import {
   ApiProblemError,
   CloseFinancialPeriodRequest,
   closeFinancialPeriod,
-  createFinancialPeriod,
+  closeFiscalYear,
+  createFiscalYear,
+  fetchFiscalYears,
+  FiscalYearDto,
+  FiscalYearListResponse,
+  reopenFiscalYear,
   createGlAccount,
   createTaxCode,
   EntityWorkspaceDetailResponse,
@@ -143,6 +148,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const [detail, setDetail] = useState<EntityWorkspaceDetailResponse | null>(null);
   const [accountsData, setAccountsData] = useState<GlAccountListResponse | null>(null);
   const [periodsData, setPeriodsData] = useState<FinancialPeriodListResponse | null>(null);
+  const [fiscalYearsData, setFiscalYearsData] = useState<FiscalYearListResponse | null>(null);
   const [mappingsData, setMappingsData] = useState<AccountMappingListResponse | null>(null);
   const [taxData, setTaxData] = useState<TaxCodeListResponse | null>(null);
   const [journalsData, setJournalsData] = useState<PagedJournalsResponse | null>(null);
@@ -184,6 +190,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   } | null>(null);
   const [composerBusy, setComposerBusy] = useState(false);
   const [autoReverseOn, setAutoReverseOn] = useState("");
+  const [useAdjustmentPeriod, setUseAdjustmentPeriod] = useState(false);
 
   // Reversal state
   const [reversalDate, setReversalDate] = useState("2026-11-18");
@@ -215,18 +222,14 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const [mappingError, setMappingError] = useState<string | null>(null);
   const [mappingBusyPurpose, setMappingBusyPurpose] = useState<string | null>(null);
 
-  // New Period & Close state
-  const [newPeriodCode, setNewPeriodCode] = useState("");
-  const [newFiscalYear, setNewFiscalYear] = useState("2026");
-  const [newPeriodNumber, setNewPeriodNumber] = useState("12");
-  const [newPeriodStart, setNewPeriodStart] = useState("2026-12-01");
-  const [newPeriodEnd, setNewPeriodEnd] = useState("2026-12-31");
-  const [periodError, setPeriodError] = useState<{
-    field: "code" | "year" | "number" | "start" | "end" | "form";
-    message: string;
-  } | null>(null);
+  // Fiscal year & period close state
+  const [newFiscalYear, setNewFiscalYear] = useState("2027");
+  const [fiscalYearError, setFiscalYearError] = useState<string | null>(null);
+  const [fiscalYearBusy, setFiscalYearBusy] = useState<"create" | "close" | "reopen" | null>(null);
+  const [selectedFiscalYear, setSelectedFiscalYear] = useState<number | null>(null);
+  const [fiscalYearNote, setFiscalYearNote] = useState("");
+  const [fiscalYearReopenReason, setFiscalYearReopenReason] = useState("");
   const [periodCloseError, setPeriodCloseError] = useState<string | null>(null);
-  const [periodBusy, setPeriodBusy] = useState(false);
   const [closeNote, setCloseNote] = useState("");
   const [closeBusyId, setCloseBusyId] = useState<string | null>(null);
 
@@ -278,6 +281,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       fetchEntityWorkspaceDetail(tenantId, entityId),
       fetchGlAccounts(tenantId, entityId),
       fetchFinancialPeriods(tenantId, entityId),
+      fetchFiscalYears(tenantId, entityId),
       fetchAccountMappings(tenantId, entityId),
       fetchTaxCodes(tenantId, entityId),
       fetchJournals(tenantId, entityId, {
@@ -296,11 +300,19 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         return null;
       }),
     ])
-      .then(([entityRes, accRes, perRes, mapRes, taxRes, jrnRes, reqRes]) => {
+      .then(([entityRes, accRes, perRes, fyRes, mapRes, taxRes, jrnRes, reqRes]) => {
         if (!active) return;
         setDetail(entityRes);
         setAccountsData(accRes);
         setPeriodsData(perRes);
+        setFiscalYearsData(fyRes);
+        setSelectedFiscalYear((prev) =>
+          prev !== null && fyRes.items.some((y) => Number(y.fiscalYear) === prev)
+            ? prev
+            : fyRes.items[0]
+              ? Number(fyRes.items[0].fiscalYear)
+              : null,
+        );
         setMappingsData(mapRes);
         setTaxData(taxRes);
         setJournalsData(jrnRes);
@@ -429,6 +441,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         currencyCode: detail.entity.functionalCurrencyCode,
         description: memo.trim(),
         autoReverseOn: autoReverseOn || null,
+        useAdjustmentPeriod,
         lines: draftLines.map((l) => ({
           accountId: l.accountId,
           description: l.description.trim() || null,
@@ -442,6 +455,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       setSourceEventKey("");
       setMemo("");
       setAutoReverseOn("");
+      setUseAdjustmentPeriod(false);
       setSelectedJournalRequestId(created.journalRequestId);
       setSelectedJournalRequest(created);
       setSubmittedRequestNotice(true);
@@ -449,7 +463,9 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
     } catch (err) {
       const apiErr = err as ApiProblemError;
       const field =
-        apiErr.errorCode === "period_closed" || apiErr.errorCode === "period_not_found_for_date"
+        apiErr.errorCode === "period_closed" ||
+        apiErr.errorCode === "period_not_found_for_date" ||
+        apiErr.errorCode === "adjustment_period_date_invalid"
           ? "date"
           : apiErr.errorCode === "journal_request_reference_conflict"
             ? "sourceKey"
@@ -616,52 +632,55 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
     }
   }
 
-  async function handleCreatePeriod(e: React.FormEvent) {
+  async function handleCreateFiscalYear(e: React.FormEvent) {
     e.preventDefault();
     const yr = Number(newFiscalYear);
-    const num = Number(newPeriodNumber);
-    if (!newPeriodCode.trim()) {
-      setPeriodError({ field: "code", message: t.finance.validation.periodCodeRequired });
-      return;
-    }
     if (!Number.isInteger(yr) || yr < 2000 || yr > 2100) {
-      setPeriodError({ field: "year", message: t.finance.validation.periodYearInvalid });
+      setFiscalYearError(t.finance.fiscalYears.yearInvalid);
       return;
     }
-    if (!Number.isInteger(num) || num < 1 || num > 13) {
-      setPeriodError({ field: "number", message: t.finance.validation.periodNumberInvalid });
-      return;
-    }
-    if (!newPeriodStart) {
-      setPeriodError({ field: "start", message: t.finance.validation.periodDatesInvalid });
-      return;
-    }
-    if (!newPeriodEnd || newPeriodEnd < newPeriodStart) {
-      setPeriodError({ field: "end", message: t.finance.validation.periodDatesInvalid });
-      return;
-    }
-
-    setPeriodBusy(true);
-    setPeriodError(null);
-    setPeriodCloseError(null);
+    setFiscalYearBusy("create");
+    setFiscalYearError(null);
     try {
-      await createFinancialPeriod(tenantId, entityId, {
-        periodCode: newPeriodCode.trim(),
-        fiscalYear: yr,
-        periodNumber: num,
-        startDate: newPeriodStart,
-        endDate: newPeriodEnd,
-      });
-      setNewPeriodCode("");
+      await createFiscalYear(tenantId, entityId, yr);
+      setSelectedFiscalYear(yr);
       setReloadNonce((n) => n + 1);
     } catch (err) {
-      const apiErr = err as ApiProblemError;
-      setPeriodError({
-        field: apiErr.errorCode === "financial_period_conflict" ? "code" : "form",
-        message: resolveError(apiErr),
-      });
+      setFiscalYearError(resolveError(err as ApiProblemError));
     } finally {
-      setPeriodBusy(false);
+      setFiscalYearBusy(null);
+    }
+  }
+
+  async function handleCloseFiscalYear(year: number) {
+    setFiscalYearBusy("close");
+    setFiscalYearError(null);
+    try {
+      await closeFiscalYear(tenantId, entityId, year, fiscalYearNote.trim() || null);
+      setFiscalYearNote("");
+      setReloadNonce((n) => n + 1);
+    } catch (err) {
+      setFiscalYearError(resolveError(err as ApiProblemError));
+    } finally {
+      setFiscalYearBusy(null);
+    }
+  }
+
+  async function handleReopenFiscalYear(year: number) {
+    if (!fiscalYearReopenReason.trim()) {
+      setFiscalYearError(t.finance.fiscalYears.reopenReasonRequired);
+      return;
+    }
+    setFiscalYearBusy("reopen");
+    setFiscalYearError(null);
+    try {
+      await reopenFiscalYear(tenantId, entityId, year, fiscalYearReopenReason.trim());
+      setFiscalYearReopenReason("");
+      setReloadNonce((n) => n + 1);
+    } catch (err) {
+      setFiscalYearError(resolveError(err as ApiProblemError));
+    } finally {
+      setFiscalYearBusy(null);
     }
   }
 
@@ -1074,6 +1093,22 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       {t.finance.journalRequests.autoReverseHint}
                     </p>
                   </div>
+                  <div className="sm:col-span-8">
+                    <label className="mt-6 flex items-start gap-2 text-sm text-ink">
+                      <input
+                        id="journal-adjustment-period"
+                        type="checkbox"
+                        checked={useAdjustmentPeriod}
+                        onChange={(e) => setUseAdjustmentPeriod(e.target.checked)}
+                        aria-describedby="journal-adjustment-period-hint"
+                        className="mt-0.5 h-4 w-4"
+                      />
+                      <span>{t.finance.journalRequests.adjustmentPeriodLabel}</span>
+                    </label>
+                    <p id="journal-adjustment-period-hint" className="mt-1 text-xs leading-relaxed text-pebble">
+                      {t.finance.journalRequests.adjustmentPeriodHint}
+                    </p>
+                  </div>
                 </div>
 
                 <div className="space-y-2.5 border-t border-hairline pt-3">
@@ -1355,6 +1390,11 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 <div className="flex flex-wrap gap-2 text-xs">
                   <span className="rounded-full bg-warn-wash px-2.5 py-1 font-semibold text-warn">{requestStatusLabel(selectedJournalRequest.status)}</span>
                   <span className="rounded-full bg-canvas px-2.5 py-1 font-semibold text-pebble">{requestKindLabel(selectedJournalRequest.kind)}</span>
+                  {selectedJournalRequest.useAdjustmentPeriod ? (
+                    <span className="rounded-full border border-hairline px-2.5 py-1 font-semibold text-pebble">
+                      {t.finance.journalRequests.adjustmentPeriodTag}
+                    </span>
+                  ) : null}
                   {selectedJournalRequest.postedJournalNumber ? (
                     <button
                       type="button"
@@ -2142,6 +2182,214 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
       {activeTab === "tax" ? (
         <div id="panel-tax" role="tabpanel" aria-labelledby="tab-btn-tax" className="space-y-6">
+          <section id="fiscal-years" className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="border-b border-hairline bg-canvas px-4 py-2.5">
+              <h2 className="text-xs font-semibold text-ink">{t.finance.fiscalYears.title}</h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-pebble">{t.finance.fiscalYears.intro}</p>
+            </div>
+
+            {canManageConfig ? (
+              <form onSubmit={handleCreateFiscalYear} noValidate className="flex flex-wrap items-end gap-3 border-b border-hairline p-4">
+                <div>
+                  <label htmlFor="new-fiscal-year" className="block text-xs font-semibold text-pebble">
+                    {t.finance.fiscalYears.createLabel}
+                  </label>
+                  <input
+                    id="new-fiscal-year"
+                    type="number"
+                    min="2000"
+                    max="2100"
+                    value={newFiscalYear}
+                    onChange={(e) => {
+                      setNewFiscalYear(e.target.value);
+                      if (fiscalYearError) setFiscalYearError(null);
+                    }}
+                    className="font-code mt-1 h-9 w-28 rounded-sm border border-control bg-surface px-2.5 text-sm tabular-nums text-ink"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={fiscalYearBusy !== null}
+                  className="inline-flex min-h-9 items-center justify-center rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
+                >
+                  {fiscalYearBusy === "create" ? t.finance.fiscalYears.createBusy : t.finance.fiscalYears.createButton}
+                </button>
+              </form>
+            ) : null}
+
+            {fiscalYearError ? (
+              <p role="alert" className="border-b border-hairline px-4 py-2 text-xs font-medium text-danger">
+                {fiscalYearError}
+              </p>
+            ) : null}
+
+            {!fiscalYearsData || fiscalYearsData.items.length === 0 ? (
+              <p className="p-4 text-sm text-pebble">{t.finance.fiscalYears.empty}</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-[13px]">
+                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                    <tr>
+                      <th scope="col" className="px-4 py-2.5">{t.finance.fiscalYears.colYear}</th>
+                      <th scope="col" className="px-4 py-2.5">{t.finance.fiscalYears.colStatus}</th>
+                      <th scope="col" className="px-4 py-2.5">{t.finance.fiscalYears.colPeriods}</th>
+                      <th scope="col" className="px-4 py-2.5">{t.finance.fiscalYears.colAdjustment}</th>
+                      <th scope="col" className="px-4 py-2.5">{t.finance.fiscalYears.colClosing}</th>
+                      <th scope="col" className="px-4 py-2.5 text-right">{t.finance.fiscalYears.colAction}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {fiscalYearsData.items.map((y) => {
+                      const year = Number(y.fiscalYear);
+                      const selected = selectedFiscalYear === year;
+                      return (
+                        <tr
+                          key={year}
+                          aria-selected={selected}
+                          className={`block border-b border-hairline p-3 last:border-b-0 md:table-row md:p-0 ${selected ? "bg-cobalt-wash" : ""}`}
+                        >
+                          <td className="block pb-1 md:table-cell md:px-4 md:py-2.5">
+                            <span className="font-code font-semibold text-ink">{year}</span>
+                          </td>
+                          <td className="block pb-1 md:table-cell md:px-4 md:py-2.5">
+                            <PeriodStatusBadge
+                              status={y.status}
+                              label={y.status === "CLOSED" ? t.finance.fiscalYears.statusClosed : t.finance.fiscalYears.statusOpen}
+                            />
+                          </td>
+                          <td className="block pb-1 md:table-cell md:px-4 md:py-2.5">
+                            <span className="mr-1.5 font-medium text-pebble md:hidden">{t.finance.fiscalYears.colPeriods}:</span>
+                            <span className="font-code tabular-nums text-ink">{Number(y.closedPeriodCount)} / 12</span>
+                          </td>
+                          <td className="block pb-1 md:table-cell md:px-4 md:py-2.5">
+                            <span className="mr-1.5 font-medium text-pebble md:hidden">{t.finance.fiscalYears.colAdjustment}:</span>
+                            <span className="text-ink">
+                              {y.adjustmentPeriodStatus
+                                ? (t.finance.periodStatusLabels[y.adjustmentPeriodStatus] ?? y.adjustmentPeriodStatus)
+                                : t.finance.fiscalYears.adjustmentMissing}
+                            </span>
+                          </td>
+                          <td className="block pb-1 md:table-cell md:px-4 md:py-2.5">
+                            <span className="mr-1.5 font-medium text-pebble md:hidden">{t.finance.fiscalYears.colClosing}:</span>
+                            <span className="font-code text-ink">{y.closingJournalNumber ?? "—"}</span>
+                          </td>
+                          <td className="block md:table-cell md:px-4 md:py-2.5 md:text-right">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedFiscalYear(year);
+                                setFiscalYearError(null);
+                              }}
+                              className="inline-flex min-h-8 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
+                            >
+                              {t.finance.fiscalYears.colAction} {year}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {(() => {
+              const y: FiscalYearDto | undefined = fiscalYearsData?.items.find((x) => Number(x.fiscalYear) === selectedFiscalYear);
+              if (!y) return null;
+              const year = Number(y.fiscalYear);
+              const closed = y.status === "CLOSED";
+              return (
+                <div id="fiscal-year-detail" className="space-y-3 border-t border-hairline p-4">
+                  <h3 className="text-xs font-semibold text-ink">
+                    {t.finance.fiscalYears.title} {year} ·{" "}
+                    {closed ? t.finance.fiscalYears.statusClosed : t.finance.fiscalYears.statusOpen}
+                  </h3>
+                  {closed && y.closedByDisplayName && y.closedAtUtc ? (
+                    <p className="text-xs text-pebble">
+                      {t.finance.fiscalYears.closedBy} {y.closedByDisplayName} · {formatJakartaDateTime(y.closedAtUtc, locale)}
+                    </p>
+                  ) : null}
+                  {!closed && y.reopenReason ? (
+                    <p className="text-xs text-pebble">
+                      {t.finance.fiscalYears.reopenedReason}: {y.reopenReason}
+                    </p>
+                  ) : null}
+                  {!closed ? (
+                    y.blockers.length > 0 ? (
+                      <div className="rounded-sm border border-warn bg-warn-wash p-3">
+                        <p className="text-xs font-semibold text-warn">{t.finance.fiscalYears.blockersLabel}</p>
+                        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-ink">
+                          {y.blockers.map((b) => (
+                            <li key={b}>{t.finance.fiscalYears[`blocker_${b}`] ?? b}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : (
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-ok">
+                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        {t.finance.fiscalYears.readyToClose}
+                      </p>
+                    )
+                  ) : null}
+
+                  {!closed && (canPost || canManageConfig) ? (
+                    <div className="flex flex-wrap items-end gap-3">
+                      <div className="min-w-[240px] flex-1">
+                        <label htmlFor="fiscal-year-note" className="block text-xs font-semibold text-pebble">
+                          {t.finance.fiscalYears.closeNoteLabel}
+                        </label>
+                        <input
+                          id="fiscal-year-note"
+                          type="text"
+                          value={fiscalYearNote}
+                          onChange={(e) => setFiscalYearNote(e.target.value)}
+                          className="mt-1 min-h-9 w-full max-w-md rounded-sm border border-control bg-surface px-3 text-sm text-ink"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        disabled={fiscalYearBusy !== null || y.blockers.length > 0}
+                        onClick={() => handleCloseFiscalYear(year)}
+                        aria-describedby="fiscal-year-close-hint"
+                        className="inline-flex min-h-9 items-center rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
+                      >
+                        {fiscalYearBusy === "close" ? t.finance.fiscalYears.closeBusy : t.finance.fiscalYears.closeButton}
+                      </button>
+                      <p id="fiscal-year-close-hint" className="w-full text-xs leading-relaxed text-pebble">
+                        {t.finance.fiscalYears.closeHint}
+                      </p>
+                    </div>
+                  ) : null}
+
+                  {closed && canManageConfig ? (
+                    <div className="flex flex-wrap items-end gap-3">
+                      <div className="min-w-[240px] flex-1">
+                        <label htmlFor="fiscal-year-reopen-reason" className="block text-xs font-semibold text-pebble">
+                          {t.finance.fiscalYears.reopenReasonLabel}
+                        </label>
+                        <input
+                          id="fiscal-year-reopen-reason"
+                          type="text"
+                          value={fiscalYearReopenReason}
+                          onChange={(e) => setFiscalYearReopenReason(e.target.value)}
+                          className="mt-1 min-h-9 w-full max-w-md rounded-sm border border-control bg-surface px-3 text-sm text-ink"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        disabled={fiscalYearBusy !== null}
+                        onClick={() => handleReopenFiscalYear(year)}
+                        className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-danger hover:bg-danger-wash disabled:opacity-60"
+                      >
+                        {fiscalYearBusy === "reopen" ? t.finance.fiscalYears.reopenBusy : t.finance.fiscalYears.reopenButton}
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })()}
+          </section>
+
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
             <div className="border-b border-hairline bg-canvas px-4 py-2.5">
               <h2 className="text-xs font-semibold text-ink">{t.finance.periodsTitle}</h2>
@@ -2149,125 +2397,8 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
             {canManageConfig ? (
               <div className="space-y-4 border-b border-hairline p-4">
-                <form onSubmit={handleCreatePeriod} noValidate className="space-y-3">
-                  <h3 className="text-xs font-semibold text-ink">{t.finance.addPeriodTitle}</h3>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-                    <div className="sm:col-span-2">
-                      <label htmlFor="new-period-code" className="block text-xs font-semibold text-pebble">
-                        {t.finance.periodCodeLabel}
-                      </label>
-                      <input
-                        id="new-period-code"
-                        type="text"
-                        value={newPeriodCode}
-                        onChange={(e) => {
-                          setNewPeriodCode(e.target.value);
-                          if (periodError) setPeriodError(null);
-                        }}
-                        placeholder="2026-12"
-                        aria-invalid={periodError?.field === "code"}
-                        aria-describedby={periodError?.field === "code" ? "period-error" : undefined}
-                        className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-sm text-ink ${
-                          periodError?.field === "code" ? "border-danger" : "border-control"
-                        }`}
-                      />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label htmlFor="new-fiscal-year" className="block text-xs font-semibold text-pebble">
-                        {t.finance.fiscalYearLabel}
-                      </label>
-                      <input
-                        id="new-fiscal-year"
-                        type="number"
-                        value={newFiscalYear}
-                        onChange={(e) => {
-                          setNewFiscalYear(e.target.value);
-                          if (periodError) setPeriodError(null);
-                        }}
-                        aria-invalid={periodError?.field === "year"}
-                        aria-describedby={periodError?.field === "year" ? "period-error" : undefined}
-                        className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-sm tabular-nums text-ink ${
-                          periodError?.field === "year" ? "border-danger" : "border-control"
-                        }`}
-                      />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label htmlFor="new-period-number" className="block text-xs font-semibold text-pebble">
-                        {t.finance.periodNumberLabel}
-                      </label>
-                      <input
-                        id="new-period-number"
-                        type="number"
-                        min="1"
-                        max="13"
-                        value={newPeriodNumber}
-                        onChange={(e) => {
-                          setNewPeriodNumber(e.target.value);
-                          if (periodError) setPeriodError(null);
-                        }}
-                        aria-invalid={periodError?.field === "number"}
-                        aria-describedby={periodError?.field === "number" ? "period-error" : undefined}
-                        className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2.5 text-sm tabular-nums text-ink ${
-                          periodError?.field === "number" ? "border-danger" : "border-control"
-                        }`}
-                      />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label htmlFor="new-period-start" className="block text-xs font-semibold text-pebble">
-                        {t.finance.startDateLabel}
-                      </label>
-                      <input
-                        id="new-period-start"
-                        type="date"
-                        value={newPeriodStart}
-                        onChange={(e) => {
-                          setNewPeriodStart(e.target.value);
-                          if (periodError) setPeriodError(null);
-                        }}
-                        aria-invalid={periodError?.field === "start"}
-                        aria-describedby={periodError?.field === "start" ? "period-error" : undefined}
-                        className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2 text-xs tabular-nums text-ink ${
-                          periodError?.field === "start" ? "border-danger" : "border-control"
-                        }`}
-                      />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label htmlFor="new-period-end" className="block text-xs font-semibold text-pebble">
-                        {t.finance.endDateLabel}
-                      </label>
-                      <input
-                        id="new-period-end"
-                        type="date"
-                        value={newPeriodEnd}
-                        onChange={(e) => {
-                          setNewPeriodEnd(e.target.value);
-                          if (periodError) setPeriodError(null);
-                        }}
-                        aria-invalid={periodError?.field === "end"}
-                        aria-describedby={periodError?.field === "end" ? "period-error" : undefined}
-                        className={`font-code mt-1 h-9 w-full rounded-sm border bg-surface px-2 text-xs tabular-nums text-ink ${
-                          periodError?.field === "end" ? "border-danger" : "border-control"
-                        }`}
-                      />
-                    </div>
-                    <div className="flex items-end sm:col-span-2">
-                      <button
-                        type="submit"
-                        disabled={periodBusy}
-                        className="inline-flex min-h-9 w-full items-center justify-center rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
-                      >
-                        {periodBusy ? t.finance.createPeriodBusy : t.finance.createPeriodButton}
-                      </button>
-                    </div>
-                  </div>
-                  {periodError ? (
-                    <p id="period-error" role="alert" className="text-xs font-medium text-danger">
-                      {periodError.message}
-                    </p>
-                  ) : null}
-                </form>
 
-                <div id="period-close-strip" className="space-y-2 border-t border-hairline pt-3">
+                <div id="period-close-strip" className="space-y-2">
                   <div className="flex flex-wrap items-end gap-3">
                     <div className="min-w-[240px] flex-1">
                       <label htmlFor="period-close-note" className="block text-xs font-semibold text-pebble">
@@ -2312,6 +2443,11 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         <span className="font-code font-semibold whitespace-nowrap text-ink">
                           {p.periodCode}
                         </span>
+                        {Number(p.periodNumber) === 13 ? (
+                          <span className="ml-2 rounded-full border border-hairline px-2 py-0.5 text-xs text-pebble">
+                            {t.finance.fiscalYears.adjustmentTag}
+                          </span>
+                        ) : null}
                       </td>
                       <td className="block pb-1 md:table-cell md:px-4 md:py-2.5">
                         <span className="mr-1.5 font-medium text-pebble md:hidden">

@@ -75,6 +75,8 @@ export type FinancialPeriodDto = components["schemas"]["FinancialPeriodDto"];
 export type FinancialPeriodListResponse = components["schemas"]["FinancialPeriodListResponse"];
 export type CreateFinancialPeriodRequest = components["schemas"]["CreateFinancialPeriodRequest"];
 export type CloseFinancialPeriodRequest = components["schemas"]["CloseFinancialPeriodRequest"];
+export type FiscalYearDto = components["schemas"]["FiscalYearDto"];
+export type FiscalYearListResponse = components["schemas"]["FiscalYearListResponse"];
 export type AccountMappingDto = components["schemas"]["AccountMappingDto"];
 export type AccountMappingListResponse = components["schemas"]["AccountMappingListResponse"];
 export type UpsertAccountMappingRequest = components["schemas"]["UpsertAccountMappingRequest"];
@@ -1175,6 +1177,82 @@ export async function createFinancialPeriod(
       params: { path: { tenantId, entityId } },
       headers: { "X-CSRF-Token": csrf },
       body: payload,
+      cache: "no-store",
+    },
+  );
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function fetchFiscalYears(tenantId: string, entityId: string): Promise<FiscalYearListResponse> {
+  const { data, error, response } = await rawClient.GET(
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fiscal-years",
+    { params: { path: { tenantId, entityId } }, cache: "no-store" },
+  );
+  if (error || !data) throw extractProblemError(error, (response as Response).status);
+  return data;
+}
+
+export async function createFiscalYear(tenantId: string, entityId: string, fiscalYear: number): Promise<FiscalYearDto> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST(
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fiscal-years",
+    {
+      params: { path: { tenantId, entityId } },
+      headers: { "X-CSRF-Token": csrf },
+      body: { fiscalYear },
+      cache: "no-store",
+    },
+  );
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function closeFiscalYear(
+  tenantId: string,
+  entityId: string,
+  fiscalYear: number,
+  note: string | null,
+): Promise<FiscalYearDto> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST(
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fiscal-years/{fiscalYear}/close",
+    {
+      params: { path: { tenantId, entityId, fiscalYear } },
+      headers: { "X-CSRF-Token": csrf },
+      body: { note },
+      cache: "no-store",
+    },
+  );
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function reopenFiscalYear(
+  tenantId: string,
+  entityId: string,
+  fiscalYear: number,
+  reason: string,
+): Promise<FiscalYearDto> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST(
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fiscal-years/{fiscalYear}/reopen",
+    {
+      params: { path: { tenantId, entityId, fiscalYear } },
+      headers: { "X-CSRF-Token": csrf },
+      body: { reason },
       cache: "no-store",
     },
   );
@@ -3528,6 +3606,7 @@ export type TrialBalanceReportDto = components["schemas"]["TrialBalanceReportDto
 export type StatementAccountLineDto = components["schemas"]["StatementAccountLineDto"];
 export type ProfitAndLossReportDto = components["schemas"]["ProfitAndLossReportDto"];
 export type BalanceSheetReportDto = components["schemas"]["BalanceSheetReportDto"];
+export type CashFlowReportDto = components["schemas"]["CashFlowReportDto"];
 export type ControlReconciliationRowDto = components["schemas"]["ControlReconciliationRowDto"];
 export type AgingBucketTotalsDto = components["schemas"]["AgingBucketTotalsDto"];
 export type ReportPeriodDto = components["schemas"]["ReportPeriodDto"];
@@ -3544,7 +3623,7 @@ export type ReopenPeriodRequest = components["schemas"]["ReopenPeriodRequest"];
 export async function fetchAccountingReportsOverview(
   tenantId: string,
   entityId: string,
-  options?: { periodId?: string; asOfDate?: string },
+  options?: { periodId?: string; fromPeriodId?: string; toPeriodId?: string; asOfDate?: string },
 ): Promise<AccountingReportsOverviewResponse> {
   const { data, error, response } = await rawClient.GET(
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/overview",
@@ -3552,8 +3631,13 @@ export async function fetchAccountingReportsOverview(
       params: {
         path: { tenantId, entityId },
         query:
-          options?.periodId || options?.asOfDate
-            ? { periodId: options.periodId, asOfDate: options.asOfDate }
+          options?.periodId || options?.fromPeriodId || options?.toPeriodId || options?.asOfDate
+            ? {
+                periodId: options.periodId,
+                fromPeriodId: options.fromPeriodId,
+                toPeriodId: options.toPeriodId,
+                asOfDate: options.asOfDate,
+              }
             : undefined,
       },
       cache: "no-store",

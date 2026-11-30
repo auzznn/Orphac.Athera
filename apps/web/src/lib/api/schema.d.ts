@@ -852,6 +852,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fiscal-years": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFiscalYears"];
+        put?: never;
+        post: operations["CreateFiscalYear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fiscal-years/{fiscalYear}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CloseFiscalYear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fiscal-years/{fiscalYear}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReopenFiscalYear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/finance/account-mappings": {
         parameters: {
             query?: never;
@@ -2691,6 +2739,11 @@ export interface components {
             trialBalance: components["schemas"]["TrialBalanceReportDto"];
             profitAndLoss: components["schemas"]["ProfitAndLossReportDto"];
             balanceSheet: components["schemas"]["BalanceSheetReportDto"];
+            cashFlow: components["schemas"]["CashFlowReportDto"];
+            /** Format: uuid */
+            fromPeriodId: null | string;
+            /** Format: uuid */
+            toPeriodId: null | string;
             reconciliations: components["schemas"]["ControlReconciliationRowDto"][];
             apAging: components["schemas"]["AgingBucketTotalsDto"];
             arAging: components["schemas"]["AgingBucketTotalsDto"];
@@ -2922,6 +2975,8 @@ export interface components {
             totalEquity: number | string;
             /** Format: double */
             currentEarnings: number | string;
+            /** Format: double */
+            priorYearsUnclosedEarnings: number | string;
             /** Format: double */
             totalLiabilitiesAndEquity: number | string;
             isBalanced: boolean;
@@ -3159,6 +3214,25 @@ export interface components {
             /** Format: date-time */
             createdAtUtc: string;
         };
+        CashFlowReportDto: {
+            /** Format: double */
+            netIncome: number | string;
+            /** Format: double */
+            operatingActivities: number | string;
+            /** Format: double */
+            investingActivities: number | string;
+            /** Format: double */
+            financingActivities: number | string;
+            /** Format: double */
+            netChangeInCash: number | string;
+            /** Format: double */
+            openingCash: number | string;
+            /** Format: double */
+            closingCash: number | string;
+            isReconciled: boolean;
+            operatingLines: components["schemas"]["StatementAccountLineDto"][];
+            financingLines: components["schemas"]["StatementAccountLineDto"][];
+        };
         ClearingReconciliationProofDto: {
             /** Format: double */
             glOutboundClearingCreditNetBalance: number | string;
@@ -3173,6 +3247,9 @@ export interface components {
         CloseFinancialPeriodRequest: {
             note: null | string;
             hardLock: boolean;
+        };
+        CloseFiscalYearRequest: {
+            note: null | string;
         };
         CloseOrCancelPoRequest: {
             reason: string;
@@ -3321,6 +3398,10 @@ export interface components {
             startDate: string;
             /** Format: date */
             endDate: string;
+        };
+        CreateFiscalYearRequest: {
+            /** Format: int32 */
+            fiscalYear: number | string;
         };
         CreateGlAccountRequest: {
             accountCode: string;
@@ -4102,6 +4183,29 @@ export interface components {
         };
         FinancialPeriodListResponse: {
             items: components["schemas"]["FinancialPeriodDto"][];
+        };
+        FiscalYearDto: {
+            /** Format: int32 */
+            fiscalYear: number | string;
+            status: string;
+            /** Format: int32 */
+            periodCount: number | string;
+            /** Format: int32 */
+            closedPeriodCount: number | string;
+            adjustmentPeriodStatus: null | string;
+            /** Format: uuid */
+            closingJournalId: null | string;
+            closingJournalNumber: null | string;
+            /** Format: date-time */
+            closedAtUtc: null | string;
+            closedByDisplayName: null | string;
+            /** Format: date-time */
+            reopenedAtUtc: null | string;
+            reopenReason: null | string;
+            blockers: string[];
+        };
+        FiscalYearListResponse: {
+            items: components["schemas"]["FiscalYearDto"][];
         };
         FulfillableSalesOrderDto: {
             /** Format: uuid */
@@ -4956,6 +5060,7 @@ export interface components {
             canDecide: boolean;
             canCancel: boolean;
             lines: components["schemas"]["JournalLineDto"][];
+            useAdjustmentPeriod: boolean;
         };
         JournalRequestListItemDto: {
             /** Format: uuid */
@@ -6259,6 +6364,9 @@ export interface components {
             releaseReference: string;
             idempotencyKey: string;
         };
+        ReopenFiscalYearRequest: {
+            reason: null | string;
+        };
         ReopenPeriodRequest: {
             reason: string;
         };
@@ -6302,6 +6410,10 @@ export interface components {
             /** Format: uuid */
             periodId: string;
             periodCode: string;
+            /** Format: int32 */
+            fiscalYear: number | string;
+            /** Format: int32 */
+            periodNumber: number | string;
             /** Format: date */
             startDate: string;
             /** Format: date */
@@ -7076,6 +7188,8 @@ export interface components {
             lines: components["schemas"]["JournalLineInputDto"][];
             /** Format: date */
             autoReverseOn: null | string;
+            /** @default false */
+            useAdjustmentPeriod: boolean;
         };
         SubmitJournalReversalRequest: {
             /** Format: date */
@@ -10954,6 +11068,274 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FinancialPeriodDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListFiscalYears: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalYearListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CreateFiscalYear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFiscalYearRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalYearDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CloseFiscalYear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                fiscalYear: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["CloseFiscalYearRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalYearDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ReopenFiscalYear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                fiscalYear: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenFiscalYearRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalYearDto"];
                 };
             };
             /** @description Bad Request */
@@ -17762,6 +18144,8 @@ export interface operations {
         parameters: {
             query?: {
                 periodId?: string;
+                fromPeriodId?: string;
+                toPeriodId?: string;
                 asOfDate?: string;
             };
             header?: never;
@@ -17780,6 +18164,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountingReportsOverviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Forbidden */

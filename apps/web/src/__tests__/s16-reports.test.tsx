@@ -76,6 +76,7 @@ const BASE_OVERVIEW: api.AccountingReportsOverviewResponse = {
     totalLiabilities: 0,
     totalEquity: 0,
     currentEarnings: 500000,
+    priorYearsUnclosedEarnings: 0,
     totalLiabilitiesAndEquity: 500000,
     isBalanced: true,
     assetLines: [
@@ -90,6 +91,20 @@ const BASE_OVERVIEW: api.AccountingReportsOverviewResponse = {
     liabilityLines: [],
     equityLines: [],
   },
+  cashFlow: {
+    netIncome: 500000,
+    operatingActivities: 0,
+    investingActivities: 0,
+    financingActivities: 0,
+    netChangeInCash: 500000,
+    openingCash: 0,
+    closingCash: 500000,
+    isReconciled: true,
+    operatingLines: [],
+    financingLines: [],
+  },
+  fromPeriodId: "per-1",
+  toPeriodId: "per-1",
   reconciliations: [
     {
       purposeCode: "CASH_BANK_CONTROL",
@@ -127,6 +142,8 @@ const BASE_OVERVIEW: api.AccountingReportsOverviewResponse = {
     {
       periodId: "per-1",
       periodCode: "2026-11",
+      fiscalYear: 2026,
+      periodNumber: 11,
       startDate: "2026-11-01",
       endDate: "2026-11-30",
       status: "OPEN",
@@ -136,6 +153,12 @@ const BASE_OVERVIEW: api.AccountingReportsOverviewResponse = {
   ],
   closeReviews: [],
 };
+
+const RANGE_PERIODS: api.ReportPeriodDto[] = [
+  { periodId: "per-1", periodCode: "2026-11", fiscalYear: 2026, periodNumber: 11, startDate: "2026-11-01", endDate: "2026-11-30", status: "OPEN", closeNote: null, closedAtUtc: null },
+  { periodId: "per-10", periodCode: "2026-10", fiscalYear: 2026, periodNumber: 10, startDate: "2026-10-01", endDate: "2026-10-31", status: "CLOSED", closeNote: null, closedAtUtc: null },
+  { periodId: "per-25", periodCode: "2025-12", fiscalYear: 2025, periodNumber: 12, startDate: "2025-12-01", endDate: "2025-12-31", status: "CLOSED", closeNote: null, closedAtUtc: null },
+];
 
 describe("S16 AccountingReportsPage", () => {
   beforeEach(() => {
@@ -251,5 +274,40 @@ describe("S16 AccountingReportsPage", () => {
         { note: "Bulan selesai", blockOnVariance: true },
       );
     });
+  });
+
+  it("S20 requests a same-year range and shows cash flow with prior-year earnings", async () => {
+    const spy = vi.spyOn(api, "fetchAccountingReportsOverview").mockResolvedValue({
+      ...BASE_OVERVIEW,
+      periods: RANGE_PERIODS,
+      balanceSheet: { ...BASE_OVERVIEW.balanceSheet, priorYearsUnclosedEarnings: 1250000 },
+      cashFlow: {
+        ...BASE_OVERVIEW.cashFlow,
+        operatingLines: [
+          { accountId: "acc-2100", accountCode: "2100", accountName: "Utang Usaha", accountType: "LIABILITY", amount: 75000 },
+        ],
+      },
+    });
+
+    render(
+      <LocaleProvider>
+        <AccountingReportsPage />
+      </LocaleProvider>,
+    );
+
+    const from = await screen.findByLabelText("Dari periode");
+    const fromValues = Array.from((from as HTMLSelectElement).options).map((o) => o.value);
+    expect(fromValues).toEqual(["per-10", "per-1"]); // other fiscal years are not offered
+
+    fireEvent.click(screen.getByRole("button", { name: "Tahun berjalan (YTD)" }));
+    await waitFor(() =>
+      expect(spy).toHaveBeenLastCalledWith(expect.any(String), expect.any(String), { toPeriodId: "per-1", fromPeriodId: "per-10" }),
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: /Laba Rugi|P&L/i }));
+    expect(screen.getByText("Arus Kas (Metode Tidak Langsung)")).toBeInTheDocument();
+    expect(screen.getByText("Arus kas cocok dengan perubahan saldo kas")).toBeInTheDocument();
+    expect(screen.getByText(/Utang Usaha/)).toBeInTheDocument();
+    expect(screen.getByText("Laba / (Rugi) tahun lalu belum ditutup")).toBeInTheDocument();
   });
 });

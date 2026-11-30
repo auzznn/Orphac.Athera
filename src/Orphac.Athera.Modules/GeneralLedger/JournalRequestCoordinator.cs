@@ -18,7 +18,8 @@ public sealed record SubmitJournalRequestCommand(
     DateOnly? AutoReverseOn,
     IReadOnlyList<GlJournalLineInput> Lines,
     Guid ActorUserId,
-    DateTimeOffset NowUtc);
+    DateTimeOffset NowUtc,
+    bool UseAdjustmentPeriod = false);
 
 public sealed record SubmitJournalReversalCommand(
     Guid TenantId,
@@ -102,6 +103,7 @@ public static class JournalRequestCoordinator
                 cmd.Lines,
                 cmd.ActorUserId,
                 cmd.NowUtc,
+                cmd.UseAdjustmentPeriod,
                 ct);
             if (!validation.Succeeded)
             {
@@ -117,7 +119,8 @@ public static class JournalRequestCoordinator
                 description,
                 cmd.AutoReverseOn,
                 null,
-                cmd.Lines);
+                cmd.Lines,
+                cmd.UseAdjustmentPeriod);
 
             var existing = await db.JournalRequests
                 .AsNoTracking()
@@ -152,6 +155,7 @@ public static class JournalRequestCoordinator
                 description,
                 totalDebit,
                 cmd.AutoReverseOn,
+                cmd.UseAdjustmentPeriod,
                 payloadHash,
                 cmd.ActorUserId,
                 cmd.NowUtc);
@@ -371,7 +375,8 @@ public static class JournalRequestCoordinator
                         $"jrq:{request.JournalRequestId:N}",
                         lines.Select(ToLineInput).ToList(),
                         cmd.ActorUserId,
-                        cmd.NowUtc),
+                        cmd.NowUtc,
+                        UseAdjustmentPeriod: request.UseAdjustmentPeriod),
                     ct);
                 if (!postOutcome.Succeeded || postOutcome.Journal is null)
                 {
@@ -484,6 +489,7 @@ public static class JournalRequestCoordinator
         IReadOnlyList<GlJournalLineInput> lines,
         Guid actorUserId,
         DateTimeOffset nowUtc,
+        bool useAdjustmentPeriod,
         CancellationToken ct) =>
         await GlPostingKernel.PostJournalAsync(
             db,
@@ -500,7 +506,8 @@ public static class JournalRequestCoordinator
                 "jrq:validation",
                 lines,
                 actorUserId,
-                nowUtc),
+                nowUtc,
+                UseAdjustmentPeriod: useAdjustmentPeriod),
             ct,
             validateOnly: true);
 

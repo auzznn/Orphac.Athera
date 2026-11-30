@@ -894,6 +894,7 @@ public static partial class DemoDataSeeder
         var pph23 = await EnsureGlAccountAsync(db, tenantId, entityId, "2220", "Utang PPh 23 Dipotong", GlAccountTypes.Liability, GlAccountCategories.WithholdingTaxPayable, hLiab.AccountId, true, false, nowUtc, ct);
 
         var capital = await EnsureGlAccountAsync(db, tenantId, entityId, "3100", "Modal Disetor", GlAccountTypes.Equity, GlAccountCategories.EquityCapital, hEquity.AccountId, true, false, nowUtc, ct);
+        var retainedEarnings = await EnsureGlAccountAsync(db, tenantId, entityId, "3200", "Laba Ditahan", GlAccountTypes.Equity, GlAccountCategories.EquityCapital, hEquity.AccountId, true, false, nowUtc, ct);
         var salesRev = await EnsureGlAccountAsync(db, tenantId, entityId, "4100", "Pendapatan Penjualan", GlAccountTypes.Revenue, GlAccountCategories.SalesRevenue, hRev.AccountId, true, false, nowUtc, ct);
         var cogs = await EnsureGlAccountAsync(db, tenantId, entityId, "5100", "Beban Pokok Penjualan (COGS)", GlAccountTypes.Expense, GlAccountCategories.CogsExpense, hExp.AccountId, true, false, nowUtc, ct);
         var ppv = await EnsureGlAccountAsync(db, tenantId, entityId, "5200", "Selisih Harga Pembelian (PPV)", GlAccountTypes.Expense, GlAccountCategories.PurchasePriceVariance, hExp.AccountId, true, false, nowUtc, ct);
@@ -901,6 +902,8 @@ public static partial class DemoDataSeeder
 
         await EnsurePeriodAsync(db, tenantId, entityId, "2026-10", 2026, 10, new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31), FinancialPeriodStatuses.Closed, nowUtc, ct);
         await EnsurePeriodAsync(db, tenantId, entityId, "2026-11", 2026, 11, new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30), FinancialPeriodStatuses.Open, nowUtc, ct);
+        await EnsurePeriodAsync(db, tenantId, entityId, "2026-12", 2026, 12, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31), FinancialPeriodStatuses.Open, nowUtc, ct);
+        await EnsurePeriodAsync(db, tenantId, entityId, "2026-13", 2026, 13, new DateOnly(2026, 12, 31), new DateOnly(2026, 12, 31), FinancialPeriodStatuses.Open, nowUtc, ct);
 
         await EnsureMappingAsync(db, tenantId, entityId, GlMappingPurposes.InventoryAsset, inv, actorUserId, nowUtc, ct);
         await EnsureMappingAsync(db, tenantId, entityId, GlMappingPurposes.GrniClearing, grni, actorUserId, nowUtc, ct);
@@ -914,6 +917,7 @@ public static partial class DemoDataSeeder
         await EnsureMappingAsync(db, tenantId, entityId, GlMappingPurposes.BankMainOperating, cash, actorUserId, nowUtc, ct);
         await EnsureMappingAsync(db, tenantId, entityId, GlMappingPurposes.SalesRevenueDefault, salesRev, actorUserId, nowUtc, ct);
         await EnsureMappingAsync(db, tenantId, entityId, GlMappingPurposes.CogsDefault, cogs, actorUserId, nowUtc, ct);
+        await EnsureMappingAsync(db, tenantId, entityId, GlMappingPurposes.RetainedEarnings, retainedEarnings, actorUserId, nowUtc, ct);
 
         var effFrom = new DateOnly(2025, 1, 1);
         await EnsureTaxCodeAsync(db, tenantId, entityId, "PPN-IN-11", "PPN Masukan Standar 11%", TaxFamilies.Ppn, TaxDirections.Input, TaxTreatmentClasses.StandardTaxable, 11m, 1, 1, true, false, ppnIn.AccountId, effFrom, "Configurable PPN Input 11% (OD-07)", nowUtc, ct);

@@ -1,0 +1,60 @@
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261130154521_17581
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (10ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test e2e/s20-fiscal-years.spec.ts
+
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/s20-fiscal-years.spec.ts:34:3 › S20 Fiscal years, period balances and statements › S20-E2E-01 create, close and reopen a fiscal year with blockers shown as text (6.2s)
+  ✘  2 [chromium] › e2e/s20-fiscal-years.spec.ts:85:3 › S20 Fiscal years, period balances and statements › S20-E2E-02 reports run a year-to-date range with balance-sheet earnings and a reconciled cash flow (45.2s)
+
+
+  1) [chromium] › e2e/s20-fiscal-years.spec.ts:85:3 › S20 Fiscal years, period balances and statements › S20-E2E-02 reports run a year-to-date range with balance-sheet earnings and a reconciled cash flow 
+
+    Test timeout of 45000ms exceeded.
+
+    Error: locator.getAttribute: Test timeout of 45000ms exceeded.
+    Call log:
+      - waiting for getByLabel(/^Sampai periode$|^To period$/).locator('option').filter({ hasText: '2026-11' }).first()
+
+
+      89 |
+      90 |     const toSelect = page.getByLabel(/^Sampai periode$|^To period$/);
+    > 91 |     const novValue = await toSelect.locator("option", { hasText: "2026-11" }).first().getAttribute("value");
+         |                                                                                       ^
+      92 |     await toSelect.selectOption(novValue!);
+      93 |     await page.getByRole("button", { name: /Tahun berjalan \(YTD\)|Year to date/ }).click();
+      94 |     await page.getByRole("tab", { name: /Laba Rugi|P&L/i }).click();
+        at /Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/e2e/s20-fiscal-years.spec.ts:91:87
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/s20-fiscal-years-S20-Fisca-1d2e2--and-a-reconciled-cash-flow-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/s20-fiscal-years-S20-Fisca-1d2e2--and-a-reconciled-cash-flow-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/s20-fiscal-years-S20-Fisca-1d2e2--and-a-reconciled-cash-flow-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/s20-fiscal-years-S20-Fisca-1d2e2--and-a-reconciled-cash-flow-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/s20-fiscal-years.spec.ts:85:3 › S20 Fiscal years, period balances and statements › S20-E2E-02 reports run a year-to-date range with balance-sheet earnings and a reconciled cash flow 
+  1 passed (57.3s)
+exit=1
