@@ -1,7 +1,7 @@
 # Orphac Athera — Persistent Engineering and UX Rules (Greenfield)
 
 ## Product / authority
-This is a **new codebase** for Athera; the Product Owner decides WHAT the product must do and whether each slice is accepted. The agent designs, implements, tests and documents within the preauthorized S00–S18 workstream. It **cannot sign its own acceptance**, alter material approved business policy or deploy live services without the Owner.
+This is a **new codebase** for Athera; the Product Owner decides WHAT the product must do and whether each slice is accepted. The agent designs, implements, tests and documents within the preauthorized S00–S18 workstream and, from 2026-11-30, S19–S42 (`docs/product/ATH-POST-MVP-SLICES-002.md`; S39 and S41 blocked). It **cannot sign its own acceptance**, alter material approved business policy or deploy live services without the Owner. Accounting-policy rulings the Owner delegated are recorded in `docs/decisions/ATH-CR-017-delegated-accounting-rulings.md`; new ones are appended there as delegated rulings, never as Owner signatures. Tax rates and treatments are not delegated.
 
 ## Stack
 - Next.js (security-patched stable), React, TypeScript, Tailwind/shadcn where useful.

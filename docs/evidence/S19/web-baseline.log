@@ -1,0 +1,31 @@
+### npm run typecheck (baseline)
+
+> @orphac-athera/web@0.1.0 typecheck
+> tsc --noEmit
+
+exit=0
+### npm run lint (baseline)
+
+> @orphac-athera/web@0.1.0 lint
+> eslint .
+
+exit=0
+### npm test (baseline)
+
+> @orphac-athera/web@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.0 /Users/Shared/Workspace/orphac/Orphac.Athera/apps/web
+
+
+ Test Files  23 passed (23)
+      Tests  82 passed (82)
+   Start at  21:01:58
+   Duration  5.88s (environment 38%, tests 34%, import 22%, setup 4%, transform 1%, worker 1%)
+
+Environment  jsdom was created 23 times · 13.36s total, 38% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+exit=0

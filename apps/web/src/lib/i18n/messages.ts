@@ -100,10 +100,9 @@ export interface Dictionary {
     fieldLocale: string;
     fieldLastLogin: string;
     fieldWorkspaceStatus: string;
+    workspaceAccessActive: string;
     fieldAuthorizedCount: string;
     fieldMfaStatus: string;
-    fieldDbVerification: string;
-    dbVerifiedValue: string;
     boundaryTitle: string;
     boundaryBody: string;
     nextStepHeading: string;
@@ -202,7 +201,7 @@ export interface Dictionary {
     colPermission: string;
     colReadiness: string;
     availableState: string;
-    permittedPlannedPrefix: string;
+    permittedPlannedState: string;
     notGrantedState: string;
     loadingEntity: string;
     unavailableTitle: string;
@@ -217,6 +216,7 @@ export interface Dictionary {
     lead: string;
     requestCardTitle: string;
     policyLabel: string;
+    policyLabels: Record<string, string>;
     permissionLabel: string;
     reasonLabel: string;
     reasonPlaceholder: string;
@@ -608,6 +608,7 @@ export interface Dictionary {
     taxDirectionLabels: Record<string, string>;
     taxTreatmentLabels: Record<string, string>;
     taxReviewLabels: Record<string, string>;
+    journalRequests: Record<string, string>;
     validation: {
       memoRequired: string;
       sourceKeyRequired: string;
@@ -886,6 +887,7 @@ export interface Dictionary {
     conservationBalancedTag: string;
     conservationMismatchTag: string;
     od01CapLabel: string;
+    excessDeliveryLabel: string;
     od01CapExceededTag: string;
     presetReleaseWithinCap: string;
     presetHoldAll: string;
@@ -1223,6 +1225,7 @@ export interface Dictionary {
     priceAdjustmentsTitle: string;
     emptyPriceAdjustments: string;
     policySectionTitle: string;
+    exactMatchPolicyLabel: string;
     taxTableTitle: string;
     createBillAction: string;
     composer: {
@@ -1342,6 +1345,9 @@ export interface Dictionary {
       ppToleranceShort: string;
       dqToleranceShort: string;
       bdLimitShort: string;
+      priceShort: string;
+      qtyShort: string;
+      balanceShort: string;
       effectiveShort: string;
     };
     evaluationStageLabels: Record<string, string>;
@@ -1353,6 +1359,7 @@ export interface Dictionary {
     taxRoleLabels: Record<string, string>;
     taxFamilyLabels: Record<string, string>;
     errors: Record<string, string>;
+    matchReasonDetails: Record<string, string>;
   };
   returns: {
     pageTitle: string;
@@ -1367,7 +1374,6 @@ export interface Dictionary {
     matrixToggleShow: string;
     matrixToggleHide: string;
     matrixTitle: string;
-    colMatrixCode: string;
     colMatrixCase: string;
     colMatrixResolution: string;
     colMatrixPrecondition: string;
@@ -1419,11 +1425,13 @@ export interface Dictionary {
     matrixRulesByCode: Record<
       string,
       {
+        label: string;
         resolution: string;
         precondition: string;
         effect: string;
       }
     >;
+    paidAmountShort: string;
     emptyUnvaluedTitle: string;
     emptyUnvaluedBody: string;
     emptyUnbilledTitle: string;
@@ -1481,6 +1489,7 @@ export interface Dictionary {
       previewBlockedLabel: string;
       previewSupportedLabel: string;
       previewBlockedGlNotice: string;
+      previewZeroGlNotice: string;
       previewPeriodOpen: string;
       previewPeriodClosed: string;
       previewInventoryCredit: string;
@@ -2470,7 +2479,7 @@ export interface Dictionary {
 export const MESSAGES: Record<SupportedLocale, Dictionary> = {
   "id-ID": {
     appName: "Orphac Athera",
-    envLabel: "Fondasi Terverifikasi · PostgreSQL",
+    envLabel: "Ruang kerja bisnis",
     localeLabel: "Bahasa",
     profile: {
       title: "Profil akun",
@@ -2485,7 +2494,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     },
     login: {
       heading: "Masuk ke Sistem Operasional",
-      subtitle: "Gunakan akun ASP.NET Core Identity yang terdaftar pada direktori organisasi Anda.",
+      subtitle: "Masuk dengan akun organisasi Anda.",
       emailLabel: "Email Perusahaan",
       emailPlaceholder: "nama@perusahaan.co.id",
       passwordLabel: "Kata Sandi",
@@ -2504,14 +2513,14 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       mfaSubmitIdle: "Verifikasi & Masuk",
       mfaSubmitBusy: "Memverifikasi kode...",
       mfaBackToPassword: "Kembali ke kata sandi",
-      securityNoteTitle: "Batas Keamanan Sesi",
+      securityNoteTitle: "Akses akun",
       securityPoints: [
-        "Kredensial hanya diverifikasi oleh server ASP.NET Core Identity.",
-        "Cookie sesi HttpOnly dengan perlindungan CSRF pada setiap aksi mutasi.",
-        "Akses data tenant dan entitas hukum diisolasi per pengguna oleh PostgreSQL RLS.",
+        "Gunakan akun organisasi Anda untuk masuk.",
+        "Keluar setelah Anda selesai menggunakan perangkat bersama.",
+        "Anda hanya dapat membuka ruang kerja yang telah diberikan administrator kepada Anda.",
       ],
-      demoHintTitle: "Lingkungan Uji Lokal (Data Sintetis)",
-      demoHintBody: "Untuk verifikasi pengembangan lokal gunakan akun demo ter-seed (@demo.athera.local).",
+      demoHintTitle: "Akun demo",
+      demoHintBody: "Gunakan email dan kata sandi demo Anda untuk menjelajahi ruang kerja contoh.",
       errors: {
         invalid_credentials: "Email atau kata sandi tidak sesuai. Periksa kembali kredensial Anda.",
         account_locked: "Akun dikunci sementara setelah beberapa kali gagal masuk. Tunggu beberapa menit.",
@@ -2523,16 +2532,16 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         mfa_code_required: "Masukkan kode 6 digit dari aplikasi Authenticator.",
         session_conflict: "Sesi aktif sudah ada. Keluar terlebih dahulu sebelum masuk lagi.",
         step_up_required: "Aksi ini memerlukan verifikasi ulang identitas terbaru.",
-        upstream_unavailable: "Layanan API backend tidak dapat dijangkau. Pastikan API berjalan.",
+        upstream_unavailable: "Athera tidak tersedia. Coba lagi sebentar lagi.",
         unknown: "Gagal memproses permintaan masuk. Coba beberapa saat lagi.",
       },
     },
     shell: {
       skipToMain: "Lewati ke konten utama",
-      scopeUnboundBadge: "Tanpa Ruang Kerja Aktif (Default-Deny)",
+      scopeUnboundBadge: "Tanpa ruang kerja aktif",
       scopeCompactBadge: "Belum ada ruang kerja aktif",
       scopeUnboundHint: "Hubungi Administrator Organisasi untuk keanggotaan tenant dan izin entitas.",
-      scopeBoundHint: "Konteks tenant dan entitas dikunci server melalui PostgreSQL RLS per transaksi.",
+      scopeBoundHint: "Konteks tenant dan entitas diterapkan pada setiap permintaan sesuai hak akses Anda.",
       selectScope: "Pilih Entitas",
       switchScopeLabel: "Ganti ruang kerja entitas",
       scopeMenuHeading: "Entitas Hukum Diotorisasi",
@@ -2567,7 +2576,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         admin: "Administrasi",
       },
       lockedSuffix: "Tidak diotorisasi pada entitas ini",
-      permittedSuffix: "Izin aktif; modul dibuka pada slice berikutnya",
+      permittedSuffix: "Izin aktif; modul belum tersedia",
       navGroups: {
         purchasing: "Pembelian",
         sales: "Penjualan",
@@ -2578,20 +2587,19 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       breadcrumbLabel: "Breadcrumb",
       modulePlannedHint: "Segera",
       sessionHeading: "Ringkasan Identitas & Otorisasi Sesi",
-      sessionLead: "Status akun dan ruang kerja aktif dimuat langsung dari PostgreSQL dengan isolasi peran minimum.",
-      recordCardTitle: "Rekam Identitas PostgreSQL",
+      sessionLead: "Status akun dan ruang kerja aktif Anda.",
+      recordCardTitle: "Rekam Identitas Akun",
       fieldUser: "Nama Tampilan",
       fieldEmail: "Email Terdaftar",
       fieldLocale: "Preferensi Bahasa",
       fieldLastLogin: "Masuk Terakhir (WIB)",
       fieldWorkspaceStatus: "Status Ruang Kerja",
+      workspaceAccessActive: "Aktif",
       fieldAuthorizedCount: "Entitas Diotorisasi",
       fieldMfaStatus: "Autentikator MFA (TOTP)",
-      fieldDbVerification: "Koneksi & Peran Basis Data",
-      dbVerifiedValue: "Terhubung ke PostgreSQL (peran runtime non-superuser + RLS aktif)",
-      boundaryTitle: "Batas Keamanan Multi-Tenant Aktif",
+      boundaryTitle: "Batas Akses Anda",
       boundaryBody:
-        "Setiap permintaan ruang kerja memvalidasi keanggotaan dan izin entitas di server sebelum mengunci app.tenant_id lokal transaksi.",
+        "Setiap permintaan ruang kerja diverifikasi terhadap keanggotaan dan izin entitas Anda; data di luar hak akses Anda tidak dapat dibaca maupun diubah.",
       nextStepHeading: "Ruang Kerja Entitas Hukum",
       nextStepBodyActive:
         "Buka direktori ruang kerja untuk masuk ke entitas hukum yang Anda miliki atau berpindah konteks secara aman.",
@@ -2679,7 +2687,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       noNpwp: "Belum diisi",
       emptyTitle: "Belum Ada Ruang Kerja yang Diotorisasi",
       emptyBody:
-        "Identitas ASP.NET Core Identity Anda terverifikasi, namun belum memiliki keanggotaan tenant maupun izin entitas hukum yang aktif. Akses bersifat ditolak secara default.",
+        "Akun Anda terverifikasi, namun belum memiliki keanggotaan tenant maupun izin entitas hukum yang aktif. Akses bersifat ditolak secara default.",
       emptyIdentityRef: "Referensi Akun Terautentikasi",
       emptyGuidanceTitle: "Cara Memperoleh Akses Ruang Kerja",
       emptyGuidanceStep1: "Minta Administrator Organisasi membuat undangan pada menu Administrasi entitas untuk email akun Anda.",
@@ -2696,14 +2704,14 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       fieldNpwp: "NPWP Entitas",
       fieldCurrency: "Mata Uang Fungsional",
       fieldCountryTz: "Yurisdiksi & Zona Waktu",
-      fieldEvaluatedAt: "Verifikasi Server (WIB)",
+      fieldEvaluatedAt: "Waktu Evaluasi (WIB)",
       permissionsCardTitle: "Izin Efektif & Kesiapan Modul",
       colModule: "Modul Operasional",
       colPermission: "Kode Izin",
       colReadiness: "Status Kesiapan",
-      availableState: "Aktif (S00–S18)",
-      permittedPlannedPrefix: "Diizinkan · Tahap",
-      notGrantedState: "Tidak Diizinkan",
+      availableState: "Tersedia",
+      permittedPlannedState: "Belum tersedia",
+      notGrantedState: "Tidak memiliki akses",
       loadingEntity: "Memuat ruang kerja entitas terisolasi...",
       unavailableTitle: "Ruang Kerja Tidak Tersedia",
       unavailableBody:
@@ -2718,7 +2726,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         catalog: "Katalog Barang & Satuan UoM",
         approvals: "Kotak Masuk & Persetujuan Empat Mata",
         procurement: "Pengadaan (PO, GRN, Pemasok)",
-        receiving: "Penerimaan Dermaga & Gate 1 (Tanpa Valuasi)",
+        receiving: "Penerimaan di dermaga (tanpa valuasi)",
         returns: "Retur & Kredit Pemasok (SRN / RPA / SCN)",
         inventory: "Persediaan & Buku Besar Stok",
         payables: "Hutang Usaha (AP), Match 3-Arah & Selisih Harga",
@@ -2735,9 +2743,16 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     },
     approvals: {
       heading: "Kotak Masuk Persetujuan Empat Mata",
-      lead: "Ajukan permintaan izin entitas atau putuskan permintaan tertunda secara independen (OD-02: pengaju tidak boleh menyetujui permintaannya sendiri).",
+      lead: "Ajukan permintaan izin entitas atau putuskan permintaan tertunda secara independen. Pengaju tidak boleh menyetujui permintaannya sendiri.",
       requestCardTitle: "Ajukan Permintaan Izin Entitas",
       policyLabel: "Kebijakan Persetujuan",
+      policyLabels: {
+        SENSITIVE_ACCESS_CHANGE: "Perubahan akses sensitif",
+        HIGH_RISK_PRIVILEGE_ESCALATION: "Peningkatan hak istimewa berisiko tinggi (MFA)",
+        PURCHASE_ORDER_COMMITMENT: "Komitmen pesanan pembelian",
+        SUPPLIER_BILL_POSTING: "Posting faktur pemasok",
+        SUPPLIER_RETURN_AUTHORIZATION: "Otorisasi retur pemasok",
+      },
       permissionLabel: "Izin yang Diminta",
       reasonLabel: "Justifikasi Operasional",
       reasonPlaceholder: "Contoh: Perlu akses stok Q4",
@@ -2753,7 +2768,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       statusPending: "Menunggu Keputusan",
       statusApproved: "Disetujui",
       statusRejected: "Ditolak",
-      selfApprovalNotice: "Aturan Empat Mata (OD-02): Anda adalah pengaju atau penerima manfaat kasus ini; persetujuan hanya dapat dilakukan oleh pemutus lain.",
+      selfApprovalNotice: "Aturan persetujuan independen: Anda adalah pengaju atau penerima manfaat kasus ini; persetujuan hanya dapat dilakukan oleh pemutus lain.",
       mfaRequiredTag: "Wajib MFA",
       reasonRequiredError: "Tuliskan justifikasi operasional sebelum mengirim permintaan.",
       decisionReasonPlaceholder: "Alasan persetujuan / penolakan...",
@@ -2772,7 +2787,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     },
     admin: {
       heading: "Administrasi Entitas, Undangan & Audit",
-      lead: "Kelola anggota tenant, undangan sekali pakai, izin per entitas, log audit append-only, dan pengiriman outbox.",
+      lead: "Kelola anggota tenant, undangan sekali pakai, izin per entitas, log audit, dan pengiriman outbox.",
       outboxCardTitle: "Status Outbox Transaksional Tenant",
       outboxPending: "Tertunda",
       outboxProcessed: "Diproses",
@@ -2808,7 +2823,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       createInviteButton: "Buat Undangan",
       createInviteBusy: "Membuat undangan...",
       tokenCreatedTitle: "Token Undangan Sekali Pakai Dibuat",
-      tokenCreatedNote: "Salin token atau tautan ini sekarang (server hanya menyimpan hash SHA-256):",
+      tokenCreatedNote: "Salin token atau tautan ini sekarang; server hanya menyimpan sidik jari token, bukan token itu sendiri:",
       copyTokenButton: "Salin Token",
       copiedTokenLabel: "Tersalin",
       openRedeemLink: "Buka halaman penukaran token",
@@ -2818,7 +2833,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       colInviteStatus: "Status",
       colInviteExpiry: "Kedaluwarsa (WIB)",
       colInviteAction: "Tindakan",
-      auditCardTitle: "Jejak Audit Append-Only Entitas",
+      auditCardTitle: "Jejak Audit Entitas",
       colAuditTime: "Waktu (WIB)",
       colAuditEvent: "Peristiwa",
       colAuditActor: "Aktor",
@@ -2833,8 +2848,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       heading: "Mitra Bisnis (Pemasok & Pelanggan)",
       lead: "Data induk mitra dipakai bersama per tenant, sedangkan kelayakan operasional dikunci per entitas hukum.",
       backToEntity: "Ringkasan Entitas",
-      readOnlyNotice: "Mode baca saja: Anda memiliki izin lihat (partners.read) tanpa hak ubah (partners.manage).",
-      od07MetadataNotice: "Catatan kebijakan OD-07: NPWP dan status PKP dicatat sebagai metadata master saja; perhitungan tarif PPN/PPh ditangani terpisah pada modul pajak (S04+).",
+      readOnlyNotice: "Mode baca saja: Anda dapat melihat data mitra namun tidak memiliki hak mengubahnya.",
+      od07MetadataNotice: "Catatan: NPWP dan status PKP dicatat sebagai metadata master saja; perhitungan tarif PPN/PPh ditangani terpisah pada modul pajak.",
       filterCardTitle: "Cari & Saring Mitra Bisnis",
       searchLabel: "Cari Kode / Nama",
       searchPlaceholder: "Contoh: PT-DUAL-01 atau Mitra Niaga",
@@ -2932,14 +2947,14 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         duplicate_partner_code: "Kode mitra sudah digunakan dalam tenant ini.",
         partner_role_incompatible: "Kelayakan entitas tidak boleh melampaui peran dasar mitra (Pemasok/Pelanggan).",
         concurrency_conflict: "Data mitra diubah pengguna lain. Muat ulang terlebih dahulu.",
-        insufficient_entity_permission: "Anda tidak memiliki izin partners.manage pada entitas ini.",
+        insufficient_entity_permission: "Anda tidak memiliki hak mengelola data mitra pada entitas ini.",
       },
     },
     catalog: {
       heading: "Katalog Barang & Satuan UoM",
       lead: "Kelola kamus satuan terukur, katalog barang tanpa saldo stok, faktor konversi desimal eksak, dan kelayakan per entitas.",
       backToEntity: "Ringkasan Entitas",
-      readOnlyNotice: "Mode baca saja: Anda memiliki izin lihat (catalog.read) tanpa hak ubah (catalog.manage).",
+      readOnlyNotice: "Mode baca saja: Anda dapat melihat katalog namun tidak memiliki hak mengubahnya.",
       uomCardTitle: "Kamus Satuan Ukur (UoM)",
       uomCodeLabel: "Kode UoM",
       uomCodePlaceholder: "CTN",
@@ -2993,7 +3008,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       convFactorPlaceholder: "24",
       addConvButton: "Simpan Konversi",
       addConvBusy: "Menyimpan...",
-      converterTitle: "Uji Konversi Desimal Eksak (Server Verified)",
+      converterTitle: "Uji Konversi Desimal Eksak",
       converterUomLabel: "Dari Satuan",
       converterQtyLabel: "Kuantitas Sumber",
       converterQtyPlaceholder: "3",
@@ -3020,7 +3035,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       lotPolicyLabels: {
         NONE: "Tanpa Pelacakan Lot",
         OPTIONAL: "Lot Opsional",
-        REQUIRED: "Lot Wajib (S08)",
+        REQUIRED: "Lot Wajib",
       },
       updateLotPolicyButton: "Terapkan Kebijakan Lot",
       scopeLabels: {
@@ -3042,7 +3057,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         fractional_discrete_base_quantity: "Kuantitas menghasilkan pecahan untuk satuan dasar diskrit (skala 0).",
         unsupported_uom_conversion: "Tidak ada konversi aktif antara item ini dan satuan tersebut.",
         concurrency_conflict: "Item diubah pengguna lain. Muat ulang terlebih dahulu.",
-        insufficient_entity_permission: "Anda tidak memiliki izin catalog.manage pada entitas ini.",
+        insufficient_entity_permission: "Anda tidak memiliki hak mengelola katalog pada entitas ini.",
         unlotted_stock_prevents_required_lot_policy:
           "Saldo stok tanpa lot masih ada pada entitas aktif; kebijakan wajib lot ditolak.",
         non_stock_item_cannot_enable_lot_tracking: "Barang jasa non-stok tidak dapat mengaktifkan pelacakan lot.",
@@ -3050,17 +3065,17 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     },
     finance: {
       heading: "Konfigurasi Keuangan & Jurnal Buku Besar",
-      lead: "Bagan akun per entitas, periode fiskal, pemetaan subledger, kode pajak terkonfigurasi (OD-07), dan posting jurnal seimbang yang tidak dapat diubah.",
+      lead: "Bagan akun per entitas, periode fiskal, pemetaan subledger, kode pajak terkonfigurasi, dan posting jurnal seimbang yang tidak dapat diubah.",
       backToEntity: "Ringkasan Entitas",
-      readOnlyNotice: "Mode baca saja: Anda memiliki izin lihat (finance.read) tanpa hak ubah konfigurasi atau posting jurnal.",
-      governanceNotice: "Pemberitahuan Kebijakan OD-07 & OD-13: Tarif pajak berstatus UNREVIEWED_CONFIGURABLE dan penomoran periode menunggu persetujuan Product Owner & Konsultan Pajak (ATH-CR-002).",
+      readOnlyNotice: "Mode baca saja: Anda dapat melihat data keuangan namun tidak dapat mengubah konfigurasi atau memposting jurnal.",
+      governanceNotice: "Pemberitahuan kebijakan pajak dan periode: tarif pajak masih berupa template yang dapat dikonfigurasi dan penomoran periode menunggu peninjauan bersama penasihat pajak.",
       tabJournals: "Jurnal & Buku Besar",
       tabCoaMappings: "Bagan Akun & Pemetaan",
-      tabPeriodsTax: "Periode Fiskal & Pajak (OD-07)",
-      composerTitle: "Buat & Posting Jurnal Seimbang",
+      tabPeriodsTax: "Periode Fiskal & Pajak",
+      composerTitle: "Ajukan Jurnal Seimbang",
       draftBadge: "Draf — Belum Diposting",
       postingDateLabel: "Tanggal Posting",
-      sourceKeyLabel: "Kunci Sumber Idempoten",
+      sourceKeyLabel: "Kunci Sumber",
       sourceKeyPlaceholder: "manual:jrn-2026-11-01",
       memoLabel: "Uraian Jurnal",
       memoPlaceholder: "Biaya operasional kantor Jakarta",
@@ -3074,11 +3089,11 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       totalDebitLabel: "Total Debit",
       totalCreditLabel: "Total Kredit",
       deltaLabel: "Selisih",
-      balancedTag: "Seimbang (Siap Posting)",
+      balancedTag: "Seimbang (Siap Diajukan)",
       unbalancedTag: "Tidak Seimbang",
-      postJournalButton: "Posting Jurnal Permanen",
-      postJournalBusy: "Memposting jurnal...",
-      ledgerTitle: "Daftar Jurnal Tercatat (Append-Only)",
+      postJournalButton: "Ajukan jurnal",
+      postJournalBusy: "Mengajukan jurnal...",
+      ledgerTitle: "Daftar Jurnal Tercatat",
       searchPlaceholder: "Cari nomor jurnal, uraian, atau kunci sumber",
       periodFilterAll: "Semua Periode",
       kindFilterAll: "Semua Jenis",
@@ -3103,7 +3118,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       colLineMemo: "Keterangan",
       colLineDebit: "Debit (IDR)",
       colLineCredit: "Kredit (IDR)",
-      reverseSectionTitle: "Pembalik Kompensasi (Append-Only Reversal)",
+      reverseSectionTitle: "Pembalik Kompensasi",
       reverseDateLabel: "Tanggal Jurnal Pembalik",
       reverseReasonLabel: "Alasan Pembalikan Tertulis",
       reverseReasonPlaceholder: "Koreksi salah akun beban operasional",
@@ -3146,7 +3161,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       closePeriodNotePlaceholder: "Tutup buku bulanan",
       closePeriodButton: "Tutup Periode",
       lockPeriodButton: "Kunci Keras",
-      taxCodesTitle: "Matriks Kode Pajak Efektif-Tanggal (OD-07)",
+      taxCodesTitle: "Matriks Kode Pajak Efektif-Tanggal",
       addTaxCodeTitle: "Tambah Kode Pajak Konfigurabel",
       taxCodeLabel: "Kode Pajak",
       taxNameLabel: "Nama Aturan Pajak",
@@ -3164,7 +3179,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       taxNoteLabel: "Catatan Referensi Aturan",
       createTaxButton: "Simpan Kode Pajak",
       createTaxBusy: "Menyimpan pajak...",
-      taxPreviewTitle: "Uji Evaluasi Pajak Eksplisit (Server Verified)",
+      taxPreviewTitle: "Uji Evaluasi Pajak Eksplisit",
       selectTaxCodeOption: "— Pilih kode pajak secara eksplisit —",
       taxPreviewCodeLabel: "Pilih Kode Pajak (Wajib Eksplisit)",
       taxPreviewAmountLabel: "Nilai Bruto Transaksi (IDR)",
@@ -3243,12 +3258,63 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         WITHHOLDING_DEDUCTION: "Pemotongan PPh",
       },
       taxReviewLabels: {
-        UNREVIEWED_CONFIGURABLE: "Template Konfigurabel (Menunggu Review OD-07)",
+        UNREVIEWED_CONFIGURABLE: "Template Konfigurabel (Menunggu Peninjauan)",
         REVIEWED_INTERNAL: "Ditinjau Internal",
+      },
+      journalRequests: {
+        sectionTitle: "Permintaan jurnal",
+        sectionLead: "Permintaan menunggu persetujuan orang lain sebelum jurnal diposting.",
+        referenceLabel: "Referensi",
+        referencePlaceholder: "JRN-MANUAL-2026-11-001",
+        autoReverseLabel: "Tanggal pembalikan otomatis (opsional)",
+        autoReverseHint: "Kosongkan bila jurnal ini tidak dibalik otomatis pada periode berikutnya.",
+        submitButton: "Ajukan jurnal",
+        submitBusy: "Mengajukan jurnal...",
+        submittedNotice: "Permintaan jurnal tersimpan sebagai MENUNGGU. Orang lain yang memiliki izin persetujuan harus menyetujuinya sebelum jurnal diposting.",
+        statusFilterAll: "Semua status",
+        empty: "Belum ada permintaan jurnal yang cocok.",
+        loading: "Memuat permintaan jurnal...",
+        loadError: "Permintaan jurnal tidak dapat dimuat.",
+        colReference: "Referensi",
+        colKind: "Jenis",
+        colPostingDate: "Tanggal",
+        colAmount: "Jumlah",
+        colStatus: "Status",
+        colPreparer: "Penyusun",
+        detailTitle: "Rincian permintaan jurnal",
+        linesTitle: "Baris permintaan",
+        decisionHistoryTitle: "Riwayat keputusan",
+        preparedByLabel: "Disusun oleh",
+        decidedByLabel: "Diputuskan oleh",
+        noDecision: "Belum ada keputusan.",
+        approveButton: "Setujui",
+        rejectButton: "Tolak",
+        cancelButton: "Batalkan permintaan",
+        approveNoteLabel: "Catatan keputusan (opsional untuk setuju, wajib untuk menolak)",
+        rejectReasonLabel: "Alasan penolakan (wajib)",
+        decisionBusy: "Memproses keputusan...",
+        cancelBusy: "Membatalkan...",
+        preparerSelfApprovalNotice: "Anda menyusun permintaan ini. Penyusun tidak boleh menyetujui permintaannya sendiri; persetujuan harus diberikan orang lain.",
+        requestedByUnknown: "Pengguna penyusun",
+        kindStandard: "Standar",
+        kindReversal: "Pembalikan",
+        statusPending: "Menunggu",
+        statusApproved: "Disetujui",
+        statusRejected: "Ditolak",
+        statusCancelled: "Dibatalkan",
+        postedJournalLabel: "Jurnal terposting",
+        autoReversalJournalLabel: "Jurnal pembalik otomatis",
+        reversalOfJournalLabel: "Membalik jurnal",
+        viewPostedJournal: "Lihat jurnal",
+        requestReversalTitle: "Ajukan pembalikan",
+        requestReversalButton: "Ajukan pembalikan",
+        requestReversalBusy: "Mengajukan pembalikan...",
+        reversalRequestNotice: "Permintaan pembalikan tersimpan sebagai MENUNGGU dan harus disetujui orang lain.",
+        subledgerReversalNotice: "Jurnal subledger dibalik dari dokumen pemiliknya, bukan dari jurnal manual.",
       },
       validation: {
         memoRequired: "Masukkan uraian jurnal.",
-        sourceKeyRequired: "Masukkan kunci sumber idempoten.",
+        sourceKeyRequired: "Masukkan kunci sumber.",
         postingDateRequired: "Pilih tanggal posting.",
         accountCodeRequired: "Masukkan kode akun (2–32 karakter).",
         accountNameRequired: "Masukkan nama akun GL.",
@@ -3285,6 +3351,12 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         explicit_tax_code_required: "Kode pajak harus dipilih secara eksplisit.",
         tax_code_not_effective_on_date: "Kode pajak tidak aktif atau di luar tanggal efektif.",
         tax_code_conflict: "Kode pajak dengan tanggal efektif tersebut sudah ada.",
+        control_account_manual_posting_blocked: "Akun kontrol subledger tidak boleh diposting melalui jurnal manual. Gunakan dokumen subledger pemiliknya.",
+        four_eyes_violation: "Penyusun tidak boleh menyetujui permintaannya sendiri. Minta persetujuan orang lain.",
+        journal_request_reference_conflict: "Referensi ini sudah dipakai oleh permintaan jurnal aktif lain.",
+        journal_request_already_decided: "Permintaan jurnal ini sudah diputuskan. Muat ulang rinciannya.",
+        journal_reversal_request_pending: "Sudah ada permintaan pembalikan yang menunggu untuk jurnal ini.",
+        subledger_journal_reversal_blocked: "Jurnal subledger harus dibalik dari dokumen pemiliknya.",
         insufficient_entity_permission: "Anda tidak memiliki izin keuangan yang diperlukan pada entitas ini.",
       },
     },
@@ -3293,8 +3365,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       backToOverview: "Ringkasan Entitas",
       loadErrorTitle: "Gagal memuat modul Pengadaan & PO",
       retryButton: "Coba Muat Ulang",
-      readOnlyBanner: "Mode baca saja: Anda memiliki izin lihat (procurement.read) tanpa hak buat draf, revisi, atau persetujuan empat mata.",
-      governanceNotice: "Kebijakan OD-01 & OD-02: Toleransi berlebih terkunci pada 0% (kuantitas tepat) dan setiap pengajuan wajib disetujui oleh pejabat independen.",
+      readOnlyBanner: "Mode baca saja: Anda dapat melihat data pengadaan namun tidak dapat membuat draf, revisi, atau memberikan persetujuan.",
+      governanceNotice: "Kebijakan penerimaan: toleransi berlebih terkunci pada 0% (kuantitas tepat) dan setiap pengajuan wajib disetujui oleh pejabat independen.",
       tabListLabel: "Navigasi Pesanan Pembelian",
       tabs: {
         list: "Daftar & Rincian PO",
@@ -3326,15 +3398,15 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       destinationLabel: "Tujuan Pengiriman:",
       termsLabel: "Termin Pembayaran:",
       termsDaysSuffix: "hari",
-      toleranceLabel: "Kebijakan Toleransi (OD-01):",
+      toleranceLabel: "Kebijakan Toleransi:",
       createdByLabel: "Dibuat oleh pengguna:",
       submittedByLabel: "Diajukan empat mata oleh:",
       decidedByLabel: "Keputusan persetujuan oleh:",
       changeReasonLabel: "Alasan Perubahan Revisi:",
       notesLabel: "Catatan Komersial:",
-      commitmentHeading: "Ringkasan Komitmen Penerimaan (Tanpa Posting Stok S05)",
+      commitmentHeading: "Ringkasan Komitmen Penerimaan (Tanpa Posting Stok)",
       orderedBaseLabel: "Total Dipesan (Disetujui)",
-      acceptedBaseLabel: "Diterima Bernilai (S07)",
+      acceptedBaseLabel: "Diterima Bernilai",
       remainingOpenLabel: "Sisa Komitmen Terbuka",
       receivingProgressLabel: "Progres Penerimaan",
       downstreamRefsLabel: "Referensi Hilir Terhubung:",
@@ -3347,7 +3419,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       colQtyUom: "Qty & Satuan Order",
       colBaseConversion: "Konversi Unit Dasar",
       colUnitPrice: "Harga Satuan",
-      colTax: "Pajak (OD-07)",
+      colTax: "Pajak",
       colLineTotal: "Subtotal Baris",
       subtotalLabel: "Subtotal DPP Komersial:",
       ppnTotalLabel: "Total PPN Masukan:",
@@ -3365,7 +3437,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       colDiffCurrent: "Nilai Revisi Ini",
       colDiffSubtotal: "Perubahan Subtotal",
       stickyBarHeading: "Panel Kontrol Komitmen & Persetujuan Empat Mata",
-      selfApprovalBlockedBanner: "Kontrol Empat Mata (OD-02): Anda adalah pengaju revisi ini sehingga tombol persetujuan dikunci otomatis. Minta pejabat penyetuju independen lain untuk memutuskan.",
+      selfApprovalBlockedBanner: "Kontrol persetujuan independen: Anda adalah pengaju revisi ini sehingga tombol persetujuan dikunci otomatis. Minta pejabat penyetuju independen lain untuk memutuskan.",
       pendingApprovalNote: "Revisi telah dibekukan permanen menunggu keputusan persetujuan empat mata.",
       decisionReasonLabel: "Catatan Keputusan Persetujuan / Penolakan",
       decisionReasonPlaceholder: "Harga & termin diverifikasi",
@@ -3402,7 +3474,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       destinationInputLabel: "Tujuan Pengiriman (Gudang / Lokasi)",
       destinationPlaceholder: "Gudang Pusat Jakarta",
       termsInputLabel: "Termin Pembayaran (Hari)",
-      toleranceSelectLabel: "Kebijakan Toleransi Lebih (OD-01)",
+      toleranceSelectLabel: "Kebijakan Toleransi Lebih",
       editorNotesLabel: "Catatan Komersial PO",
       editorNotesPlaceholder: "Instruksi pengiriman, syarat garansi, atau referensi penawaran",
       editorChangeReasonLabel: "Alasan Perubahan Revisi",
@@ -3415,13 +3487,13 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       lineUomLabel: "Satuan Beli (UoM)",
       lineQtyLabel: "Kuantitas Order",
       linePriceLabel: "Harga Satuan (IDR)",
-      lineTaxLabel: "Kode Pajak (OD-07)",
+      lineTaxLabel: "Kode Pajak",
       noTaxOption: "Tanpa Pajak",
       lineDescLabel: "Keterangan Baris",
       lineDescPlaceholder: "Detail pos atau ukuran kemasan",
       linePreviewBasePrefix: "Basis Stok:",
       linePreviewTaxPrefix: "Pajak:",
-      od01NoticeLine: "OD-01: Toleransi overdelivery dikunci 0% pada setiap baris.",
+      od01NoticeLine: "Toleransi kelebihan kirim dikunci 0% pada setiap baris.",
       saveDraftOnlyButton: "Simpan sebagai Draf",
       saveAndSubmitButton: "Simpan & Ajukan Persetujuan",
       editorBusy: "Memproses PO...",
@@ -3485,8 +3557,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         item_not_eligible_for_entity_purchase: "Item tidak aktif atau tidak diizinkan untuk pembelian di entitas ini.",
         unsupported_uom_conversion: "Satuan beli tidak memiliki konversi aktif untuk item yang dipilih.",
         fractional_discrete_base_quantity: "Kuantitas satuan dasar diskrit menghasilkan pecahan desimal yang tidak diizinkan.",
-        od01_overdelivery_tolerance_blocked: "OD-01 memblokir toleransi lebih atau overdelivery tanpa batas sebelum disetujui Product Owner.",
-        four_eyes_self_approval_forbidden: "Kebijakan empat mata (OD-02) melarang pengaju menyetujui atau memutuskan revisinya sendiri.",
+        od01_overdelivery_tolerance_blocked: "Toleransi lebih atau kelebihan kirim tanpa batas diblokir sampai kebijakannya disetujui.",
+        four_eyes_self_approval_forbidden: "Persetujuan independen melarang pengaju menyetujui atau memutuskan revisinya sendiri.",
         approval_already_decided: "Permintaan persetujuan revisi PO ini sudah diputuskan sebelumnya.",
         po_revision_frozen_immutable: "Snapshot revisi sudah dibekukan permanen; buat revisi baru untuk mengubah ketentuan.",
         po_has_downstream_references: "PO sudah memiliki referensi hilir dan tidak dapat dibatalkan; gunakan Short-Close.",
@@ -3500,26 +3572,26 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
     },
     receiving: {
-      pageTitle: "Penerimaan Dermaga (Gate 1) & Valuasi (Gate 2)",
+      pageTitle: "Penerimaan di Dermaga & Penerimaan Stok Bernilai",
       backToOverview: "Ringkasan Entitas",
       loadErrorTitle: "Gagal memuat modul Penerimaan Dermaga",
       retryButton: "Muat Ulang Data",
       readOnlyBanner:
         "Mode baca saja: Akun Anda dapat memantau dokumen kedatangan dan riwayat pemeriksaan dermaga tanpa izin pencatatan atau pelepasan.",
       gateOneZeroValuationBanner:
-        "Batas Gate 1 Tanpa Valuasi: Kedatangan fisik, penahanan, penolakan, dan pelepasan dermaga tidak mencatat nilai persediaan maupun jurnal GL / GRNI.",
+        "Penerimaan di dermaga tidak bernilai: kedatangan fisik, penahanan, penolakan, dan pelepasan dermaga tidak mencatat nilai persediaan maupun jurnal buku besar.",
       od01PolicyBanner:
-        "Kebijakan OD-01 Aktif: Toleransi lebih kirim terkunci 0%. Kuantitas melebihi komitmen PO yang disetujui ditahan di dermaga dan diblokir dari pelepasan sampai amandemen PO disetujui.",
+        "Toleransi kelebihan kirim terkunci 0%. Kuantitas melebihi komitmen PO yang disetujui ditahan di dermaga dan diblokir dari pelepasan sampai amandemen PO disetujui.",
       tabListLabel: "Navigasi Penerimaan Dermaga",
       tabs: {
         ledger: "Buku Penerimaan Dermaga",
-        arrival: "Catat Kedatangan (Gate 1)",
+        arrival: "Catat Kedatangan di Dermaga",
       },
       stats: {
         totalReceipts: "Total GRN",
         deliveredBase: "Diterima Fisik (Dasar)",
-        heldBase: "Ditahan OD-01 / Cek",
-        releasedBase: "Dirilis ke Gate 2",
+        heldBase: "Ditahan / Perlu Cek",
+        releasedBase: "Siap diterima sebagai stok",
         rejectedBase: "Ditolak Tanpa Nilai",
         linkedGlJournals: "Jurnal GL / GRNI Terbentuk",
       },
@@ -3528,22 +3600,22 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       filterStatusLabel: "Filter Status GRN",
       allStatusesOption: "Semua Status",
       refreshButton: "Segarkan",
-      registerCardTitle: "Daftar Kedatangan & Kustodi Dermaga (Gate 1)",
+      registerCardTitle: "Daftar Kedatangan & Kustodi Dermaga",
       emptyLedgerTitle: "Belum Ada Penerimaan Dermaga",
       emptyLedgerBody:
-        "Belum ada dokumen penerimaan fisik pada entitas ini. Catat kedatangan PO yang telah disetujui pada tab Catat Kedatangan (Gate 1).",
+        "Belum ada dokumen penerimaan fisik pada entitas ini. Catat kedatangan PO yang telah disetujui pada tab Catat Kedatangan di Dermaga.",
       colReceipt: "Nomor GRN & Surat Jalan",
       colPoAndSupplier: "PO Disetujui & Pemasok",
       colStationAndDate: "Dermaga & Tgl Tiba",
       colQuantities: "Ringkasan Kuantitas (Dasar)",
-      colStatus: "Status Gate 1",
+      colStatus: "Status Kedatangan",
       colAction: "Tindakan",
       openDetailButton: "Inspeksi",
       activeDetailButton: "Sedang Dibuka",
-      arrivalCardTitle: "Catat Kedatangan Fisik di Dermaga (Gate 1)",
+      arrivalCardTitle: "Catat Kedatangan Fisik di Dermaga",
       arrivalNoEligiblePosTitle: "Tidak Ada PO Disetujui yang Layak Diterima",
       arrivalNoEligiblePosBody:
-        "Penerimaan Gate 1 hanya terbuka bagi PO dengan revisi yang telah disetujui serta memiliki baris barang persediaan.",
+        "Penerimaan di dermaga hanya terbuka bagi PO dengan revisi yang telah disetujui serta memiliki baris barang persediaan.",
       arrivalOpenPoModuleHint: "Pastikan PO telah disetujui pada menu Pengadaan terlebih dahulu.",
       poSelectorLabel: "Pilih PO Disetujui",
       poSelectorPlaceholder: "Pilih PO yang dikirim pemasok...",
@@ -3571,16 +3643,16 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       conditionEvidencePlaceholder: "Ref bukti foto / berita acara...",
       arrivalConvertedBasePrefix: "Konversi satuan dasar",
       arrivalOd01ExcessPreview:
-        "Peringatan OD-01: Total tiba melebihi sisa komitmen PO sebesar {excess} {uom}. Bagian berlebih harus ditahan di dermaga atau ditolak tanpa nilai saat pemeriksaan.",
-      submitArrivalButton: "Catat Kedatangan Gate 1 (Tanpa Valuasi)",
+        "Peringatan kelebihan kirim: total tiba melebihi sisa komitmen PO sebesar {excess} {uom}. Bagian berlebih harus ditahan di dermaga atau ditolak tanpa nilai saat pemeriksaan.",
+      submitArrivalButton: "Catat Kedatangan di Dermaga (Tanpa Valuasi)",
       submitArrivalBusy: "Menyimpan kedatangan...",
       arrivalSuccessPrefix: "Penerimaan dermaga berhasil dicatat:",
-      arrivalReplaySuffix: "(Pemutaran ulang idempoten aman — tidak ada duplikasi)",
-      detailCardTitle: "Rincian GRN & Pemeriksaan Kustodi Gate 1",
+      arrivalReplaySuffix: "(Pengulangan aman — tidak ada duplikasi)",
+      detailCardTitle: "Rincian GRN & Pemeriksaan Kustodi Dermaga",
       loadingDetail: "Memuat rincian penerimaan...",
       selectReceiptPromptTitle: "Pilih Dokumen GRN",
       selectReceiptPromptBody:
-        "Pilih baris pada Daftar Kedatangan Dermaga untuk melihat komposisi kuantitas dasar, melakukan pemeriksaan fisik, dan mengaudit riwayat pelepasan ke Gate 2.",
+        "Pilih baris pada Daftar Kedatangan Dermaga untuk melihat komposisi kuantitas dasar, melakukan pemeriksaan fisik, dan mengaudit riwayat pelepasan ke penerimaan bernilai.",
       fieldReceiptNumber: "Nomor Penerimaan (GRN)",
       fieldPoRef: "Referensi PO Terkunci",
       fieldSupplier: "Pemasok Snapshot",
@@ -3588,37 +3660,38 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       fieldStation: "Dermaga & Tanggal",
       fieldVehicleRef: "Kendaraan / Segel",
       fieldDocumentRef: "Dokumen Bukti",
-      fieldFinancialPosting: "Dampak Akuntansi Gate 1",
+      fieldFinancialPosting: "Dampak Akuntansi Kedatangan",
       noGlPostingBadge: "Tanpa Posting GL / GRNI",
       fieldReceivedBy: "Dicatat Oleh",
       fieldLineCustody: "Kustodi & Konservasi Kuantitas per Baris Barang",
       colCustodyLine: "Baris Barang & UoM",
       colBaseSplit: "Tiba / Menunggu / Ditahan / Dirilis / Ditolak",
-      colValuedAccepted: "Diterima Bernilai (Gate 2)",
-      colOd01Excess: "Batas & Kelebihan OD-01",
+      colValuedAccepted: "Diterima Bernilai",
+      colOd01Excess: "Batas & Kelebihan Kirim",
       dockCheckFormHeading: "Perbarui Pemeriksaan & Disposisi Dermaga",
       dockCheckReadOnlyNote:
         "Akun Anda berada dalam mode baca saja sehingga perubahan disposisi kustodi tidak tersedia.",
       conservationFormulaLabel: "Hukum Konservasi (Pending + Held + Released + Rejected)",
       conservationBalancedTag: "Seimbang dengan Fisik Tiba",
       conservationMismatchTag: "Harus Sama dengan Total Tiba",
-      od01CapLabel: "Batas Maksimum Rilis PO (OD-01)",
+      od01CapLabel: "Batas Maksimum Rilis PO",
+      excessDeliveryLabel: "Kelebihan kirim",
       od01CapExceededTag: "Melebihi batas PO — wajib ditahan atau amandemen PO terlebih dahulu",
       presetReleaseWithinCap: "Lepas Sesuai Batas PO",
       presetHoldAll: "Tahan Semua",
       presetRejectAll: "Tolak Tanpa Nilai",
       pendingQtyLabel: "Menunggu Cek (Pending)",
       heldQtyLabel: "Ditahan Dermaga (Held)",
-      releasedQtyLabel: "Dirilis ke Gate 2 (Released)",
+      releasedQtyLabel: "Siap Diterima sebagai Stok",
       rejectedQtyLabel: "Ditolak Tanpa Nilai (Rejected)",
       inspectionNotesLabel: "Catatan Pemeriksaan Dermaga",
       inspectionNotesPlaceholder: "Contoh: 4 PCS kemasan penyok ditolak; 20 PCS lolos fisik",
       evidenceRefLabel: "Referensi Bukti / Berita Acara (Opsional)",
       evidenceRefPlaceholder: "Contoh: BA-QC-019",
-      submitDockCheckButton: "Simpan Hasil Pemeriksaan Gate 1",
+      submitDockCheckButton: "Simpan Hasil Pemeriksaan Dermaga",
       submitDockCheckBusy: "Memperbarui kustodi...",
       dockCheckSuccessBanner: "Status kustodi dermaga dan jejak audit berhasil diperbarui tanpa posting GL.",
-      historyCardTitle: "Riwayat Pemeriksaan Dermaga (Append-Only Audit)",
+      historyCardTitle: "Riwayat Pemeriksaan Dermaga",
       emptyHistoryBody: "Belum ada catatan pemeriksaan lanjutan setelah kedatangan awal.",
       colCheckedAt: "Waktu Pemeriksaan (WIB)",
       colTransition: "Transisi Status Kustodi",
@@ -3627,7 +3700,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       receiptStatusLabels: {
         ARRIVED: "Tiba di Dermaga",
         IN_DOCK_INSPECTION: "Dalam Pemeriksaan Dermaga",
-        RELEASED_FOR_ACCEPTANCE: "Dirilis ke Gate 2",
+        RELEASED_FOR_ACCEPTANCE: "Siap diterima sebagai stok",
         PARTIALLY_ACCEPTED: "Sebagian Diterima (Bernilai)",
         VALUED_ACCEPTED: "Diterima & Divaluasi",
         FULLY_REJECTED_UNVALUED: "Ditolak Penuh (Tanpa Nilai)",
@@ -3637,13 +3710,13 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         DOCK_CHECK_PENDING: "Menunggu Cek Fisik",
         DOCK_HELD: "Ditahan di Dermaga",
         DOCK_REJECTED: "Ditolak Tanpa Nilai",
-        DOCK_RELEASED: "Dirilis ke Gate 2",
+        DOCK_RELEASED: "Siap diterima sebagai stok",
       },
       discrepancyReasonLabels: {
         NONE: "Sesuai / Tanpa Selisih",
         DAMAGED_PACKAGING: "Kemasan Rusak / Penyok",
         WET_OR_DEFECTIVE_GOODS: "Barang Basah / Cacat Fisik",
-        OVERDELIVERY_OD01_HOLD: "Kelebihan Kirim (Tahan OD-01)",
+        OVERDELIVERY_OD01_HOLD: "Kelebihan kirim ditahan di dermaga",
         WRONG_ITEM_OR_SPEC: "Barang / Spesifikasi Tidak Sesuai",
         MISSING_SUPPLIER_DOCS: "Dokumen Pemasok Tidak Lengkap",
       },
@@ -3666,9 +3739,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         BLOCKED: "Stok Diblokir (Blocked)",
       },
       gate2: {
-        sectionTitle: "Penerimaan Bernilai Gate 2 — Valuasi Rata-Rata Bergerak & GRNI",
+        sectionTitle: "Penerimaan Stok Bernilai — Valuasi Rata-Rata Bergerak & GRNI",
         od04Notice:
-          "Aturan OD-04 aktif (ATH-CR-004): penerimaan bernilai memposting Dr Persediaan / Cr GRNI dalam satu transaksi atomik dan menghitung ulang biaya rata-rata bergerak secara presisi.",
+          "Penerimaan bernilai memposting Dr Persediaan / Cr GRNI dalam satu transaksi dan menghitung ulang biaya rata-rata bergerak secara presisi.",
         readOnlyPermissionNote:
           "Akun Anda belum memiliki izin receiving.accept pada entitas ini; pratinjau valuasi tersedia dalam mode baca.",
         acceptanceDateLabel: "Tanggal Posting Penerimaan Bernilai",
@@ -3676,7 +3749,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         notesLabel: "Catatan Penerimaan Bernilai (Opsional)",
         notesPlaceholder: "Contoh: Batch 2 diterima di gudang utama",
         colItem: "Baris & Barang (Satuan Dasar)",
-        colReleasedRemaining: "Sisa Rilis Gate 1",
+        colReleasedRemaining: "Sisa Rilis Dermaga",
         colAcceptQty: "Kuantitas Diterima (Dasar)",
         previewButton: "Hitung Pratinjau Valuasi & GL",
         previewBusy: "Menghitung pratinjau...",
@@ -3693,17 +3766,17 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
           DEBIT: "Debit",
           CREDIT: "Kredit",
         },
-        blockedHeading: "Posting Diblokir Kebijakan (OD-04 / Periode / Kustodi)",
+        blockedHeading: "Posting Diblokir (Aturan Valuasi / Periode / Kustodi)",
         successPrefix: "Penerimaan bernilai diposting permanen:",
-        replaySuffix: "(Putar ulang idempoten tanpa duplikasi stok atau jurnal GL.)",
+        replaySuffix: "(Pengulangan aman tanpa duplikasi stok atau jurnal.)",
         openInventoryLink: "Lihat di Persediaan & Valuasi",
-        linkedSectionTitle: "Riwayat Penerimaan Bernilai Gate 2 pada GRN Ini",
-        emptyLinked: "Belum ada penerimaan bernilai Gate 2 pada dokumen kedatangan ini.",
+        linkedSectionTitle: "Riwayat Penerimaan Bernilai pada GRN Ini",
+        emptyLinked: "Belum ada penerimaan bernilai pada dokumen kedatangan ini.",
         colAcceptanceRef: "Nomor Penerimaan & Tanggal",
         colLinkedRefs: "Referensi Mutasi, GRNI & Jurnal GL",
         colAcceptedTotal: "Kuantitas & Nilai (IDR)",
-        gate1GlBadgePrefix: "GL Gate 1:",
-        glBadgePrefix: "GL Gate 2:",
+        gate1GlBadgePrefix: "Jurnal dermaga:",
+        glBadgePrefix: "Jurnal penerimaan bernilai:",
         locationLabel: "Lokasi Penyimpanan Tujuan (Opsional)",
         locationAutoOption: "Lokasi Bawaan Sesuai Status Stok",
         lotNumberLabel: "Nomor Lot / Batch",
@@ -3724,15 +3797,15 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         discrepancyReasonRequired:
           "Pilih kode alasan selisih atau tuliskan catatan bila terdapat penahanan atau penolakan.",
         acceptanceLinesRequired:
-          "Masukkan kuantitas terima lebih besar dari nol (maksimal sesuai sisa rilis Gate 1).",
+          "Masukkan kuantitas terima lebih besar dari nol (maksimal sesuai sisa rilis dermaga).",
       },
       errors: {
-        idempotency_key_required: "Kunci idempotensi wajib tersedia; coba muat ulang formulir.",
+        idempotency_key_required: "Kunci pengiriman belum tersedia; muat ulang formulir dan coba lagi.",
         gr_lines_required: "Pilih minimal satu baris barang PO dengan kuantitas lebih besar dari nol.",
         duplicate_po_line_in_arrival: "Setiap baris PO hanya boleh muncul satu kali per kedatangan GRN.",
         invalid_discrepancy_reason: "Kode alasan selisih tidak valid untuk pemeriksaan dermaga.",
         duplicate_receipt_idempotency_conflict:
-          "Kunci idempotensi sudah pernah dipakai dengan isi kedatangan berbeda.",
+          "Kunci yang sama sudah pernah dipakai dengan isi kedatangan berbeda.",
         duplicate_dock_check_idempotency_conflict:
           "Kunci pemeriksaan sudah pernah dipakai dengan angka disposisi berbeda.",
         foreign_or_missing_purchase_order: "PO tidak ditemukan pada entitas hukum ini.",
@@ -3745,27 +3818,27 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         fractional_discrete_base_quantity:
           "Item satuan diskrit tidak mengizinkan kuantitas dasar pecahan.",
         od01_overdelivery_release_blocked:
-          "Kebijakan OD-01 memblokir pelepasan melebihi sisa komitmen PO yang disetujui. Tahan kelebihan di dermaga atau lakukan amandemen PO terlebih dahulu.",
+          "Pelepasan melebihi sisa komitmen PO yang disetujui diblokir. Tahan kelebihan di dermaga atau lakukan amandemen PO terlebih dahulu.",
         dock_quantity_conservation_mismatch:
           "Hukum konservasi gagal: Menunggu + Ditahan + Dirilis + Ditolak harus sama dengan fisik tiba.",
         dock_release_below_valued_accepted:
-          "Kuantitas rilis tidak boleh lebih kecil dari jumlah yang sudah diterima di Gate 2.",
+          "Kuantitas rilis tidak boleh lebih kecil dari jumlah yang sudah diterima bernilai.",
         acceptance_lines_required:
-          "Masukkan kuantitas penerimaan Gate 2 minimal pada satu baris rilis.",
+          "Masukkan kuantitas penerimaan bernilai minimal pada satu baris rilis.",
         invalid_stock_status: "Status stok tujuan tidak valid.",
         receipt_fully_rejected_unvalued:
-          "Penerimaan yang seluruhnya ditolak tanpa nilai tidak memiliki sisa rilis untuk Gate 2.",
+          "Penerimaan yang seluruhnya ditolak tanpa nilai tidak memiliki sisa rilis untuk diterima bernilai.",
         non_stocked_item_not_inventory_eligible:
           "Barang non-stok atau jasa tidak masuk buku besar persediaan.",
         acceptance_qty_must_be_positive: "Kuantitas penerimaan bernilai harus lebih besar dari nol.",
         acceptance_exceeds_released_quantity:
-          "Kuantitas melebihi saldo yang sudah dirilis Gate 1; barang ditahan atau ditolak tidak boleh masuk persediaan bernilai.",
+          "Kuantitas melebihi saldo yang sudah dirilis dari dermaga; barang ditahan atau ditolak tidak boleh masuk persediaan bernilai.",
         od04_zero_or_negative_acceptance_value_blocked:
-          "Kebijakan OD-04 memblokir penerimaan bernilai nol atau negatif.",
+          "Penerimaan bernilai nol atau negatif diblokir oleh aturan valuasi persediaan.",
         od04_anomalous_valuation_pool_blocked:
-          "Pool valuasi barang sedang diblokir oleh aturan keamanan OD-04 dan memerlukan keputusan Pemilik Produk (ATH-CR-004).",
+          "Pool valuasi barang sedang diblokir oleh pemeriksaan keamanan valuasi dan memerlukan peninjauan sebelum dapat dilanjutkan.",
         duplicate_acceptance_idempotency_conflict:
-          "Kunci idempotensi Gate 2 sudah dipakai untuk muatan penerimaan yang berbeda.",
+          "Permintaan penerimaan dengan kunci yang sama sudah pernah dikirim dengan isi yang berbeda.",
         missing_inventory_asset_mapping:
           "Pemetaan akun GL Persediaan (1300) belum dikonfigurasi pada modul Keuangan.",
         missing_grni_clearing_mapping:
@@ -3778,7 +3851,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
           "Akun Anda tidak memiliki izin melakukan aksi ini pada entitas hukum ini.",
         concurrency_conflict: "Rekaman baru saja diubah transaksi lain secara bersamaan; muat ulang sebelum mencoba lagi.",
         lot_required_by_item_policy:
-          "Barang ini mewajibkan nomor lot pada penerimaan bernilai Gate 2.",
+          "Barang ini mewajibkan nomor lot pada penerimaan bernilai.",
         lot_not_enabled_for_item: "Barang ini dikonfigurasi tanpa pelacakan lot.",
         location_zone_mismatch:
           "Zona lokasi tujuan tidak sesuai dengan status stok yang dipilih.",
@@ -3792,9 +3865,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       loadErrorTitle: "Gagal memuat buku besar persediaan entitas",
       retryButton: "Muat Ulang Data Persediaan",
       od04PolicyBanner:
-        "Kebijakan OD-04 Aktif (ATH-CR-004): setiap barang dihitung dengan rata-rata bergerak per entitas (IDR); stok inspeksi mutu & blokir tetap dinilai di buku besar namun bersaldo tersedia nol untuk pemenuhan.",
+        "Aturan valuasi: setiap barang dihitung dengan rata-rata bergerak per entitas (IDR); stok inspeksi mutu & blokir tetap dinilai di buku besar namun bersaldo tersedia nol untuk pemenuhan.",
       od10PolicyBanner:
-        "Kebijakan OD-10 Aktif (ATH-CR-005): stok negatif dan reservasi melebihi saldo bebas pakai ditolak tegas; pemindahan lokasi dan disposisi inspeksi mutu menjaga nilai buku tetap utuh tanpa jurnal GL baru.",
+        "Aturan stok: saldo negatif dan reservasi melebihi saldo bebas pakai ditolak tegas; pemindahan lokasi dan disposisi inspeksi mutu menjaga nilai buku tetap utuh tanpa jurnal baru.",
       tabListLabel: "Tampilan modul persediaan",
       tabs: {
         positions: "Saldo & Valuasi Rata-Rata Bergerak",
@@ -3816,7 +3889,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       positionsCardTitle: "Posisi Stok & Biaya Rata-Rata Bergerak (Perpetual)",
       emptyPositionsTitle: "Belum Ada Saldo Persediaan Bernilai",
       emptyPositionsBody:
-        "Rekam dan konfirmasi penerimaan bernilai Gate 2 pada modul Penerimaan Gudang untuk mengisi posisi stok dan pool valuasi entitas ini.",
+        "Rekam dan konfirmasi penerimaan stok bernilai pada modul Penerimaan untuk mengisi posisi stok dan pool valuasi entitas ini.",
       colItem: "Kode & Nama Barang",
       colBuckets: "Bucket Status Stok & Tersedia",
       colValuedQty: "Total Dinilai",
@@ -3833,7 +3906,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       poolStatusLabels: {
         ACTIVE: "Pool Aktif",
-        BLOCKED: "Diblokir OD-04",
+        BLOCKED: "Diblokir aturan valuasi",
       },
       stockStatusLabels: {
         UNRESTRICTED: "Bebas Pakai",
@@ -3846,27 +3919,27 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         CLEARED: "Lunas Dikliring",
       },
       movementTypeLabels: {
-        PURCHASE_RECEIPT_ACCEPTANCE: "Penerimaan Pembelian (Gate 2)",
+        PURCHASE_RECEIPT_ACCEPTANCE: "Penerimaan Stok Pembelian",
         LOCATION_TRANSFER: "Pemindahan Lokasi Gudang",
         QUALITY_STATUS_CHANGE: "Perubahan Status Mutu / Pembatasan",
         OPERATIONAL_ISSUE: "Pemakaian / Pengeluaran Stok Operasional",
-        PURCHASE_RETURN_OUTBOUND: "Pengeluaran Retur ke Pemasok (S10)",
+        PURCHASE_RETURN_OUTBOUND: "Pengeluaran Retur ke Pemasok",
       },
       entryTypeLabels: {
         RECEIPT_ACCEPTANCE: "Penerimaan Bernilai",
         OPERATIONAL_ISSUE: "Pengeluaran Stok Operasional",
-        INVOICE_PRICE_ADJUSTMENT: "Penyesuaian Harga Faktur (S09)",
+        INVOICE_PRICE_ADJUSTMENT: "Penyesuaian Harga Faktur",
       },
-      accrualsCardTitle: "Sub-Buku Besar Akrual GRNI (Menunggu Pencocokan 3-Arah S09)",
+      accrualsCardTitle: "Sub-Buku Besar Akrual GRNI (Menunggu Pencocokan Tiga Arah)",
       emptyAccrualsTitle: "Belum Ada Akrual GRNI Terbuka",
       emptyAccrualsBody:
-        "Akrual GRNI terbentuk otomatis ketika penerimaan barang dirilis ke Gate 2 dan diterima bernilai.",
+        "Akrual GRNI terbentuk otomatis ketika penerimaan barang diterima bernilai.",
       colAccrualRef: "Nomor GRNI & Tanggal",
-      colSourceChain: "Rantai Sumber (Gate 2 / GRN / PO / GL)",
+      colSourceChain: "Rantai Sumber (Penerimaan / GRN / PO / GL)",
       colSupplier: "Pemasok",
       colOpenVsAccrued: "Sisa Terbuka & Nilai Akrual",
       colAccrualStatus: "Status GRNI",
-      movementsCardTitle: "Riwayat Pergerakan Stok Append-Only",
+      movementsCardTitle: "Riwayat Pergerakan Stok",
       emptyMovementsTitle: "Belum Ada Mutasi Stok",
       emptyMovementsBody: "Belum terdapat transaksi mutasi persediaan pada entitas ini.",
       colMovementRef: "Nomor Mutasi & Tanggal",
@@ -3919,9 +3992,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         SUPERVISOR_REEVALUATION: "Evaluasi Ulang Pengawas",
       },
       inspectionsTab: {
-        cardTitle: "Antrean Inspeksi Mutu Penerimaan (Gate 2 Karantina)",
+        cardTitle: "Antrean Inspeksi Mutu Penerimaan (Karantina)",
         emptyTitle: "Tidak Ada Antrean Inspeksi Mutu",
-        emptyBody: "Penerimaan Gate 2 dengan status Inspeksi Mutu akan otomatis muncul di sini untuk disposisi rilis atau blokir.",
+        emptyBody: "Penerimaan bernilai dengan status Inspeksi Mutu akan otomatis muncul di sini untuk disposisi rilis atau blokir.",
         colInspectionRef: "Nomor Inspeksi & Sumber",
         colSourceLot: "Barang, Lokasi Karantina & Lot",
         colQuantities: "Ringkasan Kuantitas (Pending / Rilis / Blokir)",
@@ -3954,9 +4027,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         colOnHandReservedAvailable: "Di Tangan · Direservasi · Tersedia",
         operationsTitle: "Panel Operasi Persediaan & Mutu",
         qualityReadOnlyNotice:
-          "Mode baca mutu: Anda memiliki izin operasional gudang (inventory.manage) tanpa izin inspeksi mutu (quality.inspect), sehingga keputusan rilis/blokir dikunci.",
+          "Mode baca mutu: Anda dapat mengelola operasional gudang namun tidak memiliki hak inspeksi mutu, sehingga keputusan rilis atau blokir dikunci.",
         warehouseManageReadOnlyNotice:
-          "Mode baca saja: Anda tidak memiliki izin inventory.manage pada entitas ini untuk memindahkan stok, membuat reservasi, atau menambah lokasi.",
+          "Mode baca saja: Anda tidak memiliki hak mengelola persediaan pada entitas ini untuk memindahkan stok, membuat reservasi, atau menambah lokasi.",
         dispositionCardTitle: "Keputusan Disposisi Inspeksi Mutu",
         inspectionSelectLabel: "Dokumen Inspeksi Antrean",
         releaseQtyLabel: "Qty Rilis ke Bebas Pakai",
@@ -3991,7 +4064,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         submitStatusBusy: "Memproses Perubahan Status...",
         submitStatusButton: "Terapkan Perubahan Status",
         statusSuccessPrefix: "Status stok diperbarui melalui mutasi",
-        reservationCardTitle: "Buat Reservasi Stok Eksplisit (OD-10)",
+        reservationCardTitle: "Buat Reservasi Stok Eksplisit",
         resLocationLabel: "Lokasi Bebas Pakai",
         emptyReserveBalanceOption: "Tidak ada saldo Bebas Pakai tersedia untuk direservasi",
         resLotLabel: "Lot (Bila Ada)",
@@ -4025,7 +4098,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         createBusy: "Menyimpan...",
         warehouseCreatedMsg: "Gudang baru berhasil dibuat:",
         locationCreatedMsg: "Lokasi gudang baru berhasil dibuat:",
-        timelineTitle: "Linimasa Mutasi Status, Lokasi & Valuasi Append-Only",
+        timelineTitle: "Linimasa Mutasi Status, Lokasi & Valuasi",
         emptyTimeline: "Belum ada riwayat mutasi stok untuk item ini.",
         colTimelineRef: "Nomor Mutasi & Tanggal",
         colTimelineLocationLot: "Lokasi, Zona & Lot",
@@ -4047,9 +4120,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       errors: {
         od10_insufficient_available_stock:
-          "Kebijakan OD-10 menolak transaksi: saldo bebas pakai tidak mencukupi (terpotong reservasi aktif atau stok dibatasi).",
+          "Transaksi ditolak: saldo bebas pakai tidak mencukupi (terpotong reservasi aktif atau stok dibatasi).",
         od10_negative_stock_forbidden:
-          "Kebijakan OD-10 melarang keras saldo stok negatif pada lokasi maupun posisi entitas.",
+          "Saldo stok negatif pada lokasi maupun posisi entitas tidak diizinkan.",
         od10_restricted_stock_not_reservable:
           "Hanya stok berstatus Bebas Pakai yang dapat direservasi untuk pemenuhan.",
         pending_receipt_inspection_location_locked:
@@ -4061,11 +4134,11 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         duplicate_warehouse_code: "Kode gudang sudah terdaftar pada entitas hukum ini.",
         duplicate_location_code: "Kode lokasi sudah terdaftar pada entitas hukum ini.",
         duplicate_disposition_idempotency_conflict:
-          "Kunci idempotensi disposisi mutu sudah digunakan dengan muatan berbeda.",
+          "Permintaan disposisi mutu ini sudah pernah dikirim dengan isi berbeda.",
         duplicate_reservation_idempotency_conflict:
-          "Kunci idempotensi reservasi sudah digunakan dengan muatan berbeda.",
+          "Permintaan reservasi ini sudah pernah dikirim dengan isi berbeda.",
         duplicate_movement_idempotency_conflict:
-          "Kunci idempotensi mutasi stok sudah digunakan dengan muatan berbeda.",
+          "Permintaan mutasi stok ini sudah pernah dikirim dengan isi berbeda.",
         insufficient_entity_permission:
           "Peran aktif Anda tidak memiliki izin untuk menjalankan tindakan tersebut pada entitas ini.",
         period_closed:
@@ -4079,16 +4152,16 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       retryButton: "Muat Ulang Data AP",
       accessDeniedTitle: "Akses Modul Hutang Usaha Ditolak",
       accessDeniedBody:
-        "Izin entitas aktif Anda tidak mencakup pembacaan atau pengelolaan faktur pemasok (ap.read).",
+        "Hak akses entitas Anda tidak mencakup pembacaan atau pengelolaan faktur pemasok.",
       readOnlyBanner:
         "Mode baca saja: Anda memiliki izin baca AP tanpa izin ubah, persetujuan selisih harga, atau posting jurnal.",
-      od03GovernanceTitle: "Tata Kelola OD-03 & OD-08 Aktif (ATH-CR-006)",
+      od03GovernanceTitle: "Kebijakan Pencocokan Tiga Arah & Jenis Tagihan Aktif",
       od03GovernanceBody:
-        "Toleransi otomatis PP/DQ/BD = 0 (Match Ketat). Kelebihan tagih kuantitas (DQ) dan selisih pembulatan (BD) memblokir posting; selisih harga (PP) wajib persetujuan empat mata serta aporsionasi cakupan stok DEC-P2P-013 (1300 Persediaan vs 5200 PPV).",
+        "Toleransi otomatis untuk selisih harga, kuantitas, dan saldo adalah nol (pencocokan tepat). Kelebihan tagih kuantitas dan selisih saldo memblokir posting; selisih harga memerlukan persetujuan independen dan diaporsionasi ke sisa cakupan stok (1300 Persediaan) dan selisih harga pembelian (5200).",
       od08GovernanceBody:
-        "OD-08: Hanya tagihan PO Three-Way Match yang diaktifkan. Pengeluaran Non-PO dan Uang Muka Pemasok ditolak menunggu persetujuan Owner.",
+        "Hanya tagihan pemasok berbasis PO yang diaktifkan. Pengeluaran Non-PO dan Uang Muka Pemasok ditolak sampai kebijakannya disetujui.",
       od07TaxDisclaimer:
-        "OD-07: Kode pajak PPN Masukan & PPh 23 berstatus dapat dikonfigurasi; pastikan Faktur Pajak & NPWP lawan transaksi terverifikasi sebelum pelaporan.",
+        "Kode pajak PPN Masukan & PPh 23 berstatus dapat dikonfigurasi; pastikan Faktur Pajak & NPWP lawan transaksi terverifikasi sebelum pelaporan.",
       tabListLabel: "Tampilan modul Hutang Usaha",
       tabs: {
         bills: "Faktur Pemasok",
@@ -4109,18 +4182,19 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       billsCardTitle: "Daftar Faktur Pemasok & Status Pencocokan 3-Arah",
       emptyBillsTitle: "Belum Ada Faktur Pemasok",
       emptyBillsBody:
-        "Buat draf faktur pemasok dari tab Antrean GRNI Terbuka untuk mencocokkan PO, penerimaan Gate 2, dan faktur vendor.",
+        "Buat draf faktur pemasok dari tab Antrean GRNI Terbuka untuk mencocokkan PO, penerimaan bernilai, dan faktur vendor.",
       grniQueueCardTitle: "Baris Akrual GRNI Terbuka Siap Ditagih (PO Three-Way Match)",
       emptyGrniTitle: "Semua GRNI Telah Ditagih",
       emptyGrniBody:
         "Belum terdapat baris akrual GRNI dengan sisa kuantitas terbuka untuk entitas hukum ini.",
-      subledgerCardTitle: "Sub-Buku Besar Hutang Usaha & Revaluasi Harga S09",
+      subledgerCardTitle: "Sub-Buku Besar Hutang Usaha & Revaluasi Harga",
       emptyPayablesTitle: "Belum Ada Saldo AP Terbuka",
-      emptyPayablesBody: "Item Hutang Usaha muncul secara atomik ketika faktur pemasok yang telah disetujui diposting ke GL.",
-      priceAdjustmentsTitle: "Riwayat Penyesuaian Valuasi & Selisih Harga (DEC-P2P-013)",
+      emptyPayablesBody: "Item Hutang Usaha muncul otomatis ketika faktur pemasok yang telah disetujui diposting.",
+      priceAdjustmentsTitle: "Riwayat Penyesuaian Valuasi & Selisih Harga",
       emptyPriceAdjustments: "Belum ada pencatatan selisih harga faktur pada entitas ini.",
-      policySectionTitle: "Kebijakan Pencocokan 3-Arah Aktif (OD-03 Safe Default)",
-      taxTableTitle: "Kode Pajak Aktif untuk Tagihan Pemasok (OD-07)",
+      policySectionTitle: "Kebijakan Pencocokan Tiga Arah Aktif",
+      exactMatchPolicyLabel: "Pencocokan tiga arah tanpa toleransi",
+      taxTableTitle: "Kode Pajak Aktif untuk Tagihan Pemasok",
       createBillAction: "Tagih Baris Ini",
       composer: {
         titleNew: "Buat & Pratinjau Faktur Pemasok (Match 3-Arah)",
@@ -4130,7 +4204,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         emptyPoOption: "Pilih PO dengan GRNI terbuka...",
         accrualLineSelectLabel: "Baris Akrual Penerimaan (GRNI)",
         emptyAccrualOption: "Pilih baris GRNI...",
-        billTypeLabel: "Jenis Tagihan (OD-08)",
+        billTypeLabel: "Jenis Tagihan",
         vendorInvoiceLabel: "Nomor Faktur Vendor",
         taxInvoiceLabel: "Nomor Seri Faktur Pajak (Opsional)",
         withholdingSlipLabel: "Ref. Bukti Potong PPh (Opsional)",
@@ -4151,13 +4225,13 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         saveDraftButton: "Simpan Draf Faktur",
         updateDraftButton: "Simpan Perubahan Draf",
         saveBusy: "Menyimpan...",
-        previewTitle: "Hasil Pratinjau Pencocokan 3-Arah & Split DEC-P2P-013",
+        previewTitle: "Hasil Pratinjau Pencocokan Tiga Arah & Aporsionasi Cakupan Stok",
         comparisonTitle: "Perbandingan Baris: PO · GRNI Terbuka · Faktur",
         colOrderedAcceptedOpen: "PO · Sisa GRNI · Stok Pool",
         colBilledPrice: "Qty & Harga Faktur",
         colVarianceSplit: "Selisih & Split 1300/5200",
         colTaxes: "Pajak PPN / PPh",
-        journalPreviewTitle: "Pratinjau Jurnal GL Atomik TX-BILL",
+        journalPreviewTitle: "Pratinjau Jurnal GL",
         colJournalSide: "Posisi",
         colJournalAccount: "Akun GL",
         colJournalAmount: "Nominal (IDR)",
@@ -4186,8 +4260,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         editDraftButton: "Ubah Draf Faktur",
         blockingReasonsTitle: "Alasan Pemblokiran Pencocokan 3-Arah",
         linesTitle: "Rincian Baris Faktur & Outcome Match",
-        adjustmentsTitle: "Catatan Aporsionasi Stok DEC-P2P-013 & Revaluasi",
-        taxesTitle: "Determinasi Pajak Faktur (OD-07 Append-Only)",
+        adjustmentsTitle: "Catatan Aporsionasi Cakupan Stok & Revaluasi",
+        taxesTitle: "Determinasi Pajak Faktur",
         evaluationsTitle: "Riwayat Evaluasi Pencocokan (Audit)",
         submitButton: "Ajukan Persetujuan 4-Mata",
         submitBusy: "Mengajukan...",
@@ -4200,8 +4274,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         decisionReasonPlaceholder: "Mis. Selisih harga disetujui sesuai adendum supplier",
         blockReasonLabel: "Alasan Penahanan Pembayaran",
         sodSelfApprovalNotice:
-          "Pemisahan Tugas Empat Mata (OD-02): Pengaju faktur tidak boleh menyetujui atau menolak faktur yang diajukannya sendiri.",
-        postSectionTitle: "Posting Atomik ke AP, Persediaan & Buku Besar (GL)",
+          "Pemisahan tugas: pengaju faktur tidak boleh menyetujui atau menolak faktur yang diajukannya sendiri.",
+        postSectionTitle: "Posting ke AP, Persediaan & Buku Besar (GL)",
         postingDateLabel: "Tanggal Posting GL",
         postButton: "Tinjau Posting Faktur",
         postConfirmButton: "Posting Permanen",
@@ -4213,9 +4287,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         releasePaymentButton: "Rilis Blokir Pembayaran",
         blockBusy: "Memperbarui...",
         blockActionReasonLabel: "Alasan Blokir / Rilis",
-        noPermSubmitHint: "Membutuhkan izin ap.manage untuk mengajukan faktur.",
-        noPermApproveHint: "Membutuhkan izin ap.approve (empat mata) untuk memutuskan persetujuan.",
-        noPermPostHint: "Membutuhkan izin ap.post untuk memposting faktur ke AP & GL.",
+        noPermSubmitHint: "Membutuhkan hak mengelola faktur pemasok untuk mengajukan faktur.",
+        noPermApproveHint: "Membutuhkan wewenang persetujuan independen untuk memutuskan persetujuan.",
+        noPermPostHint: "Membutuhkan hak posting faktur untuk memposting faktur ke utang usaha dan buku besar.",
         defaultApproveReason: "Disetujui setelah verifikasi pencocokan 3-arah",
         defaultRejectReason: "Dikembalikan ke draf untuk perbaikan",
         defaultManualHoldReason: "Ditahan manual saat persetujuan",
@@ -4237,15 +4311,18 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         varShort: "Selisih",
         netShort: "Netto",
         macShort: "HPP Rata-Rata",
-        ppToleranceShort: "Toleransi PP",
-        dqToleranceShort: "Toleransi DQ",
-        bdLimitShort: "Batas BD",
+        ppToleranceShort: "Toleransi harga",
+        dqToleranceShort: "Toleransi kuantitas",
+        bdLimitShort: "Batas selisih saldo",
+        priceShort: "Harga",
+        qtyShort: "Kuantitas",
+        balanceShort: "Saldo",
         effectiveShort: "Berlaku",
       },
       evaluationStageLabels: {
         DRAFT_PREVIEW: "Pratinjau Draf",
         SUBMIT: "Pengajuan",
-        POST_COMMIT: "Posting Atomik GL",
+        POST_COMMIT: "Posting GL",
       },
       billStatusLabels: {
         DRAFT: "Draf",
@@ -4287,48 +4364,93 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       errors: {
         od03_unreviewed_tolerance_policy_blocked:
-          "Kebijakan OD-03 memblokir perubahan toleransi otomatis PP/DQ/BD sebelum ditinjau Product Owner (ATH-CR-006).",
+          "Perubahan toleransi otomatis untuk selisih harga, kuantitas, dan saldo diblokir sampai kebijakannya ditinjau.",
         od08_non_po_bill_not_supported:
-          "Kebijakan OD-08 menolak tagihan Non-PO maupun Uang Muka sebelum kebijakan disetujui Owner.",
+          "Tagihan Non-PO maupun Uang Muka ditolak sampai kebijakannya disetujui.",
         self_approval_forbidden:
-          "Pemisahan tugas empat mata (OD-02) melarang pengaju menyetujui pengajuannya sendiri.",
+          "Pemisahan tugas melarang pengaju menyetujui pengajuannya sendiri.",
         variance_approval_acknowledgement_required:
           "Centang konfirmasi persetujuan selisih harga sebelum menyetujui/memposting faktur dengan PP variance.",
         bill_must_be_approved_before_post:
           "Faktur pemasok wajib disetujui secara independen sebelum dapat diposting ke AP & GL.",
         three_way_match_blocked:
-          "Pencocokan 3-arah memblokir posting (periksa DQ kuantitas, selisih bruto BD, NPWP pajak, atau lantai valuasi OD-04).",
+          "Pencocokan tiga arah memblokir posting (periksa selisih kuantitas, selisih saldo, NPWP pajak, atau batas nilai buku persediaan).",
         overbilling_blocked:
           "Kuantitas ditagih melebihi sisa kapasitas GRNI yang belum ditagih (DQ = 0).",
         posting_blocked:
           "Faktur ditandai Diblokir (POSTING_BLOCKED) dan tidak dapat diposting.",
         od04_valuation_floor_breached:
-          "Kebijakan OD-04 menolak penyesuaian harga negatif karena akan membuat nilai buku persediaan menjadi nol atau negatif.",
+          "Penyesuaian harga negatif ditolak karena akan membuat nilai buku persediaan menjadi nol atau negatif.",
+        od04_anomalous_valuation_pool_blocked:
+          "Valuasi stok perlu ditinjau sebelum faktur ini dapat diposting.",
+        counterparty_npwp_required_for_rate:
+          "Aturan pajak ini memerlukan NPWP mitra usaha.",
+        four_eyes_self_approval_forbidden:
+          "Persetujuan independen diperlukan: Anda tidak dapat menyetujui atau memposting faktur yang Anda ajukan sendiri.",
+        bill_lines_required:
+          "Faktur wajib memiliki minimal satu baris penerimaan yang cocok.",
+        duplicate_accrual_line_in_bill:
+          "Baris penerimaan untuk item yang sama tidak boleh muncul lebih dari sekali pada satu faktur.",
+        invalid_bill_line_values:
+          "Baris faktur wajib memiliki kuantitas, harga satuan, dan nilai bersih positif.",
+        dq_exceeds_unbilled_accepted_capacity:
+          "Selisih kuantitas memblokir posting faktur.",
+        bd_header_difference_blocked:
+          "Selisih saldo header memblokir posting faktur.",
+        ppn_tax_blocked:
+          "Kode pajak PPN tidak valid atau belum siap digunakan.",
+        pph_withholding_blocked:
+          "Kode pajak pemotongan PPh tidak valid atau belum siap digunakan.",
+        withholding_exceeds_gross_bill:
+          "Nilai hutang bersih setelah pemotongan pajak harus tetap positif.",
+        account_not_postable:
+          "Akun tujuan harus aktif dan dapat diposting.",
         duplicate_supplier_invoice_number:
           "Nomor faktur vendor sudah terdaftar untuk pemasok yang sama pada entitas ini.",
         period_closed:
-          "Periode akuntansi pada tanggal posting berstatus ditutup.",
+          "Periode akuntansi pada tanggal posting berstatus ditutup atau dikunci.",
         insufficient_entity_permission:
           "Izin entitas aktif Anda tidak mencukupi untuk menjalankan tindakan AP ini.",
+      },
+      matchReasonDetails: {
+        duplicate_accrual_line_in_bill:
+          "Baris penerimaan untuk item {item} tidak boleh muncul lebih dari sekali pada satu faktur.",
+        invalid_bill_line_values:
+          "Baris {line} ({item}) wajib memiliki kuantitas, harga satuan, dan nilai bersih positif.",
+        dq_exceeds_unbilled_accepted_capacity:
+          "Selisih kuantitas memblokir posting: baris {line} ({item}) menagih {billed} sedangkan sisa kapasitas diterima belum ditagih hanya {remaining}.",
+        bd_header_difference_blocked:
+          "Selisih saldo memblokir posting: total bruto yang dinyatakan ({declared}) berbeda dari subtotal ditambah PPN terhitung ({computed}) sebesar {difference}.",
+        ppn_tax_blocked:
+          "Kode pajak PPN pada baris {line} tidak valid atau belum siap digunakan.",
+        pph_withholding_blocked:
+          "Kode pajak pemotongan PPh pada baris {line} tidak valid atau belum siap digunakan.",
+        account_not_postable:
+          "Akun {account} ({purpose}) harus aktif dan dapat diposting.",
+        period_closed:
+          "Periode fiskal {period} berstatus {status} dan menolak posting baru.",
+        od04_valuation_floor_breached:
+          "Penyesuaian harga negatif sebesar {adjustment} akan menurunkan nilai buku ({carrying}) pada {quantity} unit menjadi nol atau negatif.",
+        od04_anomalous_valuation_pool_blocked:
+          "Valuasi stok perlu ditinjau: kuantitas {quantity}, nilai buku {value}.",
       },
     },
     returns: {
       pageTitle: "Retur Pemasok, Penggantian & Kredit",
-      lead: "Penanganan penolakan fisik dermaga (M1), retur bernilai sebelum tagihan (M2), dan retur setelah faktur AP diposting (M3) dengan kontrol empat mata OD-02 serta kebijakan OD-05/OD-07.",
+      lead: "Penanganan penolakan fisik di dermaga, retur bernilai sebelum tagihan, dan retur setelah faktur AP diposting dengan kontrol persetujuan independen serta kebijakan retur dan pajak.",
       backToOverview: "Kembali ke Ringkasan",
       loadErrorTitle: "Gagal Memuat Modul Retur Pemasok",
       retryButton: "Coba Lagi",
       refreshButton: "Segarkan",
       readOnlyBanner:
-        "Mode Baca-Saja: Peran entitas Anda hanya memiliki izin baca (procurement.read, receiving.read, inventory.read, atau ap.read); penyusunan draf, persetujuan, eksekusi retur, dan penerimaan pengganti dinonaktifkan.",
+        "Mode baca saja: peran Anda pada entitas ini hanya dapat melihat data; penyusunan draf, persetujuan, eksekusi retur, dan penerimaan pengganti dinonaktifkan.",
       od05PolicyBanner:
-        "OD-05 (ATH-CR-007): Penolakan dermaga M1 & penerimaan belum ditagih M2 mendukung penggantian RPA tanpa faktur tambahan; faktur AP diposting (M3) wajib menggunakan Nota Kredit Pemasok & diblokir untuk penggantian langsung (M4) atau faktur sudah dibayar (M5).",
+        "Penolakan di dermaga dan penerimaan belum ditagih mendukung penggantian (RPA) tanpa faktur tambahan; retur setelah faktur AP diposting wajib menggunakan Nota Kredit Pemasok dan diblokir untuk penggantian langsung atau faktur yang sudah dibayar.",
       od07PolicyBanner:
-        "OD-07 (ATH-CR-007): Retur faktur Kena PPN (M3) wajib mencantumkan Nomor Nota Retur sebelum pengiriman/eksekusi. Pembalikan PPN mengkredit 1410 PPN Masukan; faktur dengan PPh (M6) diblokir sementara.",
-      matrixToggleShow: "Lihat Matriks Kebijakan OD-05/OD-07 (M1–M7)",
-      matrixToggleHide: "Sembunyikan Matriks Kebijakan",
-      matrixTitle: "Matriks Kebijakan Retur Pemasok & Koreksi Keuangan (OD-05 / OD-07)",
-      colMatrixCode: "Kode",
+        "Retur faktur kena PPN wajib mencantumkan Nomor Nota Retur sebelum pengiriman atau eksekusi. Pembalikan PPN mengkredit 1410 PPN Masukan; faktur dengan pemotongan PPh diblokir sementara.",
+      matrixToggleShow: "Lihat aturan retur",
+      matrixToggleHide: "Sembunyikan aturan retur",
+      matrixTitle: "Aturan retur pemasok",
       colMatrixCase: "Kasus Retur",
       colMatrixResolution: "Resolusi",
       colMatrixPrecondition: "Prasyarat",
@@ -4337,8 +4459,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       stats: {
         pendingApprovalCount: "Menunggu Persetujuan",
         openReplacementCount: "Otorisasi Pengganti Terbuka (RPA)",
-        unbilledGrniReversedTotal: "Akumulasi Balik GRNI (M2)",
-        supplierCreditNotesTotal: "Akumulasi Nota Kredit AP (M3)",
+        unbilledGrniReversedTotal: "Akumulasi Balik GRNI Belum Ditagih",
+        supplierCreditNotesTotal: "Akumulasi Nota Kredit Pemasok",
       },
       tabListLabel: "Tampilan buku besar retur pemasok",
       tabs: {
@@ -4348,9 +4470,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         credits: "Nota Kredit Pemasok (SCN)",
       },
       subQueues: {
-        m1Unvalued: "M1 · Penolakan Dermaga Tanpa Nilai",
-        m2Unbilled: "M2 · Penerimaan Bernilai Belum Ditagih",
-        m3Billed: "M3 · Faktur AP Terposting",
+        m1Unvalued: "Penolakan di Dermaga Tanpa Nilai",
+        m2Unbilled: "Penerimaan Bernilai Belum Ditagih",
+        m3Billed: "Faktur AP Terposting",
       },
       prepareReturnButton: "Buat Retur",
       receiveReplacementButton: "Terima Pengganti",
@@ -4375,62 +4497,70 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         grniShort: "GRNI",
         poolShort: "Saldo",
         grniOpenShort: "Sisa GRNI",
-        dockCustodyLabel: "Kustodi Dermaga (M1)",
+        dockCustodyLabel: "Kustodi Dermaga",
       },
       matrixRulesByCode: {
         M1: {
+          label: "Ditolak di dermaga",
           resolution: "Penggantian Barang (RPA) / Tutup Tanpa Pengganti",
-          precondition: "Kuantitas ditolak pada Gerbang 1 (belum diterima bernilai)",
+          precondition: "Kuantitas ditolak pada pemeriksaan dermaga (belum diterima bernilai)",
           effect: "Nol jurnal GL/Persediaan/GRNI; opsional otorisasi pengganti RPA (tagihan tambahan Rp 0)",
         },
         M2: {
+          label: "Retur stok belum ditagih",
           resolution: "Tutup Tanpa Pengganti / Penggantian Barang (RPA)",
           precondition: "GRNI belum ditagih, stok bebas/diblokir tersedia, periode terbuka, disetujui empat mata",
           effect: "Pengeluaran stok (MAC) Kredit 1300, Debit 2110 GRNI +/- 5200 PPV, dan opsional RPA",
         },
         M3: {
+          label: "Nota kredit pemasok",
           resolution: "Nota Kredit Pemasok (SCN)",
           precondition: "Faktur terposting belum dibayar, PPh nol, wajib Nota Retur jika kena PPN, disetujui empat mata AP",
           effect: "Kredit 1300 Persediaan + Nota Kredit SCN + Debit 2100 AP + Kredit 1410 PPN +/- 5200 PPV",
         },
         M4: {
+          label: "Penggantian setelah penagihan",
           resolution: "Penggantian Barang (RPA)",
           precondition: "Barang berasal dari faktur AP yang sudah diposting",
-          effect: "Diblokir otomatis oleh kebijakan OD-05; wajib menggunakan Nota Kredit Pemasok",
+          effect: "Diblokir otomatis oleh kebijakan retur; wajib menggunakan Nota Kredit Pemasok",
         },
         M5: {
+          label: "Tagihan lunas atau dibayar sebagian",
           resolution: "Nota Kredit Pemasok (SCN)",
           precondition: "Faktur AP terkait sudah dibayar sebagian atau penuh",
-          effect: "Diblokir otomatis oleh kebijakan OD-05 (M5); memerlukan mekanisme pengembalian kas terpisah",
+          effect: "Diblokir otomatis oleh kebijakan retur karena tagihan sudah dibayar; memerlukan mekanisme pengembalian kas terpisah",
         },
         M6: {
+          label: "Tagihan dengan pemotongan PPh",
           resolution: "Nota Kredit Pemasok (SCN)",
           precondition: "Baris faktur AP mengandung pemotongan pajak PPh",
-          effect: "Diblokir otomatis oleh kebijakan OD-07 (M6) hingga prosedur penyesuaian pajak ditetapkan",
+          effect: "Diblokir otomatis oleh aturan pajak hingga prosedur penyesuaian pemotongan PPh ditetapkan",
         },
         M7: {
+          label: "Periode ditutup atau dikunci",
           resolution: "Semua Mode (Retur Bernilai)",
           precondition: "Periode akuntansi pada tanggal posting berstatus Ditutup atau Terkunci",
-          effect: "Diblokir otomatis saat eksekusi hingga periode dibuka atau tanggal posting diganti",
+          effect: "Posting hanya dapat dilakukan pada periode terbuka. Pilih tanggal posting dalam periode terbuka.",
         },
       },
+      paidAmountShort: "Dibayar",
       emptyUnvaluedTitle: "Tidak Ada Penolakan Dermaga Terbuka",
-      emptyUnvaluedBody: "Unit yang ditolak di Gerbang 1 (belum diklaim retur) akan muncul di sini untuk M1.",
+      emptyUnvaluedBody: "Unit yang ditolak di dermaga (belum diklaim retur) akan muncul di sini.",
       emptyUnbilledTitle: "Tidak Ada Baris GRNI Belum Ditagih",
-      emptyUnbilledBody: "Penerimaan bernilai Gerbang 2 dengan saldo belum ditagih dan stok tersedia muncul di sini.",
+      emptyUnbilledBody: "Penerimaan bernilai dengan saldo belum ditagih dan stok tersedia muncul di sini.",
       emptyBilledTitle: "Tidak Ada Baris Faktur Terposting",
-      emptyBilledBody: "Baris faktur AP berstatus POSTED yang memenuhi syarat Nota Kredit M3 akan muncul di sini.",
+      emptyBilledBody: "Baris faktur AP berstatus terposting yang memenuhi syarat Nota Kredit akan muncul di sini.",
       emptyReturnsTitle: "Belum Ada Dokumen Retur Pemasok",
-      emptyReturnsBody: "Pilih sumber dari Antrean Sumber Retur untuk menyusun retur M1, M2, atau M3.",
+      emptyReturnsBody: "Pilih sumber dari Antrean Sumber Retur untuk menyusun retur pemasok.",
       emptyReplacementsTitle: "Belum Ada Otorisasi Penggantian (RPA)",
-      emptyReplacementsBody: "RPA diterbitkan otomatis saat retur M1 atau M2 dengan mode REPLACEMENT_ONLY dieksekusi.",
+      emptyReplacementsBody: "RPA diterbitkan otomatis saat retur dengan mode penggantian dieksekusi.",
       emptyCreditsTitle: "Belum Ada Nota Kredit Pemasok (SCN)",
-      emptyCreditsBody: "Nota Kredit SCN-YYYY-NNNNN tercatat otomatis secara append-only saat retur M3 dieksekusi.",
+      emptyCreditsBody: "Nota Kredit SCN-YYYY-NNNNN tercatat otomatis saat retur dengan Nota Kredit dieksekusi.",
       colSourceDoc: "Dokumen Sumber",
       colItemAndPo: "Barang & PO",
       colQtyEligible: "Kuantitas & Sisa Layak",
       colUnitCostPrice: "Biaya / Harga Satuan",
-      colMatrixState: "Aturan Matriks",
+      colMatrixState: "Kelayakan retur",
       colAction: "Tindakan",
       colReturnNumber: "Nomor Retur & Tanggal",
       colCaseAndMode: "Kasus & Mode Resolusi",
@@ -4438,7 +4568,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       colStatus: "Status & Pelaku",
       colRpaNumber: "Nomor RPA & Retur",
       colRpaEntitlement: "Jatah Kuantitas Pengganti",
-      colRpaCost: "Biaya Unit Otorisasi Gerbang 2",
+      colRpaCost: "Biaya satuan pengganti yang disetujui",
       colCreditNumber: "Nomor SCN & Faktur",
       colNotaRetur: "Nota Retur Pajak",
       colCreditBreakdown: "Rincian Kredit (DPP / PPN / Total / PPV)",
@@ -4448,14 +4578,14 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         closeButton: "Tutup Penyusun",
         sourceSummaryLabel: "Sumber Terpilih",
         caseTypeLabel: "Jenis Kasus Retur",
-        resolutionModeLabel: "Mode Resolusi (OD-05)",
+        resolutionModeLabel: "Mode Resolusi",
         returnDateLabel: "Tanggal Retur",
         reasonCodeLabel: "Alasan Retur",
         carrierRefLabel: "Referensi Ekspedisi / Resi",
         carrierRefPlaceholder: "Mis. TRK-JKT-001",
-        taxReturnNoteLabel: "Nomor Nota Retur Pajak (OD-07)",
+        taxReturnNoteLabel: "Nomor Nota Retur Pajak",
         taxReturnNotePlaceholder: "Mis. NR-2026-0001",
-        taxReturnNoteHint: "Wajib diisi untuk retur M3 bernilai PPN > 0.",
+        taxReturnNoteHint: "Wajib diisi untuk retur faktur kena PPN.",
         notesLabel: "Catatan Retur",
         notesPlaceholder: "Catatan inspeksi atau instruksi pengiriman",
         lineQtyLabel: "Kuantitas Retur (Satuan Dasar)",
@@ -4471,9 +4601,11 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         previewBlockedLabel: "Diblokir Kebijakan",
         previewSupportedLabel: "Memenuhi Syarat",
         previewBlockedGlNotice:
-          "Pratinjau entri jurnal ditekan karena skenario ini diblokir oleh kebijakan OD-05 / OD-07.",
+          "Pratinjau entri jurnal ditekan karena skenario ini diblokir oleh kebijakan retur atau aturan pajak.",
+        previewZeroGlNotice:
+          "Tidak ada entri jurnal untuk ditampilkan pada kombinasi ini.",
         previewPeriodOpen: "Periode Akuntansi Terbuka",
-        previewPeriodClosed: "Periode Akuntansi Ditutup (M7)",
+        previewPeriodClosed: "Periode Akuntansi Ditutup",
         previewInventoryCredit: "Kredit Persediaan (1300)",
         previewGrniReversal: "Pembalikan GRNI (2110)",
         previewCreditSubtotal: "Subtotal Kredit (DPP)",
@@ -4486,10 +4618,10 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       replacementModal: {
         title: "Terima Pengiriman Pengganti Terkait RPA",
-        subtitle: "Mencatat kedatangan fisik di Gerbang 1 yang terikat pada kuota RPA dan mewarisi otorisasi biaya unit saat Gerbang 2.",
+        subtitle: "Catat kedatangan barang pengganti sesuai sisa kuota RPA. Saat stok diterima, gunakan biaya satuan yang telah disetujui.",
         remainingEntitlementLabel: "Sisa Hak Pengganti Terbuka",
         commercialPriceNote: "Harga Komersial Tambahan: Rp 0 (Pengganti tanpa tagihan baru)",
-        authorizedCostLabel: "Biaya Unit Otorisasi Gerbang 2",
+        authorizedCostLabel: "Biaya satuan pengganti yang disetujui",
         receivedQtyLabel: "Kuantitas Diterima (Satuan Dasar)",
         receivedDateLabel: "Tanggal Kedatangan",
         deliveryNoteLabel: "Nomor Surat Jalan Pengganti",
@@ -4506,7 +4638,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       detail: {
         selectPromptTitle: "Pilih Otorisasi Retur Pemasok",
         selectPromptBody:
-          "Pilih baris SRN pada tab Otorisasi Retur atau simpan draf baru untuk melihat rantai asal, persetujuan empat mata OD-02, dan eksekusi buku besar.",
+          "Pilih baris SRN pada tab Otorisasi Retur atau simpan draf baru untuk melihat rantai asal, persetujuan independen, dan eksekusi buku besar.",
         closeSheet: "Tutup Panel",
         headerReturnNumber: "Nomor Retur & Draf",
         headerSourceChain: "Rantai Dokumen Asal",
@@ -4519,38 +4651,38 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         colInvGrni: "Kredit Persediaan / GRNI",
         colCreditPpnPpv: "Kredit AP / PPN / PPV",
         colSourceBucket: "Lokasi & Status Sumber",
-        taxDeterminationsTitle: "Penentuan Pembalikan Pajak Indonesia (OD-07)",
+        taxDeterminationsTitle: "Penentuan Pembalikan Pajak Indonesia",
         taxBaseLabel: "Dasar Pembalikan",
         taxAmountLabel: "Pembalikan PPN (1410)",
-        creditNoteSummaryTitle: "Nota Kredit Pemasok Tercatat (Append-Only)",
+        creditNoteSummaryTitle: "Nota Kredit Pemasok Tercatat",
         replacementLinksTitle: "Otorisasi Penggantian Barang Terbit (RPA)",
         livePreviewTitle: "Pratinjau Dampak Saat Eksekusi",
         submitButton: "Ajukan Persetujuan",
         submitBusy: "Mengajukan...",
-        decisionTitle: "Persetujuan Empat Mata (OD-02)",
+        decisionTitle: "Keputusan Persetujuan Independen",
         decisionReasonLabel: "Catatan / Alasan Keputusan",
         approveButton: "Setujui Retur",
         rejectButton: "Tolak / Kembalikan ke Draf",
         decisionBusy: "Memproses Keputusan...",
-        sodHint: "Segregasi Empat Mata (OD-02): Pengaju retur tidak dapat menyetujui pengajuannya sendiri.",
+        sodHint: "Pemisahan tugas: pengaju retur tidak dapat menyetujui pengajuannya sendiri.",
         executeTitle: "Eksekusi Retur ke Stok, GRNI, Nota Kredit & GL",
         postingDateLabel: "Tanggal Eksekusi / Posting GL",
         executeButton: "Eksekusi Retur Sekarang",
         executeBusy: "Mengeksekusi...",
         noPermManageHint:
-          "Memerlukan izin receiving.manage, inventory.manage, atau ap.manage pada entitas ini untuk mengajukan draf.",
+          "Memerlukan hak mengelola penerimaan, persediaan, atau faktur pemasok pada entitas ini untuk mengajukan draf.",
         noPermApproveHint:
-          "Memerlukan otorisasi independen empat mata (approval.decide dan procurement.approve / ap.approve) untuk memutuskan.",
+          "Memerlukan wewenang persetujuan independen untuk memutuskan.",
         noPermExecuteHint:
-          "Memerlukan izin eksekusi entitas (receiving.manage, inventory.manage / receiving.accept, atau ap.post).",
+          "Memerlukan hak eksekusi pada entitas ini untuk menerima stok, mengelola persediaan, atau memposting faktur.",
         defaultApproveReason: "Retur terverifikasi dan disetujui sesuai bukti",
         defaultRejectReason: "Dikembalikan ke draf untuk koreksi kuantitas atau dokumen",
       },
       caseTypeLabels: {
-        UNVALUED_DOCK_REJECTION: "M1 · Penolakan Dermaga Tanpa Nilai",
-        VALUED_UNBILLED_RETURN: "M2 · Retur Bernilai Belum Ditagih (GRNI)",
-        VALUED_BILLED_RETURN: "M3 · Retur Bernilai Setelah Faktur (AP)",
-        "VALUED_*": "M2 / M3 · Retur Bernilai",
+        UNVALUED_DOCK_REJECTION: "Ditolak di dermaga",
+        VALUED_UNBILLED_RETURN: "Retur stok belum ditagih",
+        VALUED_BILLED_RETURN: "Retur stok yang sudah ditagih",
+        "VALUED_*": "Retur Bernilai",
       },
       resolutionModeLabels: {
         CLOSE_WITHOUT_REPLACEMENT: "Tutup Tanpa Pengganti",
@@ -4566,9 +4698,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       dispositionLabels: {
         SUPPORTED: "Didukung",
-        BLOCKED_POLICY_OD05: "Diblokir OD-05",
-        BLOCKED_POLICY_OD07: "Diblokir OD-07",
-        BLOCKED_CLOSED_PERIOD: "Periode Ditutup (M7)",
+        BLOCKED_POLICY_OD05: "Diblokir kebijakan retur",
+        BLOCKED_POLICY_OD07: "Diblokir aturan pajak",
+        BLOCKED_CLOSED_PERIOD: "Periode Ditutup",
       },
       rpaStatusLabels: {
         ACTIVE: "Terbuka (Menunggu Pengganti)",
@@ -4585,23 +4717,23 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       errors: {
         od05_billed_replacement_policy_blocked:
-          "Kebijakan OD-05 (M4) menolak mode Penggantian Barang (RPA) untuk barang yang sudah memiliki faktur terposting. Gunakan Nota Kredit Pemasok (SCN).",
+          "Penggantian barang (RPA) ditolak untuk barang yang sudah memiliki faktur terposting. Gunakan Nota Kredit Pemasok (SCN).",
         od05_paid_bill_return_policy_blocked:
-          "Kebijakan OD-05 (M5) memblokir retur otomatis pada faktur yang sudah memiliki pembayaran/pelunasan parsial atau penuh.",
+          "Retur otomatis diblokir pada tagihan lunas atau yang sudah dibayar sebagian.",
         od07_withholding_return_reversal_blocked:
-          "Kebijakan OD-07 (M6) memblokir pembuatan Nota Kredit otomatis pada baris faktur yang memiliki pemotongan PPh.",
+          "Pembuatan Nota Kredit otomatis diblokir pada baris faktur yang memiliki pemotongan PPh.",
         od07_nota_retur_required:
-          "Kebijakan OD-07 mensyaratkan Nomor Nota Retur pajak untuk membalik PPN Masukan pada retur faktur bernilai.",
+          "Nomor Nota Retur pajak wajib diisi untuk membalik PPN Masukan pada retur faktur kena pajak.",
         self_approval_forbidden:
-          "Segregasi Empat Mata (OD-02) melarang pengaju menyetujui pengajuan returnya sendiri.",
+          "Pemisahan tugas melarang pengaju menyetujui pengajuan retur sendiri.",
         period_closed:
-          "Periode akuntansi pada tanggal posting/eksekusi berstatus DITUTUP (M7).",
+          "Periode akuntansi pada tanggal posting atau eksekusi berstatus ditutup.",
         replacement_entitlement_exceeded:
           "Kuantitas penerimaan pengganti melebihi sisa hak terbuka pada otorisasi RPA.",
         return_quantity_exceeds_eligible:
           "Kuantitas retur melebihi sisa kuantitas sumber yang memenuhi syarat atau stok tersedia.",
         od04_valuation_floor_breached:
-          "Kebijakan OD-04 menolak retur yang akan membuat nilai buku persediaan tersisa menjadi negatif saat masih ada saldo.",
+          "Retur ditolak karena akan membuat nilai buku persediaan tersisa menjadi nol atau negatif.",
         insufficient_entity_permission:
           "Izin entitas aktif Anda tidak mencukupi untuk menjalankan tindakan retur ini.",
       },
@@ -4615,8 +4747,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       retryButton: "Muat Ulang Data",
       refreshButton: "Segarkan",
       readOnlyBanner: "Mode hanya-baca: akun Anda memiliki otoritas melihat pembayaran/bank, namun mutasi usulan, rilis, impor mutasi, dan rekonsiliasi memerlukan izin AP/Keuangan aktif.",
-      od06PolicyBanner: "Kebijakan OD-06 & OD-02 Aktif (ATH-CR-008): Simulasi berkas instruksi tidak mengirim dana ke bank dan tidak memposting GL/AP; pelepasan ke Kliring Keluar membutuhkan otorisasi empat mata dan referensi rilis eksplisit.",
-      policyToggleShow: "Lihat Tahapan Kliring (OD-06)",
+      od06PolicyBanner: "Berkas instruksi pembayaran bersifat simulasi: tidak mengirim dana ke bank dan tidak memposting buku besar atau hutang usaha. Pelepasan ke Kliring Keluar membutuhkan otorisasi independen dan referensi rilis eksplisit.",
+      policyToggleShow: "Lihat Tahapan Kliring",
       policyToggleHide: "Sembunyikan Tahapan",
       policyStagesTitle: "Kontrol Penyelesaian Dua Tahap & Kliring Keluar (1120)",
       statsAriaLabel: "Ringkasan metrik penyelesaian dan kliring bank",
@@ -4633,7 +4765,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       stageCards: {
         stage1Title: "1. Draf & Simulasi Berkas",
         stage1Body: "Alokasi faktur AP terbuka; pratinjau CSV hanya simulasi (0 GL, AP tetap terbuka).",
-        stage2Title: "2. Rilis Empat Mata (OD-02)",
+        stage2Title: "2. Rilis dengan Persetujuan Independen",
         stage2Body: "Penyetuju independen + referensi rilis memposting Dr 2100 Hutang / Cr 1120 Kliring Keluar.",
         stage3Title: "3. Rekonsiliasi Mutasi Bank",
         stage3Body: "Padankan baris debit rekening koran (Dr 1120 Kliring / Cr 1110 Kas & Bank) satu kali.",
@@ -4775,13 +4907,13 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         simulationWarningBadge: "SIMULASI · BUKAN TRANSFER LANGSUNG",
         submitBtn: "Ajukan Rilis Empat Mata",
         submitting: "Mengajukan...",
-        releaseTitle: "Otorisasi Rilis Pembayaran Empat Mata (OD-02 & OD-06)",
+        releaseTitle: "Otorisasi Rilis Pembayaran Independen",
         releaseRefLabel: "Referensi Rilis Bank / Batch Token",
         postingDateLabel: "Tanggal Posting GL Rilis",
         releaseBtn: "Rilis & Posting Dr 2100 / Cr 1120",
         releasing: "Merilis ke kliring...",
-        sodHint: "Segregasi Empat Mata (OD-02): Pembuat dan pengaju usulan tidak dapat merilis pembayaran sendiri.",
-        noReleasePermHint: "Memerlukan izin ap.approve, ap.post, atau finance.journal.post dari pengguna berbeda untuk merilis.",
+        sodHint: "Pemisahan tugas: pembuat dan pengaju usulan tidak dapat merilis pembayarannya sendiri.",
+        noReleasePermHint: "Pembayaran hanya dapat dirilis oleh pengguna lain dengan wewenang persetujuan atau posting.",
         rejectTitle: "Catat Penolakan Bank (Pembalikan Dr 1120 / Cr 2100)",
         rejectReasonLabel: "Alasan Penolakan Bank",
         rejectBtn: "Tolak & Pulihkan Saldo AP",
@@ -4817,9 +4949,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       errors: {
         four_eyes_violation:
-          "Kontrol Empat Mata (OD-02): Anda tidak dapat merilis pembayaran yang Anda buat atau ajukan sendiri.",
+          "Anda tidak dapat merilis pembayaran yang Anda buat atau ajukan sendiri.",
         release_reference_required:
-          "Referensi otorisasi rilis wajib diisi sesuai kebijakan OD-06 sebelum memposting ke Kliring Keluar.",
+          "Referensi otorisasi rilis wajib diisi sebelum memposting ke Kliring Keluar.",
         payable_payment_blocked:
           "Faktur AP yang dipilih sedang memiliki status blokir pembayaran (PAYMENT_BLOCKED).",
         allocation_exceeds_open_payable:
@@ -4838,25 +4970,25 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     },
     salesOrders: {
       pageTitle: "Pesanan Penjualan & Komitmen Komersial",
-      lead: "Kelola penawaran draf hingga komitmen SO resmi dengan validasi stok tersedia, pajak keluaran efektif (OD-07), persetujuan empat mata (OD-02), serta riwayat revisi terkunci (OD-09).",
+      lead: "Kelola penawaran draf hingga pesanan penjualan resmi dengan validasi stok tersedia, pajak keluaran efektif-tanggal, persetujuan independen, serta riwayat revisi terkunci.",
       backToOverview: "Kembali ke Ringkasan",
       refreshButton: "Segarkan",
       readOnlyBanner:
         "Mode hanya-baca: akun Anda berwenang melihat komitmen penjualan pada entitas ini, namun mutasi draf atau persetujuan memerlukan izin kelola/setujui penjualan aktif.",
       od09PolicyBanner:
-        "Kebijakan Aman OD-09 & OD-02 Aktif (ATH-CR-009): Harga & kuantitas wajib positif dengan diskon 0 tanpa pengecualian batas kredit otomatis; pengesahan SO memicu nomor resmi hanya setelah otorisasi empat mata independen.",
-      policyToggleShow: "Lihat Aturan OD-09",
+        "Aturan harga pesanan: harga dan kuantitas wajib positif dengan diskon terkunci pada nol dan tanpa penimpaan batas kredit otomatis; nomor pesanan penjualan resmi diterbitkan hanya setelah persetujuan independen.",
+      policyToggleShow: "Lihat Aturan Harga Pesanan",
       policyToggleHide: "Sembunyikan Aturan",
       statsAriaLabel: "Metrik ringkasan pesanan penjualan dan komitmen",
       policyCards: {
         rule1Title: "1. Kelayakan Pelanggan & Barang",
         rule1Body: "Pelanggan berstatus AKTIF dengan hak jual entitas; barang harus aktif & diizinkan untuk penjualan beserta konversi satuan pasti.",
-        rule2Title: "2. Aturan Harga Aman OD-09",
-        rule2Body: "Kuantitas & harga satuan wajib > 0; diskon baris (discount > 0) serta penimpaan batas kredit otomatis diblokir hingga kebijakan PO disahkan.",
+        rule2Title: "2. Aturan Harga Pesanan",
+        rule2Body: "Kuantitas dan harga satuan harus lebih dari nol. Diskon dan pengabaian batas kredit secara otomatis tidak tersedia.",
         rule3Title: "3. Ketersediaan Stok & Pajak Keluaran",
-        rule3Body: "Menampilkan saldo stok tersedia secara read-only dari Persediaan tanpa memotong/mengunci stok, disertai PPN Keluaran bertanggal efektif (OD-07).",
+        rule3Body: "Menampilkan saldo stok tersedia tanpa memotong atau mengunci stok, disertai PPN Keluaran bertanggal efektif.",
         rule4Title: "4. Revisi Terkunci & Kontrol Pemenuhan",
-        rule4Body: "Setiap persetujuan membekukan hash snapshot revisi; amandemen atau pembatalan tidak dapat mengurangi kuantitas yang sudah dipesan/dikirim (S13+).",
+        rule4Body: "Setiap persetujuan membekukan snapshot revisi secara permanen; amandemen atau pembatalan tidak dapat mengurangi kuantitas yang sudah dipesan atau dikirim.",
       },
       stats: {
         approvedTotalValue: "Komitmen Disetujui Aktif",
@@ -4887,7 +5019,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         changeReasonPlaceholder: "Contoh: Penyesuaian jadwal kirim dan volume baris 1",
         notesLabel: "Catatan Komersial",
         notesPlaceholder: "Syarat pengiriman atau instruksi khusus pelanggan",
-        od09BannerNote: "Mode aman OD-09 aktif: diskon dibekukan pada Rp 0; batas kredit dihitung tanpa penimpaan otomatis.",
+        od09BannerNote: "Aturan harga pesanan aktif: diskon terkunci pada Rp 0; penimpaan batas kredit otomatis dinonaktifkan.",
         linesTitle: "Rincian Barang, Ketersediaan Stok & Pajak Keluaran",
         addLineBtn: "Tambah Baris Barang",
         removeLineBtn: "Hapus",
@@ -4895,7 +5027,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         colUom: "Satuan",
         colQty: "Kuantitas",
         colPrice: "Harga Satuan (Rp)",
-        colTax: "Pajak Keluaran (OD-07)",
+        colTax: "Pajak Keluaran",
         colTotal: "Subtotal + Pajak",
         colStockAvail: "Info Stok (Basis)",
         stockAvailBadge: "Tersedia",
@@ -4923,7 +5055,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         colStatus: "Status & Pemenuhan",
         colAction: "Tindakan",
         detailCta: "Detail & Revisi",
-        queueTitle: "Antrean Persetujuan Empat Mata (OD-02)",
+        queueTitle: "Antrean Persetujuan Independen",
         emptyQueue: "Tidak ada revisi pesanan penjualan yang menunggu persetujuan saat ini.",
         submittedByPrefix: "Diajukan:",
         revPrefix: "Rev",
@@ -4954,9 +5086,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         diffGrandTotalDelta: "Selisih Nilai Total",
         diffBaseQtyDelta: "Selisih Kuantitas Basis",
         approvalBannerDraft: "Status Draf: belum dibekukan dan belum memiliki nomor SO resmi; dapat diedit atau diajukan untuk persetujuan.",
-        approvalBannerPending: "Status Menunggu Persetujuan (OD-02): snapshot telah dibekukan (immutable) tanpa mengunci stok hingga disetujui.",
-        sodHint: "Aturan Empat Mata (OD-02): Pembuat/pengaju revisi tidak dapat menyetujui atau menolak pengajuannya sendiri.",
-        noApprovePermHint: "Anda memerlukan izin sales.approve dari penyetuju independen untuk memutuskan revisi ini.",
+        approvalBannerPending: "Menunggu persetujuan independen: pesanan terkunci dan tidak dapat diubah.",
+        sodHint: "Pemisahan tugas: pembuat atau pengaju revisi tidak dapat menyetujui atau menolak pengajuannya sendiri.",
+        noApprovePermHint: "Anda memerlukan wewenang persetujuan penjualan sebagai penyetuju independen untuk memutuskan revisi ini.",
         decisionReasonLabel: "Alasan Keputusan Persetujuan / Penolakan",
         decisionReasonPlaceholder: "Catat alasan keputusan komersial atau koreksi yang diminta",
         approveCta: "Setujui & Terbitkan SO",
@@ -5020,11 +5152,11 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       errors: {
         four_eyes_self_approval_forbidden:
-          "Kontrol Empat Mata (OD-02): Pengaju revisi pesanan penjualan tidak boleh menyetujui pengajuannya sendiri.",
+          "Pemisahan tugas: pengaju revisi pesanan penjualan tidak boleh menyetujui pengajuannya sendiri.",
         od09_sales_discount_policy_unresolved:
-          "Kebijakan Aman OD-09 (ATH-CR-009): Diskon komersial (> 0) belum diaktifkan hingga aturan resmi ditandatangani Pemilik Produk.",
+          "Diskon komersial (> 0) belum diaktifkan sampai aturan harga disetujui.",
         od09_credit_limit_policy_unresolved:
-          "Kebijakan Aman OD-09 (ATH-CR-009): Penimpaan batas kredit otomatis diblokir sebelum kebijakan kredit disahkan.",
+          "Penimpaan batas kredit otomatis diblokir sampai kebijakan kredit disetujui.",
         so_has_downstream_fulfillment:
           "Pesanan tidak dapat dibatalkan atau dikurangi di bawah kuantitas stok yang sudah direservasi/dikirim.",
         customer_not_eligible:
@@ -5038,7 +5170,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         invalid_quantity_or_price:
           "Kuantitas dan harga satuan pada setiap baris wajib bernilai positif (> 0).",
         so_revision_frozen_immutable:
-          "Revisi ini telah dibekukan secara kriptografis dan tidak dapat diubah lagi.",
+          "Revisi ini telah dibekukan dan tidak dapat diubah lagi.",
         duplicate_so_number:
           "Nomor SO tersebut sudah digunakan pada entitas ini.",
         insufficient_entity_permission:
@@ -5048,7 +5180,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     fulfillment: {
       heading: "Pemenuhan SO, Reservasi Stok, Pick & Pengiriman",
       lead:
-        "Alokasikan stok bebas (UNRESTRICTED) terhadap SO resmi, konfirmasi pengambilan gudang (PCK), dan kirim surat jalan (SHP) dengan jurnal HPP/COGS rata-rata tertimbang otomatis (OD-10 & OD-09).",
+        "Alokasikan stok bebas terhadap pesanan penjualan resmi, konfirmasi pengambilan gudang (PCK), dan kirim pengiriman (SHP) dengan jurnal harga pokok rata-rata tertimbang.",
       backToEntityLink: "Kembali ke Ringkasan",
       refreshButton: "Segarkan",
       refreshing: "Menyegarkan...",
@@ -5057,22 +5189,22 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       accessDeniedBody:
         "Akun Anda tidak memiliki izin persediaan atau penjualan aktif pada entitas hukum ini.",
       readOnlyBanner:
-        "Mode hanya-baca: akun Anda berwenang memantau progres pemenuhan dan surat jalan pada entitas ini, namun eksekusi reservasi, pick, dan pengiriman memerlukan izin kelola persediaan (inventory.manage).",
+        "Mode baca saja: Anda dapat memantau progres pemenuhan dan surat jalan pada entitas ini, namun reservasi, pengambilan, dan pengiriman memerlukan hak mengelola persediaan.",
       od10PolicyBanner:
-        "Kebijakan Aman OD-10 & OD-09 Aktif (ATH-CR-010): Hanya stok UNRESTRICTED pada zona STORAGE/DISPATCH yang dapat direservasi atau dikirim; pengiriman memotong stok & memposting jurnal Dr 5100 HPP / Cr 1300 Persediaan secara atomik.",
-      policyToggleShow: "Lihat Aturan OD-10",
+        "Hanya stok bebas pada zona penyimpanan dan pengiriman yang dapat direservasi atau dikirim; pengiriman memotong stok dan memposting jurnal Dr 5100 HPP / Cr 1300 Persediaan.",
+      policyToggleShow: "Lihat Aturan Reservasi Stok",
       policyToggleHide: "Sembunyikan Aturan",
       policyCards: {
-        rule1Title: "1. Larangan Stok Tertahan & Negatif (OD-10)",
+        rule1Title: "1. Larangan Stok Tertahan & Negatif",
         rule1Body:
           "Stok karantina (QUALITY_INSPECTION), diblokir (BLOCKED), atau lot kedaluwarsa tidak memiliki ketersediaan pemenuhan dan ditolak secara deterministik.",
-        rule2Title: "2. Kunci Reservasi Kompetitif (FOR UPDATE)",
+        rule2Title: "2. Reservasi Stok",
         rule2Body:
-          "Total reservasi tidak dapat melampaui saldo bebas lokasi maupun sisa kuantitas SO; pesanan yang bersaing diserialisasi tanpa overselling.",
+          "Total reservasi tidak dapat melampaui saldo bebas lokasi maupun sisa kuantitas pesanan; stok yang sudah direservasi untuk pesanan lain tidak dapat dialokasikan lagi.",
         rule3Title: "3. Pengiriman Parsial & HPP Rata-Rata Tertimbang",
         rule3Body:
           "Pengiriman mengonsumsi reservasi, menurunkan saldo fisik & reservasi secara sinkron, mencatat mutasi MOV, dan memposting jurnal GL Dr 5100 HPP / Cr 1300 Persediaan.",
-        rule4Title: "4. Perlindungan Komitmen & Bukti Serah Terima (OD-09)",
+        rule4Title: "4. Perlindungan Komitmen & Bukti Serah Terima",
         rule4Body:
           "SO dengan reservasi aktif atau pengiriman parsial tidak dapat dibatalkan; konfirmasi serah terima mencatat penerima dan nomor bukti POD pada surat jalan.",
       },
@@ -5197,9 +5329,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       errors: {
         od10_insufficient_available_stock:
-          "Stok bebas (UNRESTRICTED) pada lokasi/lot tidak mencukupi untuk kuantitas yang diminta (OD-10).",
+          "Stok bebas pada lokasi atau lot tidak mencukupi untuk kuantitas yang diminta.",
         od10_restricted_stock_not_reservable:
-          "Stok berstatus QUALITY_INSPECTION atau BLOCKED tidak dapat direservasi atau dikirim untuk penjualan (OD-10).",
+          "Stok berstatus inspeksi mutu atau diblokir tidak dapat direservasi atau dikirim untuk penjualan.",
         lot_required_by_item_policy:
           "Barang ini mewajibkan pemilihan nomor lot stok aktif untuk reservasi dan pengiriman.",
         lot_expired_for_fulfillment:
@@ -5223,7 +5355,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     billing: {
       heading: "Penagihan Pelanggan, Pajak Keluaran & Piutang (AR)",
       lead:
-        "Terbitkan faktur penjualan berbasis kapasitas pengiriman (SHP), tetapkan pajak keluaran legal entitas (PPN), posting jurnal GL Dr 1200 Piutang / Cr 4100 Pendapatan + Cr 2210 PPN Keluaran secara atomik, dan kelola Nota Kredit (OD-07 & OD-09).",
+        "Terbitkan faktur penjualan berbasis kapasitas pengiriman (SHP), tetapkan pajak keluaran entitas (PPN), posting jurnal Dr 1200 Piutang / Cr 4100 Pendapatan + Cr 2210 PPN Keluaran, dan kelola Nota Kredit.",
       backToEntityLink: "Kembali ke Ringkasan",
       refreshButton: "Segarkan",
       refreshing: "Menyegarkan...",
@@ -5234,22 +5366,22 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       readOnlyBanner:
         "Mode hanya-baca: akun Anda berwenang meninjau faktur dan buku pembantu piutang pada entitas ini, namun penyusunan draf atau posting memerlukan izin penjualan/keuangan aktif.",
       od07PolicyBanner:
-        "Kebijakan Aman OD-07 & OD-09 Aktif (ATH-CR-011): Penagihan hanya berdasarkan kapasitas terkirim (SHP); kode pajak keluaran berbasis tanggal efektif & wajib bukti Faktur Pajak / SKB; faktur terposting bersifat permanen (koreksi wajib via Nota Kredit).",
-      policyToggleShow: "Lihat Aturan OD-07 & OD-09",
+        "Penagihan hanya berdasarkan kapasitas terkirim (SHP); pajak keluaran mengikuti aturan efektif-tanggal entitas dengan bukti Faktur Pajak / SKB wajib; faktur terposting tidak dapat diubah (koreksi hanya melalui Nota Kredit).",
+      policyToggleShow: "Lihat Aturan Penagihan",
       policyToggleHide: "Sembunyikan Aturan",
       policyCards: {
-        rule1Title: "1. Anti-Tagih Ganda Berbasis Pengiriman (OD-09)",
+        rule1Title: "1. Anti-Tagih Ganda Berbasis Pengiriman",
         rule1Body:
-          "Faktur hanya dapat menagih sisa kuantitas pengiriman yang belum ditagih; permintaan paralel diserialisasi dengan kunci transaksi PostgreSQL.",
-        rule2Title: "2. Bukti Pajak Keluaran Wajib (OD-07)",
+          "Faktur hanya dapat menagih sisa kuantitas pengiriman yang belum ditagih; setiap kuantitas terkirim hanya dapat ditagih satu kali.",
+        rule2Title: "2. Bukti Pajak Keluaran Wajib",
         rule2Body:
           "Tarif pajak dibaca dari aturan pajak OUTPUT entitas (PPN-OUT-11 / PPN-OUT-EXEMPT); nomor Faktur Pajak atau SKB wajib sebelum posting tanpa pelaporan otomatis.",
-        rule3Title: "3. Posting Atomik AR + GL",
+        rule3Title: "3. Posting AR + GL",
         rule3Body:
           "Pengesahan faktur membuat jurnal seimbang Dr 1200 Piutang / Cr 4100 Pendapatan (+ Cr 2210 PPN Keluaran) serta kartu piutang AR dalam satu transaksi.",
-        rule4Title: "4. Imutabilitas & Nota Kredit Kompensasi",
+        rule4Title: "4. Faktur Permanen & Nota Kredit Kompensasi",
         rule4Body:
-          "Faktur terposting tidak dapat diubah atau dihapus di tingkat PostgreSQL; koreksi menggunakan Nota Kredit tertaut dengan referensi Nota Retur.",
+          "Faktur terposting bersifat permanen dan tidak dapat diubah atau dihapus; koreksi menggunakan Nota Kredit tertaut dengan referensi Nota Retur.",
       },
       statsAriaLabel: "Ringkasan metrik penagihan pelanggan dan piutang",
       stats: {
@@ -5298,7 +5430,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         empty: "Belum ada faktur pelanggan atau nota kredit pada entitas ini.",
         colDocType: "Dokumen & Tanggal",
         colCustomerSo: "Pelanggan & SO",
-        colTaxEvidence: "Klasifikasi Pajak & Bukti (OD-07)",
+        colTaxEvidence: "Klasifikasi Pajak & Bukti",
         colAmounts: "DPP · Pajak · Total",
         colStatusLedger: "Status & Tautan GL",
         colAction: "Tindakan",
@@ -5316,9 +5448,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         postDrawerTitlePrefix: "Konfirmasi Posting Permanen Faktur",
         postWarningBanner:
           "Tindakan ini permanen (irreversible): faktur akan terkunci, jurnal GL seimbang (Dr 1200 / Cr 4100 + Cr 2210) diposting, dan kartu Piutang (AR) diterbitkan.",
-        postEvidenceLabel: "Nomor Bukti Faktur Pajak / SKB (Wajib OD-07)",
+        postEvidenceLabel: "Nomor Bukti Faktur Pajak / SKB (Wajib)",
         postEvidencePlaceholder: "mis. FP-010.001-26.00000001 atau SKB-2026-01",
-        postPreviewHeader: "Pratinjau Jurnal GL Atomik",
+        postPreviewHeader: "Pratinjau Jurnal GL",
         glPreviewDrAr: "Dr 1200 Piutang Usaha (AR Control)",
         glPreviewCrRevenue: "Cr 4100 Pendapatan Penjualan",
         glPreviewCrOutputVat: "Cr 2210 PPN Keluaran",
@@ -5326,7 +5458,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         posting: "Memposting AR & GL...",
         creditDrawerTitlePrefix: "Terbitkan Nota Kredit Kompensasi atas",
         creditDateLabel: "Tanggal Nota Kredit",
-        creditEvidenceLabel: "Referensi Nota Retur / Bukti Pajak (Wajib OD-07)",
+        creditEvidenceLabel: "Referensi Nota Retur / Bukti Pajak (Wajib)",
         creditEvidencePlaceholder: "mis. NR-2026-0001",
         creditQtyLabel: "Kuantitas Dikreditkan",
         creditMaxPrefix: "Sisa:",
@@ -5369,9 +5501,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         billing_exceeds_shipped_capacity:
           "Kuantitas penagihan melebihi sisa kapasitas pengiriman (SHP) yang belum ditagih.",
         billing_tax_evidence_required:
-          "Nomor bukti Faktur Pajak atau SKB fasilitas wajib diisi sebelum posting (OD-07).",
+          "Nomor bukti Faktur Pajak atau SKB fasilitas wajib diisi sebelum posting.",
         billing_credit_tax_evidence_required:
-          "Referensi Nota Retur wajib diisi saat menerbitkan Nota Kredit atas faktur kena pajak (OD-07).",
+          "Referensi Nota Retur wajib diisi saat menerbitkan Nota Kredit atas faktur kena pajak.",
         billing_credit_exceeds_invoiced_qty:
           "Kuantitas Nota Kredit melebihi sisa kuantitas faktur yang dapat dikreditkan.",
         ar_credit_exceeds_open_amount:
@@ -5396,15 +5528,15 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       accessDeniedBody:
         "Akun Anda tidak memiliki izin keuangan atau penjualan aktif pada entitas hukum ini.",
       readOnlyBanner:
-        "Mode hanya-baca: akun Anda berwenang meninjau penerimaan dan umur piutang pada entitas ini, namun impor mutasi, konfirmasi, alokasi, dan pembalikan memerlukan izin finance.journal.post.",
+        "Mode baca saja: Anda dapat meninjau penerimaan dan umur piutang pada entitas ini, namun impor mutasi, konfirmasi, alokasi, dan pembalikan memerlukan hak posting jurnal.",
       od09PolicyBanner:
-        "Kebijakan Aman OD-09 Aktif (ATH-CR-012): Penerimaan wajib berasal dari mutasi bank masuk (CREDIT) anti-duplikasi; total alokasi tidak dapat melebihi penerimaan maupun saldo faktur; dana belum dialokasikan tetap tercatat eksplisit hingga dialokasikan.",
-      policyToggleShow: "Lihat Aturan OD-09",
+        "Penerimaan wajib berasal dari mutasi bank masuk (CREDIT) anti-duplikasi; total alokasi tidak dapat melebihi penerimaan maupun saldo faktur; dana belum dialokasikan tetap tercatat eksplisit hingga dialokasikan.",
+      policyToggleShow: "Lihat Aturan Alokasi Penerimaan",
       policyToggleHide: "Sembunyikan Aturan",
       policyCards: {
         rule1Title: "1. Anti-Duplikasi Mutasi Bank Masuk",
         rule1Body:
-          "Setiap baris mutasi CREDIT dilindungi sidik jari SHA-256 dan kunci unik PostgreSQL sehingga satu transaksi bank tidak dapat diakui dua kali.",
+          "Setiap baris mutasi CREDIT dilindungi sidik jari digital sehingga satu transaksi bank tidak dapat diakui dua kali.",
         rule2Title: "2. Konservasi Jumlah & Dana Belum Dialokasikan",
         rule2Body:
           "Total alokasi <= nilai penerimaan dan <= sisa saldo faktur; kelebihan bayar tercatat eksplisit sebagai Saldo Belum Dialokasikan (Unapplied).",
@@ -5440,7 +5572,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         colStatus: "Status Rekonsiliasi",
         colAction: "Tindakan",
         confirmReceiptBtn: "Konfirmasi Penerimaan",
-        importDrawerTitle: "Impor Mutasi Bank Masuk (CSV · Anti-Duplikasi SHA-256)",
+        importDrawerTitle: "Impor Mutasi Bank Masuk (CSV · Anti-Duplikasi)",
         bankAccountLabel: "Rekening Bank Entitas",
         stmtRefLabel: "Nomor Referensi Rekening Koran",
         stmtDateLabel: "Tanggal Rekening Koran",
@@ -5517,7 +5649,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       errors: {
         duplicate_bank_statement_line:
-          "Baris mutasi bank duplikat terdeteksi (sidik jari SHA-256 sudah pernah diimpor).",
+          "Baris mutasi bank duplikat terdeteksi (sidik jari yang sama sudah pernah diimpor).",
         ar_bank_line_already_recognized:
           "Baris mutasi bank ini sudah diakui sebagai penerimaan pelanggan.",
         ar_allocation_exceeds_unapplied:
@@ -5536,7 +5668,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       backToEntity: "Kembali ke Ringkasan Entitas",
       readOnlyNotice:
         "Mode baca saja pada entitas aktif: Anda dapat meninjau laporan, menelusuri jurnal akun, dan mengekspor CSV, namun aksi tutup/kunci/buka ulang periode memerlukan izin keuangan terkait.",
-      governanceTitle: "Kebijakan Saldo Awal & Pembukaan Kembali Periode (OD-11 / OD-13 · Menunggu Persetujuan Pemilik)",
+      governanceTitle: "Kebijakan Saldo Awal & Pembukaan Kembali Periode (Menunggu Persetujuan)",
       governanceBody:
         "Tutup buku menutup posting pada periode terkait dan merekam bukti pemeriksaan permanen. Pembukaan kembali hanya diizinkan dari status CLOSED dengan alasan tertulis oleh pengelola konfigurasi keuangan; periode LOCKED terkunci permanen.",
       periodLabel: "Periode Pelaporan",
@@ -5675,6 +5807,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         DEMO_SEED: "Saldo Awal",
         MANUAL_GL: "Jurnal Manual",
         GL_REVERSAL: "Pembalikan GL",
+        GL_MANUAL: "Jurnal manual GL",
         INVENTORY: "Persediaan",
         PROCUREMENT: "Pengadaan",
         AP: "Hutang Usaha (AP)",
@@ -5734,7 +5867,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         period_must_be_closed_before_lock:
           "Periode harus berstatus CLOSED terlebih dahulu sebelum dikunci permanen.",
         period_locked_reopen_blocked:
-          "Periode berstatus LOCKED terkunci permanen dan tidak dapat dibuka kembali tanpa kebijakan Pemilik (OD-13).",
+          "Periode terkunci bersifat permanen dan tidak dapat dibuka kembali sampai kebijakannya disetujui.",
         period_reopen_reason_required:
           "Alasan tertulis wajib diisi untuk membuka kembali periode yang sudah ditutup.",
         insufficient_entity_permission:
@@ -5743,13 +5876,13 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     },
     documents: {
       heading: "Dokumen Bisnis, Jejak Bukti & Operasional",
-      lead: "Unggah dan tautkan bukti transaksi dengan verifikasi SHA-256, unduhan bertanda tangan, ringkasan PDF, antrean pengecualian, diagnostik outbox, dan jejak audit entitas.",
+      lead: "Unggah dan tautkan bukti transaksi dengan verifikasi integritas, unduhan bertanda tangan, ringkasan PDF, antrean pengecualian, diagnostik outbox, dan jejak audit entitas.",
       backToEntity: "Kembali ke Ringkasan Entitas",
       readOnlyNotice:
         "Mode baca saja pada entitas aktif: Anda dapat meninjau dokumen, mengunduh dengan token bertanda tangan, dan mengekspor CSV audit, namun unggah bukti dan coba ulang outbox memerlukan izin tulis.",
-      governanceTitle: "Kebijakan Retensi & Berbagi Dokumen (OD-12 · Menunggu Persetujuan Pemilik)",
+      governanceTitle: "Kebijakan Retensi & Berbagi Dokumen (Menunggu Persetujuan)",
       governanceBody:
-        "Semua dokumen bisnis dan tautan bukti bersifat permanen (append-only) dan tidak pernah dapat mengubah fakta keuangan yang telah diposting. Tidak ada URL publik; setiap unduhan divalidasi dengan sesi aktif dan token bertanda tangan berbatas waktu.",
+        "Semua dokumen bisnis dan tautan bukti bersifat permanen dan tidak pernah dapat mengubah fakta keuangan yang telah diposting. Tidak ada URL publik; setiap unduhan divalidasi dengan sesi aktif dan token bertanda tangan berbatas waktu.",
       kpiAriaLabel: "Ringkasan KPI Dokumen dan Operasional",
       kpiTotalDocs: "Dokumen & Bukti Tertaut",
       kpiExceptions: "Antrean Pengecualian Aktif",
@@ -5808,7 +5941,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       colSubject: "Subjek",
       colSummary: "Ringkasan",
       colTime: "Waktu (WIB)",
-      successUploaded: "Dokumen bukti berhasil diunggah, diverifikasi SHA-256, dan ditautkan.",
+      successUploaded: "Dokumen bukti berhasil diunggah, terverifikasi integritasnya, dan ditautkan.",
       successRetried: "Pesan outbox gagal berhasil dimasukkan kembali ke antrean (PENDING).",
       categoryLabels: {
         TAX_EVIDENCE: "Bukti Pajak",
@@ -5838,7 +5971,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
   },
   "en-US": {
     appName: "Orphac Athera",
-    envLabel: "Verified Foundation · PostgreSQL",
+    envLabel: "Business workspace",
     localeLabel: "Language",
     profile: {
       title: "Account profile",
@@ -5853,7 +5986,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     },
     login: {
       heading: "Sign In to Operations",
-      subtitle: "Authenticate using your organization's ASP.NET Core Identity account.",
+      subtitle: "Sign in with your organization account.",
       emailLabel: "Work Email",
       emailPlaceholder: "name@company.co.id",
       passwordLabel: "Password",
@@ -5872,14 +6005,14 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       mfaSubmitIdle: "Verify & Sign In",
       mfaSubmitBusy: "Verifying code...",
       mfaBackToPassword: "Back to password",
-      securityNoteTitle: "Session Security Boundary",
+      securityNoteTitle: "Account access",
       securityPoints: [
-        "Credentials are verified exclusively by ASP.NET Core Identity on the API server.",
-        "HttpOnly session cookies paired with CSRF validation on all state-changing requests.",
-        "Tenant and legal-entity data are isolated per user by PostgreSQL Row-Level Security.",
+        "Use your organization account to sign in.",
+        "Sign out when you finish on a shared device.",
+        "You can open only workspaces your administrator has assigned to you.",
       ],
-      demoHintTitle: "Local Verification Environment (Synthetic Fixture)",
-      demoHintBody: "For local development verification, sign in with a seeded @demo.athera.local identity.",
+      demoHintTitle: "Demo account",
+      demoHintBody: "Use your demo email and password to explore the sample workspace.",
       errors: {
         invalid_credentials: "Incorrect email or password. Check your credentials and try again.",
         account_locked: "Account temporarily locked due to repeated failed attempts. Wait and retry.",
@@ -5891,16 +6024,16 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         mfa_code_required: "Enter the 6-digit code from your authenticator app.",
         session_conflict: "An active session already exists. Sign out before signing in again.",
         step_up_required: "This action requires a fresh identity verification.",
-        upstream_unavailable: "Backend API service is unreachable. Ensure the API server is running.",
+        upstream_unavailable: "Athera is unavailable. Try again shortly.",
         unknown: "Unable to sign in right now. Please try again.",
       },
     },
     shell: {
       skipToMain: "Skip to main content",
-      scopeUnboundBadge: "No Active Scope (Default-Deny)",
+      scopeUnboundBadge: "No active workspace",
       scopeCompactBadge: "No active entity scope",
       scopeUnboundHint: "Contact an Organization Administrator to assign a tenant and entity grants.",
-      scopeBoundHint: "Tenant and legal-entity scope are locked transaction-locally via PostgreSQL RLS.",
+      scopeBoundHint: "Tenant and legal-entity scope is enforced on every request according to your access.",
       selectScope: "Select Entity",
       switchScopeLabel: "Switch legal-entity workspace",
       scopeMenuHeading: "Authorized Legal Entities",
@@ -5935,7 +6068,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         admin: "Administration",
       },
       lockedSuffix: "Not granted in active entity",
-      permittedSuffix: "Permitted; opens in subsequent slice",
+      permittedSuffix: "Permitted; not yet available",
       navGroups: {
         purchasing: "Purchasing",
         sales: "Sales",
@@ -5946,20 +6079,19 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       breadcrumbLabel: "Breadcrumb",
       modulePlannedHint: "Planned",
       sessionHeading: "Session Identity & Authorization Summary",
-      sessionLead: "Account and active workspace assignments loaded live from PostgreSQL under least privilege.",
-      recordCardTitle: "PostgreSQL Identity Record",
+      sessionLead: "Your account and active workspace assignments.",
+      recordCardTitle: "Account Identity Record",
       fieldUser: "Display Name",
       fieldEmail: "Registered Email",
       fieldLocale: "Preferred Locale",
       fieldLastLogin: "Last Signed In (WIB)",
       fieldWorkspaceStatus: "Workspace Status",
+      workspaceAccessActive: "Active",
       fieldAuthorizedCount: "Authorized Entities",
       fieldMfaStatus: "TOTP MFA Protection",
-      fieldDbVerification: "Database Principal & Connection",
-      dbVerifiedValue: "Live PostgreSQL verified (non-superuser runtime role + forced RLS)",
-      boundaryTitle: "Multi-Tenant Isolation Boundary",
+      boundaryTitle: "Your Access Boundary",
       boundaryBody:
-        "Every scoped operation resolves server-side membership and entity grants before binding transaction-local app.tenant_id in PostgreSQL.",
+        "Every workspace request is checked against your memberships and entity grants; data outside your access can neither be read nor changed.",
       nextStepHeading: "Legal-Entity Workspaces",
       nextStepBodyActive:
         "Open the workspace directory to enter an authorized legal entity or switch entities cleanly without stale cache.",
@@ -6047,7 +6179,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       noNpwp: "Not registered",
       emptyTitle: "No Authorized Workspaces Assigned",
       emptyBody:
-        "Your ASP.NET Core Identity account is verified, but you hold zero active tenant memberships or legal-entity access grants. Access remains denied by default.",
+        "Your account is verified, but you hold no active tenant memberships or legal-entity access grants. Access remains denied by default.",
       emptyIdentityRef: "Authenticated Identity Reference",
       emptyGuidanceTitle: "Provisioning Workspace Access",
       emptyGuidanceStep1: "Ask an Organization Administrator to issue an entity invitation token for your account email.",
@@ -6064,14 +6196,14 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       fieldNpwp: "Tax ID (NPWP)",
       fieldCurrency: "Functional Currency",
       fieldCountryTz: "Jurisdiction & Time Zone",
-      fieldEvaluatedAt: "Server Verification (WIB)",
+      fieldEvaluatedAt: "Evaluated At (WIB)",
       permissionsCardTitle: "Effective Permissions & Module Readiness",
       colModule: "Operational Module",
       colPermission: "Permission Code",
       colReadiness: "Readiness State",
-      availableState: "Active (S00–S18)",
-      permittedPlannedPrefix: "Permitted · Stage",
-      notGrantedState: "Not Granted",
+      availableState: "Available",
+      permittedPlannedState: "Not yet available",
+      notGrantedState: "No access",
       loadingEntity: "Loading isolated entity workspace...",
       unavailableTitle: "Workspace Scope Unavailable",
       unavailableBody:
@@ -6086,7 +6218,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         catalog: "Item Catalogue & UoM Conversions",
         approvals: "Four-Eyes Approval Inbox",
         procurement: "Procurement (PO, GRN, Vendors)",
-        receiving: "Dock Custody & Gate 1 Receiving",
+        receiving: "Dock Receiving (Unvalued)",
         returns: "Supplier Returns & Credit Notes (SRN / RPA / SCN)",
         inventory: "Inventory & Stock Ledger",
         payables: "Accounts Payable, 3-Way Match & Price Diff",
@@ -6103,9 +6235,16 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     },
     approvals: {
       heading: "Four-Eyes Approval Inbox",
-      lead: "Submit scoped entity grant requests or review pending cases independently (OD-02: requester cannot approve own submission).",
+      lead: "Submit scoped entity grant requests or review pending cases independently. The requester cannot approve their own submission.",
       requestCardTitle: "Submit Entity Permission Request",
       policyLabel: "Approval Policy",
+      policyLabels: {
+        SENSITIVE_ACCESS_CHANGE: "Sensitive access change",
+        HIGH_RISK_PRIVILEGE_ESCALATION: "High-risk privilege escalation (MFA)",
+        PURCHASE_ORDER_COMMITMENT: "Purchase order commitment",
+        SUPPLIER_BILL_POSTING: "Supplier bill posting",
+        SUPPLIER_RETURN_AUTHORIZATION: "Supplier return authorization",
+      },
       permissionLabel: "Requested Permission",
       reasonLabel: "Business Justification",
       reasonPlaceholder: "e.g., Needed for Q4 stock audit",
@@ -6121,7 +6260,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       statusPending: "Pending Decision",
       statusApproved: "Approved",
       statusRejected: "Rejected",
-      selfApprovalNotice: "Four-Eyes Rule (OD-02): You are the requester or beneficiary of this case; only another authorized approver can decide it.",
+      selfApprovalNotice: "Independent approval rule: you are the requester or beneficiary of this case; only another authorized approver can decide it.",
       mfaRequiredTag: "MFA Required",
       reasonRequiredError: "Enter a business justification before submitting this request.",
       decisionReasonPlaceholder: "Written approval or rejection reason...",
@@ -6140,7 +6279,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     },
     admin: {
       heading: "Entity Administration, Invitations & Audit",
-      lead: "Manage tenant memberships, single-use entity invitations, grants, append-only audit trail, and outbox processing.",
+      lead: "Manage tenant memberships, single-use entity invitations, grants, the audit trail, and outbox processing.",
       outboxCardTitle: "Tenant Transactional Outbox Status",
       outboxPending: "Pending",
       outboxProcessed: "Processed",
@@ -6176,7 +6315,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       createInviteButton: "Create Invitation",
       createInviteBusy: "Issuing invitation...",
       tokenCreatedTitle: "One-Time Invitation Token Issued",
-      tokenCreatedNote: "Copy this token or link now (server persists SHA-256 hash only):",
+      tokenCreatedNote: "Copy this token or link now; the server stores only a fingerprint of the token, not the token itself:",
       copyTokenButton: "Copy Token",
       copiedTokenLabel: "Copied",
       openRedeemLink: "Open invitation redemption page",
@@ -6186,7 +6325,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       colInviteStatus: "Status",
       colInviteExpiry: "Expires (WIB)",
       colInviteAction: "Action",
-      auditCardTitle: "Append-Only Entity Audit Trail",
+      auditCardTitle: "Entity Audit Trail",
       colAuditTime: "Time (WIB)",
       colAuditEvent: "Event",
       colAuditActor: "Actor",
@@ -6201,8 +6340,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       heading: "Business Partners (Suppliers & Customers)",
       lead: "Tenant-shared partner masters with per-legal-entity operational eligibility and metadata-only tax registration.",
       backToEntity: "Entity Summary",
-      readOnlyNotice: "Read-only mode: you hold view permission (partners.read) without edit rights (partners.manage).",
-      od07MetadataNotice: "OD-07 policy notice: NPWP and PKP status are stored strictly as master metadata; statutory Indonesian PPN/PPh rate determination applies in the Tax module (S04+).",
+      readOnlyNotice: "Read-only mode: you can view partner records but do not have edit rights.",
+      od07MetadataNotice: "Note: NPWP and PKP status are stored strictly as master metadata; statutory Indonesian PPN/PPh rate determination applies in the tax module.",
       filterCardTitle: "Search & Filter Partners",
       searchLabel: "Search Code / Name",
       searchPlaceholder: "e.g., PT-DUAL-01 or Mitra Niaga",
@@ -6300,14 +6439,14 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         duplicate_partner_code: "Partner code already exists in this tenant.",
         partner_role_incompatible: "Entity eligibility cannot enable a role not assigned to this partner.",
         concurrency_conflict: "Partner was modified by another session. Reload before saving.",
-        insufficient_entity_permission: "You do not hold partners.manage permission on this entity.",
+        insufficient_entity_permission: "You do not have permission to manage partner records in this entity.",
       },
     },
     catalog: {
       heading: "Item Catalogue & Units of Measure",
       lead: "Maintain tenant units of measure, stock-free item definitions, exact decimal conversions, and per-entity purchase/sales policies.",
       backToEntity: "Entity Summary",
-      readOnlyNotice: "Read-only mode: you hold view permission (catalog.read) without edit rights (catalog.manage).",
+      readOnlyNotice: "Read-only mode: you can view the catalog but do not have edit rights.",
       uomCardTitle: "Unit of Measure Dictionary",
       uomCodeLabel: "UoM Code",
       uomCodePlaceholder: "CTN",
@@ -6361,7 +6500,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       convFactorPlaceholder: "24",
       addConvButton: "Save Conversion",
       addConvBusy: "Saving...",
-      converterTitle: "Verify Exact Decimal Conversion (Server-Evaluated)",
+      converterTitle: "Verify Exact Decimal Conversion",
       converterUomLabel: "From Unit",
       converterQtyLabel: "Source Quantity",
       converterQtyPlaceholder: "3",
@@ -6388,7 +6527,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       lotPolicyLabels: {
         NONE: "No Lot Tracking",
         OPTIONAL: "Optional Lot",
-        REQUIRED: "Required Lot (S08)",
+        REQUIRED: "Required Lot",
       },
       updateLotPolicyButton: "Apply Lot Policy",
       scopeLabels: {
@@ -6410,7 +6549,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         fractional_discrete_base_quantity: "Conversion produces a fractional quantity for a discrete scale-0 base UoM.",
         unsupported_uom_conversion: "No active conversion is registered between this item and unit.",
         concurrency_conflict: "Item was modified by another session. Reload before saving.",
-        insufficient_entity_permission: "You do not hold catalog.manage permission on this entity.",
+        insufficient_entity_permission: "You do not have permission to manage catalog items in this entity.",
         unlotted_stock_prevents_required_lot_policy:
           "Existing unlotted stock prevents switching this item to required lot tracking.",
         non_stock_item_cannot_enable_lot_tracking: "Non-stock service items cannot enable lot tracking.",
@@ -6418,17 +6557,17 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     },
     finance: {
       heading: "Financial Configuration & General Ledger",
-      lead: "Entity chart of accounts, fiscal periods, subledger account mappings, effective-dated tax codes (OD-07), and immutable balanced journal postings.",
+      lead: "Entity chart of accounts, fiscal periods, subledger account mappings, effective-dated tax codes, and immutable balanced journal postings.",
       backToEntity: "Entity Overview",
-      readOnlyNotice: "Read-only mode: you hold finance.read without configuration or posting rights.",
-      governanceNotice: "OD-07 & OD-13 Policy Notice: Tax rules carry UNREVIEWED_CONFIGURABLE status and statutory numbering/calendar policies await Product Owner & Tax Advisor sign-off (ATH-CR-002).",
+      readOnlyNotice: "Read-only mode: you can view financial data but cannot change configuration or post journals.",
+      governanceNotice: "Tax and period policy notice: tax rules are unreviewed configurable templates, and statutory numbering and calendar policies await review with the tax advisor.",
       tabJournals: "Journals & Ledger",
       tabCoaMappings: "Chart of Accounts & Mappings",
-      tabPeriodsTax: "Periods & Tax Rules (OD-07)",
-      composerTitle: "Compose & Post Balanced Journal",
+      tabPeriodsTax: "Periods & Tax Rules",
+      composerTitle: "Submit Balanced Journal",
       draftBadge: "Draft — Unposted",
       postingDateLabel: "Posting Date",
-      sourceKeyLabel: "Idempotent Source Key",
+      sourceKeyLabel: "Source Key",
       sourceKeyPlaceholder: "manual:jrn-2026-11-01",
       memoLabel: "Journal Description",
       memoPlaceholder: "Jakarta office operating expense",
@@ -6445,8 +6584,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       balancedTag: "Balanced (Ready)",
       unbalancedTag: "Unbalanced",
       postJournalButton: "Commit Balanced Journal",
-      postJournalBusy: "Posting journal...",
-      ledgerTitle: "Posted Ledger Entries (Append-Only)",
+      postJournalBusy: "Submitting journal...",
+      ledgerTitle: "Posted Ledger Entries",
       searchPlaceholder: "Search journal number, description, or source key",
       periodFilterAll: "All Periods",
       kindFilterAll: "All Entry Kinds",
@@ -6471,7 +6610,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       colLineMemo: "Line Memo",
       colLineDebit: "Debit (IDR)",
       colLineCredit: "Credit (IDR)",
-      reverseSectionTitle: "Compensating Reversal (Append-Only)",
+      reverseSectionTitle: "Compensating Reversal",
       reverseDateLabel: "Reversal Posting Date",
       reverseReasonLabel: "Written Reversal Reason",
       reverseReasonPlaceholder: "Correction for misclassified expense",
@@ -6514,7 +6653,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       closePeriodNotePlaceholder: "Monthly close",
       closePeriodButton: "Close Period",
       lockPeriodButton: "Hard Lock",
-      taxCodesTitle: "Effective-Dated Tax Code Matrix (OD-07)",
+      taxCodesTitle: "Effective-Dated Tax Code Matrix",
       addTaxCodeTitle: "Create Configurable Tax Code",
       taxCodeLabel: "Tax Code",
       taxNameLabel: "Tax Rule Name",
@@ -6532,7 +6671,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       taxNoteLabel: "Reference Note",
       createTaxButton: "Save Tax Code",
       createTaxBusy: "Saving tax code...",
-      taxPreviewTitle: "Explicit Tax Determination Preview (Server Verified)",
+      taxPreviewTitle: "Explicit Tax Determination Preview",
       selectTaxCodeOption: "— Select explicitly —",
       taxPreviewCodeLabel: "Select Explicit Tax Code",
       taxPreviewAmountLabel: "Gross Transaction Amount (IDR)",
@@ -6611,12 +6750,63 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         WITHHOLDING_DEDUCTION: "Withholding Deduction",
       },
       taxReviewLabels: {
-        UNREVIEWED_CONFIGURABLE: "Configurable Template (Awaiting OD-07 Sign-Off)",
+        UNREVIEWED_CONFIGURABLE: "Configurable Template (Awaiting Review)",
         REVIEWED_INTERNAL: "Internally Reviewed",
+      },
+      journalRequests: {
+        sectionTitle: "Journal requests",
+        sectionLead: "Requests wait for approval by another person before a journal is posted.",
+        referenceLabel: "Reference",
+        referencePlaceholder: "JRN-MANUAL-2026-11-001",
+        autoReverseLabel: "Auto-reversal date (optional)",
+        autoReverseHint: "Leave blank when this journal must not reverse automatically in the next period.",
+        submitButton: "Submit journal for approval",
+        submitBusy: "Submitting journal...",
+        submittedNotice: "The journal request is PENDING. Another person with approval permission must approve it before the journal is posted.",
+        statusFilterAll: "All statuses",
+        empty: "No journal requests match this filter.",
+        loading: "Loading journal requests...",
+        loadError: "Journal requests could not be loaded.",
+        colReference: "Reference",
+        colKind: "Kind",
+        colPostingDate: "Date",
+        colAmount: "Amount",
+        colStatus: "Status",
+        colPreparer: "Preparer",
+        detailTitle: "Journal request detail",
+        linesTitle: "Request lines",
+        decisionHistoryTitle: "Decision history",
+        preparedByLabel: "Prepared by",
+        decidedByLabel: "Decided by",
+        noDecision: "No decision yet.",
+        approveButton: "Approve",
+        rejectButton: "Reject",
+        cancelButton: "Cancel request",
+        approveNoteLabel: "Decision note (optional to approve, required to reject)",
+        rejectReasonLabel: "Rejection reason (required)",
+        decisionBusy: "Processing decision...",
+        cancelBusy: "Cancelling...",
+        preparerSelfApprovalNotice: "You prepared this request. A preparer cannot approve their own request; approval must come from another person.",
+        requestedByUnknown: "Preparing user",
+        kindStandard: "Standard",
+        kindReversal: "Reversal",
+        statusPending: "Pending",
+        statusApproved: "Approved",
+        statusRejected: "Rejected",
+        statusCancelled: "Cancelled",
+        postedJournalLabel: "Posted journal",
+        autoReversalJournalLabel: "Automatic reversal journal",
+        reversalOfJournalLabel: "Reverses journal",
+        viewPostedJournal: "View journal",
+        requestReversalTitle: "Request reversal",
+        requestReversalButton: "Request reversal",
+        requestReversalBusy: "Requesting reversal...",
+        reversalRequestNotice: "The reversal request is PENDING and must be approved by another person.",
+        subledgerReversalNotice: "Subledger journals are reversed from their owning document, not as manual journals.",
       },
       validation: {
         memoRequired: "Enter a journal description.",
-        sourceKeyRequired: "Enter an idempotent source key.",
+        sourceKeyRequired: "Enter a source key.",
         postingDateRequired: "Choose a posting date.",
         accountCodeRequired: "Enter a GL account code (2–32 characters).",
         accountNameRequired: "Enter a GL account name.",
@@ -6639,7 +6829,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         unsupported_currency_mvp: "Ledger postings currently require the entity's functional currency.",
         period_not_found_for_date: "No fiscal period is configured covering this posting date.",
         period_closed: "This fiscal period is closed or locked and rejects new postings.",
-        duplicate_posting_source_conflict: "This idempotent source key already exists with a different payload.",
+        duplicate_posting_source_conflict: "This source key is already used with a different payload.",
         account_not_postable: "Header or non-postable accounts cannot receive journal lines or mappings.",
         account_inactive: "Inactive GL accounts cannot be used for posting.",
         foreign_or_missing_account: "GL account was not found in this legal entity.",
@@ -6661,8 +6851,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       backToOverview: "Entity Overview",
       loadErrorTitle: "Failed to load Procurement & PO workspace",
       retryButton: "Reload Data",
-      readOnlyBanner: "Read-only mode: You hold procurement.read without draft creation, revision, or four-eyes approval rights.",
-      governanceNotice: "OD-01 & OD-02 Policy: Overdelivery tolerance is locked at 0% (exact quantity) and every commitment requires independent four-eyes approval.",
+      readOnlyBanner: "Read-only mode: you can view procurement data but cannot create drafts, revisions, or approve.",
+      governanceNotice: "Receiving policy: overdelivery tolerance is locked at 0% (exact quantity) and every commitment requires independent approval.",
       tabListLabel: "Purchase Order Navigation",
       tabs: {
         list: "PO Register & Detail",
@@ -6694,15 +6884,15 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       destinationLabel: "Delivery Destination:",
       termsLabel: "Payment Terms:",
       termsDaysSuffix: "days",
-      toleranceLabel: "Tolerance Policy (OD-01):",
+      toleranceLabel: "Tolerance Policy:",
       createdByLabel: "Created by user:",
       submittedByLabel: "Submitted for four-eyes by:",
       decidedByLabel: "Decision recorded by:",
       changeReasonLabel: "Revision Change Reason:",
       notesLabel: "Commercial Notes:",
-      commitmentHeading: "Receiving Commitment Summary (Zero Stock Impact in S05)",
+      commitmentHeading: "Receiving Commitment Summary (No Stock Posting)",
       orderedBaseLabel: "Approved Ordered Base Qty",
-      acceptedBaseLabel: "Valued Accepted (S07)",
+      acceptedBaseLabel: "Valued Accepted",
       remainingOpenLabel: "Remaining Open Commitment",
       receivingProgressLabel: "Receiving Progress",
       downstreamRefsLabel: "Downstream References:",
@@ -6715,7 +6905,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       colQtyUom: "Order Qty & UoM",
       colBaseConversion: "Base Unit Conversion",
       colUnitPrice: "Unit Price",
-      colTax: "Tax (OD-07)",
+      colTax: "Tax",
       colLineTotal: "Line Subtotal",
       subtotalLabel: "Commercial Subtotal:",
       ppnTotalLabel: "Input VAT (PPN) Total:",
@@ -6733,7 +6923,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       colDiffCurrent: "Current Revision",
       colDiffSubtotal: "Subtotal Change",
       stickyBarHeading: "Four-Eyes Commitment & Lifecycle Controls",
-      selfApprovalBlockedBanner: "Four-Eyes Control (OD-02): You submitted this revision, so approval controls are locked. Ask an independent authorized approver to decide.",
+      selfApprovalBlockedBanner: "Independent approval control: you submitted this revision, so approval controls are locked. Ask an independent authorized approver to decide.",
       pendingApprovalNote: "This revision snapshot is permanently frozen pending independent four-eyes review.",
       decisionReasonLabel: "Four-Eyes Decision Reason",
       decisionReasonPlaceholder: "Pricing & terms verified",
@@ -6770,7 +6960,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       destinationInputLabel: "Delivery Destination",
       destinationPlaceholder: "Jakarta Central Warehouse",
       termsInputLabel: "Payment Terms (Days)",
-      toleranceSelectLabel: "Overdelivery Tolerance Policy (OD-01)",
+      toleranceSelectLabel: "Overdelivery Tolerance Policy",
       editorNotesLabel: "PO Commercial Notes",
       editorNotesPlaceholder: "Delivery instructions, warranty terms, or quotation ref",
       editorChangeReasonLabel: "Revision Change Reason",
@@ -6783,13 +6973,13 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       lineUomLabel: "Order UoM",
       lineQtyLabel: "Order Qty",
       linePriceLabel: "Unit Price (IDR)",
-      lineTaxLabel: "Tax Code (OD-07)",
+      lineTaxLabel: "Tax Code",
       noTaxOption: "No Tax",
       lineDescLabel: "Line Description",
       lineDescPlaceholder: "Line notes or packaging details",
       linePreviewBasePrefix: "Base Qty:",
       linePreviewTaxPrefix: "Tax:",
-      od01NoticeLine: "OD-01: Overdelivery tolerance locked at 0% on all lines.",
+      od01NoticeLine: "Excess delivery tolerance locked at 0% on all lines.",
       saveDraftOnlyButton: "Save Draft",
       saveAndSubmitButton: "Save & Submit for Approval",
       editorBusy: "Saving PO...",
@@ -6853,8 +7043,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         item_not_eligible_for_entity_purchase: "Selected item is inactive or restricted from purchasing in this entity.",
         unsupported_uom_conversion: "No active UoM conversion factor exists for the selected item and unit.",
         fractional_discrete_base_quantity: "Discrete base quantity cannot evaluate to a fractional decimal.",
-        od01_overdelivery_tolerance_blocked: "OD-01 blocks non-zero overdelivery tolerance or unlimited flags until Product Owner sign-off.",
-        four_eyes_self_approval_forbidden: "Four-eyes policy (OD-02) prohibits approving or deciding your own submitted PO revision.",
+        od01_overdelivery_tolerance_blocked: "Non-zero excess delivery tolerance or unlimited flags are blocked until the policy is approved.",
+        four_eyes_self_approval_forbidden: "Independent approval prohibits approving or deciding your own submitted PO revision.",
         approval_already_decided: "This purchase order approval request has already been decided.",
         po_revision_frozen_immutable: "This revision snapshot is permanently frozen; create a new revision instead.",
         po_has_downstream_references: "PO already has downstream references and cannot be cancelled; use Short-Close.",
@@ -6868,26 +7058,26 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
     },
     receiving: {
-      pageTitle: "Dock Custody (Gate 1) & Valued Receiving (Gate 2)",
+      pageTitle: "Dock Receiving & Stock Acceptance",
       backToOverview: "Entity Overview",
       loadErrorTitle: "Failed to load Dock Receiving workspace",
       retryButton: "Reload Data",
       readOnlyBanner:
         "Read-only mode: Your role can monitor dock arrivals and inspection history without recording receipts or releasing custody.",
       gateOneZeroValuationBanner:
-        "Gate 1 Zero-Valuation Boundary: Physical arrivals, dock holds, unvalued rejections, and dock releases create zero inventory valuation or GL / GRNI postings.",
+        "Dock receiving is unvalued: physical arrivals, dock holds, unvalued rejections, and dock releases create no inventory valuation or journal postings.",
       od01PolicyBanner:
-        "OD-01 Policy Enforced: Overdelivery tolerance is locked at 0%. Quantities exceeding approved PO commitments stay held at the dock and blocked from release until a PO amendment is approved.",
+        "Excess delivery tolerance is locked at 0%. Quantities exceeding approved PO commitments stay held at the dock and blocked from release until a PO amendment is approved.",
       tabListLabel: "Dock Receiving Navigation",
       tabs: {
         ledger: "Dock Receipt Register",
-        arrival: "Record Dock Arrival (Gate 1)",
+        arrival: "Record Dock Arrival",
       },
       stats: {
         totalReceipts: "Total GRNs",
         deliveredBase: "Delivered Physical (Base)",
-        heldBase: "Held OD-01 / Pending",
-        releasedBase: "Released to Gate 2",
+        heldBase: "Held / Pending Check",
+        releasedBase: "Released for stock acceptance",
         rejectedBase: "Rejected Unvalued",
         linkedGlJournals: "GL / GRNI Journals Posted",
       },
@@ -6896,22 +7086,22 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       filterStatusLabel: "Filter GRN Status",
       allStatusesOption: "All Statuses",
       refreshButton: "Refresh",
-      registerCardTitle: "Dock Arrivals & Gate 1 Custody Register",
+      registerCardTitle: "Dock Arrivals & Custody Register",
       emptyLedgerTitle: "No Dock Receipts Recorded",
       emptyLedgerBody:
-        "No physical dock arrivals exist in this legal entity yet. Record a supplier delivery against an approved PO using Record Dock Arrival (Gate 1).",
+        "No physical dock arrivals exist in this legal entity yet. Record a supplier delivery against an approved PO using Record Dock Arrival.",
       colReceipt: "GRN & Delivery Note",
       colPoAndSupplier: "Approved PO & Supplier",
       colStationAndDate: "Station & Arrival Date",
       colQuantities: "Quantity Split (Base)",
-      colStatus: "Gate 1 Status",
+      colStatus: "Arrival Status",
       colAction: "Action",
       openDetailButton: "Inspect",
       activeDetailButton: "Inspecting",
-      arrivalCardTitle: "Record Physical Arrival at Receiving Dock (Gate 1)",
+      arrivalCardTitle: "Record Physical Arrival at Receiving Dock",
       arrivalNoEligiblePosTitle: "No Approved POs Eligible for Receiving",
       arrivalNoEligiblePosBody:
-        "Gate 1 receiving is open only for purchase orders with an approved open revision containing stocked goods.",
+        "Dock receiving is open only for purchase orders with an approved open revision containing stocked goods.",
       arrivalOpenPoModuleHint: "Approve the purchase order revision in Procurement before recording arrival.",
       poSelectorLabel: "Select Approved Purchase Order",
       poSelectorPlaceholder: "Choose delivered PO...",
@@ -6939,16 +7129,16 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       conditionEvidencePlaceholder: "Photo or inspection memo reference...",
       arrivalConvertedBasePrefix: "Converted base quantity",
       arrivalOd01ExcessPreview:
-        "OD-01 Warning: Delivered quantity exceeds remaining PO commitment by {excess} {uom}. Excess must remain held at dock or be rejected unvalued upon inspection.",
-      submitArrivalButton: "Record Gate 1 Arrival (Unvalued)",
+        "Excess delivery warning: delivered quantity exceeds remaining PO commitment by {excess} {uom}. Excess must remain held at dock or be rejected unvalued upon inspection.",
+      submitArrivalButton: "Record Dock Arrival (Unvalued)",
       submitArrivalBusy: "Recording arrival...",
       arrivalSuccessPrefix: "Dock arrival recorded:",
-      arrivalReplaySuffix: "(Idempotent replay confirmed — zero duplicates created)",
-      detailCardTitle: "GRN Detail & Gate 1 Custody Inspection",
+      arrivalReplaySuffix: "(Repeat submission confirmed — no duplicates created)",
+      detailCardTitle: "GRN Detail & Dock Custody Inspection",
       loadingDetail: "Loading receipt details...",
       selectReceiptPromptTitle: "Select a Dock Receipt",
       selectReceiptPromptBody:
-        "Select a row in the Dock Receipt Register to inspect base-quantity conservation, adjust custody splits, and audit append-only Gate 1 history.",
+        "Select a row in the Dock Receipt Register to inspect base-quantity conservation, adjust custody splits, and audit the dock custody history.",
       fieldReceiptNumber: "Receipt Number (GRN)",
       fieldPoRef: "Frozen PO Reference",
       fieldSupplier: "Supplier Snapshot",
@@ -6956,37 +7146,38 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       fieldStation: "Dock & Arrival Date",
       fieldVehicleRef: "Vehicle / Seal",
       fieldDocumentRef: "Document Evidence",
-      fieldFinancialPosting: "Gate 1 Accounting Impact",
+      fieldFinancialPosting: "Arrival Accounting Impact",
       noGlPostingBadge: "Zero GL / GRNI Postings",
       fieldReceivedBy: "Recorded By",
       fieldLineCustody: "Per-Line Custody & Base Quantity Conservation",
       colCustodyLine: "Item Line & UoM",
       colBaseSplit: "Delivered / Pending / Held / Released / Rejected",
-      colValuedAccepted: "Valued Accepted (Gate 2)",
-      colOd01Excess: "OD-01 Cap & Excess",
+      colValuedAccepted: "Valued Accepted",
+      colOd01Excess: "Cap & Excess Delivery",
       dockCheckFormHeading: "Record Dock Inspection & Custody Disposition",
       dockCheckReadOnlyNote:
         "Read-only mode active; custody disposition controls are disabled for your role.",
       conservationFormulaLabel: "Conservation Law (Pending + Held + Released + Rejected)",
       conservationBalancedTag: "Matches Physical Delivery",
       conservationMismatchTag: "Must Equal Physically Delivered",
-      od01CapLabel: "Approved PO Release Cap (OD-01)",
+      od01CapLabel: "Approved PO Release Cap",
+      excessDeliveryLabel: "Excess delivery",
       od01CapExceededTag: "Exceeds approved PO cap — hold excess or amend PO first",
       presetReleaseWithinCap: "Release Within PO Cap",
       presetHoldAll: "Hold All",
       presetRejectAll: "Reject Unvalued",
       pendingQtyLabel: "Pending Check",
       heldQtyLabel: "Dock Held",
-      releasedQtyLabel: "Released to Gate 2",
+      releasedQtyLabel: "Released for Stock Acceptance",
       rejectedQtyLabel: "Rejected Unvalued",
       inspectionNotesLabel: "Dock Inspection Notes",
-      inspectionNotesPlaceholder: "e.g. 4 PCS crushed box rejected; 20 PCS released to Gate 2",
+      inspectionNotesPlaceholder: "e.g. 4 PCS crushed box rejected; 20 PCS released for stock acceptance",
       evidenceRefLabel: "Inspection Evidence / Report Ref (Optional)",
       evidenceRefPlaceholder: "e.g. QC-MEMO-019",
-      submitDockCheckButton: "Save Gate 1 Dock Inspection",
+      submitDockCheckButton: "Save Dock Inspection",
       submitDockCheckBusy: "Saving custody split...",
       dockCheckSuccessBanner: "Dock custody split and immutable audit trail updated with zero GL postings.",
-      historyCardTitle: "Dock Inspection Audit Trail (Append-Only)",
+      historyCardTitle: "Dock Inspection Audit Trail",
       emptyHistoryBody: "No subsequent dock checks have been recorded after initial arrival.",
       colCheckedAt: "Checked At (WIB)",
       colTransition: "Custody Transition",
@@ -6995,7 +7186,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       receiptStatusLabels: {
         ARRIVED: "Arrived at Dock",
         IN_DOCK_INSPECTION: "In Dock Inspection",
-        RELEASED_FOR_ACCEPTANCE: "Released to Gate 2",
+        RELEASED_FOR_ACCEPTANCE: "Released for stock acceptance",
         PARTIALLY_ACCEPTED: "Partially Accepted (Valued)",
         VALUED_ACCEPTED: "Valued & Accepted",
         FULLY_REJECTED_UNVALUED: "Fully Rejected (Unvalued)",
@@ -7005,13 +7196,13 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         DOCK_CHECK_PENDING: "Pending Dock Check",
         DOCK_HELD: "Held at Dock",
         DOCK_REJECTED: "Rejected Unvalued",
-        DOCK_RELEASED: "Released to Gate 2",
+        DOCK_RELEASED: "Released for stock acceptance",
       },
       discrepancyReasonLabels: {
         NONE: "No Discrepancy / Intact",
         DAMAGED_PACKAGING: "Damaged Packaging",
         WET_OR_DEFECTIVE_GOODS: "Wet or Defective Goods",
-        OVERDELIVERY_OD01_HOLD: "Overdelivery Hold (OD-01)",
+        OVERDELIVERY_OD01_HOLD: "Excess Delivery Held",
         WRONG_ITEM_OR_SPEC: "Wrong Item or Specification",
         MISSING_SUPPLIER_DOCS: "Missing Supplier Documents",
       },
@@ -7034,9 +7225,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         BLOCKED: "Blocked Inventory",
       },
       gate2: {
-        sectionTitle: "Gate 2 Valued Acceptance — Moving-Average Valuation & GRNI",
+        sectionTitle: "Stock Acceptance — Moving-Average Valuation & GRNI",
         od04Notice:
-          "OD-04 policy active (ATH-CR-004): valued acceptance atomically posts Dr Inventory Asset / Cr GRNI and recalculates entity moving-average cost with decimal precision.",
+          "Stock acceptance posts Dr Inventory Asset / Cr GRNI in one transaction and recalculates entity moving-average cost with decimal precision.",
         readOnlyPermissionNote:
           "Your role grants do not include receiving.accept in this legal entity; valuation preview remains read-only.",
         acceptanceDateLabel: "Valued Posting Date",
@@ -7061,17 +7252,17 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
           DEBIT: "Debit",
           CREDIT: "Credit",
         },
-        blockedHeading: "Posting Blocked by Policy (OD-04 / Period / Custody)",
+        blockedHeading: "Posting Blocked (Valuation Rules / Period / Custody)",
         successPrefix: "Valued acceptance committed permanently:",
-        replaySuffix: "(Idempotent replay without duplicate stock or GL postings.)",
+        replaySuffix: "(Repeat submission without duplicate stock or journal postings.)",
         openInventoryLink: "Inspect in Inventory & Valuation",
-        linkedSectionTitle: "Linked Gate 2 Valued Acceptances on This GRN",
-        emptyLinked: "No Gate 2 valued acceptances posted for this receipt yet.",
+        linkedSectionTitle: "Stock Acceptances on This GRN",
+        emptyLinked: "No stock acceptances posted for this receipt yet.",
         colAcceptanceRef: "Acceptance Ref & Date",
         colLinkedRefs: "Movement, GRNI & GL Journal",
         colAcceptedTotal: "Accepted Qty & Amount (IDR)",
-        gate1GlBadgePrefix: "Gate 1 GL:",
-        glBadgePrefix: "Gate 2 GL:",
+        gate1GlBadgePrefix: "Dock receipt journal:",
+        glBadgePrefix: "Stock acceptance journal:",
         locationLabel: "Destination Storage Location (Optional)",
         locationAutoOption: "Default Zone for Stock Status",
         lotNumberLabel: "Lot / Batch Number",
@@ -7095,7 +7286,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
           "Enter a positive valued acceptance quantity on at least one released line.",
       },
       errors: {
-        idempotency_key_required: "An idempotency key is required; reload the form and retry.",
+        idempotency_key_required: "The submission key is not ready; reload the form and retry.",
         gr_lines_required: "Provide at least one PO line with delivered quantity above zero.",
         duplicate_po_line_in_arrival: "Each PO line can appear only once per dock arrival receipt.",
         invalid_discrepancy_reason: "Invalid discrepancy reason code supplied.",
@@ -7113,27 +7304,27 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         fractional_discrete_base_quantity:
           "Discrete base items cannot convert to a fractional base quantity.",
         od01_overdelivery_release_blocked:
-          "OD-01 policy blocks releasing above approved PO quantity. Keep excess held at dock or approve a PO amendment first.",
+          "Releasing above the approved PO quantity is blocked. Keep excess held at dock or approve a PO amendment first.",
         dock_quantity_conservation_mismatch:
           "Conservation mismatch: Pending + Held + Released + Rejected must equal Physically Delivered.",
         dock_release_below_valued_accepted:
-          "Released quantity cannot drop below quantities already accepted at Gate 2.",
+          "Released quantity cannot drop below quantities already accepted as stock.",
         acceptance_lines_required:
           "Provide at least one released receipt line with positive accepted quantity.",
         invalid_stock_status: "Selected inventory destination status is invalid.",
         receipt_fully_rejected_unvalued:
-          "Fully rejected Gate 1 receipts have no released balance eligible for Gate 2.",
+          "Fully rejected dock receipts have no released balance eligible for stock acceptance.",
         non_stocked_item_not_inventory_eligible:
           "Non-stock or service lines cannot enter valued inventory.",
         acceptance_qty_must_be_positive: "Valued acceptance quantity must be positive.",
         acceptance_exceeds_released_quantity:
-          "Accepted quantity exceeds Gate 1 released balance; held or rejected quantities cannot enter valued inventory.",
+          "Accepted quantity exceeds the released dock balance; held or rejected quantities cannot enter valued inventory.",
         od04_zero_or_negative_acceptance_value_blocked:
-          "OD-04 blocks zero or negative monetary valuation entries.",
+          "Zero or negative monetary valuation entries are blocked.",
         od04_anomalous_valuation_pool_blocked:
-          "Item valuation pool is blocked by OD-04 safety checks and requires Product Owner resolution (ATH-CR-004).",
+          "Item valuation pool is blocked by valuation safety checks and requires resolution before acceptance can continue.",
         duplicate_acceptance_idempotency_conflict:
-          "This Gate 2 idempotency key already belongs to a different acceptance payload.",
+          "This acceptance request key already belongs to a different acceptance payload.",
         missing_inventory_asset_mapping:
           "Inventory Asset (1300) GL account mapping is missing in Finance configuration.",
         missing_grni_clearing_mapping:
@@ -7146,7 +7337,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
           "Your active role grants do not permit performing this action in this legal entity.",
         concurrency_conflict: "Another transaction modified this record concurrently; reload and retry.",
         lot_required_by_item_policy:
-          "This item requires a stock lot number for Gate 2 valued acceptance.",
+          "This item requires a stock lot number for valued stock acceptance.",
         lot_not_enabled_for_item: "Lot tracking is disabled on this catalog item.",
         location_zone_mismatch:
           "Selected destination location zone does not match the chosen stock status.",
@@ -7160,9 +7351,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       loadErrorTitle: "Unable to load entity inventory ledger",
       retryButton: "Reload Inventory Ledger",
       od04PolicyBanner:
-        "OD-04 Policy Active (ATH-CR-004): per-entity moving-average valuation in functional currency (IDR); Quality Inspection and Blocked buckets retain carrying value while keeping zero fulfillment availability.",
+        "Valuation rules: per-entity moving-average valuation in functional currency (IDR); Quality Inspection and Blocked buckets retain carrying value while keeping zero fulfillment availability.",
       od10PolicyBanner:
-        "OD-10 Policy Active (ATH-CR-005): negative stock and over-reservation are strictly blocked; intra-warehouse transfers and quality dispositions conserve stock and carrying value without extra GL journals.",
+        "Stock rules: negative stock and over-reservation are strictly blocked; intra-warehouse transfers and quality dispositions conserve stock and carrying value without extra journals.",
       tabListLabel: "Inventory module views",
       tabs: {
         positions: "Stock & Moving-Average Valuation",
@@ -7184,7 +7375,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       positionsCardTitle: "Perpetual Stock Balances & Moving-Average Cost Pools",
       emptyPositionsTitle: "No Valued Inventory Balances Yet",
       emptyPositionsBody:
-        "Confirm a Gate 2 valued acceptance in Dock Receiving to initialize stock positions and moving-average valuation pools.",
+        "Confirm a valued stock acceptance in Receiving to initialize stock positions and moving-average valuation pools.",
       colItem: "Item Code & Name",
       colBuckets: "Stock Status & Available",
       colValuedQty: "Total Valued Qty",
@@ -7201,7 +7392,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       poolStatusLabels: {
         ACTIVE: "Pool Active",
-        BLOCKED: "Blocked (OD-04)",
+        BLOCKED: "Blocked by valuation rules",
       },
       stockStatusLabels: {
         UNRESTRICTED: "Unrestricted",
@@ -7214,27 +7405,27 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         CLEARED: "Cleared",
       },
       movementTypeLabels: {
-        PURCHASE_RECEIPT_ACCEPTANCE: "Purchase Receipt Acceptance (Gate 2)",
+        PURCHASE_RECEIPT_ACCEPTANCE: "Purchase Stock Acceptance",
         LOCATION_TRANSFER: "Warehouse Location Transfer",
         QUALITY_STATUS_CHANGE: "Quality Status / Hold Transition",
         OPERATIONAL_ISSUE: "Operational Stock Issue",
-        PURCHASE_RETURN_OUTBOUND: "Purchase Return Outbound (S10)",
+        PURCHASE_RETURN_OUTBOUND: "Purchase Return Outbound",
       },
       entryTypeLabels: {
         RECEIPT_ACCEPTANCE: "Valued Acceptance",
         OPERATIONAL_ISSUE: "Operational Stock Issue",
-        INVOICE_PRICE_ADJUSTMENT: "Invoice Price Adjustment (S09)",
+        INVOICE_PRICE_ADJUSTMENT: "Invoice Price Adjustment",
       },
-      accrualsCardTitle: "GRNI Accrual Subledger (Pending S09 Three-Way Match)",
+      accrualsCardTitle: "GRNI Accrual Subledger (Pending Three-Way Match)",
       emptyAccrualsTitle: "No GRNI Accruals Yet",
       emptyAccrualsBody:
-        "Open GRNI accrual records appear atomically when Gate 2 valued receipt acceptances post.",
+        "Open GRNI accrual records appear when valued stock acceptances post.",
       colAccrualRef: "GRNI Ref & Date",
-      colSourceChain: "Source Chain (Gate 2 / GRN / PO / GL)",
+      colSourceChain: "Source Chain (Acceptance / GRN / PO / GL)",
       colSupplier: "Supplier",
       colOpenVsAccrued: "Remaining Open & Accrued",
       colAccrualStatus: "Accrual Status",
-      movementsCardTitle: "Append-Only Stock Movement History",
+      movementsCardTitle: "Stock Movement History",
       emptyMovementsTitle: "No Stock Movements Recorded",
       emptyMovementsBody: "No inventory stock movements exist in this legal entity yet.",
       colMovementRef: "Movement Ref & Date",
@@ -7287,9 +7478,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         SUPERVISOR_REEVALUATION: "Supervisor Re-Evaluation",
       },
       inspectionsTab: {
-        cardTitle: "Receipt Quality Inspection Queue (Gate 2 Quarantine)",
+        cardTitle: "Receipt Quality Inspection Queue (Quarantine)",
         emptyTitle: "No Quality Inspections Queued",
-        emptyBody: "Gate 2 acceptances posted into Quality Inspection appear here automatically for release or block disposition.",
+        emptyBody: "Stock acceptances posted into Quality Inspection appear here automatically for release or block disposition.",
         colInspectionRef: "Inspection Ref & Source",
         colSourceLot: "Item, Quarantine Zone & Lot",
         colQuantities: "Quantity Breakdown (Pending / Released / Blocked)",
@@ -7322,9 +7513,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         colOnHandReservedAvailable: "On-Hand · Reserved · Available",
         operationsTitle: "Inventory & Quality Operations",
         qualityReadOnlyNotice:
-          "Quality read-only mode: your role holds warehouse operations (inventory.manage) without quality.inspect rights, keeping release and hold actions locked.",
+          "Quality read-only mode: you can manage warehouse operations but do not have quality-inspection rights, keeping release and hold actions locked.",
         warehouseManageReadOnlyNotice:
-          "Read-only mode: your role does not hold inventory.manage in this entity to transfer stock, reserve inventory, or create locations.",
+          "Read-only mode: you do not have inventory-management rights in this entity to transfer stock, reserve inventory, or create locations.",
         dispositionCardTitle: "Record Quality Inspection Disposition",
         inspectionSelectLabel: "Queued Inspection Record",
         releaseQtyLabel: "Release Qty to Unrestricted",
@@ -7359,7 +7550,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         submitStatusBusy: "Applying Status Change...",
         submitStatusButton: "Apply Status Transition",
         statusSuccessPrefix: "Stock status updated via movement",
-        reservationCardTitle: "Create Explicit Stock Reservation (OD-10)",
+        reservationCardTitle: "Create Explicit Stock Reservation",
         resLocationLabel: "Unrestricted Location",
         emptyReserveBalanceOption: "No unrestricted stock available to reserve",
         resLotLabel: "Lot (If Applicable)",
@@ -7393,7 +7584,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         createBusy: "Saving...",
         warehouseCreatedMsg: "Created warehouse:",
         locationCreatedMsg: "Created warehouse location:",
-        timelineTitle: "Append-Only Location, Quality & Valuation Timeline",
+        timelineTitle: "Location, Quality & Valuation Timeline",
         emptyTimeline: "No stock movement lines recorded for this item yet.",
         colTimelineRef: "Movement Ref & Date",
         colTimelineLocationLot: "Location, Zone & Lot",
@@ -7415,9 +7606,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       errors: {
         od10_insufficient_available_stock:
-          "OD-10 policy rejected operation: insufficient unreserved unrestricted stock available.",
+          "Operation rejected: insufficient unreserved unrestricted stock available.",
         od10_negative_stock_forbidden:
-          "OD-10 policy forbids negative stock on any location balance or entity position.",
+          "Negative stock is not allowed on any location balance or entity position.",
         od10_restricted_stock_not_reservable:
           "Only unrestricted stock may be reserved for fulfillment.",
         pending_receipt_inspection_location_locked:
@@ -7429,11 +7620,11 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         duplicate_warehouse_code: "Warehouse code already exists in this legal entity.",
         duplicate_location_code: "Location code already exists in this legal entity.",
         duplicate_disposition_idempotency_conflict:
-          "Disposition idempotency key already belongs to a different payload.",
+          "This quality disposition was already submitted with different content.",
         duplicate_reservation_idempotency_conflict:
-          "Reservation idempotency key already belongs to a different payload.",
+          "This reservation was already submitted with different content.",
         duplicate_movement_idempotency_conflict:
-          "Movement idempotency key already belongs to a different payload.",
+          "This stock movement was already submitted with different content.",
         insufficient_entity_permission:
           "Your active role grants do not permit performing this action in this legal entity.",
         period_closed:
@@ -7447,16 +7638,16 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       retryButton: "Reload AP Data",
       accessDeniedTitle: "Accounts Payable Access Denied",
       accessDeniedBody:
-        "Your active legal-entity grants do not include permission to read or manage supplier bills (ap.read).",
+        "Your access in this legal entity does not include reading or managing supplier bills.",
       readOnlyBanner:
-        "Read-only mode: your role holds ap.read without edit, four-eyes variance approval, or GL posting rights.",
-      od03GovernanceTitle: "Active OD-03 & OD-08 Governance (ATH-CR-006)",
+        "Read-only mode: you can view supplier bills but cannot edit, approve variances, or post to the ledger.",
+      od03GovernanceTitle: "Active Three-Way Match & Bill Type Policy",
       od03GovernanceBody:
-        "Automatic PP/DQ/BD tolerances = 0 (Exact Match Default). Quantity overbilling (DQ) and header balance differences (BD) block posting; price variances (PP) require four-eyes approval and DEC-P2P-013 stock-coverage apportionment (1300 Inventory vs 5200 PPV).",
+        "Automatic price, quantity, and balance-difference tolerances are zero (exact match). Quantity overbilling and header balance differences block posting; price differences require independent approval and are apportioned over remaining stock coverage (1300 Inventory) and purchase price variance (5200).",
       od08GovernanceBody:
-        "OD-08: Only PO Three-Way Match supplier bills are active. Non-PO expense and supplier advance bills are blocked pending Product Owner approval.",
+        "Only PO-backed supplier bills are active. Non-PO expense and supplier advance bills are blocked until the policy is approved.",
       od07TaxDisclaimer:
-        "OD-07: Indonesian PPN Input & PPh 23 tax rules are configurable; ensure Faktur Pajak and counterparty NPWP are verified before filing.",
+        "Indonesian PPN Input & PPh 23 tax rules are configurable; ensure Faktur Pajak and counterparty NPWP are verified before filing.",
       tabListLabel: "Accounts Payable views",
       tabs: {
         bills: "Supplier Bills",
@@ -7477,18 +7668,19 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       billsCardTitle: "Supplier Bills & Three-Way Match Register",
       emptyBillsTitle: "No Supplier Bills Recorded",
       emptyBillsBody:
-        "Create a supplier bill draft from the Open GRNI Queue tab to match PO commitment, Gate 2 receipt, and vendor invoice.",
+        "Create a supplier bill draft from the Open GRNI Queue tab to match PO commitment, valued receipt, and vendor invoice.",
       grniQueueCardTitle: "Open GRNI Accrual Lines Eligible for Billing (PO Three-Way Match)",
       emptyGrniTitle: "All GRNI Accruals Billed",
       emptyGrniBody:
         "No unbilled accepted GRNI accrual lines remain in this legal entity.",
-      subledgerCardTitle: "Accounts Payable Subledger & S09 Valuation Revaluations",
+      subledgerCardTitle: "Accounts Payable Subledger & Valuation Revaluations",
       emptyPayablesTitle: "No Open Payable Items Yet",
-      emptyPayablesBody: "AP subledger liabilities appear atomically when an approved supplier bill is posted.",
-      priceAdjustmentsTitle: "Invoice Price Adjustments & Stock-Coverage Apportionment (DEC-P2P-013)",
+      emptyPayablesBody: "AP subledger liabilities appear when an approved supplier bill is posted.",
+      priceAdjustmentsTitle: "Invoice Price Adjustments & Stock-Coverage Apportionment",
       emptyPriceAdjustments: "No invoice price adjustments have posted in this entity yet.",
-      policySectionTitle: "Active Three-Way Match Policy (OD-03 Safe Default)",
-      taxTableTitle: "Active Supplier Tax Codes (OD-07 Configurable)",
+      policySectionTitle: "Active Three-Way Match Policy",
+      exactMatchPolicyLabel: "Exact three-way match",
+      taxTableTitle: "Active Supplier Tax Codes",
       createBillAction: "Bill This Receipt",
       composer: {
         titleNew: "Draft & Preview Supplier Bill (Three-Way Match)",
@@ -7498,7 +7690,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         emptyPoOption: "Select PO with open GRNI...",
         accrualLineSelectLabel: "GRNI Acceptance Line",
         emptyAccrualOption: "Select open GRNI line...",
-        billTypeLabel: "Bill Scope (OD-08)",
+        billTypeLabel: "Bill Scope",
         vendorInvoiceLabel: "Vendor Invoice Number",
         taxInvoiceLabel: "Tax Invoice / Faktur Pajak (Optional)",
         withholdingSlipLabel: "Bukti Potong PPh Ref (Optional)",
@@ -7519,13 +7711,13 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         saveDraftButton: "Save Supplier Bill Draft",
         updateDraftButton: "Update Supplier Bill Draft",
         saveBusy: "Saving...",
-        previewTitle: "Three-Way Match Preview & DEC-P2P-013 Coverage Split",
+        previewTitle: "Three-Way Match Preview & Stock-Coverage Split",
         comparisonTitle: "Line Comparison: PO · Open GRNI · Vendor Invoice",
         colOrderedAcceptedOpen: "PO · Open GRNI · Pool Stock",
         colBilledPrice: "Billed Qty & Price",
         colVarianceSplit: "Variance & 1300/5200 Split",
         colTaxes: "PPN / PPh 23 Taxes",
-        journalPreviewTitle: "Atomic GL Posting Preview (TX-BILL)",
+        journalPreviewTitle: "GL Posting Preview",
         colJournalSide: "Side",
         colJournalAccount: "GL Account",
         colJournalAmount: "Amount (IDR)",
@@ -7554,8 +7746,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         editDraftButton: "Edit Draft",
         blockingReasonsTitle: "Three-Way Match Blocking Reasons",
         linesTitle: "Billed Lines & Match Dimension Outcomes",
-        adjustmentsTitle: "DEC-P2P-013 Stock Coverage Split & Pool Revaluations",
-        taxesTitle: "Tax Determinations (OD-07 Append-Only)",
+        adjustmentsTitle: "Stock Coverage Split & Pool Revaluations",
+        taxesTitle: "Tax Determinations",
         evaluationsTitle: "Three-Way Match Evaluation Audit Trail",
         submitButton: "Submit for 4-Eyes Approval",
         submitBusy: "Submitting...",
@@ -7568,8 +7760,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         decisionReasonPlaceholder: "e.g. Price increase verified against supplier addendum",
         blockReasonLabel: "Payment Block Reason",
         sodSelfApprovalNotice:
-          "Four-Eyes Segregation (OD-02): The bill submitter cannot approve or reject their own submission.",
-        postSectionTitle: "Atomic AP, Inventory & GL Posting (TX-BILL)",
+          "Segregation of duties: the bill submitter cannot approve or reject their own submission.",
+        postSectionTitle: "AP, Inventory & GL Posting",
         postingDateLabel: "GL Posting Date",
         postButton: "Review Bill Posting",
         postConfirmButton: "Post Permanently",
@@ -7581,9 +7773,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         releasePaymentButton: "Release Payment Block",
         blockBusy: "Updating...",
         blockActionReasonLabel: "Hold / Release Reason",
-        noPermSubmitHint: "Requires ap.manage to submit supplier bill drafts.",
-        noPermApproveHint: "Requires independent ap.approve (four-eyes) to approve or reject.",
-        noPermPostHint: "Requires ap.post to post supplier bills into AP & GL.",
+        noPermSubmitHint: "Requires supplier-bill management rights to submit drafts.",
+        noPermApproveHint: "Requires independent approval authority to approve or reject.",
+        noPermPostHint: "Requires bill-posting rights to post supplier bills to payables and the ledger.",
         defaultApproveReason: "Approved after 3-way match verification",
         defaultRejectReason: "Returned to draft for revision",
         defaultManualHoldReason: "Manual hold upon approval",
@@ -7605,15 +7797,18 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         varShort: "Var",
         netShort: "Net",
         macShort: "MAC",
-        ppToleranceShort: "PP Tolerance",
-        dqToleranceShort: "DQ Tolerance",
-        bdLimitShort: "BD Limit",
+        ppToleranceShort: "Price tolerance",
+        dqToleranceShort: "Quantity tolerance",
+        bdLimitShort: "Balance difference limit",
+        priceShort: "Price",
+        qtyShort: "Qty",
+        balanceShort: "Balance",
         effectiveShort: "Eff.",
       },
       evaluationStageLabels: {
         DRAFT_PREVIEW: "Draft Preview",
         SUBMIT: "Submit",
-        POST_COMMIT: "Atomic GL Post",
+        POST_COMMIT: "GL Post",
       },
       billStatusLabels: {
         DRAFT: "Draft",
@@ -7655,48 +7850,93 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       errors: {
         od03_unreviewed_tolerance_policy_blocked:
-          "OD-03 blocks non-zero PP/DQ/BD automatic tolerances pending Product Owner policy approval (ATH-CR-006).",
+          "Non-zero automatic price, quantity, and balance-difference tolerances are blocked until the matching policy is reviewed.",
         od08_non_po_bill_not_supported:
-          "OD-08 rejects Non-PO and supplier advance bills pending Owner approval.",
+          "Non-PO and supplier advance bills are rejected until the bill type policy is approved.",
         self_approval_forbidden:
-          "Four-eyes Segregation of Duties (OD-02) forbids approving your own submission.",
+          "Segregation of duties forbids approving your own submission.",
         variance_approval_acknowledgement_required:
           "Confirm the price variance approval acknowledgement checkbox before approving or posting.",
         bill_must_be_approved_before_post:
           "Supplier bill must be independently approved before posting into AP & GL.",
         three_way_match_blocked:
-          "Three-way match blocked posting (check DQ quantity, BD balance difference, tax NPWP, or OD-04 floor).",
+          "Three-way match blocked posting (check quantity overbilling, header balance difference, tax NPWP, or inventory carrying-value floor).",
         overbilling_blocked:
           "Billed quantity exceeds remaining unbilled accepted GRNI capacity (DQ = 0).",
         posting_blocked:
           "Bill match status is POSTING_BLOCKED and cannot be posted.",
         od04_valuation_floor_breached:
-          "OD-04 blocks negative price variance adjustment that would drive inventory carrying value to zero or negative.",
+          "Negative price variance adjustment is blocked because it would drive inventory carrying value to zero or negative.",
+        od04_anomalous_valuation_pool_blocked:
+          "Stock valuation needs review before this bill can post.",
+        counterparty_npwp_required_for_rate:
+          "This tax rule requires the business partner’s NPWP.",
+        four_eyes_self_approval_forbidden:
+          "Independent approval is required: you cannot approve or post a bill you submitted yourself.",
+        bill_lines_required:
+          "The bill needs at least one matched receipt line.",
+        duplicate_accrual_line_in_bill:
+          "The same receipt line cannot appear more than once on one bill.",
+        invalid_bill_line_values:
+          "Bill lines require positive quantity, unit price, and net amount.",
+        dq_exceeds_unbilled_accepted_capacity:
+          "A quantity difference blocks posting.",
+        bd_header_difference_blocked:
+          "A header balance difference blocks posting.",
+        ppn_tax_blocked:
+          "The PPN tax code is invalid or not ready for use.",
+        pph_withholding_blocked:
+          "The PPh withholding tax code is invalid or not ready for use.",
+        withholding_exceeds_gross_bill:
+          "Net payable after withholding tax must remain positive.",
+        account_not_postable:
+          "The target account must be active and postable.",
         duplicate_supplier_invoice_number:
           "This supplier invoice number already exists for the selected supplier in this legal entity.",
         period_closed:
-          "The fiscal period on the selected posting date is CLOSED.",
+          "The fiscal period on the selected posting date is closed or locked.",
         insufficient_entity_permission:
           "Your active role grants do not permit performing this AP action in this legal entity.",
+      },
+      matchReasonDetails: {
+        duplicate_accrual_line_in_bill:
+          "The receipt line for item {item} cannot appear more than once on one bill.",
+        invalid_bill_line_values:
+          "Line {line} ({item}) requires positive quantity, unit price, and net amount.",
+        dq_exceeds_unbilled_accepted_capacity:
+          "A quantity difference blocks posting: line {line} ({item}) bills {billed} while only {remaining} of unbilled accepted capacity remains.",
+        bd_header_difference_blocked:
+          "A header balance difference blocks posting: declared gross ({declared}) differs from the computed subtotal plus PPN ({computed}) by {difference}.",
+        ppn_tax_blocked:
+          "The PPN tax code on line {line} is invalid or not ready for use.",
+        pph_withholding_blocked:
+          "The PPh withholding tax code on line {line} is invalid or not ready for use.",
+        account_not_postable:
+          "Account {account} ({purpose}) must be active and postable.",
+        period_closed:
+          "Fiscal period {period} is {status} and rejects new postings.",
+        od04_valuation_floor_breached:
+          "A negative price adjustment of {adjustment} would reduce the carrying value ({carrying}) on {quantity} units to zero or negative.",
+        od04_anomalous_valuation_pool_blocked:
+          "Stock valuation needs review: quantity {quantity}, carrying value {value}.",
       },
     },
     returns: {
       pageTitle: "Supplier Returns, Replacements & Credits",
-      lead: "Handle unvalued dock rejections (M1), valued unbilled returns (M2), and post-bill supplier returns (M3) under OD-02 four-eyes control and OD-05/OD-07 rules.",
+      lead: "Handle unvalued dock rejections, valued unbilled returns, and post-bill supplier returns under independent approval control and supplier return and tax rules.",
       backToOverview: "Back to Overview",
       loadErrorTitle: "Failed to Load Supplier Returns Module",
       retryButton: "Retry",
       refreshButton: "Refresh",
       readOnlyBanner:
-        "Read-Only Mode: Your active entity grant carries read permissions only (procurement.read, receiving.read, inventory.read, or ap.read); draft creation, approvals, execution, and replacement receiving are disabled.",
+        "Read-only mode: your role in this entity is view-only; draft creation, approvals, execution, and replacement receiving are disabled.",
       od05PolicyBanner:
-        "OD-05 (ATH-CR-007): Dock rejections M1 & unbilled acceptances M2 support RPA replacement without a second invoice; posted AP bills (M3) require an AP Supplier Credit Note & block replacement (M4) or paid bills (M5).",
+        "Dock rejections and unbilled acceptances support replacement (RPA) without a second invoice; returns after the supplier bill is posted require an AP Supplier Credit Note and are blocked for direct replacement or already paid bills.",
       od07PolicyBanner:
-        "OD-07 (ATH-CR-007): Vatable billed returns (M3) require a Tax Return Note Number (Nota Retur) before submission or execution. VAT reversal credits 1410 PPN Input; lines with PPh withholding (M6) are blocked pending manual adjustment.",
-      matrixToggleShow: "View OD-05/OD-07 Policy Matrix (M1–M7)",
-      matrixToggleHide: "Hide Policy Matrix",
-      matrixTitle: "Supplier Returns & Financial Correction Matrix (OD-05 / OD-07)",
-      colMatrixCode: "Code",
+        "Billed returns subject to PPN require a Tax Return Note Number (Nota Retur) before submission or execution. VAT reversal credits 1410 PPN Input; lines with PPh withholding are blocked pending manual adjustment.",
+      matrixToggleShow: "Show return rules",
+      matrixToggleHide: "Hide return rules",
+      matrixTitle: "Supplier return rules",
       colMatrixCase: "Return Case",
       colMatrixResolution: "Resolution",
       colMatrixPrecondition: "Precondition",
@@ -7705,8 +7945,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       stats: {
         pendingApprovalCount: "Pending Approval",
         openReplacementCount: "Open Replacements (RPA)",
-        unbilledGrniReversedTotal: "Unbilled GRNI Reversed (M2)",
-        supplierCreditNotesTotal: "AP Supplier Credits (M3)",
+        unbilledGrniReversedTotal: "Unbilled GRNI Reversed",
+        supplierCreditNotesTotal: "AP Supplier Credits",
       },
       tabListLabel: "Supplier returns ledger views",
       tabs: {
@@ -7716,9 +7956,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         credits: "Supplier Credit Notes (SCN)",
       },
       subQueues: {
-        m1Unvalued: "M1 · Unvalued Dock Rejections",
-        m2Unbilled: "M2 · Valued Unbilled Receipts (GRNI)",
-        m3Billed: "M3 · Posted AP Invoices",
+        m1Unvalued: "Unvalued Dock Rejections",
+        m2Unbilled: "Valued Unbilled Receipts (GRNI)",
+        m3Billed: "Posted AP Invoices",
       },
       prepareReturnButton: "Prepare Return",
       receiveReplacementButton: "Receive Replacement",
@@ -7743,62 +7983,70 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         grniShort: "GRNI",
         poolShort: "Pool",
         grniOpenShort: "GRNI Open",
-        dockCustodyLabel: "Dock Custody (M1)",
+        dockCustodyLabel: "Dock Custody",
       },
       matrixRulesByCode: {
         M1: {
+          label: "Rejected at dock",
           resolution: "Replacement Only (RPA) / Close Without Replacement",
-          precondition: "Rejected at Gate 1 dock check (unvalued custody)",
+          precondition: "Rejected at the dock inspection (unvalued custody)",
           effect: "Zero GL, Inventory, or GRNI entries; optional RPA replacement (commercial bill delta Rp 0)",
         },
         M2: {
+          label: "Unbilled stock return",
           resolution: "Close Without Replacement / Replacement Only (RPA)",
           precondition: "Open unbilled GRNI, unreserved unrestricted/blocked stock, open period, four-eyes approved",
           effect: "Stock outbound Credit 1300 (MAC), Debit 2110 GRNI +/- 5200 PPV, plus optional RPA",
         },
         M3: {
+          label: "Supplier credit note",
           resolution: "AP Supplier Credit Note (SCN)",
           precondition: "Unpaid POSTED bill, zero WHT, Nota Retur if vatable, four-eyes AP approval verified",
-          effect: "Credit 1300 Inventory + append-only SCN Credit + Debit 2100 AP + Credit 1410 VAT +/- 5200 PPV",
+          effect: "Credit 1300 Inventory + SCN Credit + Debit 2100 AP + Credit 1410 VAT +/- 5200 PPV",
         },
         M4: {
+          label: "Replacement after billing",
           resolution: "Replacement Only (RPA)",
           precondition: "Return references an already POSTED supplier bill",
-          effect: "Fail-closed block under OD-05; AP Supplier Credit Note (SCN) is required instead",
+          effect: "Blocked by the return policy; a supplier credit note is required instead",
         },
         M5: {
+          label: "Paid or partly paid bill",
           resolution: "AP Supplier Credit Note (SCN)",
           precondition: "Referenced supplier bill already has partial or full settlement",
-          effect: "Fail-closed block under OD-05 (M5); separate cash-refund settlement is required",
+          effect: "Blocked because the bill is paid or partly paid; a separate cash-refund settlement is required",
         },
         M6: {
+          label: "Bill with withholding tax",
           resolution: "AP Supplier Credit Note (SCN)",
           precondition: "Referenced supplier bill line carries PPh withholding tax",
-          effect: "Fail-closed block under OD-07 (M6) pending withholding reversal policy approval",
+          effect: "Blocked under the tax rules until a withholding reversal procedure is defined",
         },
         M7: {
+          label: "Closed or locked period",
           resolution: "Any Mode (Valued Return)",
           precondition: "Target posting fiscal period is CLOSED or LOCKED",
-          effect: "Fail-closed block upon execution until the period opens or another open date is chosen",
+          effect: "Posting requires an open period. Choose a posting date in an open period.",
         },
       },
+      paidAmountShort: "Paid",
       emptyUnvaluedTitle: "No Open Unvalued Dock Rejections",
-      emptyUnvaluedBody: "Gate 1 rejected dock units with remaining unreturned capacity appear here for M1 processing.",
+      emptyUnvaluedBody: "Dock-rejected units with remaining unreturned capacity appear here.",
       emptyUnbilledTitle: "No Open Valued Unbilled GRNI Lines",
-      emptyUnbilledBody: "Gate 2 valued acceptances with remaining unbilled balance and returnable stock appear here.",
+      emptyUnbilledBody: "Valued stock acceptances with remaining unbilled balance and returnable stock appear here.",
       emptyBilledTitle: "No Posted Billed Invoice Lines",
-      emptyBilledBody: "Posted AP supplier invoice lines eligible for M3 credit notes or blocked under M5/M6 appear here.",
+      emptyBilledBody: "Posted AP supplier invoice lines eligible for credit notes or blocked because they are paid or carry withholding appear here.",
       emptyReturnsTitle: "No Supplier Return Authorizations Yet",
-      emptyReturnsBody: "Select a queued source line above to compose an M1, M2, or M3 supplier return.",
+      emptyReturnsBody: "Select a queued source line above to compose a supplier return.",
       emptyReplacementsTitle: "No Replacement Authorizations (RPA) Issued",
-      emptyReplacementsBody: "RPAs issue automatically when M1 or M2 returns execute with REPLACEMENT_ONLY resolution.",
+      emptyReplacementsBody: "RPAs issue automatically when returns execute with replacement-only resolution.",
       emptyCreditsTitle: "No Supplier Credit Notes (SCN) Posted",
-      emptyCreditsBody: "Append-only SCN-YYYY-NNNNN records post atomically when M3 AP_CREDIT_NOTE returns execute.",
+      emptyCreditsBody: "SCN-YYYY-NNNNN credit note records post when AP credit note returns execute.",
       colSourceDoc: "Source Document",
       colItemAndPo: "Item & PO",
       colQtyEligible: "Qty & Eligible Remaining",
       colUnitCostPrice: "Unit Cost / Price",
-      colMatrixState: "Matrix Rule",
+      colMatrixState: "Return eligibility",
       colAction: "Action",
       colReturnNumber: "Return Ref & Date",
       colCaseAndMode: "Case & Resolution Mode",
@@ -7806,7 +8054,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       colStatus: "Status & Actors",
       colRpaNumber: "RPA Number & Return",
       colRpaEntitlement: "Replacement Entitlement",
-      colRpaCost: "Gate 2 Authorized Unit Cost",
+      colRpaCost: "Authorized Unit Cost",
       colCreditNumber: "Credit Note & Bill",
       colNotaRetur: "Tax Nota Retur",
       colCreditBreakdown: "Credit Breakdown (Base / PPN / Total / PPV)",
@@ -7816,14 +8064,14 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         closeButton: "Close Composer",
         sourceSummaryLabel: "Selected Source",
         caseTypeLabel: "Return Case Type",
-        resolutionModeLabel: "Resolution Mode (OD-05)",
+        resolutionModeLabel: "Resolution Mode",
         returnDateLabel: "Return Date",
         reasonCodeLabel: "Return Reason",
         carrierRefLabel: "Carrier / Dispatch Tracking Ref",
         carrierRefPlaceholder: "e.g. TRK-JKT-001",
-        taxReturnNoteLabel: "Tax Return Note Number / Nota Retur (OD-07)",
+        taxReturnNoteLabel: "Tax Return Note Number / Nota Retur",
         taxReturnNotePlaceholder: "e.g. NR-2026-0001",
-        taxReturnNoteHint: "Mandatory for vatable M3 billed returns (PPN > 0).",
+        taxReturnNoteHint: "Mandatory for billed returns subject to PPN.",
         notesLabel: "Return Notes",
         notesPlaceholder: "Inspection remarks or dispatch instructions",
         lineQtyLabel: "Return Quantity (Base UoM)",
@@ -7839,9 +8087,11 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         previewBlockedLabel: "Policy Blocked",
         previewSupportedLabel: "Eligible / Supported",
         previewBlockedGlNotice:
-          "Journal entry preview is suppressed while OD-05 / OD-07 policy rules block this scenario.",
+          "Journal entry preview is suppressed while return policy or tax rules block this scenario.",
+        previewZeroGlNotice:
+          "No journal entries to preview for this combination.",
         previewPeriodOpen: "Fiscal Period Open",
-        previewPeriodClosed: "Fiscal Period Closed (M7)",
+        previewPeriodClosed: "Fiscal Period Closed",
         previewInventoryCredit: "Inventory Credit (1300)",
         previewGrniReversal: "GRNI Reversal (2110)",
         previewCreditSubtotal: "Credit Subtotal (Base)",
@@ -7854,10 +8104,10 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       replacementModal: {
         title: "Receive Replacement Against RPA Entitlement",
-        subtitle: "Records a Gate 1 dock receipt bound to the RPA quota and carries the authorized unit cost into Gate 2 valuation.",
+        subtitle: "Record the arrival of replacement goods within the remaining RPA quota. When stock is accepted, the approved unit cost is used.",
         remainingEntitlementLabel: "Remaining Open Replacement Entitlement",
         commercialPriceNote: "Commercial Incremental Unit Price: Rp 0 (Replacement — no second supplier invoice)",
-        authorizedCostLabel: "Gate 2 Authorized Inventory Unit Cost",
+        authorizedCostLabel: "Authorized Inventory Unit Cost",
         receivedQtyLabel: "Delivered Quantity (Base UoM)",
         receivedDateLabel: "Arrival Date",
         deliveryNoteLabel: "Replacement Delivery Note Number",
@@ -7874,7 +8124,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       detail: {
         selectPromptTitle: "Select a Supplier Return Authorization",
         selectPromptBody:
-          "Click any SRN row under Return Authorizations or save a new draft to inspect lineage, four-eyes OD-02 approval, and execution.",
+          "Click any SRN row under Return Authorizations or save a new draft to inspect lineage, independent approval, and execution.",
         closeSheet: "Close Sheet",
         headerReturnNumber: "Return Ref & Draft",
         headerSourceChain: "Originating Document Chain",
@@ -7887,38 +8137,38 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         colInvGrni: "Inventory / GRNI Effect",
         colCreditPpnPpv: "AP Credit / PPN / PPV",
         colSourceBucket: "Source Location & Status",
-        taxDeterminationsTitle: "Indonesian Tax Reversal Determinations (OD-07)",
+        taxDeterminationsTitle: "Indonesian Tax Reversal Determinations",
         taxBaseLabel: "Reversal Taxable Base",
         taxAmountLabel: "PPN Input Reversal (1410)",
-        creditNoteSummaryTitle: "Recorded AP Supplier Credit Note (Append-Only)",
+        creditNoteSummaryTitle: "Recorded AP Supplier Credit Note",
         replacementLinksTitle: "Issued Replacement Authorizations (RPA)",
         livePreviewTitle: "Execution Impact Preview",
         submitButton: "Submit for Approval",
         submitBusy: "Submitting...",
-        decisionTitle: "Four-Eyes Approval Decision (OD-02)",
+        decisionTitle: "Independent Approval Decision",
         decisionReasonLabel: "Approval / Rejection Reason",
         approveButton: "Approve Return",
         rejectButton: "Reject / Return to Draft",
         decisionBusy: "Recording Decision...",
-        sodHint: "Four-Eyes Segregation (OD-02): The submitter cannot approve or reject their own return submission.",
+        sodHint: "Segregation of duties: the submitter cannot approve or reject their own return submission.",
         executeTitle: "Execute Return Across Stock, GRNI, Credit Note & GL",
         postingDateLabel: "Execution / GL Posting Date",
         executeButton: "Execute Supplier Return",
         executeBusy: "Executing...",
         noPermManageHint:
-          "Requires receiving.manage, inventory.manage, or ap.manage in this legal entity to submit.",
+          "Requires receiving, inventory, or supplier-bill management rights in this legal entity to submit.",
         noPermApproveHint:
-          "Requires independent four-eyes approval authority (approval.decide with procurement.approve / ap.approve).",
+          "Requires independent approval authority to decide.",
         noPermExecuteHint:
-          "Requires execution authority (receiving.manage, inventory.manage / receiving.accept, or ap.post).",
+          "Requires execution rights in this legal entity to accept stock, manage inventory, or post bills.",
         defaultApproveReason: "Return verified and approved against supporting documents",
         defaultRejectReason: "Returned to draft for quantity or Nota Retur correction",
       },
       caseTypeLabels: {
-        UNVALUED_DOCK_REJECTION: "M1 · Unvalued Dock Rejection",
-        VALUED_UNBILLED_RETURN: "M2 · Valued Unbilled Return (GRNI)",
-        VALUED_BILLED_RETURN: "M3 · Valued Billed Return (AP)",
-        "VALUED_*": "M2 / M3 · Valued Returns",
+        UNVALUED_DOCK_REJECTION: "Rejected at dock",
+        VALUED_UNBILLED_RETURN: "Unbilled stock return",
+        VALUED_BILLED_RETURN: "Billed stock return",
+        "VALUED_*": "Valued Returns",
       },
       resolutionModeLabels: {
         CLOSE_WITHOUT_REPLACEMENT: "Close Without Replacement",
@@ -7934,9 +8184,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       dispositionLabels: {
         SUPPORTED: "Supported",
-        BLOCKED_POLICY_OD05: "Blocked (OD-05)",
-        BLOCKED_POLICY_OD07: "Blocked (OD-07)",
-        BLOCKED_CLOSED_PERIOD: "Period Closed (M7)",
+        BLOCKED_POLICY_OD05: "Blocked by return policy",
+        BLOCKED_POLICY_OD07: "Blocked by tax rules",
+        BLOCKED_CLOSED_PERIOD: "Period Closed",
       },
       rpaStatusLabels: {
         ACTIVE: "Open (Awaiting Replacement)",
@@ -7953,23 +8203,23 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       errors: {
         od05_billed_replacement_policy_blocked:
-          "OD-05 (M4) blocks Replacement Only (RPA) after a supplier bill is posted. Use AP Supplier Credit Note (SCN).",
+          "Replacement after billing is blocked. Use an AP Supplier Credit Note (SCN) instead.",
         od05_paid_bill_return_policy_blocked:
-          "OD-05 (M5) blocks automated supplier returns on partially or fully paid invoices.",
+          "Automated supplier returns are blocked on paid or partly paid bills.",
         od07_withholding_return_reversal_blocked:
-          "OD-07 (M6) blocks automated supplier credit note reversal where PPh withholding tax was posted.",
+          "Automated supplier credit note reversal is blocked where PPh withholding tax was posted.",
         od07_nota_retur_required:
-          "OD-07 requires a Tax Return Note Number (Nota Retur) before submitting or executing a vatable billed return.",
+          "A Tax Return Note Number (Nota Retur) is required before submitting or executing a billed return subject to PPN.",
         self_approval_forbidden:
-          "Four-Eyes Segregation of Duties (OD-02) forbids approving your own submission.",
+          "Segregation of duties forbids approving your own submission.",
         period_closed:
-          "The accounting period for the selected posting/execution date is CLOSED (M7).",
+          "The accounting period for the selected posting or execution date is closed.",
         replacement_entitlement_exceeded:
           "Replacement delivery quantity exceeds the remaining open entitlement on this RPA authorization.",
         return_quantity_exceeds_eligible:
           "Requested return quantity exceeds remaining eligible source or available unreserved stock.",
         od04_valuation_floor_breached:
-          "OD-04 blocks returning inventory at a cost that would leave remaining stock at zero or negative carrying value.",
+          "The return is blocked because it would leave remaining stock at zero or negative carrying value.",
         insufficient_entity_permission:
           "Your active role grants do not permit performing this supplier return action in this legal entity.",
       },
@@ -7983,8 +8233,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       retryButton: "Retry Loading",
       refreshButton: "Refresh",
       readOnlyBanner: "Read-only mode: your entity role permits inspecting payments and bank reconciliation, but proposals, releases, imports, and matches require active AP/Finance permissions.",
-      od06PolicyBanner: "OD-06 & OD-02 Active (ATH-CR-008): Simulated payment instruction files never initiate transfers or touch GL/AP; release into Outbound Clearing requires independent four-eyes authorization and an explicit release reference.",
-      policyToggleShow: "Show Clearing Controls (OD-06)",
+      od06PolicyBanner: "Simulated payment instruction files never initiate transfers or post to the ledger or payables; release into Outbound Clearing requires independent authorization and an explicit release reference.",
+      policyToggleShow: "Show Clearing Controls",
       policyToggleHide: "Hide Controls",
       policyStagesTitle: "Two-Stage Settlement & Outbound Clearing (1120) Lifecycle",
       statsAriaLabel: "Settlement and bank clearing summary",
@@ -8001,7 +8251,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       stageCards: {
         stage1Title: "1. Proposal & Simulated File",
         stage1Body: "Allocate open payables and preview CSV instruction (0 GL, AP open).",
-        stage2Title: "2. Four-Eyes Release (OD-02)",
+        stage2Title: "2. Independent Release",
         stage2Body: "Independent approver + release reference posts Dr 2100 AP / Cr 1120 Outbound Clearing.",
         stage3Title: "3. Bank Statement Match",
         stage3Body: "Reconcile debit bank statement lines (Dr 1120 Clearing / Cr 1110 Cash) once per transaction.",
@@ -8085,7 +8335,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         openingBalLabel: "Opening Balance (IDR)",
         closingBalLabel: "Closing Balance (IDR)",
         csvLabel: "CSV Rows (ValueDate,Direction,Amount,BankReference,Counterparty,Description)",
-        csvHelper: "Each line computes a SHA-256 fingerprint preventing duplicate statement imports from double-settling payments.",
+        csvHelper: "Each line is fingerprinted so a duplicate statement import cannot double-settle payments.",
         importCta: "Import Bank Statement",
         importing: "Importing...",
       },
@@ -8143,13 +8393,13 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         simulationWarningBadge: "SIMULATED FILE · ZERO LIVE BANK TRANSFER",
         submitBtn: "Submit for Four-Eyes Release",
         submitting: "Submitting...",
-        releaseTitle: "Authorize Four-Eyes Payment Release (OD-02 & OD-06)",
+        releaseTitle: "Authorize Independent Payment Release",
         releaseRefLabel: "Portal / Bank Release Reference",
         postingDateLabel: "Release GL Posting Date",
         releaseBtn: "Release & Post Dr 2100 / Cr 1120",
         releasing: "Releasing...",
-        sodHint: "Four-Eyes Segregation (OD-02): Payment preparer and submitter cannot release their own proposal.",
-        noReleasePermHint: "Requires ap.approve, ap.post, or finance.journal.post grant by a different actor.",
+        sodHint: "Segregation of duties: the payment preparer and submitter cannot release their own proposal.",
+        noReleasePermHint: "Payments can only be released by a different user with approval or posting authority.",
         rejectTitle: "Record Bank Rejection (Reverse Dr 1120 / Cr 2100)",
         rejectReasonLabel: "Bank Rejection Reason",
         rejectBtn: "Record Bank Rejection & Restore AP",
@@ -8185,9 +8435,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       errors: {
         four_eyes_violation:
-          "Four-Eyes Segregation of Duties (OD-02) forbids releasing your own prepared or submitted payment.",
+          "Segregation of duties forbids releasing your own prepared or submitted payment.",
         release_reference_required:
-          "An explicit bank/portal release reference is required under OD-06 before posting to Outbound Clearing.",
+          "An explicit bank or portal release reference is required before posting to Outbound Clearing.",
         payable_payment_blocked:
           "Selected supplier payable currently holds an active PAYMENT_BLOCKED lock.",
         allocation_exceeds_open_payable:
@@ -8206,25 +8456,25 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     },
     salesOrders: {
       pageTitle: "Customer Sales Orders & Commercial Commitments",
-      lead: "Create and approve customer orders with live Inventory availability checks, effective-dated Output VAT (OD-07), independent four-eyes authorization (OD-02), and immutable revision snapshots (OD-09).",
+      lead: "Create and approve customer orders with live inventory availability checks, effective-dated Output VAT, independent authorization, and immutable revision snapshots.",
       backToOverview: "Back to Overview",
       refreshButton: "Refresh",
       readOnlyBanner:
         "Read-only mode: your account can inspect sales commitments in this legal entity, while drafting or approving requires active sales permissions.",
       od09PolicyBanner:
-        "OD-09 & OD-02 Safe Policy Active (ATH-CR-009): Positive unit prices and quantities with zero discounts enforced; no automated credit-limit overrides; SO numbering commits strictly after four-eyes approval.",
-      policyToggleShow: "Show OD-09 Rules",
+        "Order pricing rules: positive unit prices and quantities with discounts locked at zero; no automated credit-limit overrides; sales order numbering commits strictly after independent approval.",
+      policyToggleShow: "Show Order Pricing Rules",
       policyToggleHide: "Hide Rules",
       statsAriaLabel: "Sales order commitment and queue summary metrics",
       policyCards: {
         rule1Title: "1. Customer & Item Eligibility",
         rule1Body: "Requires ACTIVE customer eligibility on entity plus sales-allowed catalogue items and exact decimal UoM conversion.",
-        rule2Title: "2. OD-09 Safe Commercial Defaults",
-        rule2Body: "Quantities and unit prices must be positive (> 0); unapproved line discounts and credit-limit overrides remain blocked pending Owner sign-off.",
+        rule2Title: "2. Order Pricing Rules",
+        rule2Body: "Quantities and unit prices must be positive. Discounts and automatic credit-limit overrides are not available.",
         rule3Title: "3. Stock Visibility & Output Tax",
-        rule3Body: "Reads live Inventory availability (without reserving stock in S12) and evaluates effective-dated OUTPUT tax rules (OD-07).",
+        rule3Body: "Reads live inventory availability without reserving stock and evaluates effective-dated output tax rules.",
         rule4Title: "4. Locked Revisions & Fulfillment Guard",
-        rule4Body: "Approval freezes revision snapshot hashes permanently; later amendments or cancellations cannot reduce reserved/dispatched quantities (S13+).",
+        rule4Body: "Approval freezes the revision snapshot permanently; later amendments or cancellations cannot reduce reserved or dispatched quantities.",
       },
       stats: {
         approvedTotalValue: "Approved Commitments",
@@ -8255,7 +8505,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         changeReasonPlaceholder: "e.g., Adjusted requested delivery schedule and line 1 quantity",
         notesLabel: "Commercial Notes",
         notesPlaceholder: "Delivery instructions or commercial notes",
-        od09BannerNote: "OD-09 safe mode active: discounts locked at Rp 0; automated credit-limit overrides disabled.",
+        od09BannerNote: "Order pricing rules active: discounts locked at Rp 0; automated credit-limit overrides disabled.",
         linesTitle: "Order Lines, Stock Availability & Output Tax",
         addLineBtn: "Add Line Item",
         removeLineBtn: "Remove",
@@ -8263,7 +8513,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         colUom: "UoM",
         colQty: "Quantity",
         colPrice: "Unit Price (IDR)",
-        colTax: "Output Tax (OD-07)",
+        colTax: "Output Tax",
         colTotal: "Subtotal + Tax",
         colStockAvail: "Stock (Base)",
         stockAvailBadge: "Avail",
@@ -8291,7 +8541,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         colStatus: "Status & Fulfillment",
         colAction: "Action",
         detailCta: "Details & Revisions",
-        queueTitle: "Four-Eyes Approval Queue (OD-02)",
+        queueTitle: "Independent Approval Queue",
         emptyQueue: "No sales order revisions are currently awaiting approval.",
         submittedByPrefix: "Submitted:",
         revPrefix: "Rev",
@@ -8322,9 +8572,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         diffGrandTotalDelta: "Grand Total Delta",
         diffBaseQtyDelta: "Base Qty Delta",
         approvalBannerDraft: "Draft revision: mutable and without committed SO number; edit or submit for four-eyes approval.",
-        approvalBannerPending: "Pending Four-Eyes Approval (OD-02): commercial snapshot is cryptographically frozen pending independent sign-off.",
-        sodHint: "Four-Eyes Rule (OD-02): The revision creator or submitter cannot approve or reject their own submission.",
-        noApprovePermHint: "Requires independent sales.approve permission to decide this revision.",
+        approvalBannerPending: "Pending independent approval: the order is locked and cannot be edited.",
+        sodHint: "Independent approval rule: the revision creator or submitter cannot approve or reject their own submission.",
+        noApprovePermHint: "Requires independent sales-approval authority to decide this revision.",
         decisionReasonLabel: "Approval / Rejection Decision Reason",
         decisionReasonPlaceholder: "Record commercial verification notes or requested corrections",
         approveCta: "Approve & Commit SO",
@@ -8388,11 +8638,11 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       errors: {
         four_eyes_self_approval_forbidden:
-          "Four-Eyes Control (OD-02): The revision submitter cannot approve or reject their own sales order.",
+          "Independent approval control: the revision submitter cannot approve or reject their own sales order.",
         od09_sales_discount_policy_unresolved:
-          "OD-09 Safe Default (ATH-CR-009): Sales discounts (> 0) remain disabled pending Product Owner policy sign-off.",
+          "Sales discounts (> 0) remain disabled until the pricing policy is approved.",
         od09_credit_limit_policy_unresolved:
-          "OD-09 Safe Default (ATH-CR-009): Automated credit-limit overrides remain disabled pending Product Owner sign-off.",
+          "Automated credit-limit overrides remain disabled until the credit policy is approved.",
         so_has_downstream_fulfillment:
           "Cannot cancel or reduce quantities below already reserved, dispatched, or billed stock quantities.",
         customer_not_eligible:
@@ -8406,7 +8656,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         invalid_quantity_or_price:
           "Line quantities and unit prices must be strictly positive (> 0).",
         so_revision_frozen_immutable:
-          "This revision snapshot is cryptographically frozen and immutable.",
+          "This revision snapshot is frozen and can no longer be changed.",
         duplicate_so_number:
           "This sales order number is already assigned in this legal entity.",
         insufficient_entity_permission:
@@ -8416,7 +8666,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     fulfillment: {
       heading: "Sales Fulfillment, Stock Reservation, Pick & Dispatch",
       lead:
-        "Allocate unrestricted stock against approved sales orders, confirm warehouse picks (PCK), and dispatch shipments (SHP) with atomic weighted-average COGS journals (OD-10 & OD-09).",
+        "Allocate unrestricted stock against approved sales orders, confirm warehouse picks (PCK), and dispatch shipments (SHP) with weighted-average cost-of-goods journals.",
       backToEntityLink: "Back to Overview",
       refreshButton: "Refresh",
       refreshing: "Refreshing...",
@@ -8425,22 +8675,22 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       accessDeniedBody:
         "Your account does not hold active inventory or sales permissions for this legal entity.",
       readOnlyBanner:
-        "Read-only mode: you can inspect fulfillment progress and shipments on this entity, but reserving, picking, and dispatching require inventory.manage permission.",
+        "Read-only mode: you can inspect fulfillment progress and shipments in this entity, but reserving, picking, and dispatching require inventory-management rights.",
       od10PolicyBanner:
-        "OD-10 & OD-09 Safe Defaults Active (ATH-CR-010): Only UNRESTRICTED stock in STORAGE/DISPATCH zones can be reserved or shipped; dispatch atomically deducts inventory and posts Dr 5100 COGS / Cr 1300 Inventory Asset.",
-      policyToggleShow: "View OD-10 Rules",
+        "Only unrestricted stock in storage and dispatch zones can be reserved or shipped; dispatch deducts inventory and posts Dr 5100 COGS / Cr 1300 Inventory Asset in one transaction.",
+      policyToggleShow: "View Stock Reservation Rules",
       policyToggleHide: "Hide Rules",
       policyCards: {
-        rule1Title: "1. No Restricted or Negative Stock (OD-10)",
+        rule1Title: "1. No Restricted or Negative Stock",
         rule1Body:
           "Quarantined (QUALITY_INSPECTION), blocked (BLOCKED), or expired lot balances have zero fulfillment availability and are rejected deterministically.",
-        rule2Title: "2. Concurrency-Safe Reservations (FOR UPDATE)",
+        rule2Title: "2. Stock Reservations",
         rule2Body:
-          "Total reservations cannot exceed location available balance or unfulfilled SO line quantity; competing orders serialize without overselling.",
+          "Total reservations cannot exceed the location available balance or the unfulfilled order quantity; stock already reserved for another order cannot be allocated again.",
         rule3Title: "3. Partial Dispatch & Moving-Average COGS",
         rule3Body:
           "Dispatch consumes the reservation, reduces on-hand and reserved balances in lockstep, records MOV movement, and posts balanced GL Dr 5100 COGS / Cr 1300 Inventory Asset.",
-        rule4Title: "4. Commitment Guard & Delivery Evidence (OD-09)",
+        rule4Title: "4. Commitment Guard & Delivery Evidence",
         rule4Body:
           "Sales orders with active reservations or partial dispatches cannot be cancelled; delivery confirmation records recipient and signed POD reference.",
       },
@@ -8565,9 +8815,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       errors: {
         od10_insufficient_available_stock:
-          "Insufficient UNRESTRICTED available stock at the selected location/lot (OD-10).",
+          "Insufficient unrestricted available stock at the selected location or lot.",
         od10_restricted_stock_not_reservable:
-          "QUALITY_INSPECTION and BLOCKED stock cannot be reserved or dispatched for sales (OD-10).",
+          "Quality inspection and blocked stock cannot be reserved or dispatched for sales.",
         lot_required_by_item_policy:
           "This item requires an explicit active stock lot selection for reservation and fulfillment.",
         lot_expired_for_fulfillment:
@@ -8591,7 +8841,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     billing: {
       heading: "Customer Billing, Output Tax & Accounts Receivable",
       lead:
-        "Invoice eligible dispatched shipments (SHP), determine legal-entity output tax (PPN), atomically post Dr 1200 AR / Cr 4100 Revenue + Cr 2210 Output VAT journals, and issue linked credit notes (OD-07 & OD-09).",
+        "Invoice eligible dispatched shipments (SHP), determine legal-entity output tax (PPN), post Dr 1200 AR / Cr 4100 Revenue + Cr 2210 Output VAT journals, and issue linked credit notes.",
       backToEntityLink: "Back to Overview",
       refreshButton: "Refresh",
       refreshing: "Refreshing...",
@@ -8602,22 +8852,22 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       readOnlyBanner:
         "Read-only mode: you can inspect customer invoices and AR balances on this entity, but drafting or posting requires active sales/finance permissions.",
       od07PolicyBanner:
-        "OD-07 & OD-09 Safe Defaults Active (ATH-CR-011): Billing is strictly backed by dispatched shipment capacity (SHP); output tax uses effective-dated entity rules with mandatory Faktur Pajak / SKB evidence; posted invoices are immutable (correct only via linked Credit Note).",
-      policyToggleShow: "View OD-07 & OD-09 Rules",
+        "Billing is strictly backed by dispatched shipment capacity (SHP); output tax uses effective-dated entity rules with mandatory Faktur Pajak or SKB evidence; posted invoices are immutable (correct only via linked Credit Note).",
+      policyToggleShow: "View Billing Rules",
       policyToggleHide: "Hide Rules",
       policyCards: {
-        rule1Title: "1. Shipment-Backed Anti-Double-Billing (OD-09)",
+        rule1Title: "1. Shipment-Backed Anti-Double-Billing",
         rule1Body:
-          "Invoices may only bill remaining unbilled shipment quantities; concurrent requests serialize via PostgreSQL transaction advisory locks.",
-        rule2Title: "2. Mandatory Output Tax Evidence (OD-07)",
+          "Invoices may only bill remaining unbilled shipment quantities; each shipped quantity can be billed only once.",
+        rule2Title: "2. Mandatory Output Tax Evidence",
         rule2Body:
           "Tax rates derive from entity OUTPUT tax rules (PPN-OUT-11 / PPN-OUT-EXEMPT); Faktur Pajak or SKB reference is required before posting with zero automated filing.",
-        rule3Title: "3. Atomic AR + GL Posting",
+        rule3Title: "3. AR + GL Posting",
         rule3Body:
-          "Finalizing an invoice atomically posts Dr 1200 AR / Cr 4100 Revenue (+ Cr 2210 Output VAT) and creates the source-linked AR receivable.",
-        rule4Title: "4. Immutability & Compensating Credit Notes",
+          "Finalizing an invoice posts Dr 1200 AR / Cr 4100 Revenue (+ Cr 2210 Output VAT) and creates the source-linked AR receivable.",
+        rule4Title: "4. Permanent Invoices & Compensating Credit Notes",
         rule4Body:
-          "Posted invoices are permanently locked by PostgreSQL triggers; post-posting corrections must be issued as linked Credit Notes with Nota Retur evidence.",
+          "Posted invoices are permanent and cannot be changed or deleted; corrections must be issued as linked Credit Notes with Nota Retur evidence.",
       },
       statsAriaLabel: "Customer billing and receivables summary metrics",
       stats: {
@@ -8666,7 +8916,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         empty: "No customer invoices or credit notes exist on this entity yet.",
         colDocType: "Document & Date",
         colCustomerSo: "Customer & SO",
-        colTaxEvidence: "Tax Classification & Evidence (OD-07)",
+        colTaxEvidence: "Tax Classification & Evidence",
         colAmounts: "DPP · Tax · Grand Total",
         colStatusLedger: "Status & GL Link",
         colAction: "Action",
@@ -8684,9 +8934,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         postDrawerTitlePrefix: "Confirm Irreversible Posting for",
         postWarningBanner:
           "This action is irreversible: the invoice will be permanently locked, a balanced GL journal (Dr 1200 / Cr 4100 + Cr 2210) will be posted, and an AR receivable will be created.",
-        postEvidenceLabel: "Faktur Pajak / SKB Evidence Reference (Required OD-07)",
+        postEvidenceLabel: "Faktur Pajak / SKB Evidence Reference (Required)",
         postEvidencePlaceholder: "e.g., FP-010.001-26.00000001 or SKB-2026-01",
-        postPreviewHeader: "Atomic GL Posting Preview",
+        postPreviewHeader: "GL Posting Preview",
         glPreviewDrAr: "Dr 1200 Accounts Receivable (AR Control)",
         glPreviewCrRevenue: "Cr 4100 Sales Revenue",
         glPreviewCrOutputVat: "Cr 2210 Output VAT Payable",
@@ -8694,7 +8944,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         posting: "Posting AR & GL...",
         creditDrawerTitlePrefix: "Issue Compensating Credit Note for",
         creditDateLabel: "Credit Note Date",
-        creditEvidenceLabel: "Nota Retur / Tax Evidence Reference (Required OD-07)",
+        creditEvidenceLabel: "Nota Retur / Tax Evidence Reference (Required)",
         creditEvidencePlaceholder: "e.g., NR-2026-0001",
         creditQtyLabel: "Quantity to Credit",
         creditMaxPrefix: "Rem:",
@@ -8737,9 +8987,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         billing_exceeds_shipped_capacity:
           "Requested billing quantity exceeds remaining unbilled shipment (SHP) capacity.",
         billing_tax_evidence_required:
-          "A Faktur Pajak or tax facility SKB evidence reference is required before posting (OD-07).",
+          "A Faktur Pajak or tax facility SKB evidence reference is required before posting.",
         billing_credit_tax_evidence_required:
-          "A Nota Retur reference is required when issuing a credit note against a taxable invoice (OD-07).",
+          "A Nota Retur reference is required when issuing a credit note against a taxable invoice.",
         billing_credit_exceeds_invoiced_qty:
           "Credit note quantity exceeds remaining creditable invoice quantity.",
         ar_credit_exceeds_open_amount:
@@ -8764,15 +9014,15 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       accessDeniedBody:
         "Your account does not hold active finance or sales permissions on this legal entity.",
       readOnlyBanner:
-        "Read-only mode: you can inspect customer receipts and AR aging on this entity, but importing statements, confirming receipts, allocating, and reversing require finance.journal.post permission.",
+        "Read-only mode: you can inspect customer receipts and receivables aging in this entity, but importing statements, confirming receipts, allocating, and reversing require journal-posting rights.",
       od09PolicyBanner:
-        "OD-09 Safe Defaults Active (ATH-CR-012): Receipts require deduplicated inbound bank CREDIT lines; sum of allocations cannot exceed receipt or open invoice balances; unapplied remainders stay explicitly tracked.",
-      policyToggleShow: "View OD-09 Rules",
+        "Receipts require deduplicated inbound bank CREDIT lines; the sum of allocations cannot exceed receipt or open invoice balances; unapplied remainders stay explicitly tracked.",
+      policyToggleShow: "View Receipt Allocation Rules",
       policyToggleHide: "Hide Rules",
       policyCards: {
         rule1Title: "1. Anti-Duplicate Inbound Bank Lines",
         rule1Body:
-          "Every inbound CREDIT statement line is guarded by SHA-256 fingerprinting and a partial unique index so one bank credit is never recognized twice.",
+          "Every inbound CREDIT statement line is guarded by a digital fingerprint so one bank credit is never recognized twice.",
         rule2Title: "2. Amount Conservation & Unapplied Funds",
         rule2Body:
           "Allocations cannot exceed receipt amount or invoice open balance; any unallocated remainder is explicitly carried as Unapplied balance.",
@@ -8808,7 +9058,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         colStatus: "Reconciliation Status",
         colAction: "Action",
         confirmReceiptBtn: "Confirm Receipt",
-        importDrawerTitle: "Import Inbound Bank Statement (CSV · SHA-256 Deduplicated)",
+        importDrawerTitle: "Import Inbound Bank Statement (CSV · Deduplicated)",
         bankAccountLabel: "Entity Bank Account",
         stmtRefLabel: "Statement Reference",
         stmtDateLabel: "Statement Date",
@@ -8885,7 +9135,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       },
       errors: {
         duplicate_bank_statement_line:
-          "Duplicate bank statement line detected (SHA-256 fingerprint already imported).",
+          "Duplicate bank statement line detected (the same fingerprint was already imported).",
         ar_bank_line_already_recognized:
           "This bank statement line has already been recognized as a customer receipt.",
         ar_allocation_exceeds_unapplied:
@@ -8904,7 +9154,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       backToEntity: "Back to Entity Overview",
       readOnlyNotice:
         "Read-only mode in active entity: you can inspect statements, drill into GL journals, and export CSV, while period close/lock/reopen actions require finance permissions.",
-      governanceTitle: "Opening Balances & Period Reopen Policy (OD-11 / OD-13 · Pending Owner Sign-off)",
+      governanceTitle: "Opening Balances & Period Reopen Policy (Pending Approval)",
       governanceBody:
         "Closing a period blocks new postings and records an immutable close-review snapshot. Reopening is permitted only from CLOSED with a mandatory written reason; LOCKED periods are permanently frozen.",
       periodLabel: "Reporting Period",
@@ -9043,6 +9293,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         DEMO_SEED: "Opening Seed",
         MANUAL_GL: "Manual GL",
         GL_REVERSAL: "GL Reversal",
+        GL_MANUAL: "Manual GL journal",
         INVENTORY: "Inventory",
         PROCUREMENT: "Procurement",
         AP: "Accounts Payable",
@@ -9102,7 +9353,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         period_must_be_closed_before_lock:
           "Period must be CLOSED before it can be permanently locked.",
         period_locked_reopen_blocked:
-          "LOCKED periods are permanently frozen and cannot be reopened without Owner policy override (OD-13).",
+          "Locked periods are permanently frozen and cannot be reopened until the reopen policy is approved.",
         period_reopen_reason_required:
           "A written justification is mandatory to reopen a closed financial period.",
         insufficient_entity_permission:
@@ -9111,13 +9362,13 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     },
     documents: {
       heading: "Business Documents, Evidence Trails & Operations",
-      lead: "Upload and link transaction evidence with SHA-256 integrity, time-limited signed downloads, PDF summaries, exception queues, outbox diagnostics, and entity audit trails.",
+      lead: "Upload and link transaction evidence with integrity verification, time-limited signed downloads, PDF summaries, exception queues, outbox diagnostics, and entity audit trails.",
       backToEntity: "Back to Entity Overview",
       readOnlyNotice:
         "Read-only mode in active entity: you can inspect documents, download with signed tokens, and export audit CSVs, while evidence uploads and outbox retries require write permissions.",
-      governanceTitle: "Document Retention & Sharing Policy (OD-12 · Pending Owner Sign-off)",
+      governanceTitle: "Document Retention & Sharing Policy (Pending Approval)",
       governanceBody:
-        "All business documents and evidence links are append-only and never mutate posted financial facts. No public URLs exist; every download validates the active session and a short-lived signed token.",
+        "All business documents and evidence links are permanent and never mutate posted financial facts. No public URLs exist; every download validates the active session and a short-lived signed token.",
       kpiAriaLabel: "Documents and Operations KPI Summary",
       kpiTotalDocs: "Linked Documents & Evidence",
       kpiExceptions: "Active Exception Queue",
@@ -9176,7 +9427,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       colSubject: "Subject",
       colSummary: "Summary",
       colTime: "Timestamp (WIB)",
-      successUploaded: "Evidence document uploaded, SHA-256 verified, and linked.",
+      successUploaded: "Evidence document uploaded, integrity verified, and linked.",
       successRetried: "Failed outbox message requeued to PENDING.",
       categoryLabels: {
         TAX_EVIDENCE: "Tax Evidence",

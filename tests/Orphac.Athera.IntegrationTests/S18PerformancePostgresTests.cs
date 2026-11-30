@@ -64,6 +64,8 @@ public sealed class S18PerformancePostgresTests
 
         using var factory = fx.CreateApiFactory();
         using var ctrlClient = await S18ReleaseCandidatePostgresTests.SignInAndGetCsrfAsync(factory, world.ControllerEmail, world.Password);
+        using var approverClient = await S18ReleaseCandidatePostgresTests.SignInAndGetCsrfAsync(factory, world.ApproverEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(approverClient, world.Password);
         var baseUrl = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}";
         var overviewUrl = $"{baseUrl}/reports/overview?periodId={world.PeriodNovId}";
 
@@ -100,33 +102,37 @@ public sealed class S18PerformancePostgresTests
         _output.WriteLine(
             $"S18_PERF_01 READ n=40 min={readStats.Min} median={readStats.Median} p95={readStats.P95} max={readStats.Max} ms (journals in period={await JournalsInPeriodAsync()})");
 
-        // 3 warm-up + 40 measured POST journals (unique keys, balanced 2-line)
-        HttpRequestMessage PostJournal(int i) => new(HttpMethod.Post, $"{baseUrl}/finance/journals")
+        // Submit 43 requests outside measurement, then time 3 warm-up + 40 measured approval decisions
+        var requestIds = new List<Guid>();
+        for (var i = 0; i < 43; i++)
         {
-            Content = JsonContent.Create(new PostJournalRequest(
+            var submitted = await ctrlClient.PostAsJsonAsync($"{baseUrl}/finance/journal-requests", new SubmitJournalRequestRequest(
+                $"perf-post-{i:D4}",
                 new DateOnly(2026, 11, 15),
                 "IDR",
                 $"Perf measured journal {i}",
-                "FINANCE",
-                "MANUAL_JOURNAL",
-                $"perf-post-{i:D4}",
-                $"perf-post-{i:D4}",
                 [
                     new JournalLineInputDto(world.CashAccountId, "Dr", 1_000m, 0m, null, null, null),
                     new JournalLineInputDto(world.RevenueAccountId, "Cr", 0m, 1_000m, null, null, null)
-                ]), options: JsonOptions)
-        };
+                ],
+                null), JsonOptions);
+            Assert.Equal(HttpStatusCode.Created, submitted.StatusCode);
+            var detail = (await submitted.Content.ReadFromJsonAsync<JournalRequestDetailDto>(JsonOptions))!;
+            requestIds.Add(detail.JournalRequestId);
+        }
+
+        Task<long> DecisionAsync(int i) => TimedAsync(() => approverClient.PostAsJsonAsync(
+            $"{baseUrl}/finance/journal-requests/{requestIds[i]:D}/decision",
+            new DecideJournalRequestRequest("APPROVED", null)));
 
         for (var w = 0; w < 3; w++)
         {
-            var wIdx = 9000 + w;
-            _ = await TimedAsync(() => ctrlClient.SendAsync(PostJournal(wIdx)));
+            _ = await DecisionAsync(40 + w);
         }
         var postTimes = new List<long>(40);
         for (var i = 0; i < 40; i++)
         {
-            var idx = i;
-            postTimes.Add(await TimedAsync(() => ctrlClient.SendAsync(PostJournal(idx))));
+            postTimes.Add(await DecisionAsync(i));
         }
 
         var postStats = Stats(postTimes);

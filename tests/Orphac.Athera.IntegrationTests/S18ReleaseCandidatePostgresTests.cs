@@ -137,37 +137,45 @@ public sealed class S18ReleaseCandidatePostgresTests
 
         using var factory = fx.CreateApiFactory();
         using var ctrlClient = await SignInAndGetCsrfAsync(factory, world.ControllerEmail, world.Password);
+        using var approverClient = await SignInAndGetCsrfAsync(factory, world.ApproverEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(approverClient, world.Password);
         var baseUrl = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}";
 
-        // Part A: 12 concurrent journal posts (6 unique keys, each fired twice in parallel to stress idempotency + sequence locking)
-        var tasks = new List<Task<HttpResponseMessage>>();
+        // Part A: 6 journal requests, each approved twice concurrently -> exactly one posted journal per request
+        var requestIds = new List<Guid>();
         for (var i = 1; i <= 6; i++)
         {
-            var idx = i;
-            var sourceKey = $"soak-jrn-{idx:D2}";
-            for (var dup = 0; dup < 2; dup++)
-            {
-                tasks.Add(Task.Run(async () =>
-                    await ctrlClient.PostAsJsonAsync($"{baseUrl}/finance/journals", new PostJournalRequest(
-                        new DateOnly(2026, 11, 15),
-                        "IDR",
-                        $"Concurrent soak journal #{idx}",
-                        "MANUAL_GL",
-                        "MANUAL_JOURNAL",
-                        sourceKey,
-                        sourceKey,
-                        [
-                            new JournalLineInputDto(world.CashAccountId, "Kas soak", 10_000m * idx, 0m, null, null, null),
-                            new JournalLineInputDto(world.RevenueAccountId, "Pendapatan soak", 0m, 10_000m * idx, null, null, null)
-                        ]))));
-            }
+            var submitted = await ctrlClient.PostAsJsonAsync($"{baseUrl}/finance/journal-requests", new SubmitJournalRequestRequest(
+                $"soak-jrn-{i:D2}",
+                new DateOnly(2026, 11, 15),
+                "IDR",
+                $"Concurrent soak journal #{i}",
+                [
+                    new JournalLineInputDto(world.CashAccountId, "Kas soak", 10_000m * i, 0m, null, null, null),
+                    new JournalLineInputDto(world.RevenueAccountId, "Pendapatan soak", 0m, 10_000m * i, null, null, null)
+                ],
+                null));
+            Assert.Equal(HttpStatusCode.Created, submitted.StatusCode);
+            var detail = (await submitted.Content.ReadFromJsonAsync<JournalRequestDetailDto>(JsonOptions))!;
+            requestIds.Add(detail.JournalRequestId);
         }
 
-        var responses = await Task.WhenAll(tasks);
-        // Every call must either succeed (201/200 idempotent replay) or cleanly conflict (409) without any 500
-        Assert.All(responses, r => Assert.True(
-            r.StatusCode is HttpStatusCode.Created or HttpStatusCode.OK or HttpStatusCode.Conflict,
-            $"Unexpected concurrent status: {r.StatusCode}"));
+        foreach (var requestId in requestIds)
+        {
+            var decisions = await Task.WhenAll(
+                approverClient.PostAsJsonAsync($"{baseUrl}/finance/journal-requests/{requestId:D}/decision", new DecideJournalRequestRequest("APPROVED", null)),
+                approverClient.PostAsJsonAsync($"{baseUrl}/finance/journal-requests/{requestId:D}/decision", new DecideJournalRequestRequest("APPROVED", null)));
+            Assert.Equal(1, decisions.Count(r => r.StatusCode == HttpStatusCode.OK));
+            Assert.Equal(1, decisions.Count(r => r.StatusCode == HttpStatusCode.Conflict));
+            Assert.All(decisions, r => Assert.NotEqual(HttpStatusCode.InternalServerError, r.StatusCode));
+        }
+
+        await using (var db = fx.CreateMigratorDbContext())
+        {
+            var postedCount = await db.JournalEntries.LongCountAsync(
+                j => j.TenantId == world.TenantAId && j.LegalEntityId == world.EntityA1Id && j.SourceModule == GlSourceModules.Manual);
+            Assert.Equal(6, postedCount);
+        }
 
         // Verify Trial Balance is balanced and exact journal count matches 6 new unique entries (zero duplicates!)
         var reports = await ctrlClient.GetFromJsonAsync<AccountingReportsOverviewResponse>(
@@ -224,18 +232,16 @@ public sealed class S18ReleaseCandidatePostgresTests
                 $"Response body leaked tenant data on {route} for {actor}: {body}");
         }
 
-        var journalBody = new PostJournalRequest(
+        var journalBody = new SubmitJournalRequestRequest(
+            "sec02-jrn",
             new DateOnly(2026, 11, 15),
             "IDR",
             "Hostile journal attempt",
-            "MANUAL_GL",
-            "MANUAL_JOURNAL",
-            "sec02-jrn",
-            "sec02-jrn",
             [
                 new JournalLineInputDto(world.CashAccountId, "Dr", 10_000m, 0m, null, null, null),
                 new JournalLineInputDto(world.RevenueAccountId, "Cr", 0m, 10_000m, null, null, null)
-            ]);
+            ],
+            null);
         var reservationBody = new CreateStockReservationRequest(
             world.ItemId,
             world.MainLocationId,
@@ -251,7 +257,7 @@ public sealed class S18ReleaseCandidatePostgresTests
 
         var validTargets = new (string Route, object Body)[]
         {
-            ($"{entityBase}/finance/journals", journalBody),
+            ($"{entityBase}/finance/journal-requests", journalBody),
             ($"{entityBase}/inventory/reservations", reservationBody)
         };
 
@@ -332,6 +338,8 @@ public sealed class S18ReleaseCandidatePostgresTests
         Guid EntityB1Id,
         Guid ControllerId,
         string ControllerEmail,
+        Guid ApproverId,
+        string ApproverEmail,
         string ForeignEmail,
         string UnassignedEmail,
         string ReaderEmail,
@@ -349,6 +357,7 @@ public sealed class S18ReleaseCandidatePostgresTests
         var (foreignId, foreignEmail, _) = await fx.CreateTestUserAsync("foreign.s18@test.local", "Foreign RC", pw);
         var (unassignedId, unassignedEmail, _) = await fx.CreateTestUserAsync("unassigned.s18@test.local", "Unassigned RC", pw);
         var (readerId, readerEmail, _) = await fx.CreateTestUserAsync("reader.s18@test.local", "Reader RC", pw);
+        var (approverId, approverEmail, _) = await fx.CreateTestUserAsync("approver.s18@test.local", "Journal Approver RC", pw);
 
         var now = DateTimeOffset.UtcNow.AddMinutes(-10);
         var tenantA = Guid.NewGuid();
@@ -367,6 +376,7 @@ public sealed class S18ReleaseCandidatePostgresTests
         db.TenantMemberships.AddRange(
             TenantMembership.Create(Guid.NewGuid(), tenantA, ctrlId, now),
             TenantMembership.Create(Guid.NewGuid(), tenantA, readerId, now),
+            TenantMembership.Create(Guid.NewGuid(), tenantA, approverId, now),
             TenantMembership.Create(Guid.NewGuid(), tenantB, foreignId, now));
         _ = unassignedId;
 
@@ -377,6 +387,10 @@ public sealed class S18ReleaseCandidatePostgresTests
         })
         {
             db.EntityAccessGrants.Add(EntityAccessGrant.Create(Guid.NewGuid(), tenantA, entityA1, ctrlId, p, now, null, now));
+        }
+        foreach (var p in new[] { PermissionCodes.WorkspaceView, PermissionCodes.FinanceRead, PermissionCodes.FinanceJournalApprove })
+        {
+            db.EntityAccessGrants.Add(EntityAccessGrant.Create(Guid.NewGuid(), tenantA, entityA1, approverId, p, now, null, now));
         }
         db.EntityAccessGrants.Add(EntityAccessGrant.Create(Guid.NewGuid(), tenantB, entityB1, foreignId, PermissionCodes.FinanceRead, now, null, now));
         foreach (var p in new[] { PermissionCodes.WorkspaceView, PermissionCodes.FinanceRead, PermissionCodes.InventoryRead })
@@ -423,7 +437,7 @@ public sealed class S18ReleaseCandidatePostgresTests
             await tx.CommitAsync();
 
             return new RcWorld(
-                tenantA, entityA1, tenantB, entityB1, ctrlId, ctrlEmail, foreignEmail, unassignedEmail, readerEmail,
+                tenantA, entityA1, tenantB, entityB1, ctrlId, ctrlEmail, approverId, approverEmail, foreignEmail, unassignedEmail, readerEmail,
                 nov.PeriodId, cash.AccountId, rev.AccountId, item.ItemId, mainLoc.LocationId, pw);
         }
     }

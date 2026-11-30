@@ -3,7 +3,7 @@
 - **Decision IDs:** `OD-03`, `OD-05`, `OD-06`, `OD-07`, `OD-09` (`docs/product/ATH-OPEN-DECISIONS-001.md`); companion to `ATH-CR-002`, `ATH-CR-006`, `ATH-CR-007`, `ATH-CR-008`, `ATH-CR-011`, `ATH-CR-012`
 - **Affected Slices:** `S04`, `S09`, `S10`, `S11`, `S14`, `S15` (and every later slice that consumes their postings)
 - **Raised by:** Engineering, during the S18 release-gate review
-- **Status:** **OPEN — Awaiting Product Owner & Finance Controller Decision**
+- **Status:** **RULED UNDER DELEGATION 2026-11-30 (Option C, path by path) — see `ATH-CR-017` section 4. Owner signature below remains blank.**
 
 ---
 

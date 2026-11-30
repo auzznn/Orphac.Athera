@@ -143,6 +143,15 @@ public static class GlMappingPurposes
 
     public static readonly IReadOnlyList<string> All = AllowedTypes.Keys.ToList();
 
+    public static readonly IReadOnlyList<string> SubledgerControl =
+    [
+        InventoryAsset,
+        GrniClearing,
+        ApTradeControl,
+        ArTradeControl,
+        BankOutboundClearing
+    ];
+
     public static string Normalize(string? raw)
     {
         var value = raw?.Trim().ToUpperInvariant() ?? string.Empty;

@@ -909,7 +909,7 @@ export interface paths {
         };
         get: operations["ListJournals"];
         put?: never;
-        post: operations["PostJournal"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -932,7 +932,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/workspaces/{tenantId}/entities/{entityId}/finance/journals/{journalId}/reverse": {
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/journal-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListJournalRequests"];
+        put?: never;
+        post: operations["SubmitJournalRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/journals/{journalId}/reversal-requests": {
         parameters: {
             query?: never;
             header?: never;
@@ -941,7 +957,55 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["ReverseJournal"];
+        post: operations["SubmitJournalReversalRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/journal-requests/{journalRequestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetJournalRequestDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/journal-requests/{journalRequestId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DecideJournalRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/journal-requests/{journalRequestId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CancelJournalRequest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3663,6 +3727,10 @@ export interface components {
             decision: string;
             reason: string;
         };
+        DecideJournalRequestRequest: {
+            decision: string;
+            reason: null | string;
+        };
         DecidePoRevisionRequest: {
             decision: string;
             reason: string;
@@ -4844,6 +4912,82 @@ export interface components {
             /** Format: date-time */
             postedAtUtc: string;
         };
+        JournalRequestDetailDto: {
+            /** Format: uuid */
+            journalRequestId: string;
+            /** Format: uuid */
+            tenantId: string;
+            /** Format: uuid */
+            legalEntityId: string;
+            reference: string;
+            kind: string;
+            status: string;
+            /** Format: date */
+            postingDate: string;
+            currencyCode: string;
+            description: string;
+            /** Format: double */
+            totalDebit: number | string;
+            /** Format: date */
+            autoReverseOn: null | string;
+            /** Format: uuid */
+            reversalOfJournalId: null | string;
+            payloadHash: string;
+            /** Format: uuid */
+            requestedByUserId: string;
+            requestedByDisplayName: string;
+            /** Format: date-time */
+            requestedAtUtc: string;
+            /** Format: uuid */
+            decidedByUserId: null | string;
+            decidedByDisplayName: null | string;
+            /** Format: date-time */
+            decidedAtUtc: null | string;
+            decisionReason: null | string;
+            /** Format: uuid */
+            postedJournalId: null | string;
+            /** Format: uuid */
+            autoReversalJournalId: null | string;
+            /** Format: int64 */
+            version: number | string;
+            postedJournalNumber: null | string;
+            autoReversalJournalNumber: null | string;
+            reversalOfJournalNumber: null | string;
+            canDecide: boolean;
+            canCancel: boolean;
+            lines: components["schemas"]["JournalLineDto"][];
+        };
+        JournalRequestListItemDto: {
+            /** Format: uuid */
+            journalRequestId: string;
+            reference: string;
+            kind: string;
+            status: string;
+            /** Format: date */
+            postingDate: string;
+            currencyCode: string;
+            description: string;
+            /** Format: double */
+            totalDebit: number | string;
+            /** Format: date */
+            autoReverseOn: null | string;
+            /** Format: uuid */
+            reversalOfJournalId: null | string;
+            /** Format: uuid */
+            requestedByUserId: string;
+            requestedByDisplayName: string;
+            /** Format: date-time */
+            requestedAtUtc: string;
+            /** Format: uuid */
+            decidedByUserId: null | string;
+            decidedByDisplayName: null | string;
+            /** Format: date-time */
+            decidedAtUtc: null | string;
+            /** Format: uuid */
+            postedJournalId: null | string;
+            /** Format: uuid */
+            autoReversalJournalId: null | string;
+        };
         JsonElement: unknown;
         LegalEntityDto: {
             /** Format: uuid */
@@ -5019,6 +5163,15 @@ export interface components {
         };
         PagedItemsResponse: {
             items: components["schemas"]["ItemListItemDto"][];
+            /** Format: int32 */
+            totalCount: number | string;
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+        };
+        PagedJournalRequestsResponse: {
+            items: components["schemas"]["JournalRequestListItemDto"][];
             /** Format: int32 */
             totalCount: number | string;
             /** Format: int32 */
@@ -5438,17 +5591,6 @@ export interface components {
         };
         PostCustomerInvoiceRequest: {
             taxEvidenceReference: null | string;
-        };
-        PostJournalRequest: {
-            /** Format: date */
-            postingDate: string;
-            currencyCode: string;
-            description: string;
-            sourceModule: string;
-            sourceDocumentType: string;
-            sourceDocumentId: string;
-            sourceEventKey: string;
-            lines: components["schemas"]["JournalLineInputDto"][];
         };
         PostSupplierBillRequest: {
             /** Format: date */
@@ -6253,11 +6395,6 @@ export interface components {
             reversalDate: string;
             reason: string;
         };
-        ReverseJournalRequest: {
-            /** Format: date */
-            reversalPostingDate: string;
-            reason: string;
-        };
         RevokeOtherSessionsResponse: {
             /** Format: int32 */
             revokedCount: number | string;
@@ -6929,6 +7066,21 @@ export interface components {
             evidenceReference: null | string;
             notes: null | string;
             idempotencyKey: string;
+        };
+        SubmitJournalRequestRequest: {
+            reference: string;
+            /** Format: date */
+            postingDate: string;
+            currencyCode: string;
+            description: string;
+            lines: components["schemas"]["JournalLineInputDto"][];
+            /** Format: date */
+            autoReverseOn: null | string;
+        };
+        SubmitJournalReversalRequest: {
+            /** Format: date */
+            reversalPostingDate: string;
+            reason: string;
         };
         SubmitPoRevisionRequest: {
             poNumberOverride: null | string;
@@ -11205,87 +11357,6 @@ export interface operations {
             };
         };
     };
-    PostJournal: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tenantId: string;
-                entityId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PostJournalRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JournalDetailDto"];
-                };
-            };
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JournalDetailDto"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
     GetJournalDetail: {
         parameters: {
             query?: never;
@@ -11337,7 +11408,142 @@ export interface operations {
             };
         };
     };
-    ReverseJournal: {
+    ListJournalRequests: {
+        parameters: {
+            query?: {
+                status?: string;
+                page?: number | string;
+                pageSize?: number | string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedJournalRequestsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SubmitJournalRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitJournalRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalRequestDetailDto"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalRequestDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SubmitJournalReversalRequest: {
         parameters: {
             query?: never;
             header?: never;
@@ -11350,7 +11556,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReverseJournalRequest"];
+                "application/json": components["schemas"]["SubmitJournalReversalRequest"];
             };
         };
         responses: {
@@ -11360,7 +11566,200 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["JournalDetailDto"];
+                    "application/json": components["schemas"]["JournalRequestDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetJournalRequestDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                journalRequestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalRequestDetailDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DecideJournalRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                journalRequestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideJournalRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalRequestDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CancelJournalRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                journalRequestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalRequestDetailDto"];
                 };
             };
             /** @description Bad Request */

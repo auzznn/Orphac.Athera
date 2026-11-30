@@ -25,6 +25,8 @@ public sealed class S04FinancialKernelPostgresTests
         Guid EntityB1Id,
         Guid FinanceA1Id,
         string FinanceA1Email,
+        Guid ApproverA1Id,
+        string ApproverA1Email,
         Guid ReadA2Id,
         string ReadA2Email,
         Guid NonFinanceA1Id,
@@ -276,6 +278,8 @@ public sealed class S04FinancialKernelPostgresTests
         await using var factory = fx.CreateApiFactory();
 
         using var finA1 = await CreateSignedInClientAsync(factory, world.FinanceA1Email, world.Password);
+        using var approverA1 = await CreateSignedInClientAsync(factory, world.ApproverA1Email, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(approverA1, world.Password);
         var baseA1 = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}/finance";
 
         // 1. Header account cannot accept postings
@@ -303,41 +307,43 @@ public sealed class S04FinancialKernelPostgresTests
             GlMappingPurposes.GrniClearing, grni!.AccountId, "Standard GRNI account"));
         Assert.Equal(HttpStatusCode.OK, okMap.StatusCode);
 
-        // 3. Unbalanced journal & header account & foreign entity account all rejected cleanly
-        var unbalanced = await finA1.PostAsJsonAsync($"{baseA1}/journals", new PostJournalRequest(
-            new DateOnly(2026, 11, 18), "IDR", "Bad unbalanced", "MANUAL_GL", "MANUAL_JOURNAL", "bad-1", "s04:bad-1",
+        // 3. Unbalanced journal & header account & foreign entity account all rejected at submit
+        var unbalanced = await finA1.PostAsJsonAsync($"{baseA1}/journal-requests", new SubmitJournalRequestRequest(
+            "bad-1", new DateOnly(2026, 11, 18), "IDR", "Bad unbalanced",
             [
                 new(world.CashA1Id, "Dr Cash", 1_000_000m, 0m, null, null, null),
                 new(world.EquityA1Id, "Cr Equity short", 0m, 999_000m, null, null, null)
-            ]));
+            ], null));
         Assert.Equal(HttpStatusCode.BadRequest, unbalanced.StatusCode);
 
-        var headerPost = await finA1.PostAsJsonAsync($"{baseA1}/journals", new PostJournalRequest(
-            new DateOnly(2026, 11, 18), "IDR", "Header post", "MANUAL_GL", "MANUAL_JOURNAL", "bad-2", "s04:bad-2",
+        var headerPost = await finA1.PostAsJsonAsync($"{baseA1}/journal-requests", new SubmitJournalRequestRequest(
+            "bad-2", new DateOnly(2026, 11, 18), "IDR", "Header post",
             [
                 new(hdr.AccountId, "Header debit", 1_000_000m, 0m, null, null, null),
                 new(world.EquityA1Id, "Cr Equity", 0m, 1_000_000m, null, null, null)
-            ]));
+            ], null));
         Assert.Equal(HttpStatusCode.BadRequest, headerPost.StatusCode);
 
-        var foreignAccPost = await finA1.PostAsJsonAsync($"{baseA1}/journals", new PostJournalRequest(
-            new DateOnly(2026, 11, 18), "IDR", "Foreign account", "MANUAL_GL", "MANUAL_JOURNAL", "bad-3", "s04:bad-3",
+        var foreignAccPost = await finA1.PostAsJsonAsync($"{baseA1}/journal-requests", new SubmitJournalRequestRequest(
+            "bad-3", new DateOnly(2026, 11, 18), "IDR", "Foreign account",
             [
                 new(world.ForeignCashB1Id, "Foreign cash", 1_000_000m, 0m, null, null, null),
                 new(world.EquityA1Id, "Cr Equity", 0m, 1_000_000m, null, null, null)
-            ]));
+            ], null));
         Assert.Equal(HttpStatusCode.NotFound, foreignAccPost.StatusCode);
 
-        // 4. Valid balanced journal posts atomically with audit & outbox
-        var validRes = await finA1.PostAsJsonAsync($"{baseA1}/journals", new PostJournalRequest(
-            new DateOnly(2026, 11, 18), "IDR", "Setoran modal operasional", "MANUAL_GL", "MANUAL_JOURNAL", "man-01", "s04:valid-01",
-            [
-                new(world.CashA1Id, "Kas bank", 5_000_000m, 0m, null, null, null),
-                new(world.EquityA1Id, "Modal disetor", 0m, 5_000_000m, null, null, null)
-            ]));
-        Assert.Equal(HttpStatusCode.Created, validRes.StatusCode);
-        var posted = await validRes.Content.ReadFromJsonAsync<JournalDetailDto>(JsonOptions);
-        Assert.Equal("JRN-2026-11-00001", posted!.JournalNumber);
+        // 4. Valid balanced journal is prepared, independently approved, then posted atomically with audit & outbox
+        var posted = await ManualJournalTestFlow.SubmitAndApproveAsync(
+            finA1,
+            approverA1,
+            baseA1,
+            new SubmitJournalRequestRequest(
+                "man-01", new DateOnly(2026, 11, 18), "IDR", "Setoran modal operasional",
+                [
+                    new(world.CashA1Id, "Kas bank", 5_000_000m, 0m, null, null, null),
+                    new(world.EquityA1Id, "Modal disetor", 0m, 5_000_000m, null, null, null)
+                ], null));
+        Assert.Equal("JRN-2026-11-00001", posted.JournalNumber);
         Assert.Equal(5_000_000m, posted.TotalDebit);
         Assert.Equal(5_000_000m, posted.TotalCredit);
         Assert.False(posted.IdempotentReplay);
@@ -356,26 +362,27 @@ public sealed class S04FinancialKernelPostgresTests
         await using var factory = fx.CreateApiFactory();
 
         using var finA1 = await CreateSignedInClientAsync(factory, world.FinanceA1Email, world.Password);
+        using var approverA1 = await CreateSignedInClientAsync(factory, world.ApproverA1Email, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(approverA1, world.Password);
         var baseA1 = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}/finance";
 
-        var seqReq = new PostJournalRequest(
-            new DateOnly(2026, 11, 18), "IDR", "Sequential idempotency test", "GRNI_RECOGNITION", "RECEIPT", "rcpt-01", "grni:rcpt-01",
+        var seqReq = new SubmitJournalRequestRequest(
+            "req-seq-01", new DateOnly(2026, 11, 18), "IDR", "Sequential idempotency test",
             [
                 new(world.CashA1Id, "Dr Debit", 1_250_000m, 0m, null, null, null),
                 new(world.EquityA1Id, "Cr Credit", 0m, 1_250_000m, null, null, null)
-            ]);
+            ], null);
 
-        var first = await finA1.PostAsJsonAsync($"{baseA1}/journals", seqReq);
+        var first = await finA1.PostAsJsonAsync($"{baseA1}/journal-requests", seqReq);
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
-        var firstDto = await first.Content.ReadFromJsonAsync<JournalDetailDto>(JsonOptions);
+        var firstDto = await first.Content.ReadFromJsonAsync<JournalRequestDetailDto>(JsonOptions);
 
-        var replay = await finA1.PostAsJsonAsync($"{baseA1}/journals", seqReq);
+        var replay = await finA1.PostAsJsonAsync($"{baseA1}/journal-requests", seqReq);
         Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
-        var replayDto = await replay.Content.ReadFromJsonAsync<JournalDetailDto>(JsonOptions);
-        Assert.True(replayDto!.IdempotentReplay);
-        Assert.Equal(firstDto!.JournalId, replayDto.JournalId);
+        var replayDto = await replay.Content.ReadFromJsonAsync<JournalRequestDetailDto>(JsonOptions);
+        Assert.Equal(firstDto!.JournalRequestId, replayDto!.JournalRequestId);
 
-        // Mutated payload on same source key must conflict 409
+        // Mutated payload on the same live reference must conflict 409
         var conflictReq = seqReq with
         {
             Lines =
@@ -384,34 +391,47 @@ public sealed class S04FinancialKernelPostgresTests
                 new(world.EquityA1Id, "Cr Credit", 0m, 2_000_000m, null, null, null)
             ]
         };
-        var conflictRes = await finA1.PostAsJsonAsync($"{baseA1}/journals", conflictReq);
+        var conflictRes = await finA1.PostAsJsonAsync($"{baseA1}/journal-requests", conflictReq);
         Assert.Equal(HttpStatusCode.Conflict, conflictRes.StatusCode);
 
-        // Concurrent 6x parallel posting with identical source key -> strictly 1 journal + 1 set of lines + 1 outbox
-        var concurrentReq = new PostJournalRequest(
-            new DateOnly(2026, 11, 18), "IDR", "Concurrent lock race proof", "GRNI_RECOGNITION", "RECEIPT", "rcpt-par-01", "grni:rcpt-par-01",
+        var approved = await ManualJournalTestFlow.ApproveAsync(approverA1, baseA1, firstDto.JournalRequestId);
+        var secondDecision = await approverA1.PostAsJsonAsync(
+            $"{baseA1}/journal-requests/{firstDto.JournalRequestId:D}/decision",
+            new DecideJournalRequestRequest("APPROVED", null));
+        Assert.Equal(HttpStatusCode.Conflict, secondDecision.StatusCode);
+
+        // Concurrent identical submissions converge on one live request; concurrent approvals produce exactly one journal.
+        var concurrentReq = new SubmitJournalRequestRequest(
+            "req-par-01", new DateOnly(2026, 11, 18), "IDR", "Concurrent lock race proof",
             [
                 new(world.CashA1Id, "Dr Par", 3_000_000m, 0m, null, null, null),
                 new(world.EquityA1Id, "Cr Par", 0m, 3_000_000m, null, null, null)
-            ]);
+            ], null);
 
-        var parallelTasks = Enumerable.Range(0, 6)
-            .Select(_ => finA1.PostAsJsonAsync($"{baseA1}/journals", concurrentReq))
-            .ToArray();
-        var parallelResponses = await Task.WhenAll(parallelTasks);
-
-        Assert.All(parallelResponses, r => Assert.True(r.StatusCode is HttpStatusCode.Created or HttpStatusCode.OK));
+        var parallelResponses = await Task.WhenAll(Enumerable.Range(0, 6)
+            .Select(_ => finA1.PostAsJsonAsync($"{baseA1}/journal-requests", concurrentReq)));
         Assert.Equal(1, parallelResponses.Count(r => r.StatusCode == HttpStatusCode.Created));
         Assert.Equal(5, parallelResponses.Count(r => r.StatusCode == HttpStatusCode.OK));
+        var parallelDtos = await Task.WhenAll(parallelResponses.Select(r => r.Content.ReadFromJsonAsync<JournalRequestDetailDto>(JsonOptions)));
+        var winnerRequestId = parallelDtos[0]!.JournalRequestId;
+        Assert.All(parallelDtos, dto => Assert.Equal(winnerRequestId, dto!.JournalRequestId));
 
-        var parallelDtos = await Task.WhenAll(parallelResponses.Select(r => r.Content.ReadFromJsonAsync<JournalDetailDto>(JsonOptions)));
-        var winnerId = parallelDtos[0]!.JournalId;
-        Assert.All(parallelDtos, dto => Assert.Equal(winnerId, dto!.JournalId));
+        var approvalResponses = await Task.WhenAll(
+            approverA1.PostAsJsonAsync($"{baseA1}/journal-requests/{winnerRequestId:D}/decision", new DecideJournalRequestRequest("APPROVED", null)),
+            approverA1.PostAsJsonAsync($"{baseA1}/journal-requests/{winnerRequestId:D}/decision", new DecideJournalRequestRequest("APPROVED", null)));
+        Assert.Equal(1, approvalResponses.Count(r => r.StatusCode == HttpStatusCode.OK));
+        Assert.Equal(1, approvalResponses.Count(r => r.StatusCode == HttpStatusCode.Conflict));
 
+        var winnerRequest = parallelDtos[0]!;
         await using var migDb = fx.CreateMigratorDbContext();
-        Assert.Equal(1, await migDb.JournalEntries.CountAsync(j => j.TenantId == world.TenantAId && j.SourceEventKey == "grni:rcpt-par-01"));
-        Assert.Equal(2, await migDb.JournalLines.CountAsync(l => l.TenantId == world.TenantAId && l.JournalId == winnerId));
-        Assert.Equal(1, await migDb.OutboxMessages.CountAsync(o => o.TenantId == world.TenantAId && o.SourceKey == $"gl:journal:{winnerId:D}"));
+        var winnerJournalId = await migDb.JournalRequests
+            .Where(r => r.JournalRequestId == winnerRequestId)
+            .Select(r => r.PostedJournalId)
+            .SingleAsync();
+        Assert.NotNull(winnerJournalId);
+        Assert.Equal(1, await migDb.JournalEntries.CountAsync(j => j.TenantId == world.TenantAId && j.JournalId == winnerJournalId.Value));
+        Assert.Equal(2, await migDb.JournalLines.CountAsync(l => l.TenantId == world.TenantAId && l.JournalId == winnerJournalId.Value));
+        Assert.Equal(1, await migDb.OutboxMessages.CountAsync(o => o.TenantId == world.TenantAId && o.SourceKey == $"gl:journal:{winnerJournalId.Value:D}"));
     }
 
     [Fact]
@@ -423,49 +443,56 @@ public sealed class S04FinancialKernelPostgresTests
         await using var factory = fx.CreateApiFactory();
 
         using var finA1 = await CreateSignedInClientAsync(factory, world.FinanceA1Email, world.Password);
+        using var approverA1 = await CreateSignedInClientAsync(factory, world.ApproverA1Email, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(approverA1, world.Password);
         var baseA1 = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}/finance";
 
-        var postRes = await finA1.PostAsJsonAsync($"{baseA1}/journals", new PostJournalRequest(
-            new DateOnly(2026, 11, 18), "IDR", "To be reversed", "MANUAL_GL", "MANUAL_JOURNAL", "rev-src-1", "manual:rev-src-1",
-            [
-                new(world.CashA1Id, "Dr Cash", 750_000m, 0m, null, null, null),
-                new(world.EquityA1Id, "Cr Capital", 0m, 750_000m, null, null, null)
-            ]));
-        Assert.Equal(HttpStatusCode.Created, postRes.StatusCode);
-        var original = await postRes.Content.ReadFromJsonAsync<JournalDetailDto>(JsonOptions);
+        var original = await ManualJournalTestFlow.SubmitAndApproveAsync(
+            finA1,
+            approverA1,
+            baseA1,
+            new SubmitJournalRequestRequest(
+                "rev-src-1", new DateOnly(2026, 11, 18), "IDR", "To be reversed",
+                [
+                    new(world.CashA1Id, "Dr Cash", 750_000m, 0m, null, null, null),
+                    new(world.EquityA1Id, "Cr Capital", 0m, 750_000m, null, null, null)
+                ], null));
 
-        // Compensating reversal
-        var revRes = await finA1.PostAsJsonAsync($"{baseA1}/journals/{original!.JournalId:D}/reverse", new ReverseJournalRequest(
-            new DateOnly(2026, 11, 18), "Salah input nominal modal"));
-        Assert.Equal(HttpStatusCode.Created, revRes.StatusCode);
-        var reversal = await revRes.Content.ReadFromJsonAsync<JournalDetailDto>(JsonOptions);
+        // Compensating reversal is itself a controlled request.
+        var reversalRequest = await ManualJournalTestFlow.SubmitReversalAsync(
+            finA1,
+            baseA1,
+            original.JournalId,
+            new DateOnly(2026, 11, 18),
+            "Salah input nominal modal");
+        var reversal = await ManualJournalTestFlow.ApproveAsync(approverA1, baseA1, reversalRequest.JournalRequestId);
 
-        Assert.Equal(JournalEntryKinds.Reversal, reversal!.EntryKind);
+        Assert.Equal(JournalEntryKinds.Reversal, reversal.EntryKind);
         Assert.Equal(original.JournalId, reversal.ReversalOfJournalId);
         Assert.Equal(750_000m, reversal.TotalDebit);
         Assert.Equal(0m, reversal.Lines.Single(l => l.AccountId == world.CashA1Id).DebitAmount);
         Assert.Equal(750_000m, reversal.Lines.Single(l => l.AccountId == world.CashA1Id).CreditAmount);
 
         // Double reversal & reversal of reversal blocked 409
-        var doubleRev = await finA1.PostAsJsonAsync($"{baseA1}/journals/{original.JournalId:D}/reverse", new ReverseJournalRequest(
+        var doubleRev = await finA1.PostAsJsonAsync($"{baseA1}/journals/{original.JournalId:D}/reversal-requests", new SubmitJournalReversalRequest(
             new DateOnly(2026, 11, 18), "Double reverse attempt"));
         Assert.Equal(HttpStatusCode.Conflict, doubleRev.StatusCode);
 
-        var revOfRev = await finA1.PostAsJsonAsync($"{baseA1}/journals/{reversal.JournalId:D}/reverse", new ReverseJournalRequest(
+        var revOfRev = await finA1.PostAsJsonAsync($"{baseA1}/journals/{reversal.JournalId:D}/reversal-requests", new SubmitJournalReversalRequest(
             new DateOnly(2026, 11, 18), "Reverse a reversal"));
         Assert.Equal(HttpStatusCode.Conflict, revOfRev.StatusCode);
 
-        // Closing period blocks new postings (409)
+        // Closing period blocks new requests (409)
         var closeRes = await finA1.PostAsJsonAsync($"{baseA1}/periods/{world.PeriodA1Id:D}/close", new CloseFinancialPeriodRequest(
             "Monthly close Nov 2026", HardLock: false));
         Assert.Equal(HttpStatusCode.OK, closeRes.StatusCode);
 
-        var closedPost = await finA1.PostAsJsonAsync($"{baseA1}/journals", new PostJournalRequest(
-            new DateOnly(2026, 11, 20), "IDR", "Into closed period", "MANUAL_GL", "MANUAL_JOURNAL", "closed-1", "manual:closed-1",
+        var closedPost = await finA1.PostAsJsonAsync($"{baseA1}/journal-requests", new SubmitJournalRequestRequest(
+            "closed-1", new DateOnly(2026, 11, 20), "IDR", "Into closed period",
             [
                 new(world.CashA1Id, "Dr", 100_000m, 0m, null, null, null),
                 new(world.EquityA1Id, "Cr", 0m, 100_000m, null, null, null)
-            ]));
+            ], null));
         Assert.Equal(HttpStatusCode.Conflict, closedPost.StatusCode);
     }
 
@@ -522,8 +549,8 @@ public sealed class S04FinancialKernelPostgresTests
         Assert.Equal(HttpStatusCode.OK, (await readA2.GetAsync($"{baseA2}/journals")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await readA2.PostAsJsonAsync($"{baseA2}/accounts", new CreateGlAccountRequest(
             "9001", "Denied", GlAccountTypes.Asset, GlAccountCategories.General, null, true, false))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await readA2.PostAsJsonAsync($"{baseA2}/journals", new PostJournalRequest(
-            new DateOnly(2026, 11, 18), "IDR", "Denied", "MANUAL_GL", "MANUAL_JOURNAL", "x", "x:x", []))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await readA2.PostAsJsonAsync($"{baseA2}/journal-requests", new SubmitJournalRequestRequest(
+            "denied", new DateOnly(2026, 11, 18), "IDR", "Denied", [], null))).StatusCode);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await nonFinA1.GetAsync($"{baseA1}/journals")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await finA1.GetAsync($"/api/workspaces/{world.TenantBId:D}/entities/{world.EntityB1Id:D}/finance/journals")).StatusCode);
@@ -568,6 +595,7 @@ public sealed class S04FinancialKernelPostgresTests
     {
         const string pw = "Pass!word1234";
         var (finA1Id, finA1Email, _) = await fx.CreateTestUserAsync("fin.a1.s04@test.local", "Budi Controller", pw);
+        var (approverA1Id, approverA1Email, _) = await fx.CreateTestUserAsync("approver.a1.s04@test.local", "Ayu Finance Approver", pw);
         var (readA2Id, readA2Email, _) = await fx.CreateTestUserAsync("read.a2.s04@test.local", "Siti Reader", pw);
         var (nonFinA1Id, nonFinA1Email, _) = await fx.CreateTestUserAsync("proc.a1.s04@test.local", "Rina Procurement", pw);
         var (finB1Id, finB1Email, _) = await fx.CreateTestUserAsync("fin.b1.s04@test.local", "Dedi Samudra", pw);
@@ -595,6 +623,7 @@ public sealed class S04FinancialKernelPostgresTests
 
         db.TenantMemberships.AddRange(
             TenantMembership.Create(Guid.NewGuid(), tenantAId, finA1Id, now),
+            TenantMembership.Create(Guid.NewGuid(), tenantAId, approverA1Id, now),
             TenantMembership.Create(Guid.NewGuid(), tenantAId, readA2Id, now),
             TenantMembership.Create(Guid.NewGuid(), tenantAId, nonFinA1Id, now),
             TenantMembership.Create(Guid.NewGuid(), tenantBId, finB1Id, now));
@@ -604,6 +633,9 @@ public sealed class S04FinancialKernelPostgresTests
             EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, finA1Id, PermissionCodes.FinanceRead, now, null, now),
             EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, finA1Id, PermissionCodes.FinanceConfigManage, now, null, now),
             EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, finA1Id, PermissionCodes.FinanceJournalPost, now, null, now),
+            EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, approverA1Id, PermissionCodes.WorkspaceView, now, null, now),
+            EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, approverA1Id, PermissionCodes.FinanceRead, now, null, now),
+            EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, approverA1Id, PermissionCodes.FinanceJournalApprove, now, null, now),
 
             EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA2Id, readA2Id, PermissionCodes.WorkspaceView, now, null, now),
             EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA2Id, readA2Id, PermissionCodes.FinanceRead, now, null, now),
@@ -629,7 +661,7 @@ public sealed class S04FinancialKernelPostgresTests
 
         return new S04SeedWorld(
             tenantAId, entityA1Id, entityA2Id, tenantBId, entityB1Id,
-            finA1Id, finA1Email, readA2Id, readA2Email, nonFinA1Id, nonFinA1Email, finB1Id, finB1Email,
+            finA1Id, finA1Email, approverA1Id, approverA1Email, readA2Id, readA2Email, nonFinA1Id, nonFinA1Email, finB1Id, finB1Email,
             cashA1Id, eqA1Id, foreignCashB1Id, periodA1Id, pw);
     }
 }

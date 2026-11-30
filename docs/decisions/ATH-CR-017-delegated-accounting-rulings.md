@@ -1,0 +1,83 @@
+# ATH-CR-017 - Delegated Accounting Rulings (OD-01..OD-25, ATH-CR-015, ATH-CR-016)
+
+- **Status:** **DELEGATED RULINGS RECORDED** - made by the engineering agent acting as accounting advisor on the Owner's instruction. Not an Owner signature. Owner countersignature block is blank.
+- **Date recorded:** 2026-11-30
+- **Supersedes:** the "safe behavior until decided" column of `ATH-OPEN-DECISIONS-001` where a ruling below is more specific; PRD section 5 exclusions for the accounting capabilities listed in `ATH-CR-016`.
+
+## 1. Authority and its limits
+Owner instruction, session of 2026-11-30: *"I need you to act as my Senior/Executive accountant and make the decisions for me in favor how a sound, reliable, strong system should have. Go!"*
+
+This delegates **accounting-policy rulings**. It does not delegate, and this record does not contain:
+- statutory tax rates, treatments, exemptions or filing positions (invariant 11) - a qualified Indonesian tax advisor must review them;
+- Product Owner acceptance of any slice, or any signature on an acceptance record;
+- production deployment, paid services, real bank submissions, real filings, external data transfer;
+- real opening-balance figures (they come from the company's closing books).
+
+The agent is not a licensed accountant. Before real books run on Athera, a public accountant should read this record once. The Owner may overrule any line by amending this file.
+
+## 2. Principles applied
+1. Prudence: when two treatments are defensible, take the one that cannot overstate assets or profit.
+2. Nothing posted is ever edited; every correction is a linked, dated, approved compensating entry.
+3. No one approves their own financial action. No amount is small enough to waive that.
+4. Every control account must equal its subledger at every close. Anything that can break that tie is blocked.
+5. Revenue and its cost land in the same period.
+6. Policies follow IFRS-aligned Indonesian SAK; where tax law is narrower (inventory methods, retention), take the narrower rule.
+7. Numbers that are company policy get a conservative default and stay configurable per legal entity.
+
+## 3. Rulings on the existing register (OD-01..OD-13)
+| ID | Ruling | Why | Lands in |
+|---|---|---|---|
+| OD-01 | Over-receipt tolerance is zero. Excess stays in unvalued custody and can only be accepted through an approved PO revision. No "unlimited" flag. | The commitment, not the truck, decides what the company owes. | Current behaviour ratified |
+| OD-02 | Submitter is never the approver for: PO approval, price-variance bills, supplier-return corrections, payment release, customer credit notes, manual journals, period reopen, opening balances, bank-account changes. No amount threshold, no small-team exemption; a tenant needs two authorized people. | Principle 3. | Ratified; S19 adds journals |
+| OD-03 | Price variance: no automatic tolerance; every variance needs independent approval, then DEC-P2P-013 apportionment. Quantity: billed quantity may never exceed accepted unbilled quantity. Header difference: up to Rp 1,000 per bill to a dedicated rounding account; every use listed in the close review. | Rounding of tax on supplier invoices is real; anything larger is a discrepancy. | Ratified; rounding policy activated in S24 |
+| OD-04 | Strict positive pools; carrying value is authoritative; unit cost is derived. One pool per legal entity and item. The issue that takes quantity to zero takes the whole remaining value. Zero-cost receipts stay blocked until S25 introduces approved bonus-goods receipts. | Keeps Inventory GL equal to the pools to the cent. | Ratified; S25 |
+| OD-05 | Valued-unbilled and billed-unpaid returns post with four-eyes. Returns after payment are built in S24 with a supplier-refund receivable; blocked until then. Returns post in the current open period, never backdated. | Principle 2. | Ratified; S24 |
+| OD-06 | Release is the moment the bank instruction is irrevocably submitted. Evidence: bank reference, release date and time, attached bank confirmation, releaser different from preparer, recent re-authentication. Free-text alone is not evidence. | A reference nobody can check is not a control. | Tightened in S24 |
+| OD-07 | **Not ruled.** Control only: an entity cannot go live while any tax code it uses is `UNREVIEWED_CONFIGURABLE`. Tax follows the supplier's or company's tax invoice, not a recomputation. | Invariant 11. | Go-live gate in S22 |
+| OD-08 | Non-PO expense bills allowed with independent approval, expense account, department and attachment. Supplier advances sit on their own control account and are applied to bills explicitly. | Advances are assets, not negative payables. | S24 |
+| OD-09 | Credit limit optional per customer; when set, exceeding it (open receivables plus open orders) needs independent finance approval. Discounts beyond price policy need approval and reduce revenue. No cancellation after dispatch: use a customer return, restocked at the original cost, plus a credit note. Unapplied customer money is a liability (Customer Advances), not negative receivables. Refunds need four-eyes and go through payment release. Aging buckets: current, 1-30, 31-60, 61-90, over 90. Receivables over 90 days are reviewed monthly; provisions are approved journals to an allowance account. | Principles 1 and 4. | S24 |
+| OD-10 | Negative stock is forbidden. Reservations are first-approved, first-served; override needs a permission and a reason. | A negative quantity has no cost. | Ratified |
+| OD-11 | Cut over at the start of a fiscal year where possible, otherwise at a month start. Opening balances enter as approved opening documents that must tie to the opening trial balance before the first period opens. | Principle 4. | S22 |
+| OD-12 | Accounting records and their documents are retained 10 years. No tenant deletion; offboarding is export, read-only, retention hold. | Indonesian company-document and tax rules, as the agent understands them; counsel to confirm. | Ratified |
+| OD-13 | Fiscal year is the calendar year: 12 monthly periods plus one adjustment period dated 31 December. Journal numbers are gapless per entity and fiscal year. Tax-invoice numbers are external references, never generated. Open GRNI does not block close; a GL-to-subledger variance does. A LOCKED period is never unlocked; later corrections are prior-period adjustments in the open period. | Audit trail. | S20, S21 |
+
+## 4. Rulings on ATH-CR-015 and ATH-CR-016
+**ATH-CR-015 (Option C, path by path):**
+1. Price-variance posting: ratified as built.
+2. Supplier-return corrections M2/M3: ratified as built.
+3. Payment release: direction ratified; evidence tightened in S24 (OD-06).
+4. Tax codes: **not ratified for real data.** S22 adds the go-live gate (OD-07).
+5. Customer credit notes and receipt reversal: ratified as built.
+
+Effect: CR-015 no longer blocks engineering. Real business data stays blocked until the S22 go-live gate passes, a tax advisor has reviewed the tax codes, and the Owner has accepted the slices.
+
+**ATH-CR-016:** Option A. S19-S42 are authorized for design, code, local tests and local commits. S39 (filing) and S41 (bank connectivity) stay BLOCKED until the Owner names a provider in a separate CR.
+
+## 5. Rulings on the new decisions (OD-14..OD-25)
+| ID | Ruling | Why | Slice |
+|---|---|---|---|
+| OD-14 | Every manual journal needs independent approval. Manual journals may not touch subledger control accounts (inventory, GRNI, trade payables, trade receivables, outbound clearing, advances). Only manual journals can be reversed from the ledger screen; subledger journals are reversed by their own document. A written reason is mandatory. | Principles 3 and 4. | S19 |
+| OD-15 | Current-year earnings are computed. At year-end close the system posts a closing journal to a single Retained Earnings account that no one can post to manually. Reopening the year reverses it. | Posted closing entries are what auditors expect; computing during the year avoids stale balances. | S20 |
+| OD-16 | Periods close in order. Reopening needs a reason and independent approval and reopens every later period. Soft-lock override belongs to one controller permission and is logged. | Later balances depend on earlier ones. | S21 |
+| OD-17 | Dimensions: Department (mandatory on every revenue and expense line), Branch and Project (optional). Custom segments later. | Smallest set that gives a useful P&L by responsibility. | S23 |
+| OD-18 | Two rate types: accounting (Bank Indonesia middle rate) and tax (the Ministry of Finance rate for tax invoices). Rates are entered or uploaded and approved; nothing is fetched automatically. Monetary items are revalued at period end and reversed on the first day of the next period. Inventory, fixed assets and advances are not revalued. Realized and unrealized differences use separate accounts. | IAS 21; reversing keeps subledgers at historical rate. | S28-S30 |
+| OD-19 | Moving average is the default; FIFO is offered. **LIFO is not built**: IAS 2 and Indonesian tax law accept only average and FIFO. Method is fixed after an item's first valued movement. Standard cost is offered with mandatory variance review each close. | Building a method the books may not use is a liability. | S31-S32 |
+| OD-20 | Cost model only; no upward revaluation. Capitalize items of Rp 5,000,000 or more with a useful life over 12 months (entity-configurable). Straight-line, zero residual, from the month the asset is ready for use. Fiscal depreciation is a separate non-posting schedule whose groups and rates are loaded unreviewed until the tax advisor confirms them. Write-downs for impairment are allowed. | Prudence; revaluation has tax consequences nobody has reviewed. | S33 |
+| OD-21 | Goods revenue is recognized when control passes, at dispatch. Goods dispatched but not invoiced at period end are accrued (unbilled receivable) and cleared by the invoice. Services billed in advance are deferred and released straight-line by day. Until S34, the close checklist lists dispatched-uninvoiced lines and requires acknowledgement. | Today cost posts at dispatch and revenue at invoice; across a month end that misstates profit. | S21, S34 |
+| OD-22 | Full consolidation of controlled entities with ownership percentage and non-controlling interest. Translation: closing rate for the balance sheet, average for P&L, historical for equity; the difference is a computed translation reserve. Intercompany balances must agree before elimination runs. One period calendar per tenant. | IFRS 10, IAS 21. | S35-S36 |
+| OD-23 | One primary (commercial) book plus adjustment-only books, first use being fiscal corrections. Full parallel secondary books are not built until a concrete need exists. | Covers the commercial-versus-tax reconciliation at a fraction of the risk. | S37 |
+| OD-24 | Build tax periods, registers and export files. Filing stays manual by the taxpayer. S39 remains blocked. | Invariant 11. | S38 |
+| OD-25 | Statement import by standard formats and per-bank profiles. Payment files are submitted by a releaser who is not the preparer. S41 remains blocked. | Invariant 10. | S40 |
+
+## 6. Consequences for the roadmap
+- S22 gains the go-live gate (reviewed tax codes, reviewed match policy, tied opening balances).
+- S24 gains structured release evidence, Customer Advances, returns after payment and the rounding policy.
+- S31 drops LIFO. S33 drops revaluation. S37 is limited to adjustment-only books.
+- S21 gains the dispatched-uninvoiced check; S34 replaces it with the accrual.
+- S39 and S41 stay blocked.
+
+## 7. Owner countersignature (Owner only; optional, blank until signed)
+- **Name / Role:** `____________________`
+- **Lines overruled or amended:** `____________________`
+- **Date:** `____________________`
+- **Signature:** `____________________`

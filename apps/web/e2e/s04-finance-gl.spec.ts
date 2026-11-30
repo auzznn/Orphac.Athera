@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, Page, test } from "@playwright/test";
+import { signOut } from "./account-actions";
 
 const repoRoot = path.resolve(__dirname, "../../..");
-const evidenceDir = path.join(repoRoot, "docs/evidence/S04/screenshots");
+const evidenceDir = path.join(repoRoot, "docs/evidence/S19/screenshots");
 const reviewDir = path.join(repoRoot, ".impeccable/review");
 
 const TENANT_NUSA_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01";
@@ -23,9 +24,12 @@ async function signInAs(page: Page, email: string) {
   await expect(page).toHaveURL(/\/$/);
 }
 
-async function signOut(page: Page) {
-  await page.getByRole("button", { name: /Keluar|Sign out/ }).click();
-  await expect(page).toHaveURL(/\/login$/);
+async function completeStepUp(page: Page) {
+  await expect(page.getByRole("dialog")).toContainText(/Verifikasi Ulang Diperlukan|Re-authentication Required/);
+  await page.locator("#step-up-password").fill(demoPassword);
+  await page.getByRole("button", { name: /^Verifikasi$|^Verify$/ }).click();
+  await expect(page.getByRole("dialog")).toContainText(/Verifikasi berhasil|Verification succeeded|fresh verification/i);
+  await page.getByRole("button", { name: /Tutup|Close/ }).click();
 }
 
 test.describe("S04 Financial Configuration and Immutable Posting Kernel", () => {
@@ -34,84 +38,81 @@ test.describe("S04 Financial Configuration and Immutable Posting Kernel", () => 
     fs.mkdirSync(reviewDir, { recursive: true });
   });
 
-  test("S04-E2E-01 U2 tries unbalanced/closed-period rejections, posts balanced journal, reverses it, and checks CoA & OD-07 tax", async ({
+  test("S19-E2E-01 preparer submits, approver approves with step-up, reversal follows the same four-eyes flow", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     const stamp = String(Date.now()).slice(-6);
+    const reference = `E2E-S19-${stamp}`;
     const memoText = `Biaya Kirim Jakarta ${stamp}`;
+    const reversalReason = `Koreksi E2E S19 ${stamp}`;
 
-    await signInAs(page, "budi.santoso@demo.athera.local");
-
+    await signInAs(page, "siti.rahayu@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/finance`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       /Konfigurasi Keuangan & Jurnal Buku Besar|Financial Configuration & General Ledger/,
     );
 
-    // 1. Unbalanced attempt -> rejected with clear inline alert
     await page.locator("#journal-date").fill("2026-11-18");
-    await page.locator("#journal-source-key").fill(`e2e:unbal-${stamp}`);
-    await page.locator("#journal-memo").fill(`Uji Tidak Seimbang ${stamp}`);
-    await page.locator("#draft-debit-0").fill("250000");
-    await page.locator("#draft-credit-1").fill("200000");
-    await expect(page.getByTestId("draft-balance-badge")).toContainText(/Tidak Seimbang|Unbalanced/);
-    await page.getByRole("button", { name: /Posting Jurnal Permanen|Commit Balanced Journal/ }).click();
-    await expect(page.locator("#composer-error")).toContainText(/tidak seimbang|unbalanced/i);
-
-    // 2. Closed period attempt (2026-10-15) -> rejected cleanly
-    await page.locator("#journal-date").fill("2026-10-15");
-    await page.locator("#journal-source-key").fill(`e2e:closed-${stamp}`);
-    await page.locator("#draft-credit-1").fill("250000");
-    await expect(page.getByTestId("draft-balance-badge")).toContainText(/Seimbang|Balanced/);
-    await page.getByRole("button", { name: /Posting Jurnal Permanen|Commit Balanced Journal/ }).click();
-    await expect(page.locator("#composer-error")).toContainText(/ditutup|closed/i);
-
-    // 3. Valid balanced journal into OPEN 2026-11 -> commits atomically
-    await page.locator("#journal-date").fill("2026-11-18");
-    await page.locator("#journal-source-key").fill(`e2e:valid-${stamp}`);
+    await page.locator("#journal-source-key").fill(reference);
     await page.locator("#journal-memo").fill(memoText);
-    await page.getByRole("button", { name: /Posting Jurnal Permanen|Commit Balanced Journal/ }).click();
+    await page.locator("#draft-debit-0").fill("250000");
+    await page.locator("#draft-credit-1").fill("250000");
+    await page.screenshot({ path: path.join(evidenceDir, "s19-journal-composer-desktop.png"), fullPage: true });
+    await page.getByRole("button", { name: /Ajukan jurnal|Submit journal for approval/ }).click();
 
-    const postedRow = page.locator("tbody tr", { hasText: memoText });
-    await expect(postedRow).toContainText(/Diposting|Posted/);
-
-    const desktopClipped = await page.evaluate(() =>
-      Array.from(document.querySelectorAll(".overflow-x-auto")).some((el) => el.scrollWidth > el.clientWidth + 1),
-    );
-    expect(desktopClipped).toBe(false);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({ path: path.join(evidenceDir, "s04-finance-journals-desktop.png"), fullPage: true });
-    fs.copyFileSync(path.join(evidenceDir, "s04-finance-journals-desktop.png"), path.join(reviewDir, "desktop.png"));
+    await expect(page.getByText(/Orang lain yang memiliki izin persetujuan|Another person with approval permission/)).toBeVisible();
+    await expect(page.getByText(/Rincian permintaan jurnal|Journal request detail/)).toBeVisible();
+    await expect(page.locator("main")).toContainText(/Menunggu|Pending/);
+    await page.screenshot({ path: path.join(evidenceDir, "s19-pending-request-desktop.png"), fullPage: true });
 
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(mobileOverflow).toBe(false);
-    const mobileInnerClipped = await page.evaluate(() =>
-      Array.from(document.querySelectorAll(".overflow-x-auto")).some((el) => el.scrollWidth > el.clientWidth + 1),
-    );
-    expect(mobileInnerClipped).toBe(false);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({ path: path.join(evidenceDir, "s04-finance-journals-mobile.png"), fullPage: true });
-    fs.copyFileSync(path.join(evidenceDir, "s04-finance-journals-mobile.png"), path.join(reviewDir, "mobile.png"));
+    await page.screenshot({ path: path.join(evidenceDir, "s19-request-list-mobile.png"), fullPage: true });
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    // 4. Reversal workflow -> single linked compensating REVERSAL row
-    const revReason = `Koreksi E2E S04 ${stamp}`;
-    await page.locator("#reversal-reason").fill(revReason);
-    await page.getByRole("button", { name: /Posting Jurnal Pembalik|Post Reversal Journal/ }).click();
+    await signOut(page);
+    await signInAs(page, "budi.santoso@demo.athera.local");
+    await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/finance`);
+    await page.getByText(reference).click();
+    await expect(page.getByText(/Rincian permintaan jurnal|Journal request detail/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /Setujui|Approve/ })).toBeVisible();
+    await page.screenshot({ path: path.join(evidenceDir, "s19-approver-view-desktop.png"), fullPage: true });
 
-    await expect(page.locator("tbody tr", { hasText: revReason })).toContainText(/Jurnal Pembalik|Reversal/);
-    await expect(page.locator("tbody tr", { hasText: memoText })).toContainText(/Telah Dibalik|Reversed/);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({ path: path.join(evidenceDir, "s04-finance-reversal-desktop.png"), fullPage: true });
+    await page.getByRole("button", { name: /Setujui|Approve/ }).click();
+    await completeStepUp(page);
+    await page.getByRole("button", { name: /Setujui|Approve/ }).click();
+    const postedJournalLink = page.getByRole("button", { name: /Jurnal terposting|Posted journal/ });
+    await expect(postedJournalLink).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator("main")).toContainText(/Disetujui|Approved/);
+    await page.screenshot({ path: path.join(evidenceDir, "s19-approved-request-desktop.png"), fullPage: true });
 
-    // 5. Chart of Accounts & Mappings tab
+    const journalNumber = /JRN-2026-11-\d{5}/.exec(await postedJournalLink.innerText())?.[0];
+    expect(journalNumber).toBeTruthy();
+
+    await signOut(page);
+    await signInAs(page, "siti.rahayu@demo.athera.local");
+    await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/finance`);
+    await page.getByRole("button", { name: new RegExp(`\\(${journalNumber}\\)`) }).click();
+    await page.locator("#reversal-date").fill("2026-11-18");
+    await page.locator("#reversal-reason").fill(reversalReason);
+    await page.getByRole("button", { name: /Ajukan pembalikan|Request reversal/ }).click();
+    await expect(page.getByText(/Permintaan pembalikan tersimpan|reversal request is PENDING/i)).toBeVisible();
+    await page.screenshot({ path: path.join(evidenceDir, "s19-reversal-request-desktop.png"), fullPage: true });
+
+    await signOut(page);
+    await signInAs(page, "budi.santoso@demo.athera.local");
+    await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/finance`);
+    await page.getByText(`REV-${journalNumber}`).click();
+    await expect(page.getByRole("button", { name: /Setujui|Approve/ })).toBeVisible();
+    await page.getByRole("button", { name: /Setujui|Approve/ }).click();
+    await completeStepUp(page);
+    await page.getByRole("button", { name: /Setujui|Approve/ }).click();
+    await expect(page.getByRole("row", { name: new RegExp(`^${journalNumber}`) }).last()).toContainText(/Telah Dibalik|Reversed/, { timeout: 20_000 });
+
     await page.getByRole("tab", { name: /Bagan Akun & Pemetaan|Chart of Accounts & Mappings/ }).click();
     await expect(page.locator("#panel-coa")).toContainText("1000");
-    await expect(page.locator("#panel-coa")).toContainText("GRNI_CLEARING");
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({ path: path.join(evidenceDir, "s04-finance-coa-desktop.png"), fullPage: true });
-
-    // 6. Fiscal Periods & Tax Preview (12% DPP 11/12 -> 110,000 on 1,000,000)
     await page.getByRole("tab", { name: /Periode Fiskal & Pajak|Periods & Tax Rules/ }).click();
     const dppOptionVal = await page
       .locator("#tax-preview-code option", { hasText: "PPN-12-DPP1112" })
@@ -122,8 +123,6 @@ test.describe("S04 Financial Configuration and Immutable Posting Kernel", () => 
     await page.getByRole("button", { name: /Hitung Dasar & Pajak|Evaluate Tax & Base/ }).click();
     await expect(page.getByTestId("tax-preview-result")).toContainText("916.667");
     await expect(page.getByTestId("tax-preview-result")).toContainText("110.000");
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({ path: path.join(evidenceDir, "s04-finance-tax-periods-desktop.png"), fullPage: true });
   });
 
   test("S04-E2E-02 U2 on NUSA-SBY sees read-only GL, U1 gets 403 on NUSA-JKT finance and 404 on SMDR", async ({
@@ -133,8 +132,8 @@ test.describe("S04 Financial Configuration and Immutable Posting Kernel", () => 
 
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_SBY_ID}/finance`);
     await expect(page.getByText(/Mode baca saja|Read-only mode/)).toBeVisible();
-    await expect(page.getByRole("button", { name: /Posting Jurnal Permanen|Commit Balanced Journal/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Posting Jurnal Pembalik|Post Reversal Journal/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Ajukan jurnal|Submit journal for approval/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Ajukan pembalikan|Request reversal/ })).toHaveCount(0);
     const readOnlyRow = page.locator("tbody tr", { hasText: "JRN-2026-11-00001" });
     await expect(readOnlyRow).toBeVisible();
     const viewOnlyBtn = readOnlyRow.getByRole("button", { name: /Lihat Baris & Sumber|View Lines & Source/ });

@@ -60,6 +60,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<JournalSequence> JournalSequences => Set<JournalSequence>();
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
     public DbSet<JournalLine> JournalLines => Set<JournalLine>();
+    public DbSet<JournalRequest> JournalRequests => Set<JournalRequest>();
+    public DbSet<JournalRequestLine> JournalRequestLines => Set<JournalRequestLine>();
     public DbSet<TaxCode> TaxCodes => Set<TaxCode>();
     public DbSet<DocumentApproval> DocumentApprovals => Set<DocumentApproval>();
     public DbSet<DeliveryTolerancePolicy> DeliveryTolerancePolicies => Set<DeliveryTolerancePolicy>();
@@ -1043,6 +1045,142 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                 .WithMany()
                 .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.AccountId })
                 .HasPrincipalKey(a => new { a.TenantId, a.LegalEntityId, a.AccountId })
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<JournalRequest>(entity =>
+        {
+            entity.ToTable("journal_requests", "gl", t =>
+            {
+                t.HasCheckConstraint("ck_gl_journal_requests_kind", "kind IN ('STANDARD', 'REVERSAL')");
+                t.HasCheckConstraint("ck_gl_journal_requests_status", "status IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED')");
+                t.HasCheckConstraint("ck_gl_journal_requests_four_eyes", "status NOT IN ('APPROVED', 'REJECTED') OR (decided_by_user_id IS NOT NULL AND decided_by_user_id <> requested_by_user_id)");
+                t.HasCheckConstraint("ck_gl_journal_requests_approved_posted", "status <> 'APPROVED' OR posted_journal_id IS NOT NULL");
+                t.HasCheckConstraint("ck_gl_journal_requests_kind_shape", "(kind = 'REVERSAL' AND reversal_of_journal_id IS NOT NULL AND auto_reverse_on IS NULL) OR (kind = 'STANDARD' AND reversal_of_journal_id IS NULL)");
+                t.HasCheckConstraint("ck_gl_journal_requests_auto_reversal", "auto_reverse_on IS NULL OR auto_reverse_on > posting_date");
+                t.HasCheckConstraint("ck_gl_journal_requests_total_debit", "total_debit > 0");
+            });
+
+            entity.HasKey(x => x.JournalRequestId);
+            entity.HasAlternateKey(x => new { x.TenantId, x.LegalEntityId, x.JournalRequestId });
+
+            entity.Property(x => x.JournalRequestId).HasColumnName("journal_request_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.Reference).HasColumnName("reference").HasMaxLength(100).IsRequired();
+            entity.Property(x => x.Kind).HasColumnName("kind").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.PostingDate).HasColumnName("posting_date").IsRequired();
+            entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasColumnType("char(3)").IsRequired();
+            entity.Property(x => x.Description).HasColumnName("description").HasMaxLength(300).IsRequired();
+            entity.Property(x => x.TotalDebit).HasColumnName("total_debit").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.AutoReverseOn).HasColumnName("auto_reverse_on");
+            entity.Property(x => x.ReversalOfJournalId).HasColumnName("reversal_of_journal_id");
+            entity.Property(x => x.PayloadHash).HasColumnName("payload_hash").HasMaxLength(64).IsRequired();
+            entity.Property(x => x.RequestedByUserId).HasColumnName("requested_by_user_id").IsRequired();
+            entity.Property(x => x.RequestedAtUtc).HasColumnName("requested_at_utc").IsRequired();
+            entity.Property(x => x.DecidedByUserId).HasColumnName("decided_by_user_id");
+            entity.Property(x => x.DecidedAtUtc).HasColumnName("decided_at_utc");
+            entity.Property(x => x.DecisionReason).HasColumnName("decision_reason").HasMaxLength(300);
+            entity.Property(x => x.PostedJournalId).HasColumnName("posted_journal_id");
+            entity.Property(x => x.AutoReversalJournalId).HasColumnName("auto_reversal_journal_id");
+            entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
+
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.Reference })
+                .IsUnique()
+                .HasDatabaseName("ux_journal_requests_live_reference")
+                .HasFilter("status IN ('PENDING', 'APPROVED')");
+            entity.HasIndex(x => x.PostedJournalId)
+                .IsUnique()
+                .HasDatabaseName("ux_journal_requests_posted_journal")
+                .HasFilter("posted_journal_id IS NOT NULL");
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.Status, x.RequestedAtUtc });
+
+            entity.HasOne<LegalEntity>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId })
+                .HasPrincipalKey(e => new { e.TenantId, e.LegalEntityId })
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<JournalEntry>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.ReversalOfJournalId })
+                .HasPrincipalKey(j => new { j.TenantId, j.LegalEntityId, j.JournalId })
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<JournalEntry>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.PostedJournalId })
+                .HasPrincipalKey(j => new { j.TenantId, j.LegalEntityId, j.JournalId })
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<JournalEntry>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.AutoReversalJournalId })
+                .HasPrincipalKey(j => new { j.TenantId, j.LegalEntityId, j.JournalId })
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<JournalRequestLine>(entity =>
+        {
+            entity.ToTable("journal_request_lines", "gl", t =>
+            {
+                t.HasCheckConstraint("ck_gl_journal_request_lines_number", "line_number >= 1");
+                t.HasCheckConstraint("ck_gl_journal_request_lines_nonnegative", "debit_amount >= 0 AND credit_amount >= 0");
+                t.HasCheckConstraint("ck_gl_journal_request_lines_single_sided", "(debit_amount > 0 AND credit_amount = 0) OR (credit_amount > 0 AND debit_amount = 0)");
+            });
+
+            entity.HasKey(x => x.LineId);
+
+            entity.Property(x => x.LineId).HasColumnName("line_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.JournalRequestId).HasColumnName("journal_request_id").IsRequired();
+            entity.Property(x => x.LineNumber).HasColumnName("line_number").IsRequired();
+            entity.Property(x => x.AccountId).HasColumnName("account_id").IsRequired();
+            entity.Property(x => x.Description).HasColumnName("description").HasMaxLength(240);
+            entity.Property(x => x.DebitAmount).HasColumnName("debit_amount").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.CreditAmount).HasColumnName("credit_amount").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.PartnerId).HasColumnName("partner_id");
+            entity.Property(x => x.ItemId).HasColumnName("item_id");
+            entity.Property(x => x.TaxCodeId).HasColumnName("tax_code_id");
+
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.JournalRequestId, x.LineNumber }).IsUnique();
+
+            entity.HasOne<JournalRequest>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.JournalRequestId })
+                .HasPrincipalKey(r => new { r.TenantId, r.LegalEntityId, r.JournalRequestId })
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<GlAccount>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.AccountId })
+                .HasPrincipalKey(a => new { a.TenantId, a.LegalEntityId, a.AccountId })
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<Partner>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.PartnerId })
+                .HasPrincipalKey(p => new { p.TenantId, p.PartnerId })
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<Item>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.ItemId })
+                .HasPrincipalKey(i => new { i.TenantId, i.ItemId })
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<TaxCode>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.TaxCodeId })
+                .HasPrincipalKey(t => new { t.TenantId, t.LegalEntityId, t.TaxCodeId })
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

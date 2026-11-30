@@ -174,19 +174,17 @@ public sealed class S16ReportsPostgresTests
         Assert.Equal(HttpStatusCode.OK, closeResp.StatusCode);
 
         var postClosedJournal = await finClient.PostAsJsonAsync(
-            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/finance/journals",
-            new PostJournalRequest(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/finance/journal-requests",
+            new SubmitJournalRequestRequest(
+                "S16-CLOSED-1",
                 new DateOnly(2026, 11, 20),
                 "IDR",
                 "Attempt post to closed period",
-                "FINANCE",
-                "MANUAL_JOURNAL",
-                "S16-CLOSED-1",
-                "s16-closed-block",
                 [
                     new JournalLineInputDto(world.CashAccountId, "Dr", 10_000m, 0m, null, null, null),
                     new JournalLineInputDto(world.RevenueAccountId, "Cr", 0m, 10_000m, null, null, null)
-                ]));
+                ],
+                null));
         Assert.Equal(HttpStatusCode.Conflict, postClosedJournal.StatusCode);
 
         // 5. Controlled reopen with reason succeeds -> re-close -> permanent lock -> reopen blocked (409)

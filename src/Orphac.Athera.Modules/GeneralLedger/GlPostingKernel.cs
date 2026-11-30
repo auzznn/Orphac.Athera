@@ -52,6 +52,15 @@ public sealed record GlPostingOutcome(
 
     public static GlPostingOutcome Success(JournalEntry entry, IReadOnlyList<JournalLine> lines, string? periodCode, bool replay) =>
         new(true, replay, replay ? 200 : 201, null, null, entry, lines, periodCode);
+
+    public static GlPostingOutcome Validated(string periodCode) =>
+        new(true, false, 200, null, null, null, Array.Empty<JournalLine>(), periodCode);
+}
+
+public static class GlSourceModules
+{
+    public const string Manual = "GL_MANUAL";
+    public const string Reversal = "GL_REVERSAL";
 }
 
 /// <summary>
@@ -63,7 +72,8 @@ public static class GlPostingKernel
     public static async Task<GlPostingOutcome> PostJournalAsync(
         AtheraDbContext db,
         GlPostJournalCommand cmd,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool validateOnly = false)
     {
         if (cmd.Lines is null || cmd.Lines.Count < 2)
         {
@@ -222,6 +232,16 @@ public static class GlPostingKernel
         }
 
         // Validate referenced accounts, partners, items and tax codes strictly inside tenant/entity scope.
+        var controlMappedAccountIds = normalizedSourceModule == GlSourceModules.Manual
+            ? (await db.AccountMappings
+                .AsNoTracking()
+                .Where(m => m.TenantId == cmd.TenantId
+                    && m.LegalEntityId == cmd.LegalEntityId
+                    && GlMappingPurposes.SubledgerControl.Contains(m.PurposeCode))
+                .Select(m => m.AccountId)
+                .ToListAsync(ct)).ToHashSet()
+            : [];
+
         var requestedAccountIds = cmd.Lines.Select(l => l.AccountId).Distinct().ToList();
         var accounts = await db.GlAccounts
             .AsNoTracking()
@@ -251,6 +271,15 @@ public static class GlPostingKernel
                     400,
                     "account_not_postable",
                     $"GL account '{acc.AccountCode}' is a non-postable header or restricted account.");
+            }
+
+            if (normalizedSourceModule == GlSourceModules.Manual
+                && (acc.IsControlAccount || controlMappedAccountIds.Contains(acc.AccountId)))
+            {
+                return GlPostingOutcome.Fail(
+                    409,
+                    "control_account_manual_posting_blocked",
+                    $"GL account '{acc.AccountCode}' is a subledger control account and cannot be posted by a manual journal.");
             }
         }
 
@@ -288,6 +317,11 @@ public static class GlPostingKernel
             {
                 return GlPostingOutcome.Fail(404, "foreign_or_missing_tax_code", "Referenced tax code not found in legal entity.");
             }
+        }
+
+        if (validateOnly)
+        {
+            return GlPostingOutcome.Validated(period.PeriodCode);
         }
 
         var seq = await IncrementPeriodSequenceAsync(db, cmd.TenantId, cmd.LegalEntityId, period.PeriodId, ct);
@@ -427,7 +461,7 @@ public static class GlPostingKernel
             cmd.ReversalPostingDate,
             original.CurrencyCode,
             description,
-            "GL_REVERSAL",
+            GlSourceModules.Reversal,
             "JOURNAL_REVERSAL",
             original.JournalId.ToString("D"),
             $"reversal:{original.JournalId:D}",

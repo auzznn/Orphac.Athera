@@ -3,7 +3,7 @@
 **Principle:** Agent implementation authority != product ownership != Product Owner acceptance.
 
 ## What the Owner has preauthorized
-The agent may independently design, code, run local/disposable tests, change local branch files, refactor within approved modular boundaries and make local Git commits for S00-S18. It may select low-risk library and code structure details when they do not contradict requirements or introduce material dependencies.
+The agent may independently design, code, run local/disposable tests, change local branch files, refactor within approved modular boundaries and make local Git commits for S00-S18 and, from 2026-11-30, S19-S42 (`ATH-CR-016`, ruled under delegation in `ATH-CR-017`; S39 and S41 blocked). Accounting-policy rulings may be made by the agent only under that recorded delegation and are labelled as delegated, not signed. It may select low-risk library and code structure details when they do not contradict requirements or introduce material dependencies.
 
 ## What remains exclusively with the Product Owner
 1. Approve the PRD, BRS and binding business-policy changes.

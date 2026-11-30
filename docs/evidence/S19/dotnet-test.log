@@ -1,0 +1,21 @@
+Test run for /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.UnitTests/bin/Debug/net10.0/Orphac.Athera.UnitTests.dll (.NETCoreApp,Version=v10.0)
+Test run for /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.IntegrationTests/bin/Debug/net10.0/Orphac.Athera.IntegrationTests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.A total of 1 test files matched the specified pattern.
+
+
+Passed!  - Failed:     0, Passed:    85, Skipped:     0, Total:    85, Duration: 75 ms - Orphac.Athera.UnitTests.dll (net10.0)
+[xUnit.net 00:10:34.45]     Orphac.Athera.IntegrationTests.S18PerformancePostgresTests.S18_PERF_01_ReadAndPostingLatencyAtEngineeringChosenVolume [FAIL]
+  Failed Orphac.Athera.IntegrationTests.S18PerformancePostgresTests.S18_PERF_01_ReadAndPostingLatencyAtEngineeringChosenVolume [1 m 5 s]
+  Error Message:
+   Read p95 2684ms exceeds 2000ms target
+  Stack Trace:
+     at Orphac.Athera.IntegrationTests.S18PerformancePostgresTests.S18_PERF_01_ReadAndPostingLatencyAtEngineeringChosenVolume() in /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.IntegrationTests/S18PerformancePostgresTests.cs:line 142
+   at Orphac.Athera.IntegrationTests.S18PerformancePostgresTests.S18_PERF_01_ReadAndPostingLatencyAtEngineeringChosenVolume() in /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.IntegrationTests/S18PerformancePostgresTests.cs:line 147
+--- End of stack trace from previous location ---
+  Standard Output Messages:
+ S18_PERF_01 READ n=40 min=15 median=20 p95=2684 max=3230 ms (journals in period=2001)
+ S18_PERF_01 POST n=40 min=13 median=16 p95=34 max=43 ms (journals in period=2044)
+
+
+
+Failed!  - Failed:     1, Passed:   163, Skipped:     0, Total:   164, Duration: 10 m 34 s - Orphac.Athera.IntegrationTests.dll (net10.0)

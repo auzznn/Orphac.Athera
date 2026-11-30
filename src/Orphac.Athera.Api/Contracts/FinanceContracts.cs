@@ -156,19 +156,78 @@ public sealed record JournalLineInputDto(
     Guid? ItemId,
     Guid? TaxCodeId);
 
-public sealed record PostJournalRequest(
+public sealed record SubmitJournalRequestRequest(
+    string Reference,
     DateOnly PostingDate,
     string CurrencyCode,
     string Description,
-    string SourceModule,
-    string SourceDocumentType,
-    string SourceDocumentId,
-    string SourceEventKey,
-    IReadOnlyList<JournalLineInputDto> Lines);
+    IReadOnlyList<JournalLineInputDto> Lines,
+    DateOnly? AutoReverseOn);
 
-public sealed record ReverseJournalRequest(
+public sealed record SubmitJournalReversalRequest(
     DateOnly ReversalPostingDate,
     string Reason);
+
+public sealed record DecideJournalRequestRequest(
+    string Decision,
+    string? Reason);
+
+public sealed record JournalRequestListItemDto(
+    Guid JournalRequestId,
+    string Reference,
+    string Kind,
+    string Status,
+    DateOnly PostingDate,
+    string CurrencyCode,
+    string Description,
+    decimal TotalDebit,
+    DateOnly? AutoReverseOn,
+    Guid? ReversalOfJournalId,
+    Guid RequestedByUserId,
+    string RequestedByDisplayName,
+    DateTimeOffset RequestedAtUtc,
+    Guid? DecidedByUserId,
+    string? DecidedByDisplayName,
+    DateTimeOffset? DecidedAtUtc,
+    Guid? PostedJournalId,
+    Guid? AutoReversalJournalId);
+
+public sealed record PagedJournalRequestsResponse(
+    IReadOnlyList<JournalRequestListItemDto> Items,
+    int TotalCount,
+    int Page,
+    int PageSize);
+
+public sealed record JournalRequestDetailDto(
+    Guid JournalRequestId,
+    Guid TenantId,
+    Guid LegalEntityId,
+    string Reference,
+    string Kind,
+    string Status,
+    DateOnly PostingDate,
+    string CurrencyCode,
+    string Description,
+    decimal TotalDebit,
+    DateOnly? AutoReverseOn,
+    Guid? ReversalOfJournalId,
+    string PayloadHash,
+    Guid RequestedByUserId,
+    string RequestedByDisplayName,
+    DateTimeOffset RequestedAtUtc,
+    Guid? DecidedByUserId,
+    string? DecidedByDisplayName,
+    DateTimeOffset? DecidedAtUtc,
+    string? DecisionReason,
+    Guid? PostedJournalId,
+    Guid? AutoReversalJournalId,
+    long Version,
+    string? PostedJournalNumber,
+    string? AutoReversalJournalNumber,
+    string? ReversalOfJournalNumber,
+    bool CanDecide,
+    bool CanCancel,
+    IReadOnlyList<JournalLineDto> Lines);
 
 public sealed record JournalListItemDto(
     Guid JournalId,

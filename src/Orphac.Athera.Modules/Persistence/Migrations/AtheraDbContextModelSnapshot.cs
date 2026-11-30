@@ -4794,6 +4794,219 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.JournalRequest", b =>
+                {
+                    b.Property<Guid>("JournalRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_request_id");
+
+                    b.Property<Guid?>("AutoReversalJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("auto_reversal_journal_id");
+
+                    b.Property<DateOnly?>("AutoReverseOn")
+                        .HasColumnType("date")
+                        .HasColumnName("auto_reverse_on");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasColumnType("char(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<DateTimeOffset?>("DecidedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at_utc");
+
+                    b.Property<Guid?>("DecidedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by_user_id");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("decision_reason");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("payload_hash");
+
+                    b.Property<Guid?>("PostedJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("posted_journal_id");
+
+                    b.Property<DateOnly>("PostingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("posting_date");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reference");
+
+                    b.Property<DateTimeOffset>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at_utc");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_user_id");
+
+                    b.Property<Guid?>("ReversalOfJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reversal_of_journal_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("TotalDebit")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("total_debit");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("version");
+
+                    b.HasKey("JournalRequestId");
+
+                    b.HasIndex("PostedJournalId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_journal_requests_posted_journal")
+                        .HasFilter("posted_journal_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "AutoReversalJournalId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "PostedJournalId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "Reference")
+                        .IsUnique()
+                        .HasDatabaseName("ux_journal_requests_live_reference")
+                        .HasFilter("status IN ('PENDING', 'APPROVED')");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ReversalOfJournalId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "Status", "RequestedAtUtc");
+
+                    b.ToTable("journal_requests", "gl", t =>
+                        {
+                            t.HasCheckConstraint("ck_gl_journal_requests_approved_posted", "status <> 'APPROVED' OR posted_journal_id IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_gl_journal_requests_auto_reversal", "auto_reverse_on IS NULL OR auto_reverse_on > posting_date");
+
+                            t.HasCheckConstraint("ck_gl_journal_requests_four_eyes", "status NOT IN ('APPROVED', 'REJECTED') OR (decided_by_user_id IS NOT NULL AND decided_by_user_id <> requested_by_user_id)");
+
+                            t.HasCheckConstraint("ck_gl_journal_requests_kind", "kind IN ('STANDARD', 'REVERSAL')");
+
+                            t.HasCheckConstraint("ck_gl_journal_requests_kind_shape", "(kind = 'REVERSAL' AND reversal_of_journal_id IS NOT NULL AND auto_reverse_on IS NULL) OR (kind = 'STANDARD' AND reversal_of_journal_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_gl_journal_requests_status", "status IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED')");
+
+                            t.HasCheckConstraint("ck_gl_journal_requests_total_debit", "total_debit > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.JournalRequestLine", b =>
+                {
+                    b.Property<Guid>("LineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("line_id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<decimal>("CreditAmount")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("credit_amount");
+
+                    b.Property<decimal>("DebitAmount")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("debit_amount");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("description");
+
+                    b.Property<Guid?>("ItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_id");
+
+                    b.Property<Guid>("JournalRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_request_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("line_number");
+
+                    b.Property<Guid?>("PartnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("partner_id");
+
+                    b.Property<Guid?>("TaxCodeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tax_code_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("LineId");
+
+                    b.HasIndex("TenantId", "ItemId");
+
+                    b.HasIndex("TenantId", "PartnerId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "AccountId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "TaxCodeId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "JournalRequestId", "LineNumber")
+                        .IsUnique();
+
+                    b.ToTable("journal_request_lines", "gl", t =>
+                        {
+                            t.HasCheckConstraint("ck_gl_journal_request_lines_nonnegative", "debit_amount >= 0 AND credit_amount >= 0");
+
+                            t.HasCheckConstraint("ck_gl_journal_request_lines_number", "line_number >= 1");
+
+                            t.HasCheckConstraint("ck_gl_journal_request_lines_single_sided", "(debit_amount > 0 AND credit_amount = 0) OR (credit_amount > 0 AND debit_amount = 0)");
+                        });
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.JournalSequence", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -11911,6 +12124,71 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId", "JournalId")
                         .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Tax.TaxCode", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "TaxCodeId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "TaxCodeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.JournalRequest", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "AutoReversalJournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "PostedJournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_journal_requests_journal_entries_tenant_id_legal_entity_id~1");
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ReversalOfJournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_journal_requests_journal_entries_tenant_id_legal_entity_id~2");
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.JournalRequestLine", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Catalog.Item", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ItemId")
+                        .HasPrincipalKey("TenantId", "ItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.Partners.Partner", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PartnerId")
+                        .HasPrincipalKey("TenantId", "PartnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.GlAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "AccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalRequest", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "JournalRequestId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalRequestId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 

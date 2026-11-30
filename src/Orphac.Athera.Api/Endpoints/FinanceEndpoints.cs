@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Orphac.Athera.Api.Contracts;
+using Orphac.Athera.Api.Security;
 using Orphac.Athera.Modules.GeneralLedger;
 using Orphac.Athera.Modules.Identity;
 using Orphac.Athera.Modules.Persistence;
@@ -1049,201 +1050,504 @@ public static class FinanceEndpoints
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound);
 
-        app.MapPost("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/journals", async (
+        app.MapPost("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/journal-requests", async (
             Guid tenantId,
             Guid entityId,
-            PostJournalRequest request,
+            SubmitJournalRequestRequest request,
             UserManager<ApplicationUser> userManager,
             TenantScopeExecutor scopeExecutor,
             AtheraDbContext db,
             HttpContext httpContext,
             CancellationToken ct) =>
         {
-            var lineInputs = request.Lines?
-                .Select(l => new GlJournalLineInput(l.AccountId, l.Description, l.DebitAmount, l.CreditAmount, l.PartnerId, l.ItemId, l.TaxCodeId))
-                .ToList() ?? [];
-
-            try
-            {
-                return await ExecuteFinanceScopeAsync(
-                    tenantId,
-                    entityId,
-                    [PermissionCodes.FinanceJournalPost],
-                    userManager,
-                    scopeExecutor,
-                    httpContext,
-                    async (scope, actorUserId, innerCt) =>
-                    {
-                        var cmd = new GlPostJournalCommand(
+            return await ExecuteMutatingFinanceScopeAsync(
+                tenantId,
+                entityId,
+                [PermissionCodes.FinanceJournalPost],
+                "Your active grants for this legal entity do not permit preparing manual journal requests.",
+                userManager,
+                scopeExecutor,
+                httpContext,
+                async (scope, actorUserId, innerCt) =>
+                {
+                    var outcome = await JournalRequestCoordinator.SubmitStandardAsync(
+                        db,
+                        new SubmitJournalRequestCommand(
                             tenantId,
                             entityId,
                             scope.Entity.FunctionalCurrencyCode,
+                            request.Reference,
                             request.PostingDate,
                             request.CurrencyCode,
                             request.Description,
-                            request.SourceModule,
-                            request.SourceDocumentType,
-                            request.SourceDocumentId,
-                            request.SourceEventKey,
-                            lineInputs,
+                            request.AutoReverseOn,
+                            (request.Lines ?? Array.Empty<JournalLineInputDto>())
+                                .Select(l => new GlJournalLineInput(l.AccountId, l.Description, l.DebitAmount, l.CreditAmount, l.PartnerId, l.ItemId, l.TaxCodeId))
+                                .ToList(),
                             actorUserId,
-                            scope.EvaluatedAtUtc);
+                            scope.EvaluatedAtUtc),
+                        innerCt);
 
-                        var outcome = await GlPostingKernel.PostJournalAsync(db, cmd, innerCt);
-                        if (!outcome.Succeeded || outcome.Journal is null)
-                        {
-                            return MapKernelFailure(httpContext, outcome);
-                        }
-
-                        var dto = await BuildJournalDetailDtoAsync(
-                            db,
-                            tenantId,
-                            entityId,
-                            outcome.Journal,
-                            outcome.Lines,
-                            outcome.PeriodCode,
-                            outcome.IdempotentReplay,
-                            innerCt);
-
-                        return outcome.IdempotentReplay
-                            ? Results.Ok(dto)
-                            : Results.Created(
-                                $"/api/workspaces/{tenantId:D}/entities/{entityId:D}/finance/journals/{outcome.Journal.JournalId:D}",
-                                dto);
-                    },
-                    ct);
-            }
-            catch (Exception ex) when (IsUniqueConstraintViolation(ex))
-            {
-                // Cross-period concurrent duplicate race on (source_module, source_event_key): resolve cleanly in fresh read scope.
-                return await ExecuteFinanceScopeAsync(
-                    tenantId,
-                    entityId,
-                    [PermissionCodes.FinanceJournalPost],
-                    userManager,
-                    scopeExecutor,
-                    httpContext,
-                    async (_, _, innerCt) =>
+                    if (!outcome.Succeeded || outcome.Request is null)
                     {
-                        var normModule = request.SourceModule?.Trim().ToUpperInvariant() ?? string.Empty;
-                        var normKey = request.SourceEventKey?.Trim() ?? string.Empty;
-                        var committed = await db.JournalEntries
-                            .AsNoTracking()
-                            .SingleOrDefaultAsync(
-                                j => j.TenantId == tenantId
-                                    && j.LegalEntityId == entityId
-                                    && j.SourceModule == normModule
-                                    && j.SourceEventKey == normKey,
-                                innerCt);
+                        throw new AbortedFinanceException(outcome.FailureHttpStatus, outcome.ErrorCode ?? "journal_request_submit_failed", outcome.ErrorDetail ?? "Failed submitting journal request.");
+                    }
 
-                        if (committed is null)
-                        {
-                            return EndpointSupport.Conflict(httpContext, "concurrency_conflict", "Journal conflict detected; please retry.");
-                        }
-
-                        var requestHash = GlPostingHash.ComputePayloadHash(
-                            request.PostingDate,
-                            request.CurrencyCode,
-                            JournalEntryKinds.Standard,
-                            null,
-                            lineInputs);
-
-                        if (!string.Equals(committed.PayloadHash, requestHash, StringComparison.Ordinal))
-                        {
-                            return EndpointSupport.Conflict(
-                                httpContext,
-                                "duplicate_posting_source_conflict",
-                                $"Source event '{normModule}:{normKey}' was already posted with a different payload.");
-                        }
-
-                        var dto = await LoadJournalDetailDtoAsync(db, tenantId, entityId, committed.JournalId, idempotentReplay: true, innerCt);
-                        return Results.Ok(dto);
-                    },
-                    ct);
-            }
+                    var dto = await BuildJournalRequestDetailDtoAsync(db, outcome.Request, outcome.Lines, actorUserId, scope.EffectivePermissions, innerCt);
+                    var location = $"/api/workspaces/{tenantId:D}/entities/{entityId:D}/finance/journal-requests/{outcome.Request.JournalRequestId:D}";
+                    return outcome.IdempotentReplay ? Results.Ok(dto) : Results.Created(location, dto);
+                },
+                ct);
         })
         .RequireAuthorization()
-        .WithName("PostJournal")
-        .Produces<JournalDetailDto>(StatusCodes.Status201Created)
-        .Produces<JournalDetailDto>(StatusCodes.Status200OK)
+        .WithName("SubmitJournalRequest")
+        .Produces<JournalRequestDetailDto>(StatusCodes.Status201Created)
+        .Produces<JournalRequestDetailDto>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
         .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
 
-        app.MapPost("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/journals/{journalId:guid}/reverse", async (
+        app.MapPost("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/journals/{journalId:guid}/reversal-requests", async (
             Guid tenantId,
             Guid entityId,
             Guid journalId,
-            ReverseJournalRequest request,
+            SubmitJournalReversalRequest request,
             UserManager<ApplicationUser> userManager,
             TenantScopeExecutor scopeExecutor,
             AtheraDbContext db,
             HttpContext httpContext,
             CancellationToken ct) =>
         {
-            try
-            {
-                return await ExecuteFinanceScopeAsync(
-                    tenantId,
-                    entityId,
-                    [PermissionCodes.FinanceJournalPost],
-                    userManager,
-                    scopeExecutor,
-                    httpContext,
-                    async (scope, actorUserId, innerCt) =>
-                    {
-                        var outcome = await GlPostingKernel.ReverseJournalAsync(
-                            db,
-                            new GlReverseJournalCommand(
-                                tenantId,
-                                entityId,
-                                scope.Entity.FunctionalCurrencyCode,
-                                journalId,
-                                request.ReversalPostingDate,
-                                request.Reason,
-                                actorUserId,
-                                scope.EvaluatedAtUtc),
-                            innerCt);
-
-                        if (!outcome.Succeeded || outcome.Journal is null)
-                        {
-                            return MapKernelFailure(httpContext, outcome);
-                        }
-
-                        var dto = await BuildJournalDetailDtoAsync(
-                            db,
+            return await ExecuteMutatingFinanceScopeAsync(
+                tenantId,
+                entityId,
+                [PermissionCodes.FinanceJournalPost],
+                "Your active grants for this legal entity do not permit preparing journal reversal requests.",
+                userManager,
+                scopeExecutor,
+                httpContext,
+                async (scope, actorUserId, innerCt) =>
+                {
+                    var outcome = await JournalRequestCoordinator.SubmitReversalAsync(
+                        db,
+                        new SubmitJournalReversalCommand(
                             tenantId,
                             entityId,
-                            outcome.Journal,
-                            outcome.Lines,
-                            outcome.PeriodCode,
-                            idempotentReplay: false,
-                            innerCt);
+                            scope.Entity.FunctionalCurrencyCode,
+                            journalId,
+                            request.ReversalPostingDate,
+                            request.Reason,
+                            actorUserId,
+                            scope.EvaluatedAtUtc),
+                        innerCt);
 
-                        return Results.Created(
-                            $"/api/workspaces/{tenantId:D}/entities/{entityId:D}/finance/journals/{outcome.Journal.JournalId:D}",
-                            dto);
-                    },
-                    ct);
-            }
-            catch (Exception ex) when (IsUniqueConstraintViolation(ex))
-            {
-                return EndpointSupport.Conflict(
-                    httpContext,
-                    "journal_already_reversed",
-                    "A compensating reversal already exists for this journal entry.");
-            }
+                    if (!outcome.Succeeded || outcome.Request is null)
+                    {
+                        throw new AbortedFinanceException(outcome.FailureHttpStatus, outcome.ErrorCode ?? "journal_reversal_request_submit_failed", outcome.ErrorDetail ?? "Failed submitting journal reversal request.");
+                    }
+
+                    var dto = await BuildJournalRequestDetailDtoAsync(db, outcome.Request, outcome.Lines, actorUserId, scope.EffectivePermissions, innerCt);
+                    return Results.Created(
+                        $"/api/workspaces/{tenantId:D}/entities/{entityId:D}/finance/journal-requests/{outcome.Request.JournalRequestId:D}",
+                        dto);
+                },
+                ct);
         })
         .RequireAuthorization()
-        .WithName("ReverseJournal")
-        .Produces<JournalDetailDto>(StatusCodes.Status201Created)
+        .WithName("SubmitJournalReversalRequest")
+        .Produces<JournalRequestDetailDto>(StatusCodes.Status201Created)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
         .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+
+        app.MapGet("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/journal-requests", async (
+            Guid tenantId,
+            Guid entityId,
+            [FromQuery] string? status,
+            [FromQuery] int? page,
+            [FromQuery] int? pageSize,
+            UserManager<ApplicationUser> userManager,
+            TenantScopeExecutor scopeExecutor,
+            AtheraDbContext db,
+            HttpContext httpContext,
+            CancellationToken ct) =>
+        {
+            return await ExecuteFinanceScopeAsync(
+                tenantId,
+                entityId,
+                [PermissionCodes.FinanceRead, PermissionCodes.FinanceJournalPost, PermissionCodes.FinanceJournalApprove],
+                userManager,
+                scopeExecutor,
+                httpContext,
+                async (_, _, innerCt) =>
+                {
+                    var normalizedPage = page is null or < 1 ? 1 : page.Value;
+                    var normalizedSize = pageSize is null or < 1 or > 100 ? 25 : pageSize.Value;
+                    var statusFilter = status?.Trim().ToUpperInvariant();
+
+                    var query = from r in db.JournalRequests.AsNoTracking()
+                                join reqUser in db.UserAccounts.AsNoTracking()
+                                    on r.RequestedByUserId equals reqUser.UserId
+                                join decUser in db.UserAccounts.AsNoTracking()
+                                    on r.DecidedByUserId equals decUser.UserId
+                                    into decUserJoin
+                                from decUser in decUserJoin.DefaultIfEmpty()
+                                where r.TenantId == tenantId && r.LegalEntityId == entityId
+                                select new { r, reqUser, decUser };
+
+                    if (!string.IsNullOrWhiteSpace(statusFilter))
+                    {
+                        query = query.Where(x => x.r.Status == statusFilter);
+                    }
+
+                    var totalCount = await query.CountAsync(innerCt);
+                    var rows = await query
+                        .OrderByDescending(x => x.r.RequestedAtUtc)
+                        .ThenByDescending(x => x.r.Reference)
+                        .Skip((normalizedPage - 1) * normalizedSize)
+                        .Take(normalizedSize)
+                        .ToListAsync(innerCt);
+
+                    var items = rows.Select(x => new JournalRequestListItemDto(
+                        x.r.JournalRequestId,
+                        x.r.Reference,
+                        x.r.Kind,
+                        x.r.Status,
+                        x.r.PostingDate,
+                        x.r.CurrencyCode,
+                        x.r.Description,
+                        x.r.TotalDebit,
+                        x.r.AutoReverseOn,
+                        x.r.ReversalOfJournalId,
+                        x.r.RequestedByUserId,
+                        x.reqUser.DisplayName,
+                        x.r.RequestedAtUtc,
+                        x.r.DecidedByUserId,
+                        x.decUser != null ? x.decUser.DisplayName : null,
+                        x.r.DecidedAtUtc,
+                        x.r.PostedJournalId,
+                        x.r.AutoReversalJournalId)).ToList();
+
+                    return Results.Ok(new PagedJournalRequestsResponse(items, totalCount, normalizedPage, normalizedSize));
+                },
+                ct);
+        })
+        .RequireAuthorization()
+        .WithName("ListJournalRequests")
+        .Produces<PagedJournalRequestsResponse>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound);
+
+        app.MapGet("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/journal-requests/{journalRequestId:guid}", async (
+            Guid tenantId,
+            Guid entityId,
+            Guid journalRequestId,
+            UserManager<ApplicationUser> userManager,
+            TenantScopeExecutor scopeExecutor,
+            AtheraDbContext db,
+            HttpContext httpContext,
+            CancellationToken ct) =>
+        {
+            return await ExecuteFinanceScopeAsync(
+                tenantId,
+                entityId,
+                [PermissionCodes.FinanceRead, PermissionCodes.FinanceJournalPost, PermissionCodes.FinanceJournalApprove],
+                userManager,
+                scopeExecutor,
+                httpContext,
+                async (scope, actorUserId, innerCt) =>
+                {
+                    var request = await db.JournalRequests
+                        .AsNoTracking()
+                        .SingleOrDefaultAsync(
+                            r => r.TenantId == tenantId && r.LegalEntityId == entityId && r.JournalRequestId == journalRequestId,
+                            innerCt);
+                    if (request is null)
+                    {
+                        return EndpointSupport.NotFound(httpContext, "journal_request_not_found", "Journal request was not found in this legal entity.");
+                    }
+
+                    var lines = await db.JournalRequestLines
+                        .AsNoTracking()
+                        .Where(l => l.TenantId == tenantId && l.LegalEntityId == entityId && l.JournalRequestId == journalRequestId)
+                        .OrderBy(l => l.LineNumber)
+                        .ToListAsync(innerCt);
+                    var dto = await BuildJournalRequestDetailDtoAsync(db, request, lines, actorUserId, scope.EffectivePermissions, innerCt);
+                    return Results.Ok(dto);
+                },
+                ct);
+        })
+        .RequireAuthorization()
+        .WithName("GetJournalRequestDetail")
+        .Produces<JournalRequestDetailDto>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound);
+
+        app.MapPost("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/journal-requests/{journalRequestId:guid}/decision", async (
+            Guid tenantId,
+            Guid entityId,
+            Guid journalRequestId,
+            DecideJournalRequestRequest request,
+            UserManager<ApplicationUser> userManager,
+            TenantScopeExecutor scopeExecutor,
+            AtheraDbContext db,
+            HttpContext httpContext,
+            CancellationToken ct) =>
+        {
+            return await ExecuteMutatingFinanceScopeAsync(
+                tenantId,
+                entityId,
+                [PermissionCodes.FinanceJournalApprove],
+                "Your active grants for this legal entity do not permit approving or rejecting manual journal requests.",
+                userManager,
+                scopeExecutor,
+                httpContext,
+                async (scope, actorUserId, innerCt) =>
+                {
+                    var outcome = await JournalRequestCoordinator.DecideAsync(
+                        db,
+                        new DecideJournalRequestCommand(
+                            tenantId,
+                            entityId,
+                            scope.Entity.FunctionalCurrencyCode,
+                            journalRequestId,
+                            request.Decision,
+                            request.Reason,
+                            actorUserId,
+                            scope.EvaluatedAtUtc),
+                        innerCt);
+
+                    if (!outcome.Succeeded || outcome.Request is null)
+                    {
+                        throw new AbortedFinanceException(outcome.FailureHttpStatus, outcome.ErrorCode ?? "journal_request_decision_failed", outcome.ErrorDetail ?? "Failed deciding journal request.");
+                    }
+
+                    var dto = await BuildJournalRequestDetailDtoAsync(db, outcome.Request, outcome.Lines, actorUserId, scope.EffectivePermissions, innerCt);
+                    return Results.Ok(dto);
+                },
+                ct);
+        })
+        .RequireAuthorization()
+        .RequireRecentAuth()
+        .WithName("DecideJournalRequest")
+        .Produces<JournalRequestDetailDto>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
+        .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+        .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+
+        app.MapPost("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/journal-requests/{journalRequestId:guid}/cancel", async (
+            Guid tenantId,
+            Guid entityId,
+            Guid journalRequestId,
+            UserManager<ApplicationUser> userManager,
+            TenantScopeExecutor scopeExecutor,
+            AtheraDbContext db,
+            HttpContext httpContext,
+            CancellationToken ct) =>
+        {
+            return await ExecuteMutatingFinanceScopeAsync(
+                tenantId,
+                entityId,
+                [PermissionCodes.FinanceJournalPost],
+                "Your active grants for this legal entity do not permit cancelling manual journal requests.",
+                userManager,
+                scopeExecutor,
+                httpContext,
+                async (scope, actorUserId, innerCt) =>
+                {
+                    var outcome = await JournalRequestCoordinator.CancelAsync(
+                        db,
+                        new CancelJournalRequestCommand(tenantId, entityId, journalRequestId, actorUserId, scope.EvaluatedAtUtc),
+                        innerCt);
+
+                    if (!outcome.Succeeded || outcome.Request is null)
+                    {
+                        throw new AbortedFinanceException(outcome.FailureHttpStatus, outcome.ErrorCode ?? "journal_request_cancel_failed", outcome.ErrorDetail ?? "Failed cancelling journal request.");
+                    }
+
+                    var dto = await BuildJournalRequestDetailDtoAsync(db, outcome.Request, outcome.Lines, actorUserId, scope.EffectivePermissions, innerCt);
+                    return Results.Ok(dto);
+                },
+                ct);
+        })
+        .RequireAuthorization()
+        .WithName("CancelJournalRequest")
+        .Produces<JournalRequestDetailDto>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
+        .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+        .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+    }
+
+    private static async Task<JournalRequestDetailDto> BuildJournalRequestDetailDtoAsync(
+        AtheraDbContext db,
+        JournalRequest request,
+        IReadOnlyList<JournalRequestLine> lines,
+        Guid actorUserId,
+        IReadOnlyList<string> effectivePermissions,
+        CancellationToken ct)
+    {
+        var accountIds = lines.Select(l => l.AccountId).Distinct().ToList();
+        var accounts = await db.GlAccounts
+            .AsNoTracking()
+            .Where(a => a.TenantId == request.TenantId && a.LegalEntityId == request.LegalEntityId && accountIds.Contains(a.AccountId))
+            .ToDictionaryAsync(a => a.AccountId, a => new { a.AccountCode, a.Name }, ct);
+
+        var journalIds = new[] { request.PostedJournalId, request.AutoReversalJournalId, request.ReversalOfJournalId }
+            .Where(id => id.HasValue)
+            .Select(id => id!.Value)
+            .Distinct()
+            .ToList();
+        var journalNumbers = await db.JournalEntries
+            .AsNoTracking()
+            .Where(j => j.TenantId == request.TenantId && j.LegalEntityId == request.LegalEntityId && journalIds.Contains(j.JournalId))
+            .ToDictionaryAsync(j => j.JournalId, j => j.JournalNumber, ct);
+
+        var userNames = await (from r in db.JournalRequests.AsNoTracking()
+                               join reqUser in db.UserAccounts.AsNoTracking()
+                                   on r.RequestedByUserId equals reqUser.UserId
+                               join decUser in db.UserAccounts.AsNoTracking()
+                                   on r.DecidedByUserId equals decUser.UserId
+                                   into decUserJoin
+                               from decUser in decUserJoin.DefaultIfEmpty()
+                               where r.TenantId == request.TenantId
+                                   && r.LegalEntityId == request.LegalEntityId
+                                   && r.JournalRequestId == request.JournalRequestId
+                               select new
+                               {
+                                   RequestedByDisplayName = reqUser.DisplayName,
+                                   DecidedByDisplayName = decUser != null ? decUser.DisplayName : null
+                               }).SingleAsync(ct);
+
+        var lineDtos = lines
+            .OrderBy(l => l.LineNumber)
+            .Select(l =>
+            {
+                var account = accounts.GetValueOrDefault(l.AccountId);
+                return new JournalLineDto(
+                    l.LineId,
+                    l.LineNumber,
+                    l.AccountId,
+                    account?.AccountCode ?? string.Empty,
+                    account?.Name ?? string.Empty,
+                    l.Description,
+                    l.DebitAmount,
+                    l.CreditAmount,
+                    l.PartnerId,
+                    l.ItemId,
+                    l.TaxCodeId);
+            })
+            .ToList();
+
+        return new JournalRequestDetailDto(
+            request.JournalRequestId,
+            request.TenantId,
+            request.LegalEntityId,
+            request.Reference,
+            request.Kind,
+            request.Status,
+            request.PostingDate,
+            request.CurrencyCode,
+            request.Description,
+            request.TotalDebit,
+            request.AutoReverseOn,
+            request.ReversalOfJournalId,
+            request.PayloadHash,
+            request.RequestedByUserId,
+            userNames.RequestedByDisplayName,
+            request.RequestedAtUtc,
+            request.DecidedByUserId,
+            userNames.DecidedByDisplayName,
+            request.DecidedAtUtc,
+            request.DecisionReason,
+            request.PostedJournalId,
+            request.AutoReversalJournalId,
+            request.Version,
+            request.PostedJournalId is { } postedId ? journalNumbers.GetValueOrDefault(postedId) : null,
+            request.AutoReversalJournalId is { } autoReversalId ? journalNumbers.GetValueOrDefault(autoReversalId) : null,
+            request.ReversalOfJournalId is { } reversalOfId ? journalNumbers.GetValueOrDefault(reversalOfId) : null,
+            request.Status == JournalRequestStatuses.Pending
+                && actorUserId != request.RequestedByUserId
+                && effectivePermissions.Contains(PermissionCodes.FinanceJournalApprove, StringComparer.Ordinal),
+            request.Status == JournalRequestStatuses.Pending && actorUserId == request.RequestedByUserId,
+            lineDtos);
+    }
+
+    private static async Task<IResult> ExecuteMutatingFinanceScopeAsync(
+        Guid tenantId,
+        Guid entityId,
+        string[] allowedPermissions,
+        string deniedDetail,
+        UserManager<ApplicationUser> userManager,
+        TenantScopeExecutor scopeExecutor,
+        HttpContext httpContext,
+        Func<AuthorizedEntityScope, Guid, CancellationToken, Task<IResult>> action,
+        CancellationToken ct)
+    {
+        HealthAndAuthEndpoints.SetNoStoreHeaders(httpContext);
+        if (!EndpointSupport.TryGetActorUserId(userManager, httpContext, out var actorUserId))
+        {
+            return EndpointSupport.Unauthenticated(httpContext);
+        }
+
+        try
+        {
+            var result = await scopeExecutor.ExecuteInEntityAsync(
+                actorUserId,
+                tenantId,
+                entityId,
+                requiredPermission: null,
+                async (scope, innerCt) =>
+                {
+                    if (!EndpointSupport.HasAnyPermission(scope.EffectivePermissions, allowedPermissions))
+                    {
+                        throw new AbortedFinanceException(StatusCodes.Status403Forbidden, "insufficient_entity_permission", deniedDetail);
+                    }
+
+                    return await action(scope, actorUserId, innerCt);
+                },
+                ct);
+
+            return result.IsAllowed
+                ? result.Value!
+                : EndpointSupport.MapScopeDenial(httpContext, result.DenialReason, result.ErrorCode);
+        }
+        catch (AbortedFinanceException abEx)
+        {
+            return MapFinanceFailure(httpContext, abEx.StatusCode, abEx.ErrorCode, abEx.ErrorDetail);
+        }
+        catch (Exception ex) when (IsUniqueConstraintViolation(ex))
+        {
+            var pgEx = (PostgresException)((DbUpdateException)ex).InnerException!;
+            return pgEx.ConstraintName == "ux_journal_requests_live_reference"
+                ? EndpointSupport.Conflict(httpContext, "journal_request_reference_conflict", "A live journal request with the same reference already exists.")
+                : EndpointSupport.Conflict(httpContext, "journal_request_persistence_conflict", "Journal request persistence conflict occurred.");
+        }
+    }
+
+    private static IResult MapFinanceFailure(HttpContext httpContext, int statusCode, string code, string detail) =>
+        statusCode switch
+        {
+            StatusCodes.Status403Forbidden => EndpointSupport.Forbidden(httpContext, code, detail),
+            StatusCodes.Status404NotFound => EndpointSupport.NotFound(httpContext, code, detail),
+            StatusCodes.Status409Conflict => EndpointSupport.Conflict(httpContext, code, detail),
+            _ => EndpointSupport.BadRequest(httpContext, code, detail)
+        };
+
+    private sealed class AbortedFinanceException(int statusCode, string errorCode, string errorDetail) : Exception(errorDetail)
+    {
+        public int StatusCode { get; } = statusCode;
+        public string ErrorCode { get; } = errorCode;
+        public string ErrorDetail { get; } = errorDetail;
     }
 
     private static async Task<IResult> ExecuteFinanceScopeAsync(

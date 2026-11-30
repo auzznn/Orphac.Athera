@@ -84,8 +84,12 @@ export type CreateTaxCodeRequest = components["schemas"]["CreateTaxCodeRequest"]
 export type EvaluateTaxPreviewRequest = components["schemas"]["EvaluateTaxPreviewRequest"];
 export type EvaluateTaxPreviewResponse = components["schemas"]["EvaluateTaxPreviewResponse"];
 export type JournalLineInputDto = components["schemas"]["JournalLineInputDto"];
-export type PostJournalRequest = components["schemas"]["PostJournalRequest"];
-export type ReverseJournalRequest = components["schemas"]["ReverseJournalRequest"];
+export type SubmitJournalRequestRequest = components["schemas"]["SubmitJournalRequestRequest"];
+export type SubmitJournalReversalRequest = components["schemas"]["SubmitJournalReversalRequest"];
+export type DecideJournalRequestRequest = components["schemas"]["DecideJournalRequestRequest"];
+export type JournalRequestDetailDto = components["schemas"]["JournalRequestDetailDto"];
+export type JournalRequestListItemDto = components["schemas"]["JournalRequestListItemDto"];
+export type PagedJournalRequestsResponse = components["schemas"]["PagedJournalRequestsResponse"];
 export type JournalListItemDto = components["schemas"]["JournalListItemDto"];
 export type PagedJournalsResponse = components["schemas"]["PagedJournalsResponse"];
 export type JournalLineDto = components["schemas"]["JournalLineDto"];
@@ -1352,14 +1356,14 @@ export async function fetchJournalDetail(
   return data;
 }
 
-export async function postJournal(
+export async function submitJournalRequest(
   tenantId: string,
   entityId: string,
-  payload: PostJournalRequest,
-): Promise<JournalDetailDto> {
+  payload: SubmitJournalRequestRequest,
+): Promise<JournalRequestDetailDto> {
   const csrf = await ensureCsrfToken();
   const { data, error, response } = await rawClient.POST(
-    "/api/workspaces/{tenantId}/entities/{entityId}/finance/journals",
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/journal-requests",
     {
       params: { path: { tenantId, entityId } },
       headers: { "X-CSRF-Token": csrf },
@@ -1375,19 +1379,108 @@ export async function postJournal(
   return data;
 }
 
-export async function reverseJournal(
+export async function submitJournalReversalRequest(
   tenantId: string,
   entityId: string,
   journalId: string,
-  payload: ReverseJournalRequest,
-): Promise<JournalDetailDto> {
+  payload: SubmitJournalReversalRequest,
+): Promise<JournalRequestDetailDto> {
   const csrf = await ensureCsrfToken();
   const { data, error, response } = await rawClient.POST(
-    "/api/workspaces/{tenantId}/entities/{entityId}/finance/journals/{journalId}/reverse",
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/journals/{journalId}/reversal-requests",
     {
       params: { path: { tenantId, entityId, journalId } },
       headers: { "X-CSRF-Token": csrf },
       body: payload,
+      cache: "no-store",
+    },
+  );
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function listJournalRequests(
+  tenantId: string,
+  entityId: string,
+  filters?: {
+    status?: string;
+    page?: number;
+    pageSize?: number;
+  },
+): Promise<PagedJournalRequestsResponse> {
+  const { data, error, response } = await rawClient.GET(
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/journal-requests",
+    {
+      params: {
+        path: { tenantId, entityId },
+        query: {
+          status: filters?.status || undefined,
+          page: filters?.page ?? 1,
+          pageSize: filters?.pageSize ?? 25,
+        },
+      },
+      cache: "no-store",
+    },
+  );
+  if (error || !data) throw extractProblemError(error, (response as Response).status);
+  return data;
+}
+
+export async function getJournalRequest(
+  tenantId: string,
+  entityId: string,
+  journalRequestId: string,
+): Promise<JournalRequestDetailDto> {
+  const { data, error, response } = await rawClient.GET(
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/journal-requests/{journalRequestId}",
+    {
+      params: { path: { tenantId, entityId, journalRequestId } },
+      cache: "no-store",
+    },
+  );
+  if (error || !data) throw extractProblemError(error, (response as Response).status);
+  return data;
+}
+
+export async function decideJournalRequest(
+  tenantId: string,
+  entityId: string,
+  journalRequestId: string,
+  payload: DecideJournalRequestRequest,
+): Promise<JournalRequestDetailDto> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST(
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/journal-requests/{journalRequestId}/decision",
+    {
+      params: { path: { tenantId, entityId, journalRequestId } },
+      headers: { "X-CSRF-Token": csrf },
+      body: payload,
+      cache: "no-store",
+    },
+  );
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function cancelJournalRequest(
+  tenantId: string,
+  entityId: string,
+  journalRequestId: string,
+): Promise<JournalRequestDetailDto> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST(
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/journal-requests/{journalRequestId}/cancel",
+    {
+      params: { path: { tenantId, entityId, journalRequestId } },
+      headers: { "X-CSRF-Token": csrf },
       cache: "no-store",
     },
   );

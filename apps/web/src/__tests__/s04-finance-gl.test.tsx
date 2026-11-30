@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import FinancePage from "@/app/(shell)/w/[tenantId]/[entityId]/finance/page";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 import type {
@@ -10,6 +10,8 @@ import type {
   FinancialPeriodListResponse,
   GlAccountListResponse,
   JournalDetailDto,
+  JournalRequestDetailDto,
+  PagedJournalRequestsResponse,
   PagedJournalsResponse,
   TaxCodeListResponse,
 } from "@/lib/api/client";
@@ -231,6 +233,70 @@ const journalDetailPayload: JournalDetailDto = {
   ],
 };
 
+const journalRequestDetailPayload: JournalRequestDetailDto = {
+  journalRequestId: "jrq-1",
+  tenantId: TENANT_ID,
+  legalEntityId: ENTITY_ID,
+  reference: "JRN-MANUAL-TEST-001",
+  kind: "STANDARD",
+  status: "PENDING",
+  postingDate: "2026-11-18",
+  currencyCode: "IDR",
+  description: "Biaya operasional kantor",
+  totalDebit: 250000,
+  autoReverseOn: null,
+  reversalOfJournalId: null,
+  payloadHash: "hash",
+  requestedByUserId: mockUser.userId,
+  requestedByDisplayName: "Siti Rahayu",
+  requestedAtUtc: "2026-11-18T00:00:00Z",
+  decidedByUserId: null,
+  decidedByDisplayName: null,
+  decidedAtUtc: null,
+  decisionReason: null,
+  postedJournalId: null,
+  autoReversalJournalId: null,
+  version: 1,
+  postedJournalNumber: null,
+  autoReversalJournalNumber: null,
+  reversalOfJournalNumber: null,
+  canDecide: false,
+  canCancel: true,
+  lines: journalDetailPayload.lines,
+};
+
+const journalRequestsPayload: PagedJournalRequestsResponse = {
+  items: [
+    {
+      journalRequestId: journalRequestDetailPayload.journalRequestId,
+      reference: journalRequestDetailPayload.reference,
+      kind: journalRequestDetailPayload.kind,
+      status: journalRequestDetailPayload.status,
+      postingDate: journalRequestDetailPayload.postingDate,
+      currencyCode: journalRequestDetailPayload.currencyCode,
+      description: journalRequestDetailPayload.description,
+      totalDebit: journalRequestDetailPayload.totalDebit,
+      autoReverseOn: null,
+      reversalOfJournalId: null,
+      requestedByUserId: journalRequestDetailPayload.requestedByUserId,
+      requestedByDisplayName: journalRequestDetailPayload.requestedByDisplayName,
+      requestedAtUtc: journalRequestDetailPayload.requestedAtUtc,
+      decidedByUserId: null,
+      decidedByDisplayName: null,
+      decidedAtUtc: null,
+      postedJournalId: null,
+      autoReversalJournalId: null,
+    },
+  ],
+  totalCount: 1,
+  page: 1,
+  pageSize: 40,
+};
+
+const submitJournalRequestMock = vi.hoisted(() => vi.fn());
+const getJournalRequestMock = vi.hoisted(() => vi.fn());
+const fetchJournalsMock = vi.hoisted(() => vi.fn());
+
 vi.mock("next/navigation", () => ({
   useRouter: () => mockRouter,
   useParams: () => mockParams,
@@ -250,12 +316,30 @@ vi.mock("@/lib/api/client", async () => {
     fetchFinancialPeriods: async () => periodsPayload,
     fetchAccountMappings: async () => mappingsPayload,
     fetchTaxCodes: async () => taxPayload,
-    fetchJournals: async () => journalsPayload,
+    fetchJournals: fetchJournalsMock,
     fetchJournalDetail: async () => journalDetailPayload,
+    listJournalRequests: async () => journalRequestsPayload,
+    getJournalRequest: getJournalRequestMock,
+    submitJournalRequest: submitJournalRequestMock,
   };
 });
 
+async function pageSubmitBalancedRequest() {
+  fireEvent.change(document.getElementById("journal-source-key")!, { target: { value: "JRN-MANUAL-TEST-001" } });
+  fireEvent.change(document.getElementById("journal-memo")!, { target: { value: "Biaya operasional kantor" } });
+  fireEvent.click(screen.getByRole("button", { name: /Ajukan jurnal|Submit journal for approval/ }));
+}
+
 describe("S04 Finance & GL UI", () => {
+  beforeEach(() => {
+    submitJournalRequestMock.mockReset();
+    submitJournalRequestMock.mockResolvedValue(journalRequestDetailPayload);
+    getJournalRequestMock.mockReset();
+    getJournalRequestMock.mockResolvedValue(journalRequestDetailPayload);
+    fetchJournalsMock.mockReset();
+    fetchJournalsMock.mockResolvedValue(journalsPayload);
+  });
+
   it("tracks live balanced/unbalanced variance cleanly and supports CoA & Tax tabs", async () => {
     currentPermissions = ["workspace.view", "finance.read", "finance.config.manage", "finance.journal.post"];
 
@@ -309,4 +393,131 @@ describe("S04 Finance & GL UI", () => {
     expect(screen.queryByRole("button", { name: /Posting Jurnal Pembalik/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Lihat Baris & Sumber/ })).toBeInTheDocument();
   });
+
+
+  it("shows a pending journal request and four-eyes notice after submit", async () => {
+    currentPermissions = ["workspace.view", "finance.read", "finance.config.manage", "finance.journal.post", "finance.journal.approve"];
+
+    render(
+      <LocaleProvider>
+        <FinancePage />
+      </LocaleProvider>,
+    );
+
+    expect(await screen.findByText("Permintaan jurnal")).toBeInTheDocument();
+    await pageSubmitBalancedRequest();
+    expect(await screen.findByText(/Orang lain yang memiliki izin persetujuan harus menyetujuinya/)).toBeInTheDocument();
+    expect(await screen.findByText(/Rincian permintaan jurnal/)).toBeInTheDocument();
+    expect(screen.getByText(/Anda menyusun permintaan ini/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Siti Rahayu/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/11111111/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Belum ada keputusan/)).toBeInTheDocument();
+  });
+
+  it("shows approve actions only when the server allows decision", async () => {
+    currentPermissions = ["workspace.view", "finance.read", "finance.journal.approve"];
+
+    render(
+      <LocaleProvider>
+        <FinancePage />
+      </LocaleProvider>,
+    );
+
+    fireEvent.click(await screen.findByText("JRN-MANUAL-TEST-001"));
+    expect(await screen.findByText(/Rincian permintaan jurnal/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Setujui" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Batalkan permintaan" })).toBeInTheDocument();
+  });
+
+  it("offers reversal only for manual GL journals and explains subledger reversal ownership", async () => {
+    currentPermissions = ["workspace.view", "finance.read", "finance.journal.post"];
+
+    render(
+      <LocaleProvider>
+        <FinancePage />
+      </LocaleProvider>,
+    );
+
+    await screen.findByText(/Rincian Baris & Sumber Jurnal/);
+    expect(screen.queryByRole("button", { name: /Ajukan pembalikan/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Jurnal subledger dibalik dari dokumen pemiliknya/)).toBeInTheDocument();
+  });
+
+
+
+  it("shows the reversal-management label only for unreversed manual standard journals", async () => {
+    currentPermissions = ["workspace.view", "finance.read", "finance.journal.post"];
+    const manual = { ...journalsPayload.items[0]!, sourceModule: "GL_MANUAL" };
+    const subledger = {
+      ...journalsPayload.items[0]!,
+      journalId: "jrn-subledger",
+      journalNumber: "JRN-2026-11-00002",
+      sourceModule: "AR",
+    };
+    const reversedManual = {
+      ...journalsPayload.items[0]!,
+      journalId: "jrn-reversed",
+      journalNumber: "JRN-2026-11-00003",
+      sourceModule: "GL_MANUAL",
+      isReversed: true,
+    };
+    fetchJournalsMock.mockResolvedValue({
+      items: [manual, subledger, reversedManual],
+      totalCount: 3,
+      page: 1,
+      pageSize: 40,
+    });
+
+    render(
+      <LocaleProvider>
+        <FinancePage />
+      </LocaleProvider>,
+    );
+
+    await screen.findByText("JRN-2026-11-00003");
+    expect(screen.getAllByText("Rincian & Pembalik")).toHaveLength(1);
+    expect(screen.getAllByText("Lihat Baris & Sumber")).toHaveLength(2);
+  });
+
+  it("shows the control-account server error in the composer", async () => {
+    currentPermissions = ["workspace.view", "finance.read", "finance.journal.post"];
+    submitJournalRequestMock.mockRejectedValueOnce({
+      status: 409,
+      errorCode: "control_account_manual_posting_blocked",
+      title: "Conflict",
+      detail: "control account",
+    });
+
+    render(
+      <LocaleProvider>
+        <FinancePage />
+      </LocaleProvider>,
+    );
+
+    await screen.findByText("Permintaan jurnal");
+    await pageSubmitBalancedRequest();
+    expect(await screen.findByText(/Akun kontrol subledger tidak boleh diposting/)).toBeInTheDocument();
+  });
+
+  it("renders approve and reject actions when canDecide is true", async () => {
+    currentPermissions = ["workspace.view", "finance.read", "finance.journal.approve"];
+    const decidable = {
+      ...journalRequestDetailPayload,
+      requestedByUserId: "22222222-2222-2222-2222-222222222222",
+      canDecide: true,
+      canCancel: false,
+    };
+    getJournalRequestMock.mockResolvedValue(decidable);
+
+    render(
+      <LocaleProvider>
+        <FinancePage />
+      </LocaleProvider>,
+    );
+
+    fireEvent.click(await screen.findByText("JRN-MANUAL-TEST-001"));
+    expect(await screen.findByRole("button", { name: "Setujui" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tolak" })).toBeInTheDocument();
+  });
+
 });

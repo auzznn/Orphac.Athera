@@ -1,0 +1,50 @@
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261130143133_5626
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (12ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test e2e/s04-finance-gl.spec.ts
+
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/s04-finance-gl.spec.ts:41:3 › S04 Financial Configuration and Immutable Posting Kernel › S19-E2E-01 preparer submits, approver approves with step-up, reversal follows the same four-eyes flow (10.3s)
+  ✓  2 [chromium] › e2e/s04-finance-gl.spec.ts:128:3 › S04 Financial Configuration and Immutable Posting Kernel › S04-E2E-02 U2 on NUSA-SBY sees read-only GL, U1 gets 403 on NUSA-JKT finance and 404 on SMDR (2.8s)
+
+  2 passed (19.5s)
+
+### Rework verification: display names and journal action labels
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261130144819_8468
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (12ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test e2e/s04-finance-gl.spec.ts
+
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/s04-finance-gl.spec.ts:41:3 › S04 Financial Configuration and Immutable Posting Kernel › S19-E2E-01 preparer submits, approver approves with step-up, reversal follows the same four-eyes flow (10.7s)
+  ✓  2 [chromium] › e2e/s04-finance-gl.spec.ts:128:3 › S04 Financial Configuration and Immutable Posting Kernel › S04-E2E-02 U2 on NUSA-SBY sees read-only GL, U1 gets 403 on NUSA-JKT finance and 404 on SMDR (2.7s)
+
+  2 passed (21.1s)

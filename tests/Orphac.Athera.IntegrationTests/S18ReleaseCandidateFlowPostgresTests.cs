@@ -101,14 +101,16 @@ public sealed class S18ReleaseCandidateFlowPostgresTests
         }
 
         // 0. Opening capital journal via API: Dr 1110 5,000,000 / Cr 3100 5,000,000
-        var capRes = await controller.PostAsJsonAsync($"{baseUrl}/finance/journals", new PostJournalRequest(
-            new DateOnly(2026, 11, 2), "IDR", "Setoran modal awal RC",
-            "FINANCE", "MANUAL_JOURNAL", "RC-CAP-01", "rc-cap-1",
-            [
-                new JournalLineInputDto(world.CashAccountId, "Kas modal awal", 5_000_000m, 0m, null, null, null),
-                new JournalLineInputDto(world.EquityAccountId, "Modal disetor", 0m, 5_000_000m, null, null, null)
-            ]));
-        Assert.Equal(HttpStatusCode.Created, capRes.StatusCode);
+        _ = await ManualJournalTestFlow.SubmitAndApproveAsync(
+            apClerk,
+            controller,
+            $"{baseUrl}/finance",
+            new SubmitJournalRequestRequest(
+                "RC-CAP-01", new DateOnly(2026, 11, 2), "IDR", "Setoran modal awal RC",
+                [
+                    new JournalLineInputDto(world.CashAccountId, "Kas modal awal", 5_000_000m, 0m, null, null, null),
+                    new JournalLineInputDto(world.EquityAccountId, "Modal disetor", 0m, 5_000_000m, null, null, null)
+                ], null));
         Assert.Equal(1, await JournalCountAsync());
 
         // 1. PO 100 PCS @ 50,000; buyer submits, buyer self-approve rejected, controller approves
@@ -369,13 +371,12 @@ public sealed class S18ReleaseCandidateFlowPostgresTests
         Assert.Equal(HttpStatusCode.OK, (await controller.PostAsJsonAsync(
             $"{reportsBase}/periods/{world.PeriodNovId:D}/close", new ClosePeriodRequest("RC01 close", true))).StatusCode);
 
-        var closedPost = await controller.PostAsJsonAsync($"{baseUrl}/finance/journals", new PostJournalRequest(
-            new DateOnly(2026, 11, 20), "IDR", "Post into closed period",
-            "FINANCE", "MANUAL_JOURNAL", "RC-CLOSED-1", "rc-closed-1",
+        var closedPost = await controller.PostAsJsonAsync($"{baseUrl}/finance/journal-requests", new SubmitJournalRequestRequest(
+            "RC-CLOSED-1", new DateOnly(2026, 11, 20), "IDR", "Post into closed period",
             [
                 new JournalLineInputDto(world.CashAccountId, "Dr", 10_000m, 0m, null, null, null),
                 new JournalLineInputDto(world.EquityAccountId, "Cr", 0m, 10_000m, null, null, null)
-            ]));
+            ], null));
         Assert.True((int)closedPost.StatusCode >= 400 && (int)closedPost.StatusCode < 500,
             $"Expected 4xx for closed-period post, got {closedPost.StatusCode}");
 
@@ -462,6 +463,10 @@ public sealed class S18ReleaseCandidateFlowPostgresTests
         {
             db.EntityAccessGrants.Add(EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, apClerkId, p, now, null, now));
         }
+        foreach (var p in new[] { PermissionCodes.FinanceRead, PermissionCodes.FinanceJournalPost })
+        {
+            db.EntityAccessGrants.Add(EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, apClerkId, p, now, null, now));
+        }
 
         foreach (var p in new[]
         {
@@ -469,7 +474,7 @@ public sealed class S18ReleaseCandidateFlowPostgresTests
             PermissionCodes.ProcurementRead, PermissionCodes.ProcurementApprove,
             PermissionCodes.ReceivingRead, PermissionCodes.InventoryRead,
             PermissionCodes.SalesRead, PermissionCodes.SalesApprove,
-            PermissionCodes.FinanceRead, PermissionCodes.FinanceConfigManage, PermissionCodes.FinanceJournalPost,
+            PermissionCodes.FinanceRead, PermissionCodes.FinanceConfigManage, PermissionCodes.FinanceJournalPost, PermissionCodes.FinanceJournalApprove,
             PermissionCodes.ApRead, PermissionCodes.ApManage, PermissionCodes.ApApprove, PermissionCodes.ApPost,
             PermissionCodes.ApprovalRequest, PermissionCodes.ApprovalDecide
         })

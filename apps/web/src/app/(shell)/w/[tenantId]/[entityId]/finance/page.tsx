@@ -44,13 +44,20 @@ import {
   GlAccountListResponse,
   JournalDetailDto,
   PagedJournalsResponse,
-  postJournal,
-  reverseJournal,
+  PagedJournalRequestsResponse,
+  JournalRequestDetailDto,
+  submitJournalRequest,
+  submitJournalReversalRequest,
+  listJournalRequests,
+  getJournalRequest,
+  decideJournalRequest,
+  cancelJournalRequest,
   TaxCodeListResponse,
   updateGlAccount,
   upsertAccountMapping,
 } from "@/lib/api/client";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { useSessionUser } from "@/components/AppShell";
 import { formatIdr, formatJakartaDateTime } from "@/lib/i18n/messages";
 
 type FinanceTab = "journals" | "coa" | "tax";
@@ -131,6 +138,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const router = useRouter();
   const routerRef = useRef(router);
   const { locale, t } = useLocale();
+  const user = useSessionUser();
 
   const [detail, setDetail] = useState<EntityWorkspaceDetailResponse | null>(null);
   const [accountsData, setAccountsData] = useState<GlAccountListResponse | null>(null);
@@ -140,6 +148,16 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const [journalsData, setJournalsData] = useState<PagedJournalsResponse | null>(null);
   const [selectedJournal, setSelectedJournal] = useState<JournalDetailDto | null>(null);
   const [selectedJournalId, setSelectedJournalId] = useState<string | null>(null);
+  const [journalRequestsData, setJournalRequestsData] = useState<PagedJournalRequestsResponse | null>(null);
+  const [selectedJournalRequest, setSelectedJournalRequest] = useState<JournalRequestDetailDto | null>(null);
+  const [selectedJournalRequestId, setSelectedJournalRequestId] = useState<string | null>(null);
+  const [journalRequestStatusFilter, setJournalRequestStatusFilter] = useState("");
+  const [journalRequestsError, setJournalRequestsError] = useState<string | null>(null);
+  const [decisionNote, setDecisionNote] = useState("");
+  const [decisionError, setDecisionError] = useState<string | null>(null);
+  const [decisionBusy, setDecisionBusy] = useState<"approve" | "reject" | "cancel" | null>(null);
+  const [submittedRequestNotice, setSubmittedRequestNotice] = useState(false);
+  const [reversalRequestNotice, setReversalRequestNotice] = useState(false);
 
   const [activeTab, setActiveTab] = useState<FinanceTab>("journals");
   const [loading, setLoading] = useState(true);
@@ -165,6 +183,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
     message: string;
   } | null>(null);
   const [composerBusy, setComposerBusy] = useState(false);
+  const [autoReverseOn, setAutoReverseOn] = useState("");
 
   // Reversal state
   const [reversalDate, setReversalDate] = useState("2026-11-18");
@@ -268,8 +287,16 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         page: 1,
         pageSize: 40,
       }),
+      listJournalRequests(tenantId, entityId, {
+        status: journalRequestStatusFilter || undefined,
+        page: 1,
+        pageSize: 40,
+      }).catch((err) => {
+        if (active) setJournalRequestsError(resolveError(err as ApiProblemError));
+        return null;
+      }),
     ])
-      .then(([entityRes, accRes, perRes, mapRes, taxRes, jrnRes]) => {
+      .then(([entityRes, accRes, perRes, mapRes, taxRes, jrnRes, reqRes]) => {
         if (!active) return;
         setDetail(entityRes);
         setAccountsData(accRes);
@@ -277,6 +304,10 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         setMappingsData(mapRes);
         setTaxData(taxRes);
         setJournalsData(jrnRes);
+        if (reqRes) {
+          setJournalRequestsData(reqRes);
+          setJournalRequestsError(null);
+        }
         setProblem(null);
         setLoadError(null);
 
@@ -330,7 +361,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
     return () => {
       active = false;
     };
-  }, [tenantId, entityId, searchText, periodFilter, kindFilter, reloadNonce]);
+  }, [tenantId, entityId, searchText, periodFilter, kindFilter, journalRequestStatusFilter, reloadNonce, resolveError]);
 
   useEffect(() => {
     if (!selectedJournalId) {
@@ -354,6 +385,24 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
     };
   }, [tenantId, entityId, selectedJournalId, resolveError]);
 
+  useEffect(() => {
+    if (!selectedJournalRequestId) return;
+    let active = true;
+    getJournalRequest(tenantId, entityId, selectedJournalRequestId)
+      .then((res) => {
+        if (!active) return;
+        setSelectedJournalRequest(res);
+        setDecisionError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setJournalRequestsError(resolveError(err as ApiProblemError));
+      });
+    return () => {
+      active = false;
+    };
+  }, [tenantId, entityId, selectedJournalRequestId, resolveError]);
+
   async function handlePostJournal(e: React.FormEvent) {
     e.preventDefault();
     if (!detail) return;
@@ -372,15 +421,14 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
     setComposerBusy(true);
     setComposerError(null);
+    setSubmittedRequestNotice(false);
     try {
-      const created = await postJournal(tenantId, entityId, {
+      const created = await submitJournalRequest(tenantId, entityId, {
+        reference: sourceEventKey.trim(),
         postingDate,
         currencyCode: detail.entity.functionalCurrencyCode,
         description: memo.trim(),
-        sourceModule: "MANUAL_GL",
-        sourceDocumentType: "MANUAL_JOURNAL",
-        sourceDocumentId: sourceEventKey.trim(),
-        sourceEventKey: sourceEventKey.trim(),
+        autoReverseOn: autoReverseOn || null,
         lines: draftLines.map((l) => ({
           accountId: l.accountId,
           description: l.description.trim() || null,
@@ -393,15 +441,17 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       });
       setSourceEventKey("");
       setMemo("");
-      setSelectedJournalId(created.journalId);
-      setSelectedJournal(created);
+      setAutoReverseOn("");
+      setSelectedJournalRequestId(created.journalRequestId);
+      setSelectedJournalRequest(created);
+      setSubmittedRequestNotice(true);
       setReloadNonce((n) => n + 1);
     } catch (err) {
       const apiErr = err as ApiProblemError;
       const field =
         apiErr.errorCode === "period_closed" || apiErr.errorCode === "period_not_found_for_date"
           ? "date"
-          : apiErr.errorCode === "duplicate_posting_source_conflict"
+          : apiErr.errorCode === "journal_request_reference_conflict"
             ? "sourceKey"
             : "form";
       setComposerError({ field, message: resolveError(apiErr) });
@@ -424,14 +474,16 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
     setReversalBusy(true);
     setReversalError(null);
+    setReversalRequestNotice(false);
     try {
-      const rev = await reverseJournal(tenantId, entityId, selectedJournal.journalId, {
+      const req = await submitJournalReversalRequest(tenantId, entityId, selectedJournal.journalId, {
         reversalPostingDate: reversalDate,
         reason: reversalReason.trim(),
       });
       setReversalReason("");
-      setSelectedJournalId(rev.journalId);
-      setSelectedJournal(rev);
+      setSelectedJournalRequestId(req.journalRequestId);
+      setSelectedJournalRequest(req);
+      setReversalRequestNotice(true);
       setReloadNonce((n) => n + 1);
     } catch (err) {
       const apiErr = err as ApiProblemError;
@@ -442,6 +494,47 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       setReversalError({ field, message: resolveError(apiErr) });
     } finally {
       setReversalBusy(false);
+    }
+  }
+
+  async function handleJournalRequestDecision(decision: "APPROVED" | "REJECTED") {
+    if (!selectedJournalRequest) return;
+    if (decision === "REJECTED" && !decisionNote.trim()) {
+      setDecisionError(t.finance.journalRequests.rejectReasonLabel);
+      return;
+    }
+    setDecisionBusy(decision === "APPROVED" ? "approve" : "reject");
+    setDecisionError(null);
+    try {
+      const updated = await decideJournalRequest(tenantId, entityId, selectedJournalRequest.journalRequestId, {
+        decision,
+        reason: decisionNote.trim() || null,
+      });
+      setSelectedJournalRequest(updated);
+      setDecisionNote("");
+      if (updated.postedJournalId) {
+        setSelectedJournalId(updated.postedJournalId);
+      }
+      setReloadNonce((n) => n + 1);
+    } catch (err) {
+      setDecisionError(resolveError(err as ApiProblemError));
+    } finally {
+      setDecisionBusy(null);
+    }
+  }
+
+  async function handleCancelJournalRequest() {
+    if (!selectedJournalRequest) return;
+    setDecisionBusy("cancel");
+    setDecisionError(null);
+    try {
+      const updated = await cancelJournalRequest(tenantId, entityId, selectedJournalRequest.journalRequestId);
+      setSelectedJournalRequest(updated);
+      setReloadNonce((n) => n + 1);
+    } catch (err) {
+      setDecisionError(resolveError(err as ApiProblemError));
+    } finally {
+      setDecisionBusy(null);
     }
   }
 
@@ -735,6 +828,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
   const canManageConfig = detail.effectivePermissions.includes("finance.config.manage");
   const canPost = detail.effectivePermissions.includes("finance.journal.post");
+  const canApproveJournal = detail.effectivePermissions.includes("finance.journal.approve");
   const postableAccounts = accountsData.items.filter((a) => a.allowPosting && a.status === "ACTIVE");
   const headerAccounts = accountsData.items.filter((a) => a.accountCategory === "HEADER_GROUP");
 
@@ -745,6 +839,19 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const draftCreditTotal = draftCreditMinor / 10_000;
   const draftDelta = draftDeltaMinor / 10_000;
   const isDraftBalanced = draftDebitMinor > 0 && draftDeltaMinor === 0;
+  const requestStatusLabel = (status: string) =>
+    status === "PENDING"
+      ? t.finance.journalRequests.statusPending
+      : status === "APPROVED"
+        ? t.finance.journalRequests.statusApproved
+        : status === "REJECTED"
+          ? t.finance.journalRequests.statusRejected
+          : status === "CANCELLED"
+            ? t.finance.journalRequests.statusCancelled
+            : status;
+  const requestKindLabel = (kind: string) =>
+    kind === "REVERSAL" ? t.finance.journalRequests.kindReversal : t.finance.journalRequests.kindStandard;
+  const sourceModuleLabel = (sourceModule: string) => t.reports.sourceModuleLabels[sourceModule] ?? sourceModule;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -905,7 +1012,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
                   <div className="sm:col-span-4">
                     <label htmlFor="journal-source-key" className="block text-xs font-semibold text-pebble">
-                      {t.finance.sourceKeyLabel}
+                      {t.finance.journalRequests.referenceLabel}
                     </label>
                     <input
                       id="journal-source-key"
@@ -915,7 +1022,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         setSourceEventKey(e.target.value);
                         if (composerError) setComposerError(null);
                       }}
-                      placeholder={t.finance.sourceKeyPlaceholder}
+                      placeholder={t.finance.journalRequests.referencePlaceholder}
                       aria-invalid={composerError?.field === "sourceKey"}
                       aria-describedby={composerError?.field === "sourceKey" ? "composer-error" : undefined}
                       className={`font-code mt-1.5 h-10 w-full rounded-sm border bg-surface px-3 text-sm text-ink ${
@@ -947,6 +1054,25 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           : "border-control"
                       }`}
                     />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+                  <div className="sm:col-span-4">
+                    <label htmlFor="journal-auto-reverse" className="block text-xs font-semibold text-pebble">
+                      {t.finance.journalRequests.autoReverseLabel}
+                    </label>
+                    <input
+                      id="journal-auto-reverse"
+                      type="date"
+                      value={autoReverseOn}
+                      onChange={(e) => setAutoReverseOn(e.target.value)}
+                      aria-describedby="journal-auto-reverse-hint"
+                      className="font-code mt-1.5 h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
+                    />
+                    <p id="journal-auto-reverse-hint" className="mt-1 text-xs leading-relaxed text-pebble">
+                      {t.finance.journalRequests.autoReverseHint}
+                    </p>
                   </div>
                 </div>
 
@@ -1091,6 +1217,12 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   </span>
                 </div>
 
+                {submittedRequestNotice ? (
+                  <p role="status" className="rounded-sm bg-ok-wash px-3 py-2.5 text-xs font-medium text-ok">
+                    {t.finance.journalRequests.submittedNotice}
+                  </p>
+                ) : null}
+
                 {composerError ? (
                   <p id="composer-error" role="alert" className="text-xs font-medium text-danger">
                     {composerError.message}
@@ -1127,6 +1259,213 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   </button>
                 </div>
               </form>
+            </section>
+          ) : null}
+
+          <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+              <div>
+                <h2 className="text-xs font-semibold text-ink">{t.finance.journalRequests.sectionTitle}</h2>
+                <p className="mt-0.5 text-xs text-pebble">{t.finance.journalRequests.sectionLead}</p>
+              </div>
+              <select
+                aria-label={t.finance.journalRequests.statusFilterAll}
+                value={journalRequestStatusFilter}
+                onChange={(e) => setJournalRequestStatusFilter(e.target.value)}
+                className="min-h-9 rounded-sm border border-control bg-surface px-2.5 text-xs font-medium text-ink"
+              >
+                <option value="">{t.finance.journalRequests.statusFilterAll}</option>
+                <option value="PENDING">{t.finance.journalRequests.statusPending}</option>
+                <option value="APPROVED">{t.finance.journalRequests.statusApproved}</option>
+                <option value="REJECTED">{t.finance.journalRequests.statusRejected}</option>
+                <option value="CANCELLED">{t.finance.journalRequests.statusCancelled}</option>
+              </select>
+            </div>
+
+            {journalRequestsError ? (
+              <div role="alert" className="px-4 py-6 text-sm text-danger">{journalRequestsError}</div>
+            ) : !journalRequestsData ? (
+              <div className="px-4 py-6 text-sm text-pebble">{t.finance.journalRequests.loading}</div>
+            ) : journalRequestsData.items.length === 0 ? (
+              <div className="px-4 py-8 text-center text-sm text-pebble">{t.finance.journalRequests.empty}</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="block w-full border-collapse text-left text-[13px] md:table">
+                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                    <tr>
+                      <th scope="col" className="px-3 py-2.5">{t.finance.journalRequests.colReference}</th>
+                      <th scope="col" className="px-3 py-2.5">{t.finance.journalRequests.colKind}</th>
+                      <th scope="col" className="px-3 py-2.5">{t.finance.journalRequests.colPostingDate}</th>
+                      <th scope="col" className="px-3 py-2.5 text-right">{t.finance.journalRequests.colAmount}</th>
+                      <th scope="col" className="px-3 py-2.5">{t.finance.journalRequests.colStatus}</th>
+                      <th scope="col" className="px-3 py-2.5">{t.finance.journalRequests.colPreparer}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="block md:table-row-group">
+                    {journalRequestsData.items.map((req) => (
+                      <tr
+                        key={req.journalRequestId}
+                        className={`block border-b border-hairline p-4 last:border-b-0 md:table-row md:p-0 ${
+                          selectedJournalRequestId === req.journalRequestId ? "bg-cobalt-wash" : ""
+                        }`}
+                      >
+                        <td className="block pb-1.5 md:table-cell md:px-3 md:py-3">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedJournalRequestId(req.journalRequestId)}
+                            className="font-code text-left text-xs font-semibold text-ink underline decoration-hairline underline-offset-4 hover:text-cobalt-deep"
+                          >
+                            {req.reference}
+                          </button>
+                          <div className="mt-0.5 text-xs text-pebble">{req.description}</div>
+                        </td>
+                        <td className="block pb-1.5 md:table-cell md:px-3 md:py-3">{requestKindLabel(req.kind)}</td>
+                        <td className="font-code block pb-1.5 tabular-nums md:table-cell md:px-3 md:py-3">{req.postingDate}</td>
+                        <td className="font-code block pb-1.5 text-right tabular-nums md:table-cell md:px-3 md:py-3">{formatIdr(Number(req.totalDebit))}</td>
+                        <td className="block pb-1.5 md:table-cell md:px-3 md:py-3">
+                          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+                            req.status === "APPROVED"
+                              ? "bg-ok-wash text-ok"
+                              : req.status === "REJECTED" || req.status === "CANCELLED"
+                                ? "bg-danger-wash text-danger"
+                                : "bg-warn-wash text-warn"
+                          }`}>
+                            {requestStatusLabel(req.status)}
+                          </span>
+                        </td>
+                        <td className="font-code block md:table-cell md:px-3 md:py-3">
+                          {req.requestedByDisplayName}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {selectedJournalRequest ? (
+            <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+              <div className="border-b border-hairline bg-canvas px-4 py-2.5">
+                <h2 className="text-xs font-semibold text-ink">
+                  {t.finance.journalRequests.detailTitle} — <span className="font-code">{selectedJournalRequest.reference}</span>
+                </h2>
+              </div>
+              <div className="space-y-4 p-4">
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <span className="rounded-full bg-warn-wash px-2.5 py-1 font-semibold text-warn">{requestStatusLabel(selectedJournalRequest.status)}</span>
+                  <span className="rounded-full bg-canvas px-2.5 py-1 font-semibold text-pebble">{requestKindLabel(selectedJournalRequest.kind)}</span>
+                  {selectedJournalRequest.postedJournalNumber ? (
+                    <button
+                      type="button"
+                      onClick={() => selectedJournalRequest.postedJournalId && setSelectedJournalId(selectedJournalRequest.postedJournalId)}
+                      className="rounded-full bg-ok-wash px-2.5 py-1 font-semibold text-ok hover:underline"
+                    >
+                      {t.finance.journalRequests.postedJournalLabel}: {selectedJournalRequest.postedJournalNumber}
+                    </button>
+                  ) : null}
+                </div>
+
+                {canApproveJournal && selectedJournalRequest.status === "PENDING" && selectedJournalRequest.requestedByUserId === user.userId ? (
+                  <p role="note" className="rounded-sm bg-warn-wash px-3 py-2.5 text-sm text-warn">
+                    {t.finance.journalRequests.preparerSelfApprovalNotice}
+                  </p>
+                ) : null}
+
+                <div>
+                  <h3 className="text-xs font-semibold text-ink">{t.finance.journalRequests.linesTitle}</h3>
+                  <div className="mt-2 overflow-x-auto rounded-sm border border-hairline">
+                    <table className="w-full border-collapse text-left text-[13px]">
+                      <thead className="border-b border-hairline bg-canvas text-xs font-semibold text-pebble">
+                        <tr>
+                          <th scope="col" className="px-3 py-2">{t.finance.colLineAccount}</th>
+                          <th scope="col" className="px-3 py-2">{t.finance.colLineMemo}</th>
+                          <th scope="col" className="px-3 py-2 text-right">{t.finance.colLineDebit}</th>
+                          <th scope="col" className="px-3 py-2 text-right">{t.finance.colLineCredit}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {selectedJournalRequest.lines.map((line) => (
+                          <tr key={line.lineId} className="border-b border-hairline last:border-b-0">
+                            <td className="px-3 py-2"><span className="font-code font-semibold">{line.accountCode}</span> {line.accountName}</td>
+                            <td className="px-3 py-2 text-pebble">{line.description ?? "—"}</td>
+                            <td className="font-code px-3 py-2 text-right tabular-nums">{Number(line.debitAmount) > 0 ? formatIdr(Number(line.debitAmount)) : "—"}</td>
+                            <td className="font-code px-3 py-2 text-right tabular-nums">{Number(line.creditAmount) > 0 ? formatIdr(Number(line.creditAmount)) : "—"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="rounded-sm border border-hairline bg-canvas p-3">
+                  <h3 className="text-xs font-semibold text-ink">{t.finance.journalRequests.decisionHistoryTitle}</h3>
+                  <p className="mt-1.5 text-sm text-pebble">
+                    {t.finance.journalRequests.preparedByLabel} {selectedJournalRequest.requestedByDisplayName} · {formatJakartaDateTime(selectedJournalRequest.requestedAtUtc, locale)}
+                  </p>
+                  {selectedJournalRequest.decidedAtUtc ? (
+                    <p className="mt-1 text-sm text-pebble">
+                      {t.finance.journalRequests.decidedByLabel} {selectedJournalRequest.decidedByDisplayName} · {formatJakartaDateTime(selectedJournalRequest.decidedAtUtc, locale)}
+                      {selectedJournalRequest.decisionReason ? ` — ${selectedJournalRequest.decisionReason}` : ""}
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-sm text-pebble">{t.finance.journalRequests.noDecision}</p>
+                  )}
+                </div>
+
+                {selectedJournalRequest.status === "PENDING" ? (
+                  <div className="space-y-3 rounded-sm border border-hairline bg-canvas p-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="journal-decision-note" className="block text-xs font-semibold text-pebble">
+                          {t.finance.journalRequests.approveNoteLabel}
+                        </label>
+                        <input
+                          id="journal-decision-note"
+                          type="text"
+                          value={decisionNote}
+                          onChange={(e) => setDecisionNote(e.target.value)}
+                          maxLength={300}
+                          className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-end gap-2">
+                        {selectedJournalRequest.canDecide ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={decisionBusy !== null}
+                              onClick={() => void handleJournalRequestDecision("APPROVED")}
+                              className="inline-flex min-h-10 items-center rounded-sm bg-ink px-4 text-sm font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
+                            >
+                              {decisionBusy === "approve" ? t.finance.journalRequests.decisionBusy : t.finance.journalRequests.approveButton}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={decisionBusy !== null}
+                              onClick={() => void handleJournalRequestDecision("REJECTED")}
+                              className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-danger hover:bg-danger-wash disabled:opacity-60"
+                            >
+                              {decisionBusy === "reject" ? t.finance.journalRequests.decisionBusy : t.finance.journalRequests.rejectButton}
+                            </button>
+                          </>
+                        ) : null}
+                        {selectedJournalRequest.canCancel ? (
+                          <button
+                            type="button"
+                            disabled={decisionBusy !== null}
+                            onClick={() => void handleCancelJournalRequest()}
+                            className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                          >
+                            {decisionBusy === "cancel" ? t.finance.journalRequests.cancelBusy : t.finance.journalRequests.cancelButton}
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                    {decisionError ? <p role="alert" className="text-xs font-medium text-danger">{decisionError}</p> : null}
+                  </div>
+                ) : null}
+              </div>
             </section>
           ) : null}
 
@@ -1241,7 +1580,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           <td className="block min-w-0 pb-2 md:table-cell md:px-3 md:py-3 md:align-top">
                             <div className="text-xs font-medium break-words text-ink">{j.description}</div>
                             <div className="font-code mt-0.5 text-xs break-all text-pebble">
-                              {j.sourceModule} · {j.sourceEventKey}
+                              {sourceModuleLabel(j.sourceModule)} · {j.sourceEventKey}
                             </div>
                           </td>
 
@@ -1260,11 +1599,11 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           <td className="block md:table-cell md:px-3 md:py-3 md:text-right md:align-top">
                             <button
                               type="button"
-                              aria-label={`${canPost ? t.finance.manageButton : t.finance.viewOnlyButton} (${j.journalNumber})`}
+                              aria-label={`${canPost && j.sourceModule === "GL_MANUAL" && j.entryKind === "STANDARD" && !j.isReversed ? t.finance.manageButton : t.finance.viewOnlyButton} (${j.journalNumber})`}
                               onClick={() => setSelectedJournalId(j.journalId)}
                               className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
                             >
-                              {canPost ? t.finance.manageButton : t.finance.viewOnlyButton}
+                              {canPost && j.sourceModule === "GL_MANUAL" && j.entryKind === "STANDARD" && !j.isReversed ? t.finance.manageButton : t.finance.viewOnlyButton}
                             </button>
                           </td>
                         </tr>
@@ -1292,7 +1631,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   <div>
                     <span>{t.finance.sourceTraceLabel}: </span>
                     <span className="font-code text-ink">
-                      {selectedJournal.sourceModule} / {selectedJournal.sourceEventKey}
+                      {sourceModuleLabel(selectedJournal.sourceModule)} / {selectedJournal.sourceEventKey}
                     </span>
                   </div>
                   <div>
@@ -1397,7 +1736,13 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   </table>
                 </div>
 
-                {canPost && selectedJournal.entryKind === "STANDARD" && !selectedJournal.isReversed ? (
+                {selectedJournal.sourceModule !== "GL_MANUAL" ? (
+                  <p className="rounded-sm bg-canvas px-3 py-2.5 text-sm text-pebble">
+                    {t.finance.journalRequests.subledgerReversalNotice}
+                  </p>
+                ) : null}
+
+                {canPost && selectedJournal.sourceModule === "GL_MANUAL" && selectedJournal.entryKind === "STANDARD" && !selectedJournal.isReversed ? (
                   <form
                     onSubmit={handleReverseJournal}
                     noValidate
@@ -1405,7 +1750,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   >
                     <h3 className="flex items-center gap-1.5 text-xs font-semibold text-ink">
                       <RotateCcw className="h-3.5 w-3.5 text-danger" strokeWidth={1.75} aria-hidden="true" />
-                      <span>{t.finance.reverseSectionTitle}</span>
+                      <span>{t.finance.journalRequests.requestReversalTitle}</span>
                     </h3>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
                       <div className="sm:col-span-3">
@@ -1453,10 +1798,15 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           disabled={reversalBusy}
                           className="inline-flex min-h-9 w-full items-center justify-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-danger hover:bg-danger-wash disabled:opacity-60"
                         >
-                          {reversalBusy ? t.finance.reverseBusy : t.finance.reverseButton}
+                          {reversalBusy ? t.finance.journalRequests.requestReversalBusy : t.finance.journalRequests.requestReversalButton}
                         </button>
                       </div>
                     </div>
+                    {reversalRequestNotice ? (
+                      <p role="status" className="rounded-sm bg-ok-wash px-3 py-2.5 text-xs font-medium text-ok">
+                        {t.finance.journalRequests.reversalRequestNotice}
+                      </p>
+                    ) : null}
                     {reversalError ? (
                       <p id="reversal-error" role="alert" className="text-xs font-medium text-danger">
                         {reversalError.message}

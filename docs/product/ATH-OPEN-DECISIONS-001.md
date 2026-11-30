@@ -21,3 +21,21 @@ Status: Live decision register. The coding agent may propose but **cannot unilat
 The BRS is authoritative for **approved directions**: perpetual weighted average; GRNI at valued acceptance; dock custody before valuation; three-way invoice match; immutable posted ledgers; price difference split by remaining coverage; controlled supplier replacement; two-stage payment bank clearing; effective-dated Indonesian tax logic. Numbers, rare exceptions and precise posting conditions explicitly left open in the BRS remain open here.
 
 If a decision blocks a critical transaction, produce a decision request and continue independent UI/schema/test preparation or an unrelated slice, but do not auto-post or create fictional financial evidence.
+
+## Delegated rulings (2026-11-30)
+On the Owner's instruction, OD-01..OD-13 were ruled in `docs/decisions/ATH-CR-017-delegated-accounting-rulings.md`, except **OD-07 (tax), which stays open** pending a qualified Indonesian tax advisor. Where a ruling is more specific than the "safe behavior" column above, the ruling applies. These are delegated rulings, not Owner signatures.
+
+| ID | Decision (post-MVP roadmap `ATH-POST-MVP-SLICES-002`) | Affected slices | Ruling |
+|---|---|---|---|
+| OD-14 | Manual-journal approval and control-account posting | S19 | CR-017 section 5 |
+| OD-15 | Year-end close and retained earnings | S20 | CR-017 section 5 |
+| OD-16 | Close order, reopen cascade, soft-lock override | S21 | CR-017 section 5 |
+| OD-17 | Dimension set and mandatory rules | S23 | CR-017 section 5 |
+| OD-18 | Exchange-rate types, revaluation method, FX accounts | S28-S30 | CR-017 section 5 |
+| OD-19 | Permitted costing methods | S31-S32 | CR-017 section 5 (no LIFO) |
+| OD-20 | Fixed-asset policy | S33 | CR-017 section 5; fiscal groups need the tax advisor |
+| OD-21 | Revenue recognition | S21, S34 | CR-017 section 5 |
+| OD-22 | Consolidation policy | S35-S36 | CR-017 section 5 |
+| OD-23 | Accounting books | S37 | CR-017 section 5 |
+| OD-24 | Statutory reports and filing | S38-S39 | CR-017 section 5; S39 BLOCKED |
+| OD-25 | Bank formats and connectivity | S40-S41 | CR-017 section 5; S41 BLOCKED |
