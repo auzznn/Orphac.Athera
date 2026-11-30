@@ -452,6 +452,65 @@ public static class FinanceEndpoints
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
         .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
 
+        app.MapPost("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/periods/{periodId:guid}/soft-locks", async (
+            Guid tenantId,
+            Guid entityId,
+            Guid periodId,
+            SetPeriodSoftLocksRequest request,
+            UserManager<ApplicationUser> userManager,
+            TenantScopeExecutor scopeExecutor,
+            AtheraDbContext db,
+            HttpContext httpContext,
+            CancellationToken ct) =>
+        {
+            return await ExecuteMutatingFinanceScopeAsync(
+                tenantId,
+                entityId,
+                [PermissionCodes.FinanceConfigManage],
+                "Your active grants for this legal entity do not permit changing period soft locks.",
+                userManager,
+                scopeExecutor,
+                httpContext,
+                async (scope, actorUserId, innerCt) =>
+                {
+                    var period = await db.FinancialPeriods
+                        .FromSqlInterpolated($"SELECT * FROM gl.financial_periods WHERE tenant_id = {tenantId} AND legal_entity_id = {entityId} AND period_id = {periodId} FOR UPDATE")
+                        .SingleOrDefaultAsync(innerCt)
+                        ?? throw new AbortedFinanceException(StatusCodes.Status404NotFound, "period_not_found", "Fiscal period was not found in this legal entity.");
+                    try
+                    {
+                        period.SetSoftLocks(request.ApLocked, request.ArLocked, request.AllLocked, scope.EvaluatedAtUtc);
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        throw new AbortedFinanceException(StatusCodes.Status409Conflict, "period_not_open", ex.Message);
+                    }
+
+                    EndpointSupport.RecordAuditAndOutbox(
+                        db,
+                        tenantId,
+                        entityId,
+                        actorUserId,
+                        "GL_PERIOD_SOFT_LOCKS_CHANGED",
+                        "FINANCIAL_PERIOD",
+                        period.PeriodId.ToString("D"),
+                        $"Soft locks for {period.PeriodCode}: AP={period.ApLocked}, AR={period.ArLocked}, ALL={period.AllLocked}",
+                        "finance.period.soft_locks.v1",
+                        $"gl:period:soft-locks:{period.PeriodId:D}:{period.Version}",
+                        new { period.PeriodId, period.PeriodCode, period.ApLocked, period.ArLocked, period.AllLocked },
+                        scope.EvaluatedAtUtc);
+                    await db.SaveChangesAsync(innerCt);
+                    return Results.Ok(ToPeriodDto(period));
+                },
+                ct);
+        })
+        .RequireAuthorization()
+        .WithName("SetPeriodSoftLocks")
+        .Produces<FinancialPeriodDto>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+        .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+
         app.MapPost("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/periods/{periodId:guid}/close", async (
             Guid tenantId,
             Guid entityId,
@@ -472,51 +531,16 @@ public static class FinanceEndpoints
                 httpContext,
                 async (scope, actorUserId, innerCt) =>
                 {
-                    var period = await db.FinancialPeriods
-                        .SingleOrDefaultAsync(
-                            p => p.TenantId == tenantId && p.LegalEntityId == entityId && p.PeriodId == periodId,
-                            innerCt);
-                    if (period is null)
+                    // One close gate for every close path (S21): same checks as /reports/periods/{id}/close.
+                    var outcome = request.HardLock
+                        ? await AccountingReportsService.LockPeriodPermanentlyAsync(db, tenantId, entityId, periodId, request.Note, actorUserId, scope.EvaluatedAtUtc, innerCt)
+                        : await AccountingReportsService.ClosePeriodAsync(db, tenantId, entityId, periodId, request.Note, actorUserId, scope.EvaluatedAtUtc, innerCt);
+                    if (!outcome.Succeeded)
                     {
-                        return EndpointSupport.NotFound(httpContext, "period_not_found", "Fiscal period was not found in this legal entity.");
+                        return ProblemResults.Create(httpContext, outcome.StatusCode, outcome.ErrorCode!, outcome.Title!, outcome.Detail!);
                     }
 
-                    try
-                    {
-                        if (request.HardLock)
-                        {
-                            period.Lock(actorUserId, request.Note, scope.EvaluatedAtUtc);
-                        }
-                        else
-                        {
-                            period.Close(actorUserId, request.Note, scope.EvaluatedAtUtc);
-                        }
-                    }
-                    catch (InvalidOperationException ex)
-                    {
-                        return MapDomainError(httpContext, ex, "period_not_open", StatusCodes.Status409Conflict);
-                    }
-                    catch (ArgumentException ex)
-                    {
-                        return MapDomainError(httpContext, ex, "invalid_close_note");
-                    }
-
-                    EndpointSupport.RecordAuditAndOutbox(
-                        db,
-                        tenantId,
-                        entityId,
-                        actorUserId,
-                        request.HardLock ? "FINANCIAL_PERIOD_LOCKED" : "FINANCIAL_PERIOD_CLOSED",
-                        "FINANCIAL_PERIOD",
-                        period.PeriodId.ToString("D"),
-                        $"Period {period.PeriodCode} transitioned to {period.Status}",
-                        "finance.period.closed.v1",
-                        $"gl:period:close:{period.PeriodId:D}:{period.Version}",
-                        new { period.PeriodId, period.PeriodCode, period.Status, period.CloseNote },
-                        scope.EvaluatedAtUtc);
-
-                    await db.SaveChangesAsync(innerCt);
-                    return Results.Ok(ToPeriodDto(period));
+                    return Results.Ok(ToPeriodDto(outcome.Period!));
                 },
                 ct);
         })
@@ -648,22 +672,28 @@ public static class FinanceEndpoints
             return await ExecuteMutatingFinanceScopeAsync(
                 tenantId,
                 entityId,
-                [PermissionCodes.FinanceConfigManage],
-                "Your active grants for this legal entity do not permit reopening fiscal years.",
+                [PermissionCodes.FinanceConfigManage, PermissionCodes.FinanceJournalPost],
+                "Your active grants for this legal entity do not permit requesting a fiscal-year reopen.",
                 userManager,
                 scopeExecutor,
                 httpContext,
                 async (scope, actorUserId, innerCt) =>
                 {
-                    var outcome = await FiscalYearService.ReopenAsync(db, tenantId, entityId, scope.Entity.FunctionalCurrencyCode, fiscalYear, request.Reason, actorUserId, scope.EvaluatedAtUtc, innerCt);
-                    return await FiscalYearResultAsync(db, tenantId, entityId, fiscalYear, outcome, innerCt);
+                    // Reopen is a four-eyes request (OD-16); approval runs FiscalYearService.ReopenAsync.
+                    var outcome = await PeriodReopenService.SubmitFiscalYearAsync(db, tenantId, entityId, fiscalYear, request.Reason, actorUserId, scope.EvaluatedAtUtc, innerCt);
+                    if (!outcome.Succeeded)
+                    {
+                        throw new AbortedFinanceException(outcome.FailureHttpStatus, outcome.ErrorCode!, outcome.ErrorDetail!);
+                    }
+
+                    var dto = (await ReportsEndpoints.BuildReopenDtosAsync(db, tenantId, entityId, [outcome.Request!], actorUserId, scope.EffectivePermissions, innerCt)).Single();
+                    return Results.Created($"/api/workspaces/{tenantId:D}/entities/{entityId:D}/reports/reopen-requests/{dto.RequestId:D}", dto);
                 },
                 ct);
         })
         .RequireAuthorization()
-        .RequireRecentAuth()
         .WithName("ReopenFiscalYear")
-        .Produces<FiscalYearDto>(StatusCodes.Status200OK)
+        .Produces<ReopenRequestDto>(StatusCodes.Status201Created)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
@@ -1902,7 +1932,11 @@ public static class FinanceEndpoints
             entry.PostedByUserId,
             entry.PostedAtUtc,
             idempotentReplay,
-            lineDtos);
+            lineDtos,
+            await db.JournalAuditNumbers.AsNoTracking()
+                .Where(a => a.TenantId == tenantId && a.LegalEntityId == entityId && a.JournalId == entry.JournalId)
+                .Select(a => (int?)a.AuditNumber)
+                .SingleOrDefaultAsync(ct));
     }
 
     private static GlAccountDto ToAccountDto(GlAccount a) =>
@@ -1934,7 +1968,10 @@ public static class FinanceEndpoints
             p.ClosedByUserId,
             p.CloseNote,
             p.UpdatedAtUtc,
-            p.Version);
+            p.Version,
+            p.ApLocked,
+            p.ArLocked,
+            p.AllLocked);
 
     private static TaxCodeDto ToTaxCodeDto(TaxCode t) =>
         new(

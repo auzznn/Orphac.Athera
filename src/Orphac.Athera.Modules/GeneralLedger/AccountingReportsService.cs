@@ -477,7 +477,6 @@ public static class AccountingReportsService
         Guid legalEntityId,
         Guid periodId,
         string? note,
-        bool blockOnVariance,
         Guid actorUserId,
         DateTimeOffset nowUtc,
         CancellationToken ct)
@@ -493,23 +492,14 @@ public static class AccountingReportsService
             return PeriodCloseOutcome.Fail(409, "period_not_open", "Period is not open", $"Financial period '{period.PeriodCode}' is currently '{period.Status}'.");
         }
 
-        var lineTotals = await db.JournalLines.AsNoTracking()
-            .Join(db.JournalEntries.AsNoTracking(),
-                l => new { l.TenantId, l.LegalEntityId, l.JournalId },
-                j => new { j.TenantId, j.LegalEntityId, j.JournalId },
-                (l, j) => new { l, j })
-            .Where(x => x.l.TenantId == tenantId && x.l.LegalEntityId == legalEntityId && x.j.PeriodId == period.PeriodId)
-            .GroupBy(x => new { x.l.AccountId, IsYearEnd = x.j.SourceModule == GlSourceModules.YearEnd })
-            .Select(g => new { g.Key.AccountId, g.Key.IsYearEnd, Debit = g.Sum(x => x.l.DebitAmount), Credit = g.Sum(x => x.l.CreditAmount) })
-            .ToListAsync(ct);
-        var projectionTotals = await db.PeriodAccountBalances.AsNoTracking()
-            .Where(b => b.TenantId == tenantId && b.LegalEntityId == legalEntityId && b.PeriodId == period.PeriodId)
-            .GroupBy(b => new { b.AccountId, b.IsYearEnd })
-            .Select(g => new { g.Key.AccountId, g.Key.IsYearEnd, Debit = g.Sum(x => x.DebitTotal), Credit = g.Sum(x => x.CreditTotal) })
-            .ToListAsync(ct);
-        var projectionMatches = lineTotals.Count == projectionTotals.Count && lineTotals.All(l =>
-            projectionTotals.Any(p => p.AccountId == l.AccountId && p.IsYearEnd == l.IsYearEnd && p.Debit == l.Debit && p.Credit == l.Credit));
-        if (!projectionMatches)
+        var earlierOpen = await PeriodCloseChecklistService.EarlierOpenPeriodsAsync(db, period, ct);
+        if (earlierOpen.Count > 0)
+        {
+            return PeriodCloseOutcome.Fail(409, "prior_period_not_closed", "Earlier period still open",
+                $"Close earlier periods first: {string.Join(", ", earlierOpen.Select(p => p.PeriodCode))}.");
+        }
+
+        if (!await PeriodCloseChecklistService.ProjectionMatchesAsync(db, tenantId, legalEntityId, period.PeriodId, ct))
         {
             return PeriodCloseOutcome.Fail(409, "period_balance_projection_mismatch", "Period balance projection mismatch", "The period balance projection does not equal posted journal lines; close is blocked.");
         }
@@ -522,15 +512,27 @@ public static class AccountingReportsService
 
         var variances = snap.Reconciliations.Where(r => r.Status != "RECONCILED").ToList();
         var totalVar = decimal.Round(variances.Sum(v => Math.Abs(v.VarianceAmount)), 2, MidpointRounding.AwayFromZero);
-        if (blockOnVariance && variances.Count > 0)
+        if (variances.Count > 0)
         {
             return PeriodCloseOutcome.Fail(
                 409, "period_close_control_variance", "Control account variance blocks close",
                 $"Found {variances.Count} control variance(s) totaling {totalVar:N2} IDR. Resolve variances before closing.");
         }
 
+        var dispatched = await PeriodCloseChecklistService.DispatchedUninvoicedAsync(db, tenantId, legalEntityId, period.EndDate, ct);
+        if (dispatched.Count > 0)
+        {
+            var ack = await PeriodCloseChecklistService.CurrentAcknowledgementAsync(db, period, ct);
+            if (ack is null || ack.EvidenceHash != PeriodCloseChecklistService.HashLines(dispatched))
+            {
+                return PeriodCloseOutcome.Fail(409, "dispatched_uninvoiced_unacknowledged", "Dispatched-uninvoiced lines not acknowledged",
+                    $"{dispatched.Count} dispatched line(s) are not invoiced by {period.EndDate:yyyy-MM-dd}; acknowledge the current list in the close checklist.");
+            }
+        }
+
         var grniRow = snap.Reconciliations.FirstOrDefault(r => r.PurposeCode == GlMappingPurposes.GrniClearing);
         period.Close(actorUserId, note, nowUtc);
+        await PeriodCloseChecklistService.AssignAuditNumbersAsync(db, period, nowUtc, ct);
 
         var review = PeriodCloseReview.Create(
             Guid.NewGuid(), tenantId, legalEntityId, period.PeriodId, period.PeriodCode,

@@ -1245,7 +1245,7 @@ export async function reopenFiscalYear(
   entityId: string,
   fiscalYear: number,
   reason: string,
-): Promise<FiscalYearDto> {
+): Promise<ReopenRequestDto> {
   const csrf = await ensureCsrfToken();
   const { data, error, response } = await rawClient.POST(
     "/api/workspaces/{tenantId}/entities/{entityId}/finance/fiscal-years/{fiscalYear}/reopen",
@@ -3619,6 +3619,11 @@ export type AccountLedgerDrilldownResponse =
 export type ClosePeriodRequest = components["schemas"]["ClosePeriodRequest"];
 export type LockPeriodRequest = components["schemas"]["LockPeriodRequest"];
 export type ReopenPeriodRequest = components["schemas"]["ReopenPeriodRequest"];
+export type ReopenRequestDto = components["schemas"]["ReopenRequestDto"];
+export type ReopenRequestListResponse = components["schemas"]["ReopenRequestListResponse"];
+export type CloseChecklistDto = components["schemas"]["CloseChecklistDto"];
+export type CloseChecklistItemDto = components["schemas"]["CloseChecklistItemDto"];
+export type DispatchedUninvoicedLineDto = components["schemas"]["DispatchedUninvoicedLineDto"];
 
 export async function fetchAccountingReportsOverview(
   tenantId: string,
@@ -3736,7 +3741,7 @@ export async function reopenReportPeriod(
   entityId: string,
   periodId: string,
   payload: ReopenPeriodRequest,
-): Promise<PeriodCloseReviewDto> {
+): Promise<ReopenRequestDto> {
   const csrf = await ensureCsrfToken();
   const { data, error, response } = await rawClient.POST(
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/periods/{periodId}/reopen",
@@ -3744,6 +3749,108 @@ export async function reopenReportPeriod(
       params: { path: { tenantId, entityId, periodId } },
       headers: { "X-CSRF-Token": csrf },
       body: payload,
+      cache: "no-store",
+    },
+  );
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+// ── S21: Close management ──
+
+export async function fetchCloseChecklist(tenantId: string, entityId: string, periodId: string): Promise<CloseChecklistDto> {
+  const { data, error, response } = await rawClient.GET(
+    "/api/workspaces/{tenantId}/entities/{entityId}/reports/periods/{periodId}/checklist",
+    { params: { path: { tenantId, entityId, periodId } }, cache: "no-store" },
+  );
+  if (error || !data) throw extractProblemError(error, (response as Response).status);
+  return data;
+}
+
+export async function acknowledgeDispatchedUninvoiced(tenantId: string, entityId: string, periodId: string, note: string): Promise<void> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST(
+    "/api/workspaces/{tenantId}/entities/{entityId}/reports/periods/{periodId}/checklist/dispatched-uninvoiced",
+    {
+      params: { path: { tenantId, entityId, periodId } },
+      headers: { "X-CSRF-Token": csrf },
+      body: { note },
+      cache: "no-store",
+    },
+  );
+  if (error) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  
+}
+
+export async function listReopenRequests(tenantId: string, entityId: string, status?: string): Promise<ReopenRequestListResponse> {
+  const { data, error, response } = await rawClient.GET(
+    "/api/workspaces/{tenantId}/entities/{entityId}/reports/reopen-requests",
+    { params: { path: { tenantId, entityId }, query: status ? { status } : undefined }, cache: "no-store" },
+  );
+  if (error || !data) throw extractProblemError(error, (response as Response).status);
+  return data;
+}
+
+export async function decideReopenRequest(
+  tenantId: string,
+  entityId: string,
+  requestId: string,
+  decision: "APPROVED" | "REJECTED",
+  reason: string,
+): Promise<ReopenRequestDto> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST(
+    "/api/workspaces/{tenantId}/entities/{entityId}/reports/reopen-requests/{requestId}/decision",
+    {
+      params: { path: { tenantId, entityId, requestId } },
+      headers: { "X-CSRF-Token": csrf },
+      body: { decision, reason },
+      cache: "no-store",
+    },
+  );
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function cancelReopenRequest(tenantId: string, entityId: string, requestId: string): Promise<ReopenRequestDto> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST(
+    "/api/workspaces/{tenantId}/entities/{entityId}/reports/reopen-requests/{requestId}/cancel",
+    { params: { path: { tenantId, entityId, requestId } }, headers: { "X-CSRF-Token": csrf }, cache: "no-store" },
+  );
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function setPeriodSoftLocks(
+  tenantId: string,
+  entityId: string,
+  periodId: string,
+  locks: { apLocked: boolean; arLocked: boolean; allLocked: boolean },
+): Promise<FinancialPeriodDto> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST(
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/periods/{periodId}/soft-locks",
+    {
+      params: { path: { tenantId, entityId, periodId } },
+      headers: { "X-CSRF-Token": csrf },
+      body: locks,
       cache: "no-store",
     },
   );

@@ -12,10 +12,10 @@ namespace Orphac.Athera.IntegrationTests;
 
 public sealed class S20FiscalYearsPostgresTests
 {
-    private const string Password = "Pass!word1234";
+    internal const string Password = "Pass!word1234";
     private const string TestModule = "S20_TEST";
 
-    private sealed record World(
+    internal sealed record World(
         Guid TenantAId,
         Guid EntityA1Id,
         Guid EntityA2Id,
@@ -33,8 +33,8 @@ public sealed class S20FiscalYearsPostgresTests
         Guid A2CashId,
         Guid A2RevenueId);
 
-    private static string Finance(World w, Guid? entity = null) => $"/api/workspaces/{w.TenantAId:D}/entities/{(entity ?? w.EntityA1Id):D}/finance";
-    private static string Reports(World w) => $"/api/workspaces/{w.TenantAId:D}/entities/{w.EntityA1Id:D}/reports";
+    internal static string Finance(World w, Guid? entity = null) => $"/api/workspaces/{w.TenantAId:D}/entities/{(entity ?? w.EntityA1Id):D}/finance";
+    internal static string Reports(World w) => $"/api/workspaces/{w.TenantAId:D}/entities/{w.EntityA1Id:D}/reports";
 
     [Fact]
     public async Task S20_API_01_ProjectionWrittenAtomicallyAndReadOnlyForRuntimeRole()
@@ -207,7 +207,10 @@ public sealed class S20FiscalYearsPostgresTests
                 VALUES ({w.TenantAId}, {w.EntityA1Id}, 2027, 'CLOSED', 1, now(), {w.ControllerId}, now(), now(), 1)
                 """);
         }
-        var nextClosed = await controller.PostAsJsonAsync($"{Finance(w)}/fiscal-years/2026/reopen", new ReopenFiscalYearRequest("Audit"));
+        // S21: a fiscal-year reopen is a four-eyes request; the next-year check runs when it is approved.
+        using var periodApprover = await PeriodTestFlow.SignInPeriodApproverAsync(fx, factory, w.TenantAId, w.EntityA1Id, "period.approver.s20@test.local");
+        var nextClosedRequest = await SubmitYearReopenAsync(controller, w, 2026, "Audit");
+        var nextClosed = await periodApprover.PostAsJsonAsync($"{Reports(w)}/reopen-requests/{nextClosedRequest.RequestId:D}/decision", new DecideReopenRequestRequest("APPROVED", "ok"));
         Assert.Equal(HttpStatusCode.Conflict, nextClosed.StatusCode);
         Assert.Contains("next_fiscal_year_closed", await nextClosed.Content.ReadAsStringAsync());
         await using (var db = fx.CreateMigratorDbContext())
@@ -215,9 +218,17 @@ public sealed class S20FiscalYearsPostgresTests
             await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE gl.fiscal_years SET status = 'OPEN' WHERE fiscal_year = 2027 AND legal_entity_id = {w.EntityA1Id}");
         }
 
-        var reopened = await PostOkAsync<FiscalYearDto>(controller, $"{Finance(w)}/fiscal-years/2026/reopen", new ReopenFiscalYearRequest("Auditor adjustment"));
+        var duplicate = await controller.PostAsJsonAsync($"{Finance(w)}/fiscal-years/2026/reopen", new ReopenFiscalYearRequest("Again"));
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+        Assert.Contains("reopen_request_pending", await duplicate.Content.ReadAsStringAsync());
+        var selfApprove = await controller.PostAsJsonAsync($"{Reports(w)}/reopen-requests/{nextClosedRequest.RequestId:D}/decision", new DecideReopenRequestRequest("APPROVED", "self"));
+        Assert.Equal(HttpStatusCode.Forbidden, selfApprove.StatusCode);
+        var approvedYear = await PostOkAsync<ReopenRequestDto>(periodApprover, $"{Reports(w)}/reopen-requests/{nextClosedRequest.RequestId:D}/decision", new DecideReopenRequestRequest("APPROVED", "Auditor adjustment"));
+        Assert.Equal("APPROVED", approvedYear.Status);
+        Assert.Equal(["2026-13"], approvedYear.AffectedPeriodCodes);
+        var reopened = (await ListYearsAsync(controller, w)).Single(y => y.FiscalYear == 2026);
         Assert.Equal(FiscalYearStatuses.Open, reopened.Status);
-        Assert.Equal("Auditor adjustment", reopened.ReopenReason);
+        Assert.Equal("2026: Audit", reopened.ReopenReason);
         Assert.Equal(FinancialPeriodStatuses.Open, reopened.AdjustmentPeriodStatus);
         Assert.Equal(-800_000m, await NetDebitAsync(fx, w.RevenueId));
         Assert.Equal(0m, await NetDebitAsync(fx, w.RetainedEarningsId));
@@ -350,6 +361,7 @@ public sealed class S20FiscalYearsPostgresTests
                 """);
         }
         Assert.Equal(1, await ProjectionMismatchCountAsync(fx));
+        await SetStatusAsync(fx, w.EntityA1Id, 2025, "period_number < 5", "CLOSED");
         var tampered = await controller.PostAsJsonAsync($"{Reports(w)}/periods/{p["2025-05"]:D}/close", new { note = "May" });
         Assert.Equal(HttpStatusCode.Conflict, tampered.StatusCode);
         Assert.Contains("period_balance_projection_mismatch", await tampered.Content.ReadAsStringAsync());
@@ -415,11 +427,18 @@ public sealed class S20FiscalYearsPostgresTests
         }
     }
 
-    private static GlPostJournalCommand Command(World w, DateOnly date, string module, string key, params (Guid Account, decimal Dr, decimal Cr)[] lines) =>
+    private static async Task<ReopenRequestDto> SubmitYearReopenAsync(HttpClient client, World w, int fy, string reason)
+    {
+        var response = await client.PostAsJsonAsync($"{Finance(w)}/fiscal-years/{fy}/reopen", new ReopenFiscalYearRequest(reason));
+        Assert.True(response.StatusCode == HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<ReopenRequestDto>(TestAuthFlow.JsonOptions))!;
+    }
+
+    internal static GlPostJournalCommand Command(World w, DateOnly date, string module, string key, params (Guid Account, decimal Dr, decimal Cr)[] lines) =>
         new(w.TenantAId, w.EntityA1Id, "IDR", date, "IDR", $"S20 {key}", module, "S20_DOC", key, key,
             lines.Select(l => new GlJournalLineInput(l.Account, null, l.Dr, l.Cr)).ToList(), w.ControllerId, DateTimeOffset.UtcNow);
 
-    private static async Task<JournalEntry> PostAsync(PostgresTestDatabaseFixture fx, World w, DateOnly date, params (Guid Account, decimal Dr, decimal Cr)[] lines)
+    internal static async Task<JournalEntry> PostAsync(PostgresTestDatabaseFixture fx, World w, DateOnly date, params (Guid Account, decimal Dr, decimal Cr)[] lines)
     {
         await using var db = fx.CreateMigratorDbContext();
         await using var tx = await db.Database.BeginTransactionAsync();
@@ -430,7 +449,7 @@ public sealed class S20FiscalYearsPostgresTests
         return outcome.Journal!;
     }
 
-    private static async Task SetStatusAsync(PostgresTestDatabaseFixture fx, Guid entityId, int fiscalYear, string periodFilter, string status)
+    internal static async Task SetStatusAsync(PostgresTestDatabaseFixture fx, Guid entityId, int fiscalYear, string periodFilter, string status)
     {
         await using var db = fx.CreateMigratorDbContext();
 #pragma warning disable EF1002 // test-only filter literal
@@ -439,7 +458,7 @@ public sealed class S20FiscalYearsPostgresTests
 #pragma warning restore EF1002
     }
 
-    private static async Task<int> ProjectionMismatchCountAsync(PostgresTestDatabaseFixture fx)
+    internal static async Task<int> ProjectionMismatchCountAsync(PostgresTestDatabaseFixture fx)
     {
         await using var conn = new NpgsqlConnection(fx.MigratorConnectionString);
         await conn.OpenAsync();
@@ -457,23 +476,23 @@ public sealed class S20FiscalYearsPostgresTests
         return (int)(await cmd.ExecuteScalarAsync())!;
     }
 
-    private static async Task<decimal> NetDebitAsync(PostgresTestDatabaseFixture fx, Guid accountId)
+    internal static async Task<decimal> NetDebitAsync(PostgresTestDatabaseFixture fx, Guid accountId)
     {
         await using var db = fx.CreateMigratorDbContext();
         return await db.PeriodAccountBalances.AsNoTracking().Where(b => b.AccountId == accountId).SumAsync(b => b.DebitTotal - b.CreditTotal);
     }
 
-    private static async Task<T> PostOkAsync<T>(HttpClient client, string url, object body)
+    internal static async Task<T> PostOkAsync<T>(HttpClient client, string url, object body)
     {
         var response = await client.PostAsJsonAsync(url, body);
         Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         return (await response.Content.ReadFromJsonAsync<T>(TestAuthFlow.JsonOptions))!;
     }
 
-    private static Task<FiscalYearDto> CreateYearAsync(HttpClient client, World w, int fy, Guid? entity = null) =>
+    internal static Task<FiscalYearDto> CreateYearAsync(HttpClient client, World w, int fy, Guid? entity = null) =>
         PostOkAsync<FiscalYearDto>(client, $"{Finance(w, entity)}/fiscal-years", new CreateFiscalYearRequest(fy));
 
-    private static Task<FiscalYearDto> CloseYearAsync(HttpClient client, World w, int fy) =>
+    internal static Task<FiscalYearDto> CloseYearAsync(HttpClient client, World w, int fy) =>
         PostOkAsync<FiscalYearDto>(client, $"{Finance(w)}/fiscal-years/{fy}/close", new CloseFiscalYearRequest(null));
 
     private static async Task AssertCloseBlockedAsync(HttpClient client, World w, int fy, string code)
@@ -486,15 +505,15 @@ public sealed class S20FiscalYearsPostgresTests
     private static async Task<IReadOnlyList<FiscalYearDto>> ListYearsAsync(HttpClient client, World w) =>
         (await client.GetFromJsonAsync<FiscalYearListResponse>($"{Finance(w)}/fiscal-years", TestAuthFlow.JsonOptions))!.Items;
 
-    private static async Task<Dictionary<string, Guid>> PeriodIdsAsync(HttpClient client, World w) =>
+    internal static async Task<Dictionary<string, Guid>> PeriodIdsAsync(HttpClient client, World w) =>
         (await client.GetFromJsonAsync<FinancialPeriodListResponse>($"{Finance(w)}/periods", TestAuthFlow.JsonOptions))!
             .Items.ToDictionary(p => p.PeriodCode, p => p.PeriodId);
 
-    private static async Task<AccountingReportsOverviewResponse> OverviewAsync(HttpClient client, World w, Guid from, Guid to) =>
+    internal static async Task<AccountingReportsOverviewResponse> OverviewAsync(HttpClient client, World w, Guid from, Guid to) =>
         (await client.GetFromJsonAsync<AccountingReportsOverviewResponse>(
             $"{Reports(w)}/overview?fromPeriodId={from:D}&toPeriodId={to:D}", TestAuthFlow.JsonOptions))!;
 
-    private static async Task<World> SeedWorldAsync(PostgresTestDatabaseFixture fx)
+    internal static async Task<World> SeedWorldAsync(PostgresTestDatabaseFixture fx)
     {
         var (controllerId, controllerEmail, _) = await fx.CreateTestUserAsync("controller.s20@test.local", "S20 Controller", Password);
         var (approverId, approverEmail, _) = await fx.CreateTestUserAsync("approver.s20@test.local", "S20 Approver", Password);

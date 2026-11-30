@@ -327,10 +327,8 @@ public sealed class S19ControlledManualJournalsPostgresTests
             Assert.Equal(new DateOnly(2026, 12, 1), reversal.PostingDate);
         }
 
-        var closeDec = await preparer.PostAsJsonAsync(
-            $"{financeBase}/periods/{world.PeriodDecId:D}/close",
-            new CloseFinancialPeriodRequest("Close December before failing auto-reversal", false));
-        Assert.Equal(HttpStatusCode.OK, closeDec.StatusCode);
+        // Test setup: December closed while November stays open (the S21 ordered-close gate would refuse this via the API).
+        await PeriodTestFlow.SetStatusAsync(fx, world.PeriodDecId, FinancialPeriodStatuses.Closed);
 
         var submitFail = await ManualJournalTestFlow.SubmitAsync(
             preparer,
@@ -402,10 +400,7 @@ public sealed class S19ControlledManualJournalsPostgresTests
         var foreignEntity = await preparer.GetAsync($"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA2Id:D}/finance/journal-requests");
         Assert.True(foreignEntity.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound);
 
-        var closeNov = await preparer.PostAsJsonAsync(
-            $"{financeBase}/periods/{world.PeriodNovId:D}/close",
-            new CloseFinancialPeriodRequest("Close November for S19 guard", false));
-        Assert.Equal(HttpStatusCode.OK, closeNov.StatusCode);
+        await PeriodTestFlow.SetStatusAsync(fx, world.PeriodNovId, FinancialPeriodStatuses.Closed);
         var closedSubmit = await preparer.PostAsJsonAsync(
             $"{financeBase}/journal-requests", StandardRequest("S19-CLOSED", world, 1_000m));
         Assert.Equal(HttpStatusCode.Conflict, closedSubmit.StatusCode);

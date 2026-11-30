@@ -258,8 +258,16 @@ public sealed class TenantScopeExecutor(AtheraDbContext db, TimeProvider? timePr
                     effectivePermissions,
                     nowUtc);
 
-                var value = await action(entityScope, innerCt);
-                return ScopeResult<T>.Success(value);
+                _db.ActiveEntityScope = entityScope;
+                try
+                {
+                    var value = await action(entityScope, innerCt);
+                    return ScopeResult<T>.Success(value);
+                }
+                finally
+                {
+                    _db.ActiveEntityScope = null;
+                }
             },
             ct);
 

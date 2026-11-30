@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Orphac.Athera.Api.Contracts;
+using Orphac.Athera.Api.Security;
+using Orphac.Athera.Modules.Approval;
 using Orphac.Athera.Modules.GeneralLedger;
 using Orphac.Athera.Modules.Identity;
 using Orphac.Athera.Modules.Integration;
@@ -316,7 +318,7 @@ public static class ReportsEndpoints
                         }
 
                         var res = await AccountingReportsService.ClosePeriodAsync(
-                            db, tenantId, entityId, periodId, request?.Note, request?.BlockOnVariance ?? true, actorUserId, DateTimeOffset.UtcNow, innerCt);
+                            db, tenantId, entityId, periodId, request?.Note, actorUserId, DateTimeOffset.UtcNow, innerCt);
                         if (!res.Succeeded)
                         {
                             capturedFailure = res;
@@ -419,56 +421,212 @@ public static class ReportsEndpoints
             AtheraDbContext db,
             HttpContext httpContext,
             CancellationToken ct) =>
-        {
-            HealthAndAuthEndpoints.SetNoStoreHeaders(httpContext);
-            if (!EndpointSupport.TryGetActorUserId(userManager, httpContext, out var actorUserId))
+            await ExecuteAsync(tenantId, entityId, ClosePermissions, userManager, scopeExecutor, httpContext, async (scope, actorUserId, innerCt) =>
             {
-                return EndpointSupport.Unauthenticated(httpContext);
-            }
-
-            PeriodCloseOutcome? capturedFailure = null;
-            try
-            {
-                var scoped = await scopeExecutor.ExecuteInEntityAsync(
-                    actorUserId,
-                    tenantId,
-                    entityId,
-                    requiredPermission: PermissionCodes.FinanceConfigManage,
-                    async (_, innerCt) =>
-                    {
-                        var res = await AccountingReportsService.ReopenPeriodAsync(
-                            db, tenantId, entityId, periodId, request.Reason, actorUserId, DateTimeOffset.UtcNow, innerCt);
-                        if (!res.Succeeded)
-                        {
-                            capturedFailure = res;
-                            throw new ReportsAbortException();
-                        }
-
-                        return res;
-                    },
-                    ct);
-
-                if (!scoped.IsAllowed)
-                {
-                    return EndpointSupport.MapScopeDenial(httpContext, scoped.DenialReason, scoped.ErrorCode);
-                }
-
-                var r = scoped.Value!.Review!;
-                return Results.Ok(new PeriodCloseReviewDto(
-                    r.CloseReviewId, r.PeriodId, r.PeriodCodeSnapshot, r.ActionType,
-                    r.TrialBalanceDebits, r.TrialBalanceCredits, r.IsTrialBalanceBalanced,
-                    r.ReconciliationVarianceCount, r.TotalVarianceAmount, r.UnbilledGrniAmount, r.Reason, r.CreatedAtUtc));
-            }
-            catch (ReportsAbortException) when (capturedFailure is not null)
-            {
-                return ProblemResults.Create(httpContext, capturedFailure.StatusCode, capturedFailure.ErrorCode!, capturedFailure.Title!, capturedFailure.Detail!);
-            }
-        })
+                var res = await PeriodReopenService.SubmitPeriodAsync(db, tenantId, entityId, periodId, request.Reason, actorUserId, scope.EvaluatedAtUtc, innerCt);
+                Abort(res.Succeeded, res.FailureHttpStatus, res.ErrorCode, res.ErrorDetail);
+                var dto = (await BuildReopenDtosAsync(db, tenantId, entityId, [res.Request!], actorUserId, scope.EffectivePermissions, innerCt)).Single();
+                return Results.Created($"/api/workspaces/{tenantId:D}/entities/{entityId:D}/reports/reopen-requests/{dto.RequestId:D}", dto);
+            }, ct))
         .WithName("ReopenReportPeriod")
-        .Produces<PeriodCloseReviewDto>(StatusCodes.Status200OK)
+        .Produces<ReopenRequestDto>(StatusCodes.Status201Created)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
         .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+
+        group.MapGet("/reopen-requests", async (
+            Guid tenantId,
+            Guid entityId,
+            [FromQuery] string? status,
+            UserManager<ApplicationUser> userManager,
+            TenantScopeExecutor scopeExecutor,
+            AtheraDbContext db,
+            HttpContext httpContext,
+            CancellationToken ct) =>
+            await ExecuteAsync(tenantId, entityId, ReadPermissions, userManager, scopeExecutor, httpContext, async (scope, actorUserId, innerCt) =>
+            {
+                var query = PeriodReopenService.Query(db, tenantId, entityId);
+                if (!string.IsNullOrWhiteSpace(status))
+                {
+                    var wanted = status.Trim().ToUpperInvariant();
+                    query = query.Where(a => a.Status == wanted);
+                }
+
+                var items = await query.OrderByDescending(a => a.RequestedAtUtc).Take(50).ToListAsync(innerCt);
+                return Results.Ok(new ReopenRequestListResponse(await BuildReopenDtosAsync(db, tenantId, entityId, items, actorUserId, scope.EffectivePermissions, innerCt)));
+            }, ct))
+        .WithName("ListReopenRequests")
+        .Produces<ReopenRequestListResponse>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden);
+
+        group.MapPost("/reopen-requests/{requestId:guid}/decision", async (
+            Guid tenantId,
+            Guid entityId,
+            Guid requestId,
+            DecideReopenRequestRequest request,
+            UserManager<ApplicationUser> userManager,
+            TenantScopeExecutor scopeExecutor,
+            AtheraDbContext db,
+            ITenantOutboxSignal outboxSignal,
+            HttpContext httpContext,
+            CancellationToken ct) =>
+        {
+            var result = await ExecuteAsync(tenantId, entityId, [PermissionCodes.FinancePeriodApprove], userManager, scopeExecutor, httpContext, async (scope, actorUserId, innerCt) =>
+            {
+                var res = await PeriodReopenService.DecideAsync(db, tenantId, entityId, scope.Entity.FunctionalCurrencyCode, requestId,
+                    request.Decision, request.Reason, actorUserId, scope.EvaluatedAtUtc, innerCt);
+                Abort(res.Succeeded, res.FailureHttpStatus, res.ErrorCode, res.ErrorDetail);
+                var dto = (await BuildReopenDtosAsync(db, tenantId, entityId, [res.Request!], actorUserId, scope.EffectivePermissions, innerCt)).Single();
+                return Results.Ok(dto with { AffectedPeriodCodes = res.ReopenedPeriodCodes });
+            }, ct);
+            outboxSignal.NotifyTenant(tenantId);
+            return result;
+        })
+        .RequireRecentAuth()
+        .WithName("DecideReopenRequest")
+        .Produces<ReopenRequestDto>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+        .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+
+        group.MapPost("/reopen-requests/{requestId:guid}/cancel", async (
+            Guid tenantId,
+            Guid entityId,
+            Guid requestId,
+            UserManager<ApplicationUser> userManager,
+            TenantScopeExecutor scopeExecutor,
+            AtheraDbContext db,
+            HttpContext httpContext,
+            CancellationToken ct) =>
+            await ExecuteAsync(tenantId, entityId, ClosePermissions, userManager, scopeExecutor, httpContext, async (scope, actorUserId, innerCt) =>
+            {
+                var res = await PeriodReopenService.CancelAsync(db, tenantId, entityId, requestId, actorUserId, scope.EvaluatedAtUtc, innerCt);
+                Abort(res.Succeeded, res.FailureHttpStatus, res.ErrorCode, res.ErrorDetail);
+                return Results.Ok((await BuildReopenDtosAsync(db, tenantId, entityId, [res.Request!], actorUserId, scope.EffectivePermissions, innerCt)).Single());
+            }, ct))
+        .WithName("CancelReopenRequest")
+        .Produces<ReopenRequestDto>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+        .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+
+        group.MapGet("/periods/{periodId:guid}/checklist", async (
+            Guid tenantId,
+            Guid entityId,
+            Guid periodId,
+            UserManager<ApplicationUser> userManager,
+            TenantScopeExecutor scopeExecutor,
+            AtheraDbContext db,
+            HttpContext httpContext,
+            CancellationToken ct) =>
+            await ExecuteAsync(tenantId, entityId, ReadPermissions, userManager, scopeExecutor, httpContext, async (_, _, innerCt) =>
+            {
+                var checklist = await PeriodCloseChecklistService.BuildAsync(db, tenantId, entityId, periodId, innerCt);
+                Abort(checklist is not null, 404, "period_not_found", "The requested financial period does not exist in this entity.");
+                var userIds = checklist!.Items.Where(i => i.CompletedByUserId.HasValue).Select(i => i.CompletedByUserId!.Value).ToList();
+                var names = await db.UserAccounts.AsNoTracking().Where(u => userIds.Contains(u.UserId)).ToDictionaryAsync(u => u.UserId, u => u.DisplayName, innerCt);
+                var p = checklist.Period;
+                return Results.Ok(new CloseChecklistDto(
+                    p.PeriodId, p.PeriodCode, p.Status, p.ReopenCount, p.ApLocked, p.ArLocked, p.AllLocked, checklist.CanClose,
+                    checklist.Items.Select(i => new CloseChecklistItemDto(i.Code, i.Required, i.Status, i.Detail,
+                        i.CompletedByUserId is { } uid ? names.GetValueOrDefault(uid) : null, i.CompletedAtUtc)).ToList(),
+                    checklist.DispatchedUninvoicedLines.Select(l => new DispatchedUninvoicedLineDto(
+                        l.ShipmentLineId, l.ShipmentNumber, l.DispatchDate, l.CustomerName, l.ItemCode, l.ItemName,
+                        l.DispatchedQuantity, l.InvoicedQuantity, l.UninvoicedQuantity, l.UninvoicedCogsAmount)).ToList()));
+            }, ct))
+        .WithName("GetPeriodCloseChecklist")
+        .Produces<CloseChecklistDto>(StatusCodes.Status200OK)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound);
+
+        group.MapPost("/periods/{periodId:guid}/checklist/dispatched-uninvoiced", async (
+            Guid tenantId,
+            Guid entityId,
+            Guid periodId,
+            AcknowledgeCloseTaskRequest request,
+            UserManager<ApplicationUser> userManager,
+            TenantScopeExecutor scopeExecutor,
+            AtheraDbContext db,
+            HttpContext httpContext,
+            CancellationToken ct) =>
+            await ExecuteAsync(tenantId, entityId, ClosePermissions, userManager, scopeExecutor, httpContext, async (scope, actorUserId, innerCt) =>
+            {
+                var res = await PeriodCloseChecklistService.AcknowledgeDispatchedUninvoicedAsync(db, tenantId, entityId, periodId, request.Note, actorUserId, scope.EvaluatedAtUtc, innerCt);
+                Abort(res.Ok, res.Status, res.Code, res.Detail);
+                return Results.NoContent();
+            }, ct))
+        .WithName("AcknowledgeDispatchedUninvoiced")
+        .Produces(StatusCodes.Status204NoContent)
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+        .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+    }
+
+    internal static async Task<IReadOnlyList<ReopenRequestDto>> BuildReopenDtosAsync(
+        AtheraDbContext db, Guid tenantId, Guid entityId, IReadOnlyList<DocumentApproval> requests, Guid actorUserId,
+        IReadOnlyList<string> permissions, CancellationToken ct)
+    {
+        var periods = await db.FinancialPeriods.AsNoTracking()
+            .Where(p => p.TenantId == tenantId && p.LegalEntityId == entityId)
+            .ToListAsync(ct);
+        var userIds = requests.Select(r => r.RequestedByUserId).Concat(requests.Where(r => r.DecidedByUserId.HasValue).Select(r => r.DecidedByUserId!.Value)).Distinct().ToList();
+        var names = await db.UserAccounts.AsNoTracking().Where(u => userIds.Contains(u.UserId)).ToDictionaryAsync(u => u.UserId, u => u.DisplayName, ct);
+        var canApprove = permissions.Contains(PermissionCodes.FinancePeriodApprove, StringComparer.Ordinal);
+        return requests.Select(r =>
+        {
+            var target = periods.Single(p => p.PeriodId == r.SourceDocumentId);
+            var pending = r.Status == DocumentApprovalStatuses.Pending;
+            var affected = pending
+                ? periods.Where(p => p.OrderKey > target.OrderKey && p.Status == FinancialPeriodStatuses.Closed).OrderBy(p => p.OrderKey).Select(p => p.PeriodCode).Prepend(target.PeriodCode).ToList()
+                : [];
+            return new ReopenRequestDto(
+                r.ApprovalId, r.SourceDocumentType, r.Status, target.PeriodId, target.PeriodCode, target.FiscalYear, r.RequestSummary,
+                r.RequestedByUserId, names.GetValueOrDefault(r.RequestedByUserId) ?? string.Empty, r.RequestedAtUtc,
+                r.DecidedByUserId is { } d ? names.GetValueOrDefault(d) : null, r.DecidedAtUtc, r.DecisionReason,
+                pending && canApprove && r.RequestedByUserId != actorUserId,
+                pending && r.RequestedByUserId == actorUserId,
+                affected);
+        }).ToList();
+    }
+
+    private static void Abort(bool ok, int status, string? code, string? detail)
+    {
+        if (!ok) throw new ReportsProblemException(status, code ?? "reports_operation_failed", detail ?? "Operation failed.");
+    }
+
+    /// <summary>Runs inside the entity scope transaction; a ReportsProblemException rolls the transaction back and becomes a problem response.</summary>
+    private static async Task<IResult> ExecuteAsync(
+        Guid tenantId, Guid entityId, string[] allowedPermissions, UserManager<ApplicationUser> userManager, TenantScopeExecutor scopeExecutor,
+        HttpContext httpContext, Func<AuthorizedEntityScope, Guid, CancellationToken, Task<IResult>> action, CancellationToken ct)
+    {
+        HealthAndAuthEndpoints.SetNoStoreHeaders(httpContext);
+        if (!EndpointSupport.TryGetActorUserId(userManager, httpContext, out var actorUserId))
+        {
+            return EndpointSupport.Unauthenticated(httpContext);
+        }
+
+        try
+        {
+            var scoped = await scopeExecutor.ExecuteInEntityAsync(actorUserId, tenantId, entityId, requiredPermission: null, async (scope, innerCt) =>
+            {
+                Abort(scope.EffectivePermissions.Any(p => allowedPermissions.Contains(p, StringComparer.Ordinal)), 403,
+                    "insufficient_entity_permission", "Your active grants for this legal entity do not permit this operation.");
+                return await action(scope, actorUserId, innerCt);
+            }, ct);
+            return scoped.IsAllowed ? scoped.Value! : EndpointSupport.MapScopeDenial(httpContext, scoped.DenialReason, scoped.ErrorCode);
+        }
+        catch (ReportsProblemException ex)
+        {
+            return ProblemResults.Create(httpContext, ex.Status, ex.Code, ex.Code, ex.Message);
+        }
+    }
+
+    private sealed class ReportsProblemException(int status, string code, string detail) : Exception(detail)
+    {
+        public int Status { get; } = status;
+        public string Code { get; } = code;
     }
 
     private sealed class ReportsAbortException : Exception { }

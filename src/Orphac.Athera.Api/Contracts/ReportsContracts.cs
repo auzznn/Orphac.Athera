@@ -148,11 +148,66 @@ public sealed record AccountLedgerDrilldownResponse(
     IReadOnlyList<AccountLedgerEntryDto> Entries);
 
 public sealed record ClosePeriodRequest(
-    string? Note,
-    bool BlockOnVariance = true);
+    string? Note);
 
 public sealed record LockPeriodRequest(
     string? Note);
 
 public sealed record ReopenPeriodRequest(
     string Reason);
+
+public sealed record ReopenRequestDto(
+    Guid RequestId,
+    string Kind,
+    string Status,
+    Guid TargetPeriodId,
+    string TargetPeriodCode,
+    int FiscalYear,
+    string Reason,
+    Guid RequestedByUserId,
+    string RequestedByDisplayName,
+    DateTimeOffset RequestedAtUtc,
+    string? DecidedByDisplayName,
+    DateTimeOffset? DecidedAtUtc,
+    string? DecisionReason,
+    bool CanDecide,
+    bool CanCancel,
+    IReadOnlyList<string> AffectedPeriodCodes);
+
+public sealed record ReopenRequestListResponse(IReadOnlyList<ReopenRequestDto> Items);
+
+public sealed record DecideReopenRequestRequest(string Decision, string? Reason);
+
+public sealed record CloseChecklistItemDto(
+    string Code,
+    bool Required,
+    string Status,
+    string Detail,
+    string? CompletedByDisplayName,
+    DateTimeOffset? CompletedAtUtc);
+
+public sealed record DispatchedUninvoicedLineDto(
+    Guid ShipmentLineId,
+    string ShipmentNumber,
+    DateOnly DispatchDate,
+    string CustomerName,
+    string ItemCode,
+    string ItemName,
+    decimal DispatchedQuantity,
+    decimal InvoicedQuantity,
+    decimal UninvoicedQuantity,
+    decimal UninvoicedCogsAmount);
+
+public sealed record CloseChecklistDto(
+    Guid PeriodId,
+    string PeriodCode,
+    string PeriodStatus,
+    int CloseCycle,
+    bool ApLocked,
+    bool ArLocked,
+    bool AllLocked,
+    bool CanClose,
+    IReadOnlyList<CloseChecklistItemDto> Items,
+    IReadOnlyList<DispatchedUninvoicedLineDto> DispatchedUninvoicedLines);
+
+public sealed record AcknowledgeCloseTaskRequest(string? Note);

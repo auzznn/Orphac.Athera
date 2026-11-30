@@ -31,6 +31,9 @@ namespace Orphac.Athera.Modules.Persistence;
 public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>(options)
 {
+    /// <summary>Entity scope of the current request, set by TenantScopeExecutor; the posting kernel reads it for soft-lock overrides.</summary>
+    public AuthorizedEntityScope? ActiveEntityScope { get; set; }
+
     public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<LegalEntity> LegalEntities => Set<LegalEntity>();
@@ -64,6 +67,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<JournalRequestLine> JournalRequestLines => Set<JournalRequestLine>();
     public DbSet<FiscalYear> FiscalYears => Set<FiscalYear>();
     public DbSet<PeriodAccountBalance> PeriodAccountBalances => Set<PeriodAccountBalance>();
+    public DbSet<PeriodCloseTask> PeriodCloseTasks => Set<PeriodCloseTask>();
+    public DbSet<JournalAuditNumber> JournalAuditNumbers => Set<JournalAuditNumber>();
     public DbSet<TaxCode> TaxCodes => Set<TaxCode>();
     public DbSet<DocumentApproval> DocumentApprovals => Set<DocumentApproval>();
     public DbSet<DeliveryTolerancePolicy> DeliveryTolerancePolicies => Set<DeliveryTolerancePolicy>();
@@ -993,6 +998,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
 
             entity.HasKey(x => x.PeriodId);
             entity.HasAlternateKey(x => new { x.TenantId, x.LegalEntityId, x.PeriodId });
+            entity.Ignore(x => x.OrderKey);
 
             entity.Property(x => x.PeriodId).HasColumnName("period_id").ValueGeneratedNever();
             entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
@@ -1006,6 +1012,10 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.ClosedAtUtc).HasColumnName("closed_at_utc");
             entity.Property(x => x.ClosedByUserId).HasColumnName("closed_by_user_id");
             entity.Property(x => x.CloseNote).HasColumnName("close_note").HasMaxLength(300);
+            entity.Property(x => x.ApLocked).HasColumnName("ap_locked").HasDefaultValue(false).IsRequired();
+            entity.Property(x => x.ArLocked).HasColumnName("ar_locked").HasDefaultValue(false).IsRequired();
+            entity.Property(x => x.AllLocked).HasColumnName("all_locked").HasDefaultValue(false).IsRequired();
+            entity.Property(x => x.ReopenCount).HasColumnName("reopen_count").HasDefaultValue(0).IsRequired();
             entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
             entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
             entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
@@ -1075,6 +1085,43 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
             entity.HasOne<LegalEntity>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId }).HasPrincipalKey(e => new { e.TenantId, e.LegalEntityId }).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<JournalEntry>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.ClosingJournalId }).HasPrincipalKey(j => new { j.TenantId, j.LegalEntityId, j.JournalId }).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<PeriodCloseTask>(entity =>
+        {
+            entity.ToTable("period_close_tasks", "gl", t =>
+                t.HasCheckConstraint("ck_gl_period_close_tasks_code", "task_code IN ('DISPATCHED_UNINVOICED_REVIEWED')"));
+            entity.HasKey(x => x.TaskId);
+            entity.Property(x => x.TaskId).HasColumnName("task_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.PeriodId).HasColumnName("period_id").IsRequired();
+            entity.Property(x => x.CloseCycle).HasColumnName("close_cycle").IsRequired();
+            entity.Property(x => x.TaskCode).HasColumnName("task_code").HasMaxLength(48).IsRequired();
+            entity.Property(x => x.EvidenceHash).HasColumnName("evidence_hash").HasMaxLength(64).IsRequired();
+            entity.Property(x => x.EvidenceJson).HasColumnName("evidence_json").HasColumnType("jsonb").IsRequired();
+            entity.Property(x => x.Note).HasColumnName("note").HasMaxLength(300).IsRequired();
+            entity.Property(x => x.CompletedByUserId).HasColumnName("completed_by_user_id").IsRequired();
+            entity.Property(x => x.CompletedAtUtc).HasColumnName("completed_at_utc").IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.PeriodId, x.CloseCycle, x.TaskCode });
+            entity.HasOne<FinancialPeriod>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.PeriodId }).HasPrincipalKey(p => new { p.TenantId, p.LegalEntityId, p.PeriodId }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<JournalAuditNumber>(entity =>
+        {
+            entity.ToTable("journal_audit_numbers", "gl", t =>
+                t.HasCheckConstraint("ck_gl_journal_audit_numbers_positive", "audit_number > 0"));
+            entity.HasKey(x => new { x.TenantId, x.LegalEntityId, x.JournalId });
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.JournalId).HasColumnName("journal_id").IsRequired();
+            entity.Property(x => x.FiscalYear).HasColumnName("fiscal_year").IsRequired();
+            entity.Property(x => x.AuditNumber).HasColumnName("audit_number").IsRequired();
+            entity.Property(x => x.PeriodId).HasColumnName("period_id").IsRequired();
+            entity.Property(x => x.AssignedAtUtc).HasColumnName("assigned_at_utc").IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.FiscalYear, x.AuditNumber }).IsUnique();
+            entity.HasOne<JournalEntry>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.JournalId }).HasPrincipalKey(j => new { j.TenantId, j.LegalEntityId, j.JournalId }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<FinancialPeriod>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.PeriodId }).HasPrincipalKey(p => new { p.TenantId, p.LegalEntityId, p.PeriodId }).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<PeriodAccountBalance>(entity =>

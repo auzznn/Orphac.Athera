@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Orphac.Athera.Modules.Audit;
+using Orphac.Athera.Modules.Identity;
 using Orphac.Athera.Modules.Integration;
 using Orphac.Athera.Modules.Persistence;
 using Orphac.Athera.Modules.Platform;
@@ -175,6 +176,7 @@ public static class GlPostingKernel
                 $"""
                 SELECT period_id, tenant_id, legal_entity_id, period_code, fiscal_year, period_number,
                        start_date, end_date, status, closed_at_utc, closed_by_user_id, close_note,
+                       ap_locked, ar_locked, all_locked, reopen_count,
                        created_at_utc, updated_at_utc, version
                 FROM gl.financial_periods
                 WHERE tenant_id = {cmd.TenantId}
@@ -205,6 +207,7 @@ public static class GlPostingKernel
                 "period_closed",
                 $"Fiscal period '{period.PeriodCode}' is '{period.Status}' and refuses postings.");
         }
+
 
         var existing = await db.JournalEntries
             .AsNoTracking()
@@ -238,6 +241,29 @@ public static class GlPostingKernel
                 .SingleOrDefaultAsync(ct);
 
             return GlPostingOutcome.Success(existing, existingLines, existingPeriodCode, replay: true);
+        }
+
+        var lockArea = PeriodLockAreas.ForSourceModule(
+            cmd.ReversalOfJournalId is { } reversedId
+                ? await db.JournalEntries.AsNoTracking()
+                    .Where(j => j.TenantId == cmd.TenantId && j.LegalEntityId == cmd.LegalEntityId && j.JournalId == reversedId)
+                    .Select(j => j.SourceModule)
+                    .SingleOrDefaultAsync(ct) ?? normalizedSourceModule
+                : normalizedSourceModule);
+        var blockingLock = PeriodLockAreas.BlockingLock(period, normalizedSourceModule, lockArea);
+        var softLockOverridden = false;
+        if (blockingLock is not null)
+        {
+            var permissions = db.ActiveEntityScope?.EffectivePermissions ?? [];
+            if (!permissions.Contains(PermissionCodes.FinancePeriodLockOverride, StringComparer.Ordinal))
+            {
+                return GlPostingOutcome.Fail(
+                    409,
+                    "period_soft_locked",
+                    $"Fiscal period '{period.PeriodCode}' is soft-locked ({blockingLock}); posting from {normalizedSourceModule} needs the lock-override permission.");
+            }
+
+            softLockOverridden = true;
         }
 
         // Validate referenced accounts, partners, items and tax codes strictly inside tenant/entity scope.
@@ -358,6 +384,16 @@ public static class GlPostingKernel
 
         db.JournalEntries.Add(entry);
         db.JournalLines.AddRange(lines);
+
+        if (softLockOverridden)
+        {
+            db.AuditEvents.Add(AuditEvent.Append(
+                Guid.NewGuid(), cmd.TenantId, cmd.LegalEntityId, cmd.ActorUserId,
+                "GL_SOFT_LOCK_OVERRIDDEN", "JOURNAL_ENTRY", entry.JournalId.ToString("D"),
+                $"Posted {entry.JournalNumber} from {normalizedSourceModule} into soft-locked period {period.PeriodCode} ({blockingLock}) under lock override",
+                JsonSerializer.Serialize(new { entry.JournalNumber, period.PeriodCode, Lock = blockingLock, SourceModule = normalizedSourceModule }),
+                cmd.NowUtc));
+        }
 
         var isReversal = entry.EntryKind == JournalEntryKinds.Reversal;
         var payloadJson = JsonSerializer.Serialize(new

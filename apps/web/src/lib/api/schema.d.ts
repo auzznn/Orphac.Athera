@@ -836,6 +836,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/periods/{periodId}/soft-locks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SetPeriodSoftLocks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/finance/periods/{periodId}/close": {
         parameters: {
             query?: never;
@@ -2532,6 +2548,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/reports/reopen-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListReopenRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/reports/reopen-requests/{requestId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DecideReopenRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/reports/reopen-requests/{requestId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CancelReopenRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/reports/periods/{periodId}/checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetPeriodCloseChecklist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/reports/periods/{periodId}/checklist/dispatched-uninvoiced": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AcknowledgeDispatchedUninvoiced"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/documents/overview": {
         parameters: {
             query?: never;
@@ -2794,6 +2890,9 @@ export interface components {
         AccountMappingListResponse: {
             items: components["schemas"]["AccountMappingDto"][];
             requiredPurposes: string[];
+        };
+        AcknowledgeCloseTaskRequest: {
+            note: null | string;
         };
         AdminOverviewResponse: {
             members: components["schemas"]["EntityMemberDto"][];
@@ -3244,6 +3343,29 @@ export interface components {
             /** Format: double */
             glMainOperatingBankNetBalance: number | string;
         };
+        CloseChecklistDto: {
+            /** Format: uuid */
+            periodId: string;
+            periodCode: string;
+            periodStatus: string;
+            /** Format: int32 */
+            closeCycle: number | string;
+            apLocked: boolean;
+            arLocked: boolean;
+            allLocked: boolean;
+            canClose: boolean;
+            items: components["schemas"]["CloseChecklistItemDto"][];
+            dispatchedUninvoicedLines: components["schemas"]["DispatchedUninvoicedLineDto"][];
+        };
+        CloseChecklistItemDto: {
+            code: string;
+            required: boolean;
+            status: string;
+            detail: string;
+            completedByDisplayName: null | string;
+            /** Format: date-time */
+            completedAtUtc: null | string;
+        };
         CloseFinancialPeriodRequest: {
             note: null | string;
             hardLock: boolean;
@@ -3259,8 +3381,6 @@ export interface components {
         };
         ClosePeriodRequest: {
             note: null | string;
-            /** @default true */
-            blockOnVariance: boolean;
         };
         ConfirmCustomerReceiptRequest: {
             /** Format: uuid */
@@ -3816,6 +3936,10 @@ export interface components {
             decision: string;
             reason: string;
         };
+        DecideReopenRequestRequest: {
+            decision: string;
+            reason: null | string;
+        };
         DecideSoRevisionRequest: {
             decision: string;
             reason: string;
@@ -3866,6 +3990,24 @@ export interface components {
         };
         DevSubscriptionResponse: {
             active: boolean;
+        };
+        DispatchedUninvoicedLineDto: {
+            /** Format: uuid */
+            shipmentLineId: string;
+            shipmentNumber: string;
+            /** Format: date */
+            dispatchDate: string;
+            customerName: string;
+            itemCode: string;
+            itemName: string;
+            /** Format: double */
+            dispatchedQuantity: number | string;
+            /** Format: double */
+            invoicedQuantity: number | string;
+            /** Format: double */
+            uninvoicedQuantity: number | string;
+            /** Format: double */
+            uninvoicedCogsAmount: number | string;
         };
         DispatchSalesShipmentRequest: {
             /** Format: uuid */
@@ -4180,6 +4322,9 @@ export interface components {
             updatedAtUtc: string;
             /** Format: int64 */
             version: number | string;
+            apLocked: boolean;
+            arLocked: boolean;
+            allLocked: boolean;
         };
         FinancialPeriodListResponse: {
             items: components["schemas"]["FinancialPeriodDto"][];
@@ -4947,6 +5092,8 @@ export interface components {
             postedAtUtc: string;
             idempotentReplay: boolean;
             lines: components["schemas"]["JournalLineDto"][];
+            /** Format: int32 */
+            auditNumber: null | number | string;
         };
         JournalLineDto: {
             /** Format: uuid */
@@ -6370,6 +6517,33 @@ export interface components {
         ReopenPeriodRequest: {
             reason: string;
         };
+        ReopenRequestDto: {
+            /** Format: uuid */
+            requestId: string;
+            kind: string;
+            status: string;
+            /** Format: uuid */
+            targetPeriodId: string;
+            targetPeriodCode: string;
+            /** Format: int32 */
+            fiscalYear: number | string;
+            reason: string;
+            /** Format: uuid */
+            requestedByUserId: string;
+            requestedByDisplayName: string;
+            /** Format: date-time */
+            requestedAtUtc: string;
+            decidedByDisplayName: null | string;
+            /** Format: date-time */
+            decidedAtUtc: null | string;
+            decisionReason: null | string;
+            canDecide: boolean;
+            canCancel: boolean;
+            affectedPeriodCodes: string[];
+        };
+        ReopenRequestListResponse: {
+            items: components["schemas"]["ReopenRequestDto"][];
+        };
         ReplacementAuthorizationDto: {
             /** Format: uuid */
             replacementAuthorizationId: string;
@@ -6924,6 +7098,11 @@ export interface components {
         };
         SecurityEventListResponse: {
             events: components["schemas"]["SecurityEventItemResponse"][];
+        };
+        SetPeriodSoftLocksRequest: {
+            apLocked: boolean;
+            arLocked: boolean;
+            allLocked: boolean;
         };
         SimulatePaymentInstructionRequest: {
             formatCode: null | string;
@@ -11044,6 +11223,61 @@ export interface operations {
             };
         };
     };
+    SetPeriodSoftLocks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPeriodSoftLocksRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancialPeriodDto"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     CloseFinancialPeriod: {
         parameters: {
             query?: never;
@@ -11329,13 +11563,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FiscalYearDto"];
+                    "application/json": components["schemas"]["ReopenRequestDto"];
                 };
             };
             /** @description Bad Request */
@@ -18381,13 +18615,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PeriodCloseReviewDto"];
+                    "application/json": components["schemas"]["ReopenRequestDto"];
                 };
             };
             /** @description Bad Request */
@@ -18401,6 +18635,259 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListReopenRequests: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReopenRequestListResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DecideReopenRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideReopenRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReopenRequestDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CancelReopenRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReopenRequestDto"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetPeriodCloseChecklist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseChecklistDto"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AcknowledgeDispatchedUninvoiced: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcknowledgeCloseTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

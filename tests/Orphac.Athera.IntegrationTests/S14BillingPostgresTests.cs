@@ -423,6 +423,102 @@ public sealed class S14BillingPostgresTests
         Assert.Equal(450_000m, overviewAfter.Stats.PostedRevenueNetTotal);
     }
 
+    [Fact]
+    public async Task S21_API_06_DispatchedUninvoicedChecklistNeedsCurrentAcknowledgement()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedS14WorldAsync(fx);
+        using var factory = fx.CreateApiFactory();
+        using var salesClient = await SignInAndGetCsrfAsync(factory, world.SalesOfficerEmail, world.Password);
+        using var financeClient = await SignInAndGetCsrfAsync(factory, world.FinanceControllerEmail, world.Password);
+
+        Guid novId;
+        await using (var db = fx.CreateMigratorDbContext())
+        {
+            novId = await db.FinancialPeriods.Where(p => p.LegalEntityId == world.EntityA1Id && p.PeriodCode == "2026-11").Select(p => p.PeriodId).SingleAsync();
+            // Map the remaining controls to empty accounts so the close gate reaches the dispatched-uninvoiced rule.
+            foreach (var (purpose, code, type, category) in new[]
+            {
+                (GlMappingPurposes.GrniClearing, "2110", GlAccountTypes.Liability, GlAccountCategories.GrniAccrual),
+                (GlMappingPurposes.ApTradeControl, "2100", GlAccountTypes.Liability, GlAccountCategories.AccountsPayable),
+                (GlMappingPurposes.BankOutboundClearing, "1120", GlAccountTypes.Liability, GlAccountCategories.BankOutboundClearing)
+            })
+            {
+                var acct = GlAccount.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, code, $"S21 {code}", type, category, null, true, true, DateTimeOffset.UtcNow);
+                db.GlAccounts.Add(acct);
+                db.AccountMappings.Add(AccountMapping.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, purpose, acct, "S21", world.FinanceControllerId, DateTimeOffset.UtcNow));
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        var reports = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/reports";
+
+        // The seeded stock pool has no GL entry; tie inventory GL to the pool so only the S21 rule can block close.
+        var overview = (await financeClient.GetFromJsonAsync<AccountingReportsOverviewResponse>($"{reports}/overview?periodId={novId:D}", JsonOptions))!;
+        var inventory = overview.Reconciliations.Single(r => r.PurposeCode == GlMappingPurposes.InventoryAsset);
+        if (inventory.VarianceAmount != 0m)
+        {
+            await using var db = fx.CreateMigratorDbContext();
+            var equity = GlAccount.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, "3100", "S21 Modal", GlAccountTypes.Equity, GlAccountCategories.EquityCapital, null, true, false, DateTimeOffset.UtcNow);
+            db.GlAccounts.Add(equity);
+            await db.SaveChangesAsync();
+            await using var tx = await db.Database.BeginTransactionAsync();
+            var gap = -inventory.VarianceAmount;
+            var tie = await GlPostingKernel.PostJournalAsync(db, new GlPostJournalCommand(
+                world.TenantAId, world.EntityA1Id, "IDR", new DateOnly(2026, 11, 1), "IDR", "S21 opening stock", "S21_TEST", "S21_DOC", "tie", "s21:tie",
+                [new GlJournalLineInput(inventory.AccountId!.Value, null, gap > 0 ? gap : 0m, gap < 0 ? -gap : 0m),
+                 new GlJournalLineInput(equity.AccountId, null, gap < 0 ? -gap : 0m, gap > 0 ? gap : 0m)],
+                world.FinanceControllerId, DateTimeOffset.UtcNow), CancellationToken.None);
+            Assert.True(tie.Succeeded, tie.ErrorDetail);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+
+        var checklist = (await financeClient.GetFromJsonAsync<CloseChecklistDto>($"{reports}/periods/{novId:D}/checklist", JsonOptions))!;
+        Assert.Equal("DONE", checklist.Items.Single(i => i.Code == "CONTROL_RECONCILIATIONS").Status);
+        var line = Assert.Single(checklist.DispatchedUninvoicedLines);
+        Assert.Equal(world.DispatchedShipmentLineId, line.ShipmentLineId);
+        Assert.Equal(0m, line.InvoicedQuantity);
+        Assert.Equal("PENDING", checklist.Items.Single(i => i.Code == "DISPATCHED_UNINVOICED_REVIEWED").Status);
+        Assert.False(checklist.CanClose);
+        Assert.Equal(["PRIOR_PERIODS_CLOSED", "AR_LOCKED", "AP_LOCKED", "DISPATCHED_UNINVOICED_REVIEWED", "BALANCE_PROJECTION", "TRIAL_BALANCE", "CONTROL_RECONCILIATIONS"],
+            checklist.Items.Select(i => i.Code).ToList());
+
+        var unacknowledged = await financeClient.PostAsJsonAsync($"{reports}/periods/{novId:D}/close", new ClosePeriodRequest("Nov"));
+        Assert.Equal(HttpStatusCode.Conflict, unacknowledged.StatusCode);
+        var unackBody = await unacknowledged.Content.ReadAsStringAsync();
+        Assert.True(unackBody.Contains("dispatched_uninvoiced_unacknowledged"), unackBody);
+
+        var noNote = await financeClient.PostAsJsonAsync($"{reports}/periods/{novId:D}/checklist/dispatched-uninvoiced", new AcknowledgeCloseTaskRequest(" "));
+        Assert.Equal(HttpStatusCode.BadRequest, noNote.StatusCode);
+        var ack = await financeClient.PostAsJsonAsync($"{reports}/periods/{novId:D}/checklist/dispatched-uninvoiced", new AcknowledgeCloseTaskRequest("Invoice follows on 2 Dec"));
+        Assert.Equal(HttpStatusCode.NoContent, ack.StatusCode);
+        var done = (await financeClient.GetFromJsonAsync<CloseChecklistDto>($"{reports}/periods/{novId:D}/checklist", JsonOptions))!.Items.Single(i => i.Code == "DISPATCHED_UNINVOICED_REVIEWED");
+        Assert.Equal("DONE", done.Status);
+        Assert.Equal("Budi Finance", done.CompletedByDisplayName);
+
+        // Billing part of the line changes the list, so the earlier acknowledgement no longer counts.
+        var billing = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/billing";
+        var draft = await salesClient.PostAsJsonAsync($"{billing}/invoices", new CreateCustomerInvoiceRequest(
+            world.ApprovedSoId, world.PpnOut11Id, new DateOnly(2026, 11, 19), new DateOnly(2026, 12, 19), null, "s21-inv-1", "Partial",
+            [new CreateCustomerInvoiceLineRequest(world.DispatchedShipmentLineId, 2m)]));
+        var inv = (await draft.Content.ReadFromJsonAsync<CustomerInvoiceDto>(JsonOptions))!;
+        Assert.Equal(HttpStatusCode.OK, (await salesClient.PostAsync($"{billing}/invoices/{inv.InvoiceId}/submit", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await financeClient.PostAsJsonAsync($"{billing}/invoices/{inv.InvoiceId}/post", new PostCustomerInvoiceRequest("FP-010.001-26.00000021"))).StatusCode);
+
+        var changed = (await financeClient.GetFromJsonAsync<CloseChecklistDto>($"{reports}/periods/{novId:D}/checklist", JsonOptions))!;
+        Assert.Equal(2m, Assert.Single(changed.DispatchedUninvoicedLines).InvoicedQuantity);
+        var item = changed.Items.Single(i => i.Code == "DISPATCHED_UNINVOICED_REVIEWED");
+        Assert.Equal("PENDING", item.Status);
+        Assert.Equal("changed_since_acknowledgement", item.Detail);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await financeClient.PostAsJsonAsync($"{reports}/periods/{novId:D}/checklist/dispatched-uninvoiced", new AcknowledgeCloseTaskRequest("Remaining 2 PCS invoiced in December"))).StatusCode);
+        var close = await financeClient.PostAsJsonAsync($"{reports}/periods/{novId:D}/close", new ClosePeriodRequest("Nov"));
+        Assert.True(close.StatusCode == HttpStatusCode.OK, await close.Content.ReadAsStringAsync());
+    }
+
     private static async Task<HttpClient> SignInAndGetCsrfAsync(WebApplicationFactory<Program> factory, string email, string password)
     {
         var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });

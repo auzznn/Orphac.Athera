@@ -22,7 +22,14 @@ import {
   AccountLedgerDrilldownResponse,
   AgingBucketTotalsDto,
   ApiProblemError,
+  acknowledgeDispatchedUninvoiced,
+  cancelReopenRequest,
+  CloseChecklistDto,
   closeReportPeriod,
+  decideReopenRequest,
+  fetchCloseChecklist,
+  listReopenRequests,
+  ReopenRequestDto,
   fetchAccountingReportsOverview,
   fetchAccountLedgerDrilldown,
   getTrialBalanceCsvUrl,
@@ -74,7 +81,12 @@ export default function AccountingReportsPage() {
   const [drawerAction, setDrawerAction] = useState<PeriodDrawerAction | null>(null);
   const [drawerPeriod, setDrawerPeriod] = useState<ReportPeriodDto | null>(null);
   const [drawerNote, setDrawerNote] = useState("");
-  const [drawerBlockOnVariance, setDrawerBlockOnVariance] = useState(true);
+  const [checklist, setChecklist] = useState<CloseChecklistDto | null>(null);
+  const [ackNote, setAckNote] = useState("");
+  const [ackBusy, setAckBusy] = useState(false);
+  const [reopenRequests, setReopenRequests] = useState<ReopenRequestDto[]>([]);
+  const [decisionNotes, setDecisionNotes] = useState<Record<string, string>>({});
+  const [requestBusyId, setRequestBusyId] = useState<string | null>(null);
   const [drawerBusy, setDrawerBusy] = useState(false);
 
   const resolveError = useCallback(
@@ -181,9 +193,70 @@ export default function AccountingReportsPage() {
     setDrawerAction(action);
     setDrawerPeriod(period);
     setDrawerNote("");
-    setDrawerBlockOnVariance(true);
     setSuccessMessage(null);
     setErrorMessage(null);
+    setChecklist(null);
+    setAckNote("");
+    if (action === "close") {
+      fetchCloseChecklist(tenantId, entityId, period.periodId)
+        .then(setChecklist)
+        .catch((err) => setErrorMessage(resolveError(err)));
+    }
+  };
+
+  const reloadRequests = useCallback(() => {
+    if (!tenantId || !entityId) return;
+    listReopenRequests(tenantId, entityId)
+      .then((res) => setReopenRequests(res.items))
+      .catch(() => setReopenRequests([]));
+  }, [entityId, tenantId]);
+
+  useEffect(() => {
+    reloadRequests();
+  }, [reloadRequests]);
+
+  const handleAcknowledge = async () => {
+    if (!drawerPeriod) return;
+    if (!ackNote.trim()) {
+      setErrorMessage(tr.close.ackNoteRequired);
+      return;
+    }
+    setAckBusy(true);
+    setErrorMessage(null);
+    try {
+      await acknowledgeDispatchedUninvoiced(tenantId, entityId, drawerPeriod.periodId, ackNote.trim());
+      setAckNote("");
+      setChecklist(await fetchCloseChecklist(tenantId, entityId, drawerPeriod.periodId));
+    } catch (err) {
+      setErrorMessage(resolveError(err));
+    } finally {
+      setAckBusy(false);
+    }
+  };
+
+  const handleRequestAction = async (request: ReopenRequestDto, action: "APPROVED" | "REJECTED" | "CANCEL") => {
+    const note = (decisionNotes[request.requestId] ?? "").trim();
+    if (action !== "CANCEL" && !note) {
+      setErrorMessage(tr.close.decisionNoteRequired);
+      return;
+    }
+    setRequestBusyId(request.requestId);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    try {
+      if (action === "CANCEL") {
+        await cancelReopenRequest(tenantId, entityId, request.requestId);
+      } else {
+        await decideReopenRequest(tenantId, entityId, request.requestId, action, note);
+      }
+      setDecisionNotes((prev) => ({ ...prev, [request.requestId]: "" }));
+      reloadRequests();
+      await loadOverview(activePeriodId || undefined);
+    } catch (err) {
+      setErrorMessage(resolveError(err));
+    } finally {
+      setRequestBusyId(null);
+    }
   };
 
   const handleDrawerSubmit = async (e: React.FormEvent) => {
@@ -196,7 +269,6 @@ export default function AccountingReportsPage() {
       if (drawerAction === "close") {
         await closeReportPeriod(tenantId, entityId, drawerPeriod.periodId, {
           note: drawerNote.trim() || null,
-          blockOnVariance: drawerBlockOnVariance,
         });
         setSuccessMessage(tr.successClosed);
       } else if (drawerAction === "lock") {
@@ -209,6 +281,7 @@ export default function AccountingReportsPage() {
           reason: drawerNote.trim(),
         });
         setSuccessMessage(tr.successReopened);
+        reloadRequests();
       }
       setDrawerAction(null);
       setDrawerPeriod(null);
@@ -598,21 +671,111 @@ export default function AccountingReportsPage() {
           </div>
 
           {drawerAction === "close" && (
-            <label className="flex items-center gap-2 text-xs text-pebble">
-              <input
-                type="checkbox"
-                checked={drawerBlockOnVariance}
-                onChange={(e) => setDrawerBlockOnVariance(e.target.checked)}
-                className="h-4 w-4 rounded-xs border-control accent-ink"
-              />
-              {tr.drawerBlockOnVarianceLabel}
-            </label>
+            <section aria-label={tr.close.checklistTitle} className="space-y-2">
+              <h3 className="text-xs font-semibold text-ink">{tr.close.checklistTitle}</h3>
+              {!checklist ? (
+                <p className="text-xs text-pebble">{tr.close.checklistLoading}</p>
+              ) : (
+                <ol className="divide-y divide-hairline rounded-sm border border-hairline">
+                  {checklist.items.map((item, idx) => {
+                    const ok = item.status === "DONE" || item.status === "NOT_APPLICABLE";
+                    const detail =
+                      item.code === "PRIOR_PERIODS_CLOSED" && item.detail
+                        ? `${tr.close.openPeriodsPrefix} ${item.detail}`
+                        : item.detail === "changed_since_acknowledgement"
+                          ? tr.close.changedSinceAck
+                          : item.code === "CONTROL_RECONCILIATIONS" && item.detail
+                            ? `${tr.close.variancesPrefix} ${item.detail}`
+                            : item.completedByDisplayName
+                              ? `${item.detail} · ${tr.close.completedBy} ${item.completedByDisplayName}${item.completedAtUtc ? ` · ${formatJakartaDateTime(item.completedAtUtc, locale)}` : ""}`
+                              : "";
+                    return (
+                      <li key={item.code} data-checklist-item={item.code} className="flex flex-wrap items-start justify-between gap-2 px-3 py-2 text-xs">
+                        <span className="flex items-start gap-2 text-ink">
+                          <span className="font-code text-pebble">{idx + 1}.</span>
+                          {ok ? (
+                            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ok" strokeWidth={1.75} aria-hidden="true" />
+                          ) : (
+                            <AlertCircle className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${item.required ? "text-danger" : "text-pebble"}`} strokeWidth={1.75} aria-hidden="true" />
+                          )}
+                          <span>
+                            {tr.close[`item_${item.code}`] ?? item.code}
+                            {detail ? <span className="block text-pebble">{detail}</span> : null}
+                          </span>
+                        </span>
+                        <span className="whitespace-nowrap text-pebble">
+                          {tr.close[`status_${item.status}`] ?? item.status} · {item.required ? tr.close.required : tr.close.optional}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+
+              {checklist && checklist.dispatchedUninvoicedLines.length > 0 && (
+                <div className="space-y-2 rounded-sm border border-hairline p-3">
+                  <h4 className="text-xs font-semibold text-ink">{tr.close.dispatchedTitle}</h4>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="text-pebble">
+                        <tr>
+                          <th scope="col" className="py-1 pr-3 font-medium">{tr.close.colShipment}</th>
+                          <th scope="col" className="py-1 pr-3 font-medium">{tr.close.colDate}</th>
+                          <th scope="col" className="py-1 pr-3 font-medium">{tr.close.colCustomer}</th>
+                          <th scope="col" className="py-1 pr-3 font-medium">{tr.close.colItem}</th>
+                          <th scope="col" className="py-1 pr-3 text-right font-medium">{tr.close.colOpenQty}</th>
+                          <th scope="col" className="py-1 text-right font-medium">{tr.close.colCogs}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-hairline">
+                        {checklist.dispatchedUninvoicedLines.map((l) => (
+                          <tr key={l.shipmentLineId}>
+                            <td className="py-1 pr-3 font-code">{l.shipmentNumber}</td>
+                            <td className="py-1 pr-3 font-code tabular-nums">{l.dispatchDate}</td>
+                            <td className="py-1 pr-3">{l.customerName}</td>
+                            <td className="py-1 pr-3">{l.itemCode} · {l.itemName}</td>
+                            <td className="py-1 pr-3 text-right font-code tabular-nums">{formatNumber(l.uninvoicedQuantity)}</td>
+                            <td className="py-1 text-right font-code tabular-nums">{formatIdr(formatNumber(l.uninvoicedCogsAmount))}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {checklist.items.find((i) => i.code === "DISPATCHED_UNINVOICED_REVIEWED")?.status === "PENDING" && (
+                    <div className="flex flex-wrap items-end gap-2">
+                      <label className="min-w-[240px] flex-1 text-xs font-medium text-ink">
+                        {tr.close.ackNoteLabel}
+                        <input
+                          id="dispatched-ack-note"
+                          type="text"
+                          value={ackNote}
+                          onChange={(e) => setAckNote(e.target.value)}
+                          className="mt-1 min-h-9 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => void handleAcknowledge()}
+                        disabled={ackBusy}
+                        className="min-h-9 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50"
+                      >
+                        {ackBusy ? tr.close.ackBusy : tr.close.ackButton}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {checklist && !checklist.canClose && (
+                <p className="text-xs font-medium text-danger">{tr.close.cannotClose}</p>
+              )}
+            </section>
           )}
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="submit"
-              disabled={drawerBusy}
+              disabled={drawerBusy || (drawerAction === "close" && !checklist?.canClose)}
               className="min-h-9 rounded-sm bg-ink px-3.5 py-1.5 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-50"
             >
               {drawerBusy
@@ -635,6 +798,89 @@ export default function AccountingReportsPage() {
             </button>
           </div>
         </form>
+      )}
+
+      {/* S21: four-eyes reopen requests */}
+      {overview && (
+        <section id="reopen-requests" aria-labelledby="reopen-requests-heading" className="overflow-hidden rounded-md border border-hairline bg-surface">
+          <div className="border-b border-hairline bg-canvas px-4 py-2.5">
+            <h2 id="reopen-requests-heading" className="text-sm font-semibold text-ink">{tr.close.requestsTitle}</h2>
+          </div>
+          {reopenRequests.length === 0 ? (
+            <p className="px-4 py-3 text-xs text-pebble">{tr.close.requestsEmpty}</p>
+          ) : (
+            <ul className="divide-y divide-hairline">
+              {reopenRequests.map((r) => (
+                <li key={r.requestId} data-reopen-request={r.targetPeriodCode} className="space-y-1.5 px-4 py-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-ink">
+                      {tr.close[`kind_${r.kind}`] ?? r.kind} · <span className="font-code">{r.targetPeriodCode}</span>
+                    </span>
+                    <span className="font-semibold text-pebble">{tr.close[`reqStatus_${r.status}`] ?? r.status}</span>
+                  </div>
+                  <p className="text-ink">{r.reason}</p>
+                  <p className="text-pebble">
+                    {tr.close.requestedBy} {r.requestedByDisplayName} · {formatJakartaDateTime(r.requestedAtUtc, locale)}
+                    {r.decidedByDisplayName && r.decidedAtUtc
+                      ? ` — ${tr.close.decidedBy} ${r.decidedByDisplayName} · ${formatJakartaDateTime(r.decidedAtUtc, locale)}${r.decisionReason ? `: ${r.decisionReason}` : ""}`
+                      : ""}
+                  </p>
+                  {r.status === "PENDING" && r.affectedPeriodCodes.length > 0 && (
+                    <p className="text-pebble">
+                      {tr.close.affected} <span className="font-code text-ink">{r.affectedPeriodCodes.join(", ")}</span>
+                    </p>
+                  )}
+                  {r.canCancel && <p className="text-pebble">{tr.close.selfNotice}</p>}
+                  {(r.canDecide || r.canCancel) && (
+                    <div className="flex flex-wrap items-end gap-2 pt-1">
+                      {r.canDecide && (
+                        <label className="min-w-[220px] flex-1 font-medium text-ink">
+                          {tr.close.decisionNoteLabel}
+                          <input
+                            type="text"
+                            value={decisionNotes[r.requestId] ?? ""}
+                            onChange={(e) => setDecisionNotes((prev) => ({ ...prev, [r.requestId]: e.target.value }))}
+                            className="mt-1 min-h-9 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
+                          />
+                        </label>
+                      )}
+                      {r.canDecide && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={requestBusyId === r.requestId}
+                            onClick={() => void handleRequestAction(r, "APPROVED")}
+                            className="min-h-9 rounded-sm bg-ink px-3 font-semibold text-canvas hover:bg-inkline disabled:opacity-50"
+                          >
+                            {tr.close.approve}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={requestBusyId === r.requestId}
+                            onClick={() => void handleRequestAction(r, "REJECTED")}
+                            className="min-h-9 rounded-sm border border-hairline bg-surface px-3 font-semibold text-danger hover:bg-danger-wash disabled:opacity-50"
+                          >
+                            {tr.close.reject}
+                          </button>
+                        </>
+                      )}
+                      {r.canCancel && (
+                        <button
+                          type="button"
+                          disabled={requestBusyId === r.requestId}
+                          onClick={() => void handleRequestAction(r, "CANCEL")}
+                          className="min-h-9 rounded-sm border border-hairline bg-surface px-3 font-medium text-ink hover:bg-canvas disabled:opacity-50"
+                        >
+                          {tr.close.cancel}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
 
       {/* TAB 1: Reconciliation & Period Close */}

@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import FinancePage from "@/app/(shell)/w/[tenantId]/[entityId]/finance/page";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
@@ -120,6 +120,9 @@ const periodsPayload: FinancialPeriodListResponse = {
       closeNote: null,
       updatedAtUtc: "2026-11-18T00:00:00Z",
       version: 1,
+      apLocked: false,
+      arLocked: true,
+      allLocked: false,
     },
     {
       periodId: "per-10",
@@ -134,6 +137,9 @@ const periodsPayload: FinancialPeriodListResponse = {
       closeNote: "Closed Oct",
       updatedAtUtc: "2026-11-01T00:00:00Z",
       version: 2,
+      apLocked: false,
+      arLocked: false,
+      allLocked: false,
     },
   ],
 };
@@ -202,6 +208,7 @@ const journalsPayload: PagedJournalsResponse = {
 
 const journalDetailPayload: JournalDetailDto = {
   ...journalsPayload.items[0]!,
+  auditNumber: 7,
   payloadHash: "abc123",
   idempotentReplay: false,
   lines: [
@@ -319,6 +326,7 @@ const getJournalRequestMock = vi.hoisted(() => vi.fn());
 const fetchJournalsMock = vi.hoisted(() => vi.fn());
 const fetchFiscalYearsMock = vi.hoisted(() => vi.fn());
 const closeFiscalYearMock = vi.hoisted(() => vi.fn());
+const setSoftLocksMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
   useRouter: () => mockRouter,
@@ -339,6 +347,7 @@ vi.mock("@/lib/api/client", async () => {
     fetchFinancialPeriods: async () => periodsPayload,
     fetchFiscalYears: fetchFiscalYearsMock,
     closeFiscalYear: closeFiscalYearMock,
+    setPeriodSoftLocks: setSoftLocksMock,
     fetchAccountMappings: async () => mappingsPayload,
     fetchTaxCodes: async () => taxPayload,
     fetchJournals: fetchJournalsMock,
@@ -597,5 +606,27 @@ describe("S04 Finance & GL UI", () => {
     await waitFor(() =>
       expect(submitJournalRequestMock).toHaveBeenCalledWith(TENANT_ID, ENTITY_ID, expect.objectContaining({ useAdjustmentPeriod: true })),
     );
+  });
+
+  it("S21 toggles a soft lock, offers permanent lock only for closed periods and shows the audit number", async () => {
+    currentPermissions = ["workspace.view", "finance.read", "finance.config.manage", "finance.journal.post"];
+    setSoftLocksMock.mockReset();
+    setSoftLocksMock.mockResolvedValue(periodsPayload.items[0]);
+    render(
+      <LocaleProvider>
+        <FinancePage />
+      </LocaleProvider>,
+    );
+    expect(await screen.findByText(/No\. audit 7/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Periode Fiskal & Pajak/ }));
+    const novRow = screen.getByText("2026-11").closest("tr")!;
+    expect(novRow).toHaveTextContent("Kunci A/R");
+    fireEvent.click(within(novRow).getByLabelText("Kunci A/P"));
+    await waitFor(() =>
+      expect(setSoftLocksMock).toHaveBeenCalledWith(TENANT_ID, ENTITY_ID, "per-11", { apLocked: true, arLocked: true, allLocked: false }),
+    );
+    const octRow = screen.getByText("2026-10").closest("tr")!;
+    expect(within(octRow).getByRole("button", { name: "Kunci permanen" })).toBeInTheDocument();
+    expect(within(octRow).queryByLabelText("Kunci A/P")).not.toBeInTheDocument();
   });
 });

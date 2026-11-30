@@ -62,7 +62,7 @@ public sealed class S16ReportsPostgresTests
         {
             await using var tx = await db.Database.BeginTransactionAsync();
             var res = await AccountingReportsService.ClosePeriodAsync(
-                db, world.TenantAId, world.EntityA1Id, world.PeriodNovId, "PG01 close", true, world.ControllerId, DateTimeOffset.UtcNow, CancellationToken.None);
+                db, world.TenantAId, world.EntityA1Id, world.PeriodNovId, "PG01 close", world.ControllerId, DateTimeOffset.UtcNow, CancellationToken.None);
             Assert.True(res.Succeeded);
             reviewId = res.Review!.CloseReviewId;
             await tx.CommitAsync();
@@ -170,7 +170,7 @@ public sealed class S16ReportsPostgresTests
         Assert.Contains("TOTAL,\"Total Neraca Saldo (2026-11)\",SUMMARY,0.00,0.00,1500000.00,1500000.00,1500000.00,1500000.00", csv);
 
         // 4. Close period 2026-11 -> posting a new journal in 2026-11 is denied (409)
-        var closeResp = await finClient.PostAsJsonAsync($"{baseUrl}/periods/{world.PeriodNovId}/close", new ClosePeriodRequest("Close Nov 2026", true));
+        var closeResp = await finClient.PostAsJsonAsync($"{baseUrl}/periods/{world.PeriodNovId}/close", new ClosePeriodRequest("Close Nov 2026"));
         Assert.Equal(HttpStatusCode.OK, closeResp.StatusCode);
 
         var postClosedJournal = await finClient.PostAsJsonAsync(
@@ -188,10 +188,12 @@ public sealed class S16ReportsPostgresTests
         Assert.Equal(HttpStatusCode.Conflict, postClosedJournal.StatusCode);
 
         // 5. Controlled reopen with reason succeeds -> re-close -> permanent lock -> reopen blocked (409)
-        var reopenResp = await finClient.PostAsJsonAsync($"{baseUrl}/periods/{world.PeriodNovId}/reopen", new ReopenPeriodRequest("Late audit adjustment"));
-        Assert.Equal(HttpStatusCode.OK, reopenResp.StatusCode);
+        // S21: reopen is a four-eyes request approved by a different user holding finance.period.approve.
+        using var approver = await PeriodTestFlow.SignInPeriodApproverAsync(fx, factory, world.TenantAId, world.EntityA1Id, "approver.a1.s16@test.local");
+        var reopened = await PeriodTestFlow.RequestAndApproveReopenAsync(finClient, approver, baseUrl, world.PeriodNovId, "Late audit adjustment");
+        Assert.Equal(["2026-11"], reopened.AffectedPeriodCodes);
 
-        var recloseResp = await finClient.PostAsJsonAsync($"{baseUrl}/periods/{world.PeriodNovId}/close", new ClosePeriodRequest("Final close", true));
+        var recloseResp = await finClient.PostAsJsonAsync($"{baseUrl}/periods/{world.PeriodNovId}/close", new ClosePeriodRequest("Final close"));
         Assert.Equal(HttpStatusCode.OK, recloseResp.StatusCode);
 
         var lockResp = await finClient.PostAsJsonAsync($"{baseUrl}/periods/{world.PeriodNovId}/lock", new LockPeriodRequest("Permanent audit lock"));

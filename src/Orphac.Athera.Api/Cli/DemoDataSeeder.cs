@@ -201,6 +201,8 @@ public static partial class DemoDataSeeder
         await EnsureGrantAsync(db, nusaId, nusaJktId, u2Id, PermissionCodes.ApManage, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaJktId, u2Id, PermissionCodes.ApApprove, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaJktId, u2Id, PermissionCodes.FinanceJournalApprove, nowUtc, ct);
+        await EnsureGrantAsync(db, nusaId, nusaJktId, u2Id, PermissionCodes.FinancePeriodApprove, nowUtc, ct);
+        await EnsureGrantAsync(db, nusaId, nusaJktId, u2Id, PermissionCodes.FinancePeriodLockOverride, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaJktId, u2Id, PermissionCodes.ApPost, nowUtc, ct);
         foreach (var apClerkPerm in RoleTemplates.GetPermissions(RoleTemplates.ApClerk))
         {
@@ -208,6 +210,7 @@ public static partial class DemoDataSeeder
         }
         await EnsureGrantAsync(db, nusaId, nusaJktId, u4Id, PermissionCodes.FinanceRead, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaJktId, u4Id, PermissionCodes.FinanceJournalPost, nowUtc, ct);
+        await EnsureGrantAsync(db, nusaId, nusaJktId, u4Id, PermissionCodes.FinancePeriodApprove, nowUtc, ct);
         foreach (var salesPerm in RoleTemplates.GetPermissions(RoleTemplates.SalesOfficer))
         {
             await EnsureGrantAsync(db, nusaId, nusaJktId, u5Id, salesPerm, nowUtc, ct);
@@ -227,6 +230,7 @@ public static partial class DemoDataSeeder
         await EnsureGrantAsync(db, smdrId, smdrBdgId, u2Id, PermissionCodes.ApManage, nowUtc, ct);
         await EnsureGrantAsync(db, smdrId, smdrBdgId, u2Id, PermissionCodes.ApApprove, nowUtc, ct);
         await EnsureGrantAsync(db, smdrId, smdrBdgId, u2Id, PermissionCodes.FinanceJournalApprove, nowUtc, ct);
+        await EnsureGrantAsync(db, smdrId, smdrBdgId, u2Id, PermissionCodes.FinancePeriodApprove, nowUtc, ct);
         await EnsureGrantAsync(db, smdrId, smdrBdgId, u2Id, PermissionCodes.ApPost, nowUtc, ct);
         await EnsureGrantAsync(db, smdrId, smdrBdgId, u2Id, PermissionCodes.SalesRead, nowUtc, ct);
         await EnsureGrantAsync(db, smdrId, smdrBdgId, u2Id, PermissionCodes.SalesApprove, nowUtc, ct);

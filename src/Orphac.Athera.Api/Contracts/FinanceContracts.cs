@@ -47,7 +47,12 @@ public sealed record FinancialPeriodDto(
     Guid? ClosedByUserId,
     string? CloseNote,
     DateTimeOffset UpdatedAtUtc,
-    long Version);
+    long Version,
+    bool ApLocked,
+    bool ArLocked,
+    bool AllLocked);
+
+public sealed record SetPeriodSoftLocksRequest(bool ApLocked, bool ArLocked, bool AllLocked);
 
 public sealed record FinancialPeriodListResponse(IReadOnlyList<FinancialPeriodDto> Items);
 
@@ -317,4 +322,5 @@ public sealed record JournalDetailDto(
     Guid PostedByUserId,
     DateTimeOffset PostedAtUtc,
     bool IdempotentReplay,
-    IReadOnlyList<JournalLineDto> Lines);
+    IReadOnlyList<JournalLineDto> Lines,
+    int? AuditNumber);

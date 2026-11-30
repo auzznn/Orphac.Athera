@@ -160,9 +160,51 @@ const RANGE_PERIODS: api.ReportPeriodDto[] = [
   { periodId: "per-25", periodCode: "2025-12", fiscalYear: 2025, periodNumber: 12, startDate: "2025-12-01", endDate: "2025-12-31", status: "CLOSED", closeNote: null, closedAtUtc: null },
 ];
 
+const CHECKLIST_READY: api.CloseChecklistDto = {
+  periodId: "per-1",
+  periodCode: "2026-11",
+  periodStatus: "OPEN",
+  closeCycle: 0,
+  apLocked: false,
+  arLocked: false,
+  allLocked: false,
+  canClose: true,
+  items: [
+    { code: "PRIOR_PERIODS_CLOSED", required: true, status: "DONE", detail: "", completedByDisplayName: null, completedAtUtc: null },
+    { code: "AR_LOCKED", required: false, status: "OPTIONAL", detail: "", completedByDisplayName: null, completedAtUtc: null },
+    { code: "DISPATCHED_UNINVOICED_REVIEWED", required: true, status: "NOT_APPLICABLE", detail: "", completedByDisplayName: null, completedAtUtc: null },
+  ],
+  dispatchedUninvoicedLines: [],
+};
+
+const CHECKLIST_BLOCKED: api.CloseChecklistDto = {
+  ...CHECKLIST_READY,
+  canClose: false,
+  items: [
+    { code: "PRIOR_PERIODS_CLOSED", required: true, status: "BLOCKED", detail: "2026-10", completedByDisplayName: null, completedAtUtc: null },
+    { code: "DISPATCHED_UNINVOICED_REVIEWED", required: true, status: "PENDING", detail: "", completedByDisplayName: null, completedAtUtc: null },
+  ],
+  dispatchedUninvoicedLines: [
+    {
+      shipmentLineId: "shl-1",
+      shipmentNumber: "SHP-2026-11-00001",
+      dispatchDate: "2026-11-19",
+      customerName: "PT Pelanggan Jaya",
+      itemCode: "ITM-01",
+      itemName: "Baut M8",
+      dispatchedQuantity: 4,
+      invoicedQuantity: 0,
+      uninvoicedQuantity: 4,
+      uninvoicedCogsAmount: 400000,
+    },
+  ],
+};
+
 describe("S16 AccountingReportsPage", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(api, "listReopenRequests").mockResolvedValue({ items: [] });
+    vi.spyOn(api, "fetchCloseChecklist").mockResolvedValue(CHECKLIST_READY);
   });
 
   it("renders 5-control reconciliation, trial balance drilldown, and statements", async () => {
@@ -263,7 +305,8 @@ describe("S16 AccountingReportsPage", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: /Tutup Periode|Close Period/i }));
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Bulan selesai" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: /Konfirmasi Tutup Periode|Confirm Close Period/i })).toBeEnabled());
+    fireEvent.change(document.getElementById("period-action-note")!, { target: { value: "Bulan selesai" } });
     fireEvent.click(screen.getByRole("button", { name: /Konfirmasi Tutup Periode|Confirm Close Period/i }));
 
     await waitFor(() => {
@@ -271,7 +314,7 @@ describe("S16 AccountingReportsPage", () => {
         "11111111-1111-1111-1111-111111111111",
         "22222222-2222-2222-2222-222222222222",
         "per-1",
-        { note: "Bulan selesai", blockOnVariance: true },
+        { note: "Bulan selesai" },
       );
     });
   });
@@ -309,5 +352,82 @@ describe("S16 AccountingReportsPage", () => {
     expect(screen.getByText("Arus kas cocok dengan perubahan saldo kas")).toBeInTheDocument();
     expect(screen.getByText(/Utang Usaha/)).toBeInTheDocument();
     expect(screen.getByText("Laba / (Rugi) tahun lalu belum ditutup")).toBeInTheDocument();
+  });
+
+  it("S21 shows the ordered close checklist, blocks close and records the dispatched-uninvoiced review", async () => {
+    vi.spyOn(api, "fetchAccountingReportsOverview").mockResolvedValue(BASE_OVERVIEW);
+    vi.spyOn(api, "fetchCloseChecklist").mockResolvedValue(CHECKLIST_BLOCKED);
+    const ackSpy = vi.spyOn(api, "acknowledgeDispatchedUninvoiced").mockResolvedValue(undefined);
+    const closeSpy = vi.spyOn(api, "closeReportPeriod");
+
+    render(
+      <LocaleProvider>
+        <AccountingReportsPage />
+      </LocaleProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /Tutup Periode|Close Period/i }));
+
+    expect(await screen.findByText("Daftar periksa penutupan (berurutan)")).toBeInTheDocument();
+    expect(screen.getByText("Masih terbuka: 2026-10")).toBeInTheDocument();
+    expect(screen.getByText("SHP-2026-11-00001")).toBeInTheDocument();
+    expect(screen.getByText("Selesaikan item wajib di atas sebelum menutup periode.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Konfirmasi Tutup Periode|Confirm Close Period/i })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Tandai sudah ditinjau" }));
+    expect(await screen.findByText("Tuliskan catatan tinjauan.")).toBeInTheDocument();
+    expect(ackSpy).not.toHaveBeenCalled();
+    fireEvent.change(document.getElementById("dispatched-ack-note")!, { target: { value: "Faktur menyusul 2 Des" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tandai sudah ditinjau" }));
+    await waitFor(() =>
+      expect(ackSpy).toHaveBeenCalledWith("11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222", "per-1", "Faktur menyusul 2 Des"),
+    );
+    expect(closeSpy).not.toHaveBeenCalled();
+  });
+
+  it("S21 lists reopen requests; approvers need a note, requesters may only cancel", async () => {
+    vi.spyOn(api, "fetchAccountingReportsOverview").mockResolvedValue(BASE_OVERVIEW);
+    const base: api.ReopenRequestDto = {
+      requestId: "rq-1",
+      kind: "PERIOD_REOPEN",
+      status: "PENDING",
+      targetPeriodId: "per-10",
+      targetPeriodCode: "2026-10",
+      fiscalYear: 2026,
+      reason: "2026-10: Biaya bank terlewat",
+      requestedByUserId: "u-siti",
+      requestedByDisplayName: "Siti Rahayu",
+      requestedAtUtc: "2026-11-20T03:00:00Z",
+      decidedByDisplayName: null,
+      decidedAtUtc: null,
+      decisionReason: null,
+      canDecide: true,
+      canCancel: false,
+      affectedPeriodCodes: ["2026-10", "2026-11"],
+    };
+    vi.spyOn(api, "listReopenRequests").mockResolvedValue({
+      items: [base, { ...base, requestId: "rq-2", targetPeriodCode: "2026-09", canDecide: false, canCancel: true, affectedPeriodCodes: ["2026-09"] }],
+    });
+    const decideSpy = vi.spyOn(api, "decideReopenRequest").mockResolvedValue({ ...base, status: "APPROVED" });
+
+    render(
+      <LocaleProvider>
+        <AccountingReportsPage />
+      </LocaleProvider>,
+    );
+
+    expect(await screen.findByText("Permintaan buka kembali")).toBeInTheDocument();
+    expect(screen.getByText("2026-10, 2026-11")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Setujui & buka kembali" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Batalkan permintaan" })).toBeInTheDocument();
+    expect(screen.getByText(/orang lain dengan izin persetujuan periode/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Setujui & buka kembali" }));
+    expect(await screen.findByText("Tuliskan catatan keputusan.")).toBeInTheDocument();
+    expect(decideSpy).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Catatan keputusan (wajib)"), { target: { value: "Disetujui" } });
+    fireEvent.click(screen.getByRole("button", { name: "Setujui & buka kembali" }));
+    await waitFor(() =>
+      expect(decideSpy).toHaveBeenCalledWith("11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222", "rq-1", "APPROVED", "Disetujui"),
+    );
   });
 });

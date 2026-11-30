@@ -220,7 +220,7 @@ public static class FiscalYearService
 
         var adjustment = periods.Single(p => p.FiscalYear == fiscalYear && p.PeriodNumber == 13);
         var close = await AccountingReportsService.ClosePeriodAsync(db, tenantId, legalEntityId, adjustment.PeriodId,
-            note ?? $"Penutupan tahun buku {fiscalYear}", true, actorUserId, nowUtc, ct);
+            note ?? $"Penutupan tahun buku {fiscalYear}", actorUserId, nowUtc, ct);
         if (!close.Succeeded)
             return FiscalYearOutcome.Fail(close.StatusCode, close.ErrorCode!, close.Detail!);
 

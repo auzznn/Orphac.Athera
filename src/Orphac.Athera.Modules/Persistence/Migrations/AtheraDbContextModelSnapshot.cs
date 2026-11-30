@@ -4407,6 +4407,24 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("period_id");
 
+                    b.Property<bool>("AllLocked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("all_locked");
+
+                    b.Property<bool>("ApLocked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("ap_locked");
+
+                    b.Property<bool>("ArLocked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("ar_locked");
+
                     b.Property<string>("CloseNote")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
@@ -4445,6 +4463,12 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<int>("PeriodNumber")
                         .HasColumnType("integer")
                         .HasColumnName("period_number");
+
+                    b.Property<int>("ReopenCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("reopen_count");
 
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date")
@@ -4664,6 +4688,49 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                             t.HasCheckConstraint("ck_gl_accounts_status", "status IN ('ACTIVE', 'INACTIVE')");
 
                             t.HasCheckConstraint("ck_gl_accounts_type", "account_type IN ('ASSET', 'LIABILITY', 'EQUITY', 'REVENUE', 'EXPENSE')");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.JournalAuditNumber", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("JournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_id");
+
+                    b.Property<DateTimeOffset>("AssignedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("assigned_at_utc");
+
+                    b.Property<int>("AuditNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("audit_number");
+
+                    b.Property<int>("FiscalYear")
+                        .HasColumnType("integer")
+                        .HasColumnName("fiscal_year");
+
+                    b.Property<Guid>("PeriodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("period_id");
+
+                    b.HasKey("TenantId", "LegalEntityId", "JournalId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "PeriodId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "FiscalYear", "AuditNumber")
+                        .IsUnique();
+
+                    b.ToTable("journal_audit_numbers", "gl", t =>
+                        {
+                            t.HasCheckConstraint("ck_gl_journal_audit_numbers_positive", "audit_number > 0");
                         });
                 });
 
@@ -5232,6 +5299,69 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.ToTable("period_close_reviews", "gl", t =>
                         {
                             t.HasCheckConstraint("ck_period_close_reviews_action", "action_type IN ('CLOSED', 'LOCKED', 'REOPENED')");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.PeriodCloseTask", b =>
+                {
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("task_id");
+
+                    b.Property<int>("CloseCycle")
+                        .HasColumnType("integer")
+                        .HasColumnName("close_cycle");
+
+                    b.Property<DateTimeOffset>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at_utc");
+
+                    b.Property<Guid>("CompletedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("completed_by_user_id");
+
+                    b.Property<string>("EvidenceHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("evidence_hash");
+
+                    b.Property<string>("EvidenceJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("evidence_json");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("PeriodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("period_id");
+
+                    b.Property<string>("TaskCode")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)")
+                        .HasColumnName("task_code");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("TaskId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "PeriodId", "CloseCycle", "TaskCode");
+
+                    b.ToTable("period_close_tasks", "gl", t =>
+                        {
+                            t.HasCheckConstraint("ck_gl_period_close_tasks_code", "task_code IN ('DISPATCHED_UNINVOICED_REVIEWED')");
                         });
                 });
 
@@ -12218,6 +12348,23 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.JournalAuditNumber", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "JournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.FinancialPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "PeriodId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "PeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.JournalEntry", b =>
                 {
                     b.HasOne("Orphac.Athera.Modules.GeneralLedger.FinancialPeriod", null)
@@ -12353,6 +12500,16 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.FinancialPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "PeriodId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "PeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.PeriodCloseTask", b =>
+                {
                     b.HasOne("Orphac.Athera.Modules.GeneralLedger.FinancialPeriod", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId", "PeriodId")

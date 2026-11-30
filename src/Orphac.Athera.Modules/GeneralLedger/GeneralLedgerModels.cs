@@ -325,6 +325,11 @@ public sealed class FinancialPeriod
     public DateTimeOffset? ClosedAtUtc { get; private set; }
     public Guid? ClosedByUserId { get; private set; }
     public string? CloseNote { get; private set; }
+    public bool ApLocked { get; private set; }
+    public bool ArLocked { get; private set; }
+    public bool AllLocked { get; private set; }
+    /// <summary>Close cycle: incremented on every reopen so earlier close evidence no longer counts.</summary>
+    public int ReopenCount { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset UpdatedAtUtc { get; private set; }
     public long Version { get; private set; }
@@ -456,9 +461,50 @@ public sealed class FinancialPeriod
 
         CloseNote = GuardValidation.RequireName(reason, nameof(reason), 300);
         Status = FinancialPeriodStatuses.Open;
+        ReopenCount++;
         UpdatedAtUtc = nowUtc;
         Version++;
     }
+
+    public void SetSoftLocks(bool apLocked, bool arLocked, bool allLocked, DateTimeOffset nowUtc)
+    {
+        if (Status != FinancialPeriodStatuses.Open)
+        {
+            throw new InvalidOperationException($"period_not_open: Soft locks apply only to OPEN periods; '{PeriodCode}' is '{Status}'.");
+        }
+
+        ApLocked = apLocked;
+        ArLocked = arLocked;
+        AllLocked = allLocked;
+        UpdatedAtUtc = nowUtc;
+        Version++;
+    }
+
+    /// <summary>Order key shared by close ordering, reopen cascade and reports.</summary>
+    public int OrderKey => FiscalYear * 100 + PeriodNumber;
+}
+
+/// <summary>Soft-lock area of a posting (NetSuite Lock A/P, Lock A/R); reversals use the area of the journal they reverse.</summary>
+public static class PeriodLockAreas
+{
+    public const string Ap = "AP";
+    public const string Ar = "AR";
+    public const string Other = "OTHER";
+
+    public static string ForSourceModule(string sourceModule) => sourceModule switch
+    {
+        "ACCOUNTS_PAYABLE" or "AP_CASH" => Ap,
+        "BILLING" or "RECEIVABLES" => Ar,
+        _ => Other
+    };
+
+    /// <summary>Null when the posting may proceed; otherwise the lock that refuses it. GL_YEAR_END is the close itself and is never soft-locked.</summary>
+    public static string? BlockingLock(FinancialPeriod period, string sourceModule, string area) =>
+        sourceModule == "GL_YEAR_END" ? null
+        : period.AllLocked ? "ALL"
+        : area == Ap && period.ApLocked ? Ap
+        : area == Ar && period.ArLocked ? Ar
+        : null;
 }
 
 public static class PeriodCloseActionTypes

@@ -483,9 +483,8 @@ public sealed class S04FinancialKernelPostgresTests
         Assert.Equal(HttpStatusCode.Conflict, revOfRev.StatusCode);
 
         // Closing period blocks new requests (409)
-        var closeRes = await finA1.PostAsJsonAsync($"{baseA1}/periods/{world.PeriodA1Id:D}/close", new CloseFinancialPeriodRequest(
-            "Monthly close Nov 2026", HardLock: false));
-        Assert.Equal(HttpStatusCode.OK, closeRes.StatusCode);
+        // The close gate itself is covered by S16/S21; here the period only needs to be closed.
+        await PeriodTestFlow.SetStatusAsync(fx, world.PeriodA1Id, FinancialPeriodStatuses.Closed);
 
         var closedPost = await finA1.PostAsJsonAsync($"{baseA1}/journal-requests", new SubmitJournalRequestRequest(
             "closed-1", new DateOnly(2026, 11, 20), "IDR", "Into closed period",

@@ -1,0 +1,28 @@
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261130170139_28845
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (13ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test s16-reports-period-close.spec.ts s20-fiscal-years.spec.ts s21-close-management.spec.ts
+
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/s16-reports-period-close.spec.ts:59:3 › S16 Accounting Reports, Control Reconciliations & Period Close › S16-E2E-01 Reconciliation & Period Close cockpit, Trial Balance + GL Drilldown, P&L & Balance Sheet, Close + Reopen cycle, Read-only NUSA-SBY & Mobile 390px (8.5s)
+  ✓  2 [chromium] › e2e/s20-fiscal-years.spec.ts:34:3 › S20 Fiscal years, period balances and statements › S20-E2E-01 create, close and reopen a fiscal year with blockers shown as text (12.7s)
+  ✓  3 [chromium] › e2e/s20-fiscal-years.spec.ts:110:3 › S20 Fiscal years, period balances and statements › S20-E2E-02 reports run a year-to-date range with balance-sheet earnings and a reconciled cash flow (1.6s)
+  ✓  4 [chromium] › e2e/s21-close-management.spec.ts:26:3 › S21 Close management: soft locks, checklist, four-eyes reopen › S21-E2E-01 soft-lock toggles persist and permanent lock is only offered for closed periods (2.8s)
+  ✓  5 [chromium] › e2e/s21-close-management.spec.ts:73:3 › S21 Close management: soft locks, checklist, four-eyes reopen › S21-E2E-02 close drawer shows the ordered checklist and reopen requests are visible to the controller (2.0s)
+
+  5 passed (33.8s)
+exit=0

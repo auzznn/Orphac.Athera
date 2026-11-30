@@ -369,7 +369,7 @@ public sealed class S18ReleaseCandidateFlowPostgresTests
         // 11. Period boundary: close -> journal rejected -> reopen -> re-close -> lock -> reopen rejected -> totals unchanged
         var reportsBase = $"{baseUrl}/reports";
         Assert.Equal(HttpStatusCode.OK, (await controller.PostAsJsonAsync(
-            $"{reportsBase}/periods/{world.PeriodNovId:D}/close", new ClosePeriodRequest("RC01 close", true))).StatusCode);
+            $"{reportsBase}/periods/{world.PeriodNovId:D}/close", new ClosePeriodRequest("RC01 close"))).StatusCode);
 
         var closedPost = await controller.PostAsJsonAsync($"{baseUrl}/finance/journal-requests", new SubmitJournalRequestRequest(
             "RC-CLOSED-1", new DateOnly(2026, 11, 20), "IDR", "Post into closed period",
@@ -380,10 +380,10 @@ public sealed class S18ReleaseCandidateFlowPostgresTests
         Assert.True((int)closedPost.StatusCode >= 400 && (int)closedPost.StatusCode < 500,
             $"Expected 4xx for closed-period post, got {closedPost.StatusCode}");
 
+        using var periodApprover = await PeriodTestFlow.SignInPeriodApproverAsync(fx, factory, world.TenantAId, world.EntityA1Id, "approver.rc01@test.local");
+        await PeriodTestFlow.RequestAndApproveReopenAsync(controller, periodApprover, reportsBase, world.PeriodNovId, "RC01 reopen");
         Assert.Equal(HttpStatusCode.OK, (await controller.PostAsJsonAsync(
-            $"{reportsBase}/periods/{world.PeriodNovId:D}/reopen", new ReopenPeriodRequest("RC01 reopen"))).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await controller.PostAsJsonAsync(
-            $"{reportsBase}/periods/{world.PeriodNovId:D}/close", new ClosePeriodRequest("RC01 final close", true))).StatusCode);
+            $"{reportsBase}/periods/{world.PeriodNovId:D}/close", new ClosePeriodRequest("RC01 final close"))).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await controller.PostAsJsonAsync(
             $"{reportsBase}/periods/{world.PeriodNovId:D}/lock", new LockPeriodRequest("RC01 lock"))).StatusCode);
 

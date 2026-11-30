@@ -31,6 +31,8 @@ public static class PermissionCodes
     public const string FinanceConfigManage = "finance.config.manage";
     public const string FinanceJournalPost = "finance.journal.post";
     public const string FinanceJournalApprove = "finance.journal.approve";
+    public const string FinancePeriodApprove = "finance.period.approve";
+    public const string FinancePeriodLockOverride = "finance.period.lock.override";
     public const string ApRead = "ap.read";
     public const string ApManage = "ap.manage";
     public const string ApApprove = "ap.approve";
@@ -63,6 +65,8 @@ public static class PermissionCodes
         FinanceConfigManage,
         FinanceJournalPost,
         FinanceJournalApprove,
+        FinancePeriodApprove,
+        FinancePeriodLockOverride,
         ApRead,
         ApManage,
         ApApprove,

@@ -70,11 +70,36 @@ test.describe("S20 Fiscal years, period balances and statements", () => {
     await expect(detail).toContainText(/Ditutup oleh Budi Santoso|Closed by Budi Santoso/);
     await page.screenshot({ path: path.join(evidenceDir, "s20-fiscal-year-closed-desktop.png"), fullPage: true });
 
-    await detail.getByRole("button", { name: /Buka kembali tahun|Reopen year/ }).click();
+    // S21: a fiscal-year reopen is a four-eyes request. Budi requests, Siti approves on the reports page.
+    await detail.getByRole("button", { name: /Ajukan buka kembali tahun|Request year reopen/ }).click();
     await expect(page.getByText(/Tuliskan alasan membuka kembali tahun buku|Write the reason for reopening/)).toBeVisible();
     await page.locator("#fiscal-year-reopen-reason").fill("Koreksi auditor (E2E)");
-    await detail.getByRole("button", { name: /Buka kembali tahun|Reopen year/ }).click();
-    await expect(detail).toContainText(/Dibuka kembali: Koreksi auditor \(E2E\)|Reopened: Koreksi auditor \(E2E\)/, { timeout: 20_000 });
+    await detail.getByRole("button", { name: /Ajukan buka kembali tahun|Request year reopen/ }).click();
+    await expect(page.getByText(/menunggu persetujuan di halaman Laporan|waits for approval on the Reports page/)).toBeVisible({ timeout: 20_000 });
+
+    const sitiContext = await page.context().browser()!.newContext();
+    const sitiPage = await sitiContext.newPage();
+    try {
+      await signInAs(sitiPage, "siti.rahayu@demo.athera.local");
+      await sitiPage.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/reports`);
+      await expect(sitiPage.getByLabel(/Ringkasan KPI Akuntansi|Accounting KPI Summary/i)).toBeVisible({ timeout: 15_000 });
+      const request = sitiPage.locator('[data-reopen-request="2025-13"]').first();
+      await expect(request).toBeVisible({ timeout: 15_000 });
+      await expect(request).toContainText(/Tahun buku|Fiscal year/);
+      await request.getByLabel(/Catatan keputusan|Decision note/).fill("Disetujui, koreksi auditor");
+      const approveBtn = request.getByRole("button", { name: /Setujui & buka kembali|Approve & reopen/ });
+      await approveBtn.click();
+      await completeStepUp(sitiPage);
+      await approveBtn.click();
+      await expect(request).toContainText(/Disetujui|Approved/, { timeout: 20_000 });
+    } finally {
+      await sitiContext.close();
+    }
+
+    await page.reload();
+    await page.getByRole("tab", { name: /Periode Fiskal & Pajak|Periods & Tax Rules/ }).click();
+    await panel.getByRole("button", { name: /Aksi 2025|Action 2025/ }).click();
+    await expect(detail).toContainText(/Dibuka kembali|Reopened/, { timeout: 20_000 });
     await expect(panel.getByRole("row", { name: /^2025/ })).toContainText(/Terbuka|Open/);
 
     await page.setViewportSize({ width: 390, height: 844 });

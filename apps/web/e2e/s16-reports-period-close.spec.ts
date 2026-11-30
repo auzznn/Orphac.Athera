@@ -31,6 +31,14 @@ async function waitForReportsLoaded(page: Page) {
   await expect(page.locator("table").first()).toBeVisible();
 }
 
+async function completeStepUp(page: Page) {
+  await expect(page.getByRole("dialog")).toContainText(/Verifikasi Ulang Diperlukan|Re-authentication Required/);
+  await page.locator("#step-up-password").fill(DEMO_PASSWORD);
+  await page.getByRole("button", { name: /^Verifikasi$|^Verify$/ }).click();
+  await expect(page.getByRole("dialog")).toContainText(/Verifikasi berhasil|Verification succeeded|fresh verification/i);
+  await page.getByRole("dialog").getByRole("button", { name: /^Tutup$|^Close$/ }).click();
+}
+
 async function captureFullPageScreenshot(page: Page, filename: string) {
   await page.evaluate(() => window.scrollTo(0, 0));
   const fullHeight = await page.evaluate(() =>
@@ -85,29 +93,62 @@ test.describe("S16 Accounting Reports, Control Reconciliations & Period Close", 
     await assertNoLayoutClipping(page);
     await captureFullPageScreenshot(page, "03-pnl-and-balance-sheet-desktop.png");
 
-    // 4. Close period drawer & Reopen cycle on NUSA-JKT (always targeting the same 2026-11 period row)
+    // 4. Close period drawer with the S21 ordered checklist, then a four-eyes reopen cycle on 2026-11
     await page.getByRole("tab", { name: /Rekonsiliasi & Tutup Buku|Reconciliation & Close/i }).click();
     const novRow = page.locator("tbody tr", { hasText: "2026-11" }).first();
     const closeBtn = novRow.getByRole("button", { name: /Tutup Periode|Close Period/i });
     if ((await closeBtn.count()) > 0) {
       await closeBtn.click();
-      await page.locator("#period-action-note").fill("Verifikasi tutup buku S16 E2E");
-      const checkbox = page.locator('input[type="checkbox"]');
-      if (await checkbox.isChecked()) {
-        await checkbox.uncheck();
-      }
+      await expect(page.getByText(/Daftar periksa penutupan|Close checklist/i)).toBeVisible({ timeout: 15000 });
       await assertNoLayoutClipping(page);
       await captureFullPageScreenshot(page, "04-period-close-drawer-desktop.png");
 
-      await page.getByRole("button", { name: /Konfirmasi Tutup Periode|Confirm Close Period/i }).click();
+      // When earlier specs left dispatched-but-uninvoiced lines, acknowledge the current list first.
+      const ackNote = page.locator("#dispatched-ack-note");
+      if ((await ackNote.count()) > 0) {
+        await ackNote.fill("Sisa pengiriman difakturkan awal Desember (E2E)");
+        await page.getByRole("button", { name: /Tandai sudah ditinjau|Mark as reviewed/i }).click();
+        await expect(ackNote).toHaveCount(0);
+      }
+
+      await page.locator("#period-action-note").fill("Verifikasi tutup buku S16 E2E");
+      const confirmClose = page.getByRole("button", { name: /Konfirmasi Tutup Periode|Confirm Close Period/i });
+      await expect(confirmClose).toBeEnabled();
+      await confirmClose.click();
       await expect(page.getByText(/Periode berhasil ditutup|Financial period closed/i)).toBeVisible();
 
-      // Reopen the exact same 2026-11 row so subsequent tests still have 2026-11 OPEN
+      // S21: reopen is a four-eyes request. Budi requests, Siti approves in a separate session.
       const reopenBtn = novRow.getByRole("button", { name: /Buka Kembali|Reopen/i });
       await reopenBtn.click();
       await page.locator("#period-action-note").fill("Pembukaan kembali untuk kelanjutan operasional");
-      await page.getByRole("button", { name: /Konfirmasi Buka Kembali|Confirm Reopen Period/i }).click();
-      await expect(page.getByText(/Periode berhasil dibuka kembali|Financial period reopened/i)).toBeVisible();
+      await page.getByRole("button", { name: /Ajukan buka kembali|Request reopen/i }).click();
+      await expect(page.getByText(/menunggu persetujuan|waits for approval/i)).toBeVisible();
+      const pendingRequest = page.locator('[data-reopen-request="2026-11"]').first();
+      await expect(pendingRequest).toContainText(/Menunggu persetujuan|Waiting for approval/);
+      await captureFullPageScreenshot(page, "04b-reopen-request-pending-desktop.png");
+
+      const sitiContext = await page.context().browser()!.newContext();
+      const sitiPage = await sitiContext.newPage();
+      try {
+        await signInAs(sitiPage, "siti.rahayu@demo.athera.local");
+        await sitiPage.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/reports`);
+        await waitForReportsLoaded(sitiPage);
+        const request = sitiPage.locator('[data-reopen-request="2026-11"]').first();
+        await expect(request).toBeVisible({ timeout: 15000 });
+        await request.getByLabel(/Catatan keputusan|Decision note/).fill("Disetujui untuk koreksi operasional");
+        const approveBtn = request.getByRole("button", { name: /Setujui & buka kembali|Approve & reopen/ });
+        await approveBtn.click();
+        await completeStepUp(sitiPage);
+        await approveBtn.click();
+        await expect(request).toContainText(/Disetujui|Approved/, { timeout: 20000 });
+      } finally {
+        await sitiContext.close();
+      }
+
+      await page.reload();
+      await waitForReportsLoaded(page);
+      await expect(page.locator('[data-reopen-request="2026-11"]').first()).toContainText(/Disetujui|Approved/);
+      await captureFullPageScreenshot(page, "04c-reopen-request-approved-desktop.png");
     } else {
       await captureFullPageScreenshot(page, "04-period-close-drawer-desktop.png");
     }

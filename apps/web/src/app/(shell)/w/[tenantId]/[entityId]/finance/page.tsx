@@ -32,6 +32,7 @@ import {
   FiscalYearDto,
   FiscalYearListResponse,
   reopenFiscalYear,
+  setPeriodSoftLocks,
   createGlAccount,
   createTaxCode,
   EntityWorkspaceDetailResponse,
@@ -230,6 +231,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const [fiscalYearNote, setFiscalYearNote] = useState("");
   const [fiscalYearReopenReason, setFiscalYearReopenReason] = useState("");
   const [periodCloseError, setPeriodCloseError] = useState<string | null>(null);
+  const [fiscalYearNotice, setFiscalYearNotice] = useState<string | null>(null);
   const [closeNote, setCloseNote] = useState("");
   const [closeBusyId, setCloseBusyId] = useState<string | null>(null);
 
@@ -676,11 +678,30 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
     try {
       await reopenFiscalYear(tenantId, entityId, year, fiscalYearReopenReason.trim());
       setFiscalYearReopenReason("");
+      setFiscalYearNotice(t.finance.fiscalYears.reopenRequested);
       setReloadNonce((n) => n + 1);
     } catch (err) {
       setFiscalYearError(resolveError(err as ApiProblemError));
     } finally {
       setFiscalYearBusy(null);
+    }
+  }
+
+  async function handleSoftLock(period: { periodId: string; apLocked: boolean; arLocked: boolean; allLocked: boolean }, key: "apLocked" | "arLocked" | "allLocked") {
+    setCloseBusyId(period.periodId);
+    setPeriodCloseError(null);
+    try {
+      await setPeriodSoftLocks(tenantId, entityId, period.periodId, {
+        apLocked: period.apLocked,
+        arLocked: period.arLocked,
+        allLocked: period.allLocked,
+        [key]: !period[key],
+      });
+      setReloadNonce((n) => n + 1);
+    } catch (err) {
+      setPeriodCloseError(resolveError(err as ApiProblemError));
+    } finally {
+      setCloseBusyId(null);
     }
   }
 
@@ -1665,6 +1686,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   </h2>
                   <p className="font-code mt-0.5 text-xs tabular-nums text-pebble">
                     {formatJakartaDateTime(selectedJournal.postedAtUtc, locale)}
+                    {selectedJournal.auditNumber != null ? ` · ${t.finance.fiscalYears.auditNumberLabel} ${selectedJournal.auditNumber}` : ""}
                   </p>
                 </div>
                 <div className="space-y-1 text-right text-xs text-pebble">
@@ -2222,6 +2244,11 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 {fiscalYearError}
               </p>
             ) : null}
+            {fiscalYearNotice ? (
+              <p role="status" className="border-b border-hairline px-4 py-2 text-xs font-medium text-ok">
+                {fiscalYearNotice}
+              </p>
+            ) : null}
 
             {!fiscalYearsData || fiscalYearsData.items.length === 0 ? (
               <p className="p-4 text-sm text-pebble">{t.finance.fiscalYears.empty}</p>
@@ -2464,7 +2491,26 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       {canManageConfig ? (
                         <td className="block md:table-cell md:px-4 md:py-2.5 md:text-right">
                           {p.status === "OPEN" ? (
-                            <div className="flex flex-wrap gap-2 md:justify-end">
+                            <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                              <span className="text-xs text-pebble">{t.finance.fiscalYears.softLocksLabel}:</span>
+                              {(
+                                [
+                                  ["arLocked", t.finance.fiscalYears.lockAr],
+                                  ["apLocked", t.finance.fiscalYears.lockAp],
+                                  ["allLocked", t.finance.fiscalYears.lockAll],
+                                ] as const
+                              ).map(([key, label]) => (
+                                <label key={key} className="inline-flex min-h-8 items-center gap-1.5 text-xs text-ink">
+                                  <input
+                                    type="checkbox"
+                                    checked={p[key]}
+                                    disabled={closeBusyId === p.periodId}
+                                    onChange={() => void handleSoftLock(p, key)}
+                                    className="h-4 w-4 accent-ink"
+                                  />
+                                  {label}
+                                </label>
+                              ))}
                               <button
                                 type="button"
                                 disabled={closeBusyId === p.periodId}
@@ -2473,15 +2519,16 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                               >
                                 {t.finance.closePeriodButton}
                               </button>
-                              <button
-                                type="button"
-                                disabled={closeBusyId === p.periodId}
-                                onClick={() => handleClosePeriod(p.periodId, true)}
-                                className="inline-flex min-h-8 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-danger hover:bg-danger-wash disabled:opacity-60"
-                              >
-                                {t.finance.lockPeriodButton}
-                              </button>
                             </div>
+                          ) : p.status === "CLOSED" ? (
+                            <button
+                              type="button"
+                              disabled={closeBusyId === p.periodId}
+                              onClick={() => handleClosePeriod(p.periodId, true)}
+                              className="inline-flex min-h-8 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-danger hover:bg-danger-wash disabled:opacity-60"
+                            >
+                              {t.finance.fiscalYears.lockPermanent}
+                            </button>
                           ) : (
                             <span className="text-xs text-pebble">—</span>
                           )}
