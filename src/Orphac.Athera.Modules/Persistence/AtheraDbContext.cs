@@ -62,6 +62,9 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<AccountMapping> AccountMappings => Set<AccountMapping>();
     public DbSet<JournalSequence> JournalSequences => Set<JournalSequence>();
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
+    public DbSet<OpeningRun> OpeningRuns => Set<OpeningRun>();
+    public DbSet<OpeningRunLine> OpeningRunLines => Set<OpeningRunLine>();
+    public DbSet<TaxCodeAttestation> TaxCodeAttestations => Set<TaxCodeAttestation>();
     public DbSet<JournalLine> JournalLines => Set<JournalLine>();
     public DbSet<JournalRequest> JournalRequests => Set<JournalRequest>();
     public DbSet<JournalRequestLine> JournalRequestLines => Set<JournalRequestLine>();
@@ -338,6 +341,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.ToTable("legal_entities", "platform", t =>
             {
                 t.HasCheckConstraint("ck_legal_entities_status", "status IN ('ACTIVE', 'SUSPENDED', 'ARCHIVED')");
+                t.HasCheckConstraint("ck_legal_entities_operational_status", "operational_status IN ('CUTOVER', 'LIVE')");
             });
 
             entity.HasKey(x => x.LegalEntityId);
@@ -352,6 +356,9 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.CountryCode).HasColumnName("country_code").HasColumnType("char(2)").HasDefaultValue("ID").IsRequired();
             entity.Property(x => x.TimeZoneId).HasColumnName("time_zone_id").HasMaxLength(64).HasDefaultValue("Asia/Jakarta").IsRequired();
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.OperationalStatus).HasColumnName("operational_status").HasMaxLength(16).HasDefaultValue(EntityOperationalStatuses.Cutover).IsRequired();
+            entity.Property(x => x.GoLiveAtUtc).HasColumnName("go_live_at_utc");
+            entity.Property(x => x.GoLiveByUserId).HasColumnName("go_live_by_user_id");
             entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
             entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
             entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
@@ -984,6 +991,93 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                 .HasPrincipalKey(a => new { a.TenantId, a.LegalEntityId, a.AccountId })
                 .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<OpeningRun>(entity =>
+        {
+            entity.ToTable("opening_runs", "opening", t =>
+            {
+                t.HasCheckConstraint("ck_opening_runs_area", "area IN ('AR', 'AP', 'INVENTORY', 'GRNI', 'GL')");
+                t.HasCheckConstraint("ck_opening_runs_status", "status IN ('DRAFT', 'SUBMITTED', 'POSTED', 'REJECTED')");
+            });
+
+            entity.HasKey(x => x.RunId);
+            entity.HasAlternateKey(x => new { x.TenantId, x.LegalEntityId, x.RunId });
+
+            entity.Property(x => x.RunId).HasColumnName("run_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.Area).HasColumnName("area").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(500);
+            entity.Property(x => x.DecisionNote).HasColumnName("decision_note").HasMaxLength(500);
+            entity.Property(x => x.CreatedByUserId).HasColumnName("created_by_user_id").IsRequired();
+            entity.Property(x => x.SubmittedByUserId).HasColumnName("submitted_by_user_id");
+            entity.Property(x => x.ApprovedByUserId).HasColumnName("approved_by_user_id");
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.SubmittedAtUtc).HasColumnName("submitted_at_utc");
+            entity.Property(x => x.ApprovedAtUtc).HasColumnName("approved_at_utc");
+            entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+            entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
+
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.Area, x.Status }).HasDatabaseName("ix_opening_runs_area_status");
+        });
+
+        builder.Entity<OpeningRunLine>(entity =>
+        {
+            entity.ToTable("opening_run_lines", "opening", t =>
+            {
+                t.HasCheckConstraint("ck_opening_run_lines_amounts", "amount >= 0 AND quantity >= 0");
+            });
+
+            entity.HasKey(x => x.LineId);
+            entity.HasAlternateKey(x => new { x.TenantId, x.LegalEntityId, x.LineId });
+
+            entity.Property(x => x.LineId).HasColumnName("line_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.RunId).HasColumnName("run_id").IsRequired();
+            entity.Property(x => x.LineNumber).HasColumnName("line_number").IsRequired();
+            entity.Property(x => x.PartnerId).HasColumnName("partner_id");
+            entity.Property(x => x.ItemId).HasColumnName("item_id");
+            entity.Property(x => x.WarehouseId).HasColumnName("warehouse_id");
+            entity.Property(x => x.AccountId).HasColumnName("account_id");
+            entity.Property(x => x.ExternalReference).HasColumnName("external_reference").HasMaxLength(100);
+            entity.Property(x => x.DocumentDate).HasColumnName("document_date");
+            entity.Property(x => x.DueDate).HasColumnName("due_date");
+            entity.Property(x => x.Quantity).HasColumnName("quantity").HasPrecision(19, 4).IsRequired();
+            entity.Property(x => x.Amount).HasColumnName("amount").HasPrecision(19, 2).IsRequired();
+            entity.Property(x => x.DebitAmount).HasColumnName("debit_amount").HasPrecision(19, 2);
+            entity.Property(x => x.CreditAmount).HasColumnName("credit_amount").HasPrecision(19, 2);
+            entity.Property(x => x.Description).HasColumnName("description").HasMaxLength(300);
+            entity.Property(x => x.JournalId).HasColumnName("journal_id");
+            entity.Property(x => x.DocumentId).HasColumnName("document_id");
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.RunId }).HasDatabaseName("ix_opening_run_lines_run");
+
+            entity.HasOne<OpeningRun>()
+                .WithMany()
+                .HasForeignKey(x => x.RunId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<TaxCodeAttestation>(entity =>
+        {
+            entity.ToTable("tax_code_attestations", "tax");
+
+            entity.HasKey(x => x.AttestationId);
+            entity.HasAlternateKey(x => new { x.TenantId, x.LegalEntityId, x.AttestationId });
+
+            entity.Property(x => x.AttestationId).HasColumnName("attestation_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.TaxCodeId).HasColumnName("tax_code_id").IsRequired();
+            entity.Property(x => x.Note).HasColumnName("note").HasMaxLength(500).IsRequired();
+            entity.Property(x => x.AttestedByUserId).HasColumnName("attested_by_user_id").IsRequired();
+            entity.Property(x => x.AttestedAtUtc).HasColumnName("attested_at_utc").IsRequired();
+
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.TaxCodeId }).HasDatabaseName("ix_tax_code_attestations_code");
         });
 
         builder.Entity<FinancialPeriod>(entity =>

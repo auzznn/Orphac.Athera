@@ -131,6 +131,19 @@ public sealed class TaxCode
     {
     }
 
+    /// <summary>OD-07: internal attestation that an external advisor has reviewed this treatment. Insert-only evidence lives in tax.tax_code_attestations.</summary>
+    public void MarkReviewedInternal(DateTimeOffset nowUtc)
+    {
+        if (ReviewStatus == TaxReviewStatuses.ReviewedInternal)
+        {
+            return;
+        }
+
+        ReviewStatus = TaxReviewStatuses.ReviewedInternal;
+        UpdatedAtUtc = nowUtc;
+        Version++;
+    }
+
     public static TaxCode Create(
         Guid taxCodeId,
         Guid tenantId,

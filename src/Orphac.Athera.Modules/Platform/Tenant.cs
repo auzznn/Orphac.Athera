@@ -15,6 +15,12 @@ public static class TenantStatuses
 /// <summary>
 /// Alias for legal-entity lifecycle statuses sharing tenant status semantics.
 /// </summary>
+public static class EntityOperationalStatuses
+{
+    public const string Cutover = "CUTOVER";
+    public const string Live = "LIVE";
+}
+
 public static class LegalEntityStatuses
 {
     public const string Active = TenantStatuses.Active;

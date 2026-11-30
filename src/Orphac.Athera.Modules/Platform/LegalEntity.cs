@@ -14,6 +14,9 @@ public sealed class LegalEntity
     public string CountryCode { get; private set; } = "ID";
     public string TimeZoneId { get; private set; } = "Asia/Jakarta";
     public string Status { get; private set; } = LegalEntityStatuses.Active;
+    public string OperationalStatus { get; private set; } = EntityOperationalStatuses.Cutover;
+    public DateTimeOffset? GoLiveAtUtc { get; private set; }
+    public Guid? GoLiveByUserId { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset UpdatedAtUtc { get; private set; }
     public long Version { get; private set; }
@@ -33,7 +36,8 @@ public sealed class LegalEntity
         string? functionalCurrencyCode,
         string? countryCode,
         string? timeZoneId,
-        DateTimeOffset nowUtc)
+        DateTimeOffset nowUtc,
+        string? operationalStatus = null)
     {
         if (legalEntityId == Guid.Empty)
         {
@@ -68,10 +72,26 @@ public sealed class LegalEntity
             CountryCode = GuardValidation.RequireExactIsoCode(countryCode, "ID", 2, nameof(countryCode)),
             TimeZoneId = tz,
             Status = LegalEntityStatuses.Active,
+            // Provisioning is seed-only today (no entity-creation API). Entities default to LIVE so existing
+            // flows are undisturbed; cutover entities are provisioned explicitly and must pass the S22 go-live gate.
+            OperationalStatus = operationalStatus == EntityOperationalStatuses.Cutover ? EntityOperationalStatuses.Cutover : EntityOperationalStatuses.Live,
+            GoLiveAtUtc = operationalStatus == EntityOperationalStatuses.Cutover ? null : nowUtc,
             CreatedAtUtc = nowUtc,
             UpdatedAtUtc = nowUtc,
             Version = 1L
         };
+    }
+
+    public void GoLive(Guid actorUserId, DateTimeOffset atUtc)
+    {
+        if (OperationalStatus == EntityOperationalStatuses.Live)
+        {
+            throw new InvalidOperationException("entity_already_live: Entity has already gone live.");
+        }
+
+        OperationalStatus = EntityOperationalStatuses.Live;
+        GoLiveAtUtc = atUtc;
+        GoLiveByUserId = actorUserId;
     }
 
     public void Activate(DateTimeOffset atUtc) => Transition(LegalEntityStatuses.Active, atUtc);

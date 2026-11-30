@@ -65,6 +65,7 @@ public static class GlSourceModules
     public const string Manual = "GL_MANUAL";
     public const string Reversal = "GL_REVERSAL";
     public const string YearEnd = "GL_YEAR_END";
+    public const string OpeningBalance = "OPENING_BALANCE";
 }
 
 /// <summary>
@@ -167,6 +168,23 @@ public static class GlPostingKernel
         if (cmd.UseAdjustmentPeriod && (cmd.PostingDate.Month != 12 || cmd.PostingDate.Day != 31))
         {
             return GlPostingOutcome.Fail(400, "adjustment_period_date_invalid", "Adjustment-period postings must use posting date 31 December.");
+        }
+
+        // In cutover only opening postings (and their reversals) are accepted; everything else waits for the go-live gate.
+        if (normalizedSourceModule is not (GlSourceModules.OpeningBalance or GlSourceModules.Reversal))
+        {
+            var entityOperationalStatus = await db.LegalEntities
+                .AsNoTracking()
+                .Where(e => e.TenantId == cmd.TenantId && e.LegalEntityId == cmd.LegalEntityId)
+                .Select(e => e.OperationalStatus)
+                .SingleOrDefaultAsync(ct);
+            if (entityOperationalStatus == EntityOperationalStatuses.Cutover)
+            {
+                return GlPostingOutcome.Fail(
+                    409,
+                    "entity_in_cutover",
+                    "Entity is in cutover: only opening-balance postings are accepted until the go-live gate passes.");
+            }
         }
 
         // Acquire PostgreSQL FOR UPDATE lock on the target financial period so period closes and
