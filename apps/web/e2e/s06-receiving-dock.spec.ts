@@ -110,7 +110,7 @@ test.describe("S06 Dock Custody & Receiving Gate One (Unvalued)", () => {
     await signInAs(page, "rina.utami@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/receiving`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      /Penerimaan Dermaga|Dock Custody/,
+      /Penerimaan di Dermaga|Dock Receiving/,
     );
 
     // 4. Arrival #1: Partial delivery 1 BOX (= 24 PCS)
