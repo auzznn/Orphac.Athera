@@ -128,7 +128,7 @@ test.describe("S01 Secure Tenant and Legal-Entity Workspace", () => {
   }) => {
     await signInAs(page, "hendra.wijaya@demo.athera.local");
 
-    await expect(page.getByRole("cell", { name: "NO_ACTIVE_WORKSPACE" })).toBeVisible();
+    await expect(page.getByRole("cell", { name: /Belum ada ruang kerja aktif|No active entity scope/ })).toBeVisible();
     await page.getByRole("link", { name: /Buka Direktori Ruang Kerja|Open Workspace Directory/ }).click();
     await expect(page).toHaveURL(/\/workspaces$/);
     await expect(

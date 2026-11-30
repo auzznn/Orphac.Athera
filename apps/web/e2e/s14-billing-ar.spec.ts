@@ -1,5 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { signOut } from "./account-actions";
 
 const SCREENSHOT_DIR = path.resolve(__dirname, "../../../docs/evidence/S14/screenshots");
 const DEMO_PASSWORD = process.env.ATHERA_DEMO_PASSWORD || "AtheraDemo!2026";
@@ -14,11 +15,6 @@ async function signInAs(page: Page, email: string) {
   await page.getByLabel(/Kata Sandi|Password/).fill(DEMO_PASSWORD);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
-}
-
-async function signOut(page: Page) {
-  await page.getByRole("button", { name: /Keluar|Sign out/ }).click();
-  await expect(page).toHaveURL(/\/login$/);
 }
 
 async function assertNoLayoutClipping(page: Page) {

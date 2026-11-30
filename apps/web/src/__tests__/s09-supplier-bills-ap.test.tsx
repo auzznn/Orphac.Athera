@@ -525,11 +525,11 @@ describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference UI", () =>
     );
 
     const newBtn = await screen.findByRole("button", { name: /Buat Faktur Pemasok Baru/ });
-    expect(screen.getByTestId("ap-od03-governance-banner").textContent).toContain("OD-03");
+    expect(screen.getByTestId("ap-od03-governance-banner").textContent).toContain("pencocokan tepat");
 
     // Verify dynamic locale switch translates governance banner immediately
     fireEvent.click(screen.getByTestId("test-locale-btn"));
-    expect(screen.getByTestId("ap-od03-governance-banner").textContent).toContain("Automatic PP/DQ/BD tolerances = 0");
+    expect(screen.getByTestId("ap-od03-governance-banner").textContent).toContain("Automatic price, quantity, and balance-difference tolerances are zero");
     fireEvent.click(screen.getByTestId("test-locale-btn"));
 
     // Open composer and preview positive price variance (100 billed, 40 on-hand -> Rp 200.000 Inv + Rp 300.000 PPV)
@@ -558,7 +558,7 @@ describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference UI", () =>
       overallMatchStatus: "POSTING_BLOCKED",
       isPostingBlocked: true,
       requiresApproval: false,
-      blockingReasons: ["dq_exceeds_unbilled_accepted_capacity: 110 > 100 PCS"],
+      blockingReasons: ["dq_exceeds_unbilled_accepted_capacity: Line #1 (ITM-S09-VALVE-01) bills 110.000000 vs remaining unbilled accepted capacity 100.000000."],
     });
 
     mockUser = {
@@ -579,7 +579,9 @@ describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference UI", () =>
 
     const blockedPreview = await screen.findByTestId("ap-live-match-preview");
     expect(blockedPreview.textContent).toContain("Diblokir Sebelum Post");
-    expect(blockedPreview.textContent).toContain("dq_exceeds_unbilled_accepted_capacity");
+    expect(blockedPreview.textContent).toContain("Selisih kuantitas memblokir posting");
+    expect(blockedPreview.textContent).toContain("110.000000");
+    expect(blockedPreview.textContent).toContain("100.000000");
 
     // 2. Self-approval SoD notice when submittedByEmail === mockUser.email
     const openDetailBtn = await screen.findByRole("button", { name: /Buka Detail|Detail Terbuka/ });
@@ -587,7 +589,7 @@ describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference UI", () =>
 
     // Since submittedByEmail === mockUser.email, four-eyes SoD notice blocks self-approval
     const sodNotice = await screen.findByTestId("ap-sod-self-approval-notice");
-    expect(sodNotice.textContent).toContain("OD-02");
+    expect(sodNotice.textContent).toContain("tidak boleh menyetujui atau menolak faktur yang diajukannya sendiri");
     expect(document.getElementById("ap-approve-bill-btn")).toBeNull();
   });
 
@@ -643,7 +645,7 @@ describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference UI", () =>
           dqOutcome: "BLOCKED",
           overallMatchStatus: "POSTING_BLOCKED",
           isPostingBlocked: true,
-          blockingReasons: ["dq_exceeds_unbilled_accepted_capacity: 110 > 100 PCS"],
+          blockingReasons: ["dq_exceeds_unbilled_accepted_capacity: Line #1 (ITM-S09-VALVE-01) bills 110.000000 vs remaining unbilled accepted capacity 100.000000."],
         },
       ],
     };
@@ -658,7 +660,8 @@ describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference UI", () =>
 
     fireEvent.click(await screen.findByRole("button", { name: /Buka Detail|Detail Terbuka/ }));
     const blockedAlert = await screen.findByTestId("ap-blocking-reasons-alert");
-    expect(blockedAlert.textContent).toContain("dq_exceeds_unbilled_accepted_capacity");
+    expect(blockedAlert.textContent).toContain("Selisih kuantitas memblokir posting");
+    expect(blockedAlert.textContent).toContain("ITM-S09-VALVE-01");
     expect((document.getElementById("ap-submit-bill-btn") as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.click(document.getElementById("ap-edit-draft-btn")!);

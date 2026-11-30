@@ -30,6 +30,8 @@ Unlike lightweight bookkeeping apps without dock-to-stock-to-ledger controls or 
 - Valued inventory acceptance posts stock, perpetual moving-average valuation, and Dr Inventory / Cr GRNI in a single PostgreSQL transaction.
 - Tenant and legal-entity isolation are enforced both by server-verified control-plane authorization and PostgreSQL Row-Level Security (`FORCE ROW LEVEL SECURITY`).
 
+**AI-native (Owner direction, 2026-11-21):** Athera is positioned as the AI-native ERP for modern operations. Ask Athera, the PRD's P2 `AI Assistant / Collaboration` controlled assistant (`reference/ATH-PRD-001-v0.2.md`), is a contextual operational partner over the same authoritative module records: it explains, drafts and proposes, and a person confirms every state-changing action under their own tenant, legal-entity and permission scope. Autonomous AI operations stay excluded.
+
 ## Operating Context
 
 - **Primary workflow 1 (P2P):** Supplier -> Purchase Order -> Independent Approval -> Gate 1 Unvalued Dock Custody -> Gate 2 Valued Acceptance & GRNI -> 3-Way Bill Match & Moving-Average Coverage Adjustment -> AP -> Two-Stage Payment Release & Bank Statement Reconciliation.
@@ -41,13 +43,25 @@ Unlike lightweight bookkeeping apps without dock-to-stock-to-ledger controls or 
 
 - **Included MVP Scope (`P0`):** Tenancy & Legal Entities, ASP.NET Core Identity & Entity Access, Business Partners, Item Catalogue & UoM, Purchasing & Two-Gate Receiving, Moving-Average Inventory & Locations/Lots, Sales & Fulfillment, Billing/AP/AR/GL/Cash & Banking, Versioned Indonesian Tax Matrix, Documents & Outbox Integration, Operational/Financial Reporting.
 - **Explicitly Excluded:** Manufacturing/BOM/Foundry extensions, MRP/APS, HR/Payroll, POS, intercompany consolidation, automated statutory tax e-filing, live bank API transfers, autonomous AI actions.
+- **Adopted, not yet built (Owner direction, 2026-11-21):** Ask Athera is in product scope. No slice is scheduled and S00–S18 contain no AI code. Model/provider choice, tenant-data egress, permitted action classes and audit rules are undecided and need an Owner decision before any Ask Athera slice starts.
 - **Open Policy Gates (`OD-01`..`OD-13`):** Overdelivery tolerances, four-eyes duty matrix thresholds, 3-way match tolerances, negative/zero valuation pool edge cases, supplier return/credit matrices, qualified payment release triggers, statutory Indonesian PPN/PPh 23 rates/facilities, credit limits, and fiscal calendar rules remain explicitly gated until Product Owner sign-off.
 - **Derived under unattended `/goal` execution:** No interactive interview was conducted; all product scope statements above trace directly to `reference/ATH-PRD-001-v0.2.md`, `reference/ATH-BRS-P2P-001-v0.3.md`, `docs/design/ATH-UX-001.md`, and `docs/product/ATH-OPEN-DECISIONS-001.md`.
+
+## Brand Commitments
+
+Binding per the orphac Sillage family identity (2026-11-23), which supersedes the retired sage ribbon board. `../design/athera/PRODUCT.md` is the brand authority; visual tokens and rules for this repo live in DESIGN.md, and mark/lockup artwork ships in `../design/athera/logo/`.
+
+- **Mark and lockup:** the Balance constellation mark — four stars in a parallelogram with one diagonal brace, the top-right star in Cobalt — beside the lowercase `athera` wordmark in Urbanist 500. The formal product name remains Orphac Athera.
+- **Family:** an orphac Sillage product like Phoebe, sharing the base palette, type and Greek theme; the endorsed lockup is `athera by orphac`.
+- **One-liner:** "AI-native ERP for Indonesian businesses." The app speaks Bahasa Indonesia first and writes money in exact Rupiah.
+- **Palette and type:** orphac Stone/Ink base with Cobalt (`#2F5BFF`) as the single accent; Urbanist 500 for display, Manrope 400/500/600 for UI and data with tabular figures.
+- **Neutral buttons:** primary actions are Ink with Stone text; Cobalt fills only Athera's own actions.
+- **Assistant persona:** Ask Athera (Bahasa UI: "Tanya Athera"), a scoped assistant that answers from business records, shows its evidence, and drafts next steps that a person confirms.
 
 ## Evidence on Hand
 
 - Authoritative specifications in `reference/ATH-PRD-001-v0.2.md`, `reference/ATH-BRS-P2P-001-v0.3.md`, `docs/architecture/*`, `docs/design/ATH-UX-001.md`, `docs/testing/ATH-TESTING-001.md`, and `docs/implementation/slices/S00_*.md`..`S18_*.md`.
-- **Absences (must never be fabricated):** No commercial customer testimonials, no live production metrics, no statutory Indonesian tax certification, and no Product Owner acceptance sign-offs exist. Demo identities/tenants in development are strictly synthetic `@demo.athera.local` fixtures.
+- **Absences (must never be fabricated):** No commercial customer testimonials, no live production metrics, no statutory Indonesian tax certification, no implemented AI or Ask Athera capability, and no Product Owner acceptance sign-offs exist. Demo identities/tenants in development are strictly synthetic `@demo.athera.local` fixtures.
 
 ## Product Principles
 

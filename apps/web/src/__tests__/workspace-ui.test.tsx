@@ -133,7 +133,7 @@ describe("S01 Workspaces and Entity Sheet UI", () => {
       navigationCapabilities: [
         { key: "overview", status: "AVAILABLE", permitted: true, requiredPermission: "workspace.view" },
         { key: "procurement", status: "PLANNED_S03_S08", permitted: true, requiredPermission: "procurement.read" },
-        { key: "finance", status: "PLANNED_S10_S13", permitted: false, requiredPermission: "finance.read" },
+        { key: "finance", status: "AVAILABLE", permitted: false, requiredPermission: "finance.read" },
       ],
       serverTimestampUtc: "2026-11-18T00:00:00Z",
     };
@@ -150,6 +150,13 @@ describe("S01 Workspaces and Entity Sheet UI", () => {
       expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("PT Nusantara Distribusi Jakarta");
     });
     expect(screen.getByText("01.234.567.8-011.000")).toBeInTheDocument();
+
+    // Module readiness badges: available, permitted-but-planned, and no-access states
+    expect(screen.getByText("Tersedia")).toBeInTheDocument();
+    expect(screen.getByText("Belum tersedia")).toBeInTheDocument();
+    expect(screen.getByText("Tidak memiliki akses")).toBeInTheDocument();
+    // A module that is technically available but not permitted must not render as available
+    expect(screen.getAllByText("Tersedia")).toHaveLength(1);
 
     const err404: ApiProblemError = {
       status: 404,

@@ -549,7 +549,7 @@ describe("S08 Stock Availability, Locations, Lots & Quality Restrictions UI", ()
     fireEvent.click(document.getElementById("inv-rsv-submit")!);
 
     await waitFor(() => {
-      expect(document.getElementById("inv-op-error")).toHaveTextContent("OD-10");
+      expect(document.getElementById("inv-op-error")).toHaveTextContent("saldo bebas pakai tidak mencukupi");
     });
   });
 
@@ -562,7 +562,7 @@ describe("S08 Stock Availability, Locations, Lots & Quality Restrictions UI", ()
 
     await waitFor(() => {
       const itemRow = screen.getByRole("row", { name: /ITM-CHEM-LOT-01/ });
-      expect(within(itemRow).getByText("Lot Wajib (S08)")).toBeInTheDocument();
+      expect(within(itemRow).getByText("Lot Wajib")).toBeInTheDocument();
     });
 
     const lotPolicySelect = document.getElementById("new-item-lot-policy") as HTMLSelectElement;

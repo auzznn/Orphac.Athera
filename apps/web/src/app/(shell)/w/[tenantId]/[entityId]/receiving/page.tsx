@@ -370,7 +370,7 @@ function DockCheckLineCard({
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-wash px-2.5 py-1 font-code text-xs font-semibold tabular-nums text-warn">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>
-                OD-01 +{formatScaledBigInt(excessScaled, 6, locale)} {line.baseUomCodeSnapshot}
+                {t.receiving.excessDeliveryLabel} +{formatScaledBigInt(excessScaled, 6, locale)} {line.baseUomCodeSnapshot}
               </span>
             </span>
           ) : null}

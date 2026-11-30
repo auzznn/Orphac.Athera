@@ -287,7 +287,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
               >
                 {data.policies.map((p) => (
                   <option key={p.policyId} value={p.policyCode}>
-                    {p.name}
+                    {t.approvals.policyLabels[p.policyCode] ?? p.name}
                   </option>
                 ))}
               </select>
@@ -404,7 +404,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                           ) : null}
                         </div>
                         <p className="mt-1 text-sm text-ink">{item.requestReason}</p>
-                        <p className="font-code mt-0.5 text-xs text-pebble">{item.policyCode}</p>
+                        <p className="mt-0.5 text-xs text-pebble">{t.approvals.policyLabels[item.policyCode] ?? data.policies.find((policy) => policy.policyId === item.policyId)?.name ?? item.policyCode}</p>
                       </td>
 
                       <td className="block pb-2 md:table-cell md:px-4 md:py-3 md:align-top">

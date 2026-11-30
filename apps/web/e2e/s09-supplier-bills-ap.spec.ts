@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, Page, test } from "@playwright/test";
+import { signOut } from "./account-actions";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S09/screenshots");
@@ -18,11 +19,6 @@ async function signInAs(page: Page, email: string) {
   await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
-}
-
-async function signOut(page: Page) {
-  await page.getByRole("button", { name: /Keluar|Sign out/ }).click();
-  await expect(page).toHaveURL(/\/login$/);
 }
 
 async function assertNoLayoutClipping(page: Page) {

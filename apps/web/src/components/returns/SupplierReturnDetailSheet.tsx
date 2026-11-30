@@ -546,7 +546,11 @@ export function SupplierReturnDetailSheet({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold text-ink">{dt.livePreviewTitle}</span>
-                <span className="font-code text-xs font-semibold text-ink">{preview.matrixCode}</span>
+                {rt.matrixRulesByCode[preview.matrixCode]?.label ? (
+                  <span className="text-xs font-semibold text-ink">
+                    {rt.matrixRulesByCode[preview.matrixCode]?.label}
+                  </span>
+                ) : null}
                 <DispositionBadge
                   disposition={preview.disposition}
                   label={rt.dispositionLabels[preview.disposition] ?? preview.disposition}
@@ -614,7 +618,7 @@ export function SupplierReturnDetailSheet({
               </div>
             ) : (
               <p className="text-xs text-pebble">
-                {isBlockedPreview ? rt.composer.previewBlockedGlNotice : preview.od05Notice}
+                {isBlockedPreview ? rt.composer.previewBlockedGlNotice : rt.composer.previewZeroGlNotice}
               </p>
             )}
           </div>

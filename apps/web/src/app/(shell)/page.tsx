@@ -32,14 +32,18 @@ export default function SessionHomePage() {
       value: formatJakartaDateTime(user.lastSignedInAtUtc, locale),
       mono: true,
     },
-    { label: t.shell.fieldWorkspaceStatus, value: user.workspaceAccessStatus, mono: true },
+    {
+      label: t.shell.fieldWorkspaceStatus,
+      value:
+        authorizedCount > 0 ? t.shell.workspaceAccessActive : t.shell.scopeCompactBadge,
+      mono: false,
+    },
     { label: t.shell.fieldAuthorizedCount, value: String(authorizedCount), mono: true },
     {
       label: t.shell.fieldMfaStatus,
       value: mfaEnabled ? t.mfa.enabledBadge : t.mfa.disabledBadge,
       mono: false,
     },
-    { label: t.shell.fieldDbVerification, value: t.shell.dbVerifiedValue, mono: false },
   ];
 
   async function handleStartMfaSetup() {

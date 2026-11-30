@@ -269,7 +269,7 @@ describe("S06 Dock Custody & Receiving Gate 1 Math + UI", () => {
     });
 
     expect(screen.getByTestId("gate1-gl-count-card")).toHaveTextContent("0");
-    expect(screen.getByTestId("dock-check-card-0")).toHaveTextContent("OD-01 +12 PCS");
+    expect(screen.getByTestId("dock-check-card-0")).toHaveTextContent("Kelebihan kirim +12 PCS");
 
     // Apply "Release Within PO Cap" preset -> splits 60 into 48 released + 12 held
     fireEvent.click(screen.getByRole("button", { name: /Lepas Sesuai Batas PO/ }));

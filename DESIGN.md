@@ -1,63 +1,86 @@
 ---
 name: Orphac Athera
-description: Calm, high-density Indonesian commercial ledger and dispatch-book ERP workspace built on archival paper surfaces, 1px hairline rules, and strict action-only Sumatra teal-jade accents.
+description: "Warm-stone workspace for an AI-native ERP: Card sheets on a Stone ground, Ink actions, and one Cobalt point of light — Ask Athera, the current document step and the active tab."
 colors:
-  accent-primary: "#0e5a53"
-  accent-primary-hover: "#0a4640"
-  accent-primary-ink: "#ffffff"
-  accent-tint: "#e7f1ef"
-  bg-canvas: "#f6f5f0"
-  bg-surface: "#ffffff"
-  bg-chrome: "#eef0eb"
-  bg-subtle: "#f1f3ee"
-  border-hairline: "#d5d9d2"
-  border-strong: "#b2b8ae"
-  text-primary: "#171c1e"
-  text-secondary: "#495256"
-  text-muted: "#5d676b"
-  status-ok-bg: "#e7f3ec"
-  status-ok-text: "#115c38"
-  status-ok-border: "#b6dbc5"
-  status-warn-bg: "#fbf2df"
-  status-warn-text: "#7b4900"
-  status-warn-border: "#e5cb94"
-  status-danger-bg: "#fbeaea"
-  status-danger-text: "#941b20"
-  status-danger-border: "#e5b7b9"
+  accent-primary: "#2F5BFF"
+  accent-ink: "#1F44D6"
+  accent-soft: "#B9C8FF"
+  accent-tint: "#E3E9FF"
+  accent-night: "#7D99FF"
+  action-primary: "#17171A"
+  action-primary-hover: "#2E2E33"
+  action-primary-ink: "#F2F1EC"
+  bg-canvas: "#F2F1EC"
+  bg-surface: "#F8F7F3"
+  border-hairline: "#DCDAD2"
+  border-control: "#86857F"
+  border-strong: "#62625E"
+  text-primary: "#17171A"
+  text-secondary: "#62625E"
+  text-muted: "#62625E"
+  night-line: "#2E2E33"
+  family-tangerine: "#FF5A1F"
+  status-ok-solid: "#1F6B45"
+  status-ok-bg: "#E5F0EA"
+  status-ok-text: "#1F6B45"
+  status-warn-solid: "#8A5A00"
+  status-warn-bg: "#F5EBD5"
+  status-warn-text: "#8A5A00"
+  status-danger-solid: "#B42318"
+  status-danger-bg: "#FBE9E6"
+  status-danger-text: "#B42318"
+  status-neutral-bg: "#F8F7F3"
+  status-neutral-text: "#62625E"
+  status-neutral-border: "#DCDAD2"
 typography:
+  display:
+    fontFamily: '"Urbanist", "Manrope", ui-sans-serif, system-ui, sans-serif'
+    fontSize: "1.75rem"
+    fontWeight: 500
+    lineHeight: 1.2
+    letterSpacing: "-0.02em"
   headline:
-    fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+    fontFamily: '"Urbanist", "Manrope", ui-sans-serif, system-ui, sans-serif'
     fontSize: "1.5rem"
-    fontWeight: 600
-    lineHeight: 1.333
-    letterSpacing: "-0.025em"
+    fontWeight: 500
+    lineHeight: 1.25
+    letterSpacing: "-0.02em"
   title:
-    fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
-    fontSize: "1.25rem"
+    fontFamily: '"Manrope", ui-sans-serif, system-ui, sans-serif'
+    fontSize: "1rem"
     fontWeight: 600
-    lineHeight: 1.4
-    letterSpacing: "-0.025em"
+    lineHeight: 1.5
+    letterSpacing: "0em"
   body:
-    fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+    fontFamily: '"Manrope", ui-sans-serif, system-ui, sans-serif'
     fontSize: "0.875rem"
     fontWeight: 400
-    lineHeight: 1.4286
+    lineHeight: 1.55
     letterSpacing: "0em"
   label:
-    fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+    fontFamily: '"Manrope", ui-sans-serif, system-ui, sans-serif'
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: 1.333
     letterSpacing: "0em"
+  metric:
+    fontFamily: '"Manrope", ui-sans-serif, system-ui, sans-serif'
+    fontSize: "1.5rem"
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: "-0.01em"
+    fontFeature: "tnum"
   code:
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+    fontFamily: '"Manrope", ui-sans-serif, system-ui, sans-serif'
     fontSize: "0.8125rem"
-    fontWeight: 400
+    fontWeight: 500
     lineHeight: 1.4
     fontFeature: "tnum"
 rounded:
-  sm: "4px"
-  md: "6px"
+  xs: "8px"
+  sm: "12px"
+  md: "16px"
+  full: "9999px"
 spacing:
   xs: "4px"
   sm: "8px"
@@ -68,23 +91,33 @@ spacing:
   3xl: "48px"
 components:
   button-primary:
-    backgroundColor: "{colors.accent-primary}"
-    textColor: "{colors.accent-primary-ink}"
+    backgroundColor: "{colors.action-primary}"
+    textColor: "{colors.action-primary-ink}"
     typography: "{typography.body}"
     rounded: "{rounded.sm}"
-    padding: "10px 16px"
-    height: "44px"
+    padding: "0 16px"
+    height: "40px"
   button-primary-hover:
-    backgroundColor: "{colors.accent-primary-hover}"
+    backgroundColor: "{colors.action-primary-hover}"
   button-secondary:
     backgroundColor: "{colors.bg-surface}"
     textColor: "{colors.text-primary}"
-    typography: "{typography.label}"
+    typography: "{typography.body}"
     rounded: "{rounded.sm}"
-    padding: "0px 10px"
-    height: "36px"
+    padding: "0 16px"
+    height: "40px"
+    border: "1px solid {colors.border-hairline}"
   button-secondary-hover:
-    backgroundColor: "{colors.bg-chrome}"
+    backgroundColor: "{colors.bg-canvas}"
+  button-ghost:
+    backgroundColor: "transparent"
+    textColor: "{colors.text-secondary}"
+    typography: "{typography.body}"
+    rounded: "{rounded.sm}"
+    padding: "0 12px"
+    height: "40px"
+  button-ghost-hover:
+    backgroundColor: "{colors.bg-canvas}"
   button-icon:
     backgroundColor: "transparent"
     textColor: "{colors.text-secondary}"
@@ -92,211 +125,360 @@ components:
     width: "36px"
     height: "36px"
   button-icon-hover:
-    backgroundColor: "{colors.bg-chrome}"
+    backgroundColor: "{colors.bg-canvas}"
+    textColor: "{colors.text-primary}"
+  button-danger:
+    backgroundColor: "{colors.bg-surface}"
+    textColor: "{colors.status-danger-text}"
+    typography: "{typography.body}"
+    rounded: "{rounded.sm}"
+    padding: "0 16px"
+    height: "40px"
+    border: "1px solid {colors.border-hairline}"
+  button-danger-hover:
+    backgroundColor: "{colors.status-danger-bg}"
+  button-ask-send:
+    backgroundColor: "{colors.accent-primary}"
+    textColor: "#ffffff"
+    rounded: "{rounded.full}"
+    width: "32px"
+    height: "32px"
   input-text:
     backgroundColor: "{colors.bg-surface}"
     textColor: "{colors.text-primary}"
     typography: "{typography.body}"
     rounded: "{rounded.sm}"
-    padding: "8px 12px"
-    height: "44px"
+    padding: "0 12px"
+    height: "40px"
+    border: "1px solid {colors.border-control}"
   card-surface:
     backgroundColor: "{colors.bg-surface}"
     textColor: "{colors.text-primary}"
     rounded: "{rounded.md}"
-    padding: "16px"
-  card-warn:
-    backgroundColor: "{colors.status-warn-bg}"
-    textColor: "{colors.status-warn-text}"
-    rounded: "{rounded.md}"
-    padding: "16px"
+    padding: "24px"
+    border: "1px solid {colors.border-hairline}"
+  badge-neutral:
+    backgroundColor: "{colors.status-neutral-bg}"
+    textColor: "{colors.status-neutral-text}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "4px 10px"
+    border: "1px solid {colors.status-neutral-border}"
+  badge-ok:
+    backgroundColor: "{colors.status-ok-bg}"
+    textColor: "{colors.status-ok-text}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "4px 10px"
   badge-warn:
     backgroundColor: "{colors.status-warn-bg}"
     textColor: "{colors.status-warn-text}"
     typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "4px 10px"
+  badge-danger:
+    backgroundColor: "{colors.status-danger-bg}"
+    textColor: "{colors.status-danger-text}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "4px 10px"
+  alert-warn:
+    backgroundColor: "{colors.status-warn-bg}"
+    textColor: "{colors.status-warn-text}"
+    typography: "{typography.body}"
     rounded: "{rounded.sm}"
-    padding: "2px 10px"
+    padding: "12px 14px"
   alert-danger:
     backgroundColor: "{colors.status-danger-bg}"
     textColor: "{colors.status-danger-text}"
     typography: "{typography.body}"
     rounded: "{rounded.sm}"
     padding: "12px 14px"
-  nav-item-active:
-    backgroundColor: "{colors.accent-primary}"
-    textColor: "{colors.accent-primary-ink}"
+  nav-item:
+    backgroundColor: "transparent"
+    textColor: "{colors.text-secondary}"
     typography: "{typography.body}"
     rounded: "{rounded.sm}"
-    padding: "8px 10px"
+    padding: "0 12px"
+    height: "40px"
+  nav-item-hover:
+    backgroundColor: "{colors.bg-canvas}"
+    textColor: "{colors.text-primary}"
+  nav-item-active:
+    backgroundColor: "{colors.accent-tint}"
+    textColor: "{colors.text-primary}"
+    typography: "{typography.body}"
+    rounded: "{rounded.sm}"
+    padding: "0 12px"
     height: "40px"
   nav-item-locked:
     backgroundColor: "transparent"
-    textColor: "{colors.text-muted}"
+    textColor: "{colors.text-secondary}"
     typography: "{typography.body}"
     rounded: "{rounded.sm}"
-    padding: "8px 10px"
+    padding: "0 12px"
     height: "40px"
+  tab:
+    backgroundColor: "transparent"
+    textColor: "{colors.text-secondary}"
+    typography: "{typography.body}"
+    padding: "0 4px"
+    height: "40px"
+  tab-active:
+    textColor: "{colors.text-primary}"
+    borderBottom: "2px solid {colors.accent-primary}"
+  table-header:
+    backgroundColor: "{colors.bg-canvas}"
+    textColor: "{colors.text-secondary}"
+    typography: "{typography.label}"
+    padding: "10px 16px"
   locale-toggle:
     backgroundColor: "{colors.bg-surface}"
     textColor: "{colors.text-secondary}"
     typography: "{typography.label}"
     rounded: "{rounded.sm}"
-    padding: "2px"
+    padding: "3px"
+  locale-toggle-active:
+    backgroundColor: "{colors.accent-tint}"
+    textColor: "{colors.text-primary}"
+    rounded: "{rounded.xs}"
+  ask-scope-chip:
+    backgroundColor: "{colors.accent-tint}"
+    textColor: "{colors.text-primary}"
+    typography: "{typography.label}"
+    rounded: "{rounded.xs}"
+    padding: "6px 11px"
+    border: "1px solid {colors.accent-soft}"
+  ask-bubble-user:
+    backgroundColor: "{colors.action-primary}"
+    textColor: "{colors.action-primary-ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.md}"
+    padding: "10px 14px"
+  ask-draft:
+    backgroundColor: "{colors.accent-tint}"
+    textColor: "{colors.text-primary}"
+    typography: "{typography.body}"
+    rounded: "{rounded.sm}"
+    padding: "12px 14px"
+    border: "1px solid {colors.accent-soft}"
 ---
+
+<!-- SEED: rewritten to the orphac Sillage Athera identity (2026-11-23); the sage system below the seed line is retired. Re-run /impeccable document once there's code to capture the actual tokens and components. -->
 
 # Design System: Orphac Athera
 
 ## Overview
 
-**Creative North Star: "Indonesian Commercial Ledger Sheet"**
+**Creative North Star: "The Calm Ledger Under a Clear Sky"**
 
-Orphac Athera treats enterprise operations like a calm, verifiable Indonesian commercial ledger and dispatch book rather than a promotional SaaS dashboard. Every screen pairs a warm archival paper canvas with crisp white operational sheets, cool slate navigation chrome, and tight `1px` hairline structural rules so procurement, warehouse, and finance staff can audit identity, scope, and record tables without visual noise.
+Athera presents the whole business as one set of books under one clear sky. A warm Stone ground carries Card sheets held together by Silt hairlines; Ink is the strongest tone on any screen and the single primary action. Cobalt is a point of light, never a field: the brightest star in the mark, the step you are viewing in a document trail, the active tab, Ask Athera's send and working line, and the wash that holds an Athera draft waiting for a person. Everything else is Ink, Stone and quiet warm neutrals, so the interface reads composed and exact rather than promotional.
 
-Visual hierarchy relies on tonal paper stepping, explicit document status copy, and tabular numeric alignment rather than ornamental cards or elevated shadows. Sumatra teal-jade acts exclusively as a functional signal for primary submissions, active navigation items, the bilingual locale switch, and keyboard focus rings, leaving business warnings and errors in dedicated high-contrast semantic registers.
+The four brand traits set how the system behaves. *Intelligent*: Ask Athera is quiet and contextual, a small mark beside the work and evidence for every claim, never a chatbot home. *Integrated*: one rail, one card vocabulary and one status language across purchasing, stock, sales and ledgers. *Reliable*: exact tabular Rupiah, explicit document state, nothing animated near money. *Modern*: generous radii, air between sheets, warm neutrals, Manrope for the work and Urbanist for the few display lines. The scene is a daytime trading or distribution office and a warehouse receiving desk, so the system is light-only.
 
-Confirmed visual rejections include gradient metric hero tiles, decorative avatars, unanchored modals, color-only status indicators, and uppercase eyebrow kickers above section titles.
+Source: `../design/athera/PRODUCT.md`, the brand authority, which supersedes the sage ribbon board of 2026-11-21 (Athera Green, Inter, Plus Jakarta Sans — retired). Status washes are *derived* for WCAG AA and tuned in the build. `apps/web/src/app/globals.css` still carries the retired sage tokens until a UI slice migrates them. Confirmed rejections: coloured or accent button fills, colour-only status, fabricated metrics and empty charts, context-free chatbot boxes, gradients, pure black and cool greys.
 
 **Key Characteristics:**
-- Warm archival paper ground (`#f6f5f0`) stepped against cool slate chrome (`#eef0eb`) and crisp white work sheets (`#ffffff`).
-- Flat surfaces separated strictly by `1px` structural hairlines (`#d5d9d2`) and stronger control strokes (`#b2b8ae`).
-- Action-only Sumatra teal-jade (`#0e5a53`) isolated from semantic warning (`#7b4900`) and danger (`#941b20`) states.
-- Bilingual Indonesian (`id-ID` default) and English (`en-US`) operational copy with `.font-code` monospace and `tabular-nums` reserved for identifiers and WIB timestamps.
-- Direct, unadorned headings with `1.75px`-stroke vector icons (`lucide-react`) and explicit fail-closed boundary indicators.
+- Stone (`#F2F1EC`) ground, Card (`#F8F7F3`) sheets, Silt (`#DCDAD2`) hairlines and a single allowed shadow; rail and top bar share the Stone.
+- Neutral actions: Ink (`#17171A`) primary button with a Stone label, Card secondary with a Silt stroke, transparent ghost.
+- Cobalt (`#2F5BFF`) only where Athera itself acts: the mark's star, Ask Athera send and working line, the current trail step, the active tab underline, Cobalt Wash (`#E3E9FF`) selection and draft surfaces.
+- Manrope for all UI and every number (tabular); Urbanist 500 for the wordmark, display and page titles only.
+- Soft geometry: `12px` controls, `16px` sheets, `8px` chips, pills only for status badges, avatars and segmented switches; `1.75px`-stroke outline icons.
+- Bilingual `id-ID` / `en-US` copy; status is always icon plus text plus colour.
 
 ## Colors
 
-A single deep teal-jade accent anchors an archival paper neutral scale and three high-contrast semantic status registers, with every foreground/background pairing verified above `5.0:1` WCAG AA contrast.
+Orphac's warm neutrals with one cobalt accent; the semantic set stays apart from the brand.
 
 ### Primary
-- **Sumatra Teal-Jade** (`accent-primary`, `#0e5a53`): Reserved strictly for primary submit/retry actions, the active navigation pill, the active locale toggle button, the brand emblem badge, text carets, checkbox accents, inline operational anchor icons, and `2px` `focus-visible` outlines.
-- **Deepened Teal-Jade** (`accent-primary-hover`, `#0a4640`): Hover fill for primary buttons (`#0e5a53` -> `#0a4640`), delivering `10.70:1` contrast against white ink.
-- **Pure White Ink** (`accent-primary-ink`, `#ffffff`): Foreground label and icon ink inside primary buttons, the brand emblem, and the active sidebar navigation link (`8.06:1` on `#0e5a53`).
-- **Soft Teal-Jade Tint** (`accent-tint`, `#e7f1ef`): Text `::selection` highlight background paired with deep charcoal ink (`#171c1e`).
+- **Cobalt** (`accent-primary`, `#2F5BFF`): the point of light. The mark's star, Ask Athera's send button and working line, the current-step star in a document trail, the active tab underline, display words at 24px and above. White text on it passes AA (5.2:1); Stone 4.6:1. On Night it is a star and large display only (3.5:1). Never a fill outside Athera's own actions, never a field of colour on product screens.
+- **Cobalt Deep** (`accent-ink`, `#1F44D6`): the only cobalt allowed as ink. Links and cobalt text on Stone (6.5:1) and Card (6.9:1); hover and pressed fills.
+- **Cobalt Wash** (`accent-tint`, `#E3E9FF`): presence and drafts. Active rail item, selected segment, chip or row, Ask Athera's scope chip and draft surface. Ink text on it (14.8:1), Pebble 5.1:1.
+- **Cobalt Line** (`accent-soft`, `#B9C8FF`): the `1px` border on Cobalt Wash surfaces; text selection on Stone (Ink on Cobalt Line).
+- **Starlight** (`accent-night`, `#7D99FF`): cobalt text and links on Night (6.7:1).
 
 ### Neutral
-- **Warm Archival Paper** (`bg-canvas`, `#f6f5f0`): Full-viewport application canvas behind the main workspace and loading/error views.
-- **Operational Sheet White** (`bg-surface`, `#ffffff`): Top scope header bar, login credential panel, ledger record table card, next-step card, inputs, secondary buttons, and segmented toggle frame.
-- **Cool Slate-Rail Chrome** (`bg-chrome`, `#eef0eb`): Left navigation rail (`232px`), login security posture panel, environment indicator pill, skeleton pulse bar, and secondary/icon button hover fills.
-- **Subtle Record Header** (`bg-subtle`, `#f1f3ee`): Top caption strip inside structured record table containers (`Rekam Identitas PostgreSQL`).
-- **Hairline Structural Rule** (`border-hairline`, `#d5d9d2`): `1px` borders separating shell header, left rail, table rows, standard cards, and badge frames.
-- **Strong Control Stroke** (`border-strong`, `#b2b8ae`): `1px` border on interactive text inputs, checkboxes, secondary outline buttons, and custom scrollbar thumbs.
-- **Deep Charcoal Ink** (`text-primary`, `#171c1e`): Page headings, table values, primary body prose, form labels, and secondary button labels (`15.75:1` on canvas; `17.20:1` on white sheet).
-- **Muted Slate Ink** (`text-secondary`, `#495256`): Subtitle leads, key-value row labels, navigation group titles, security bullet points, inactive locale buttons, and secondary header metadata (`7.33:1` on canvas).
-- **Subtle Slate Muted** (`text-muted`, `#5d676b`): Input placeholder text and disabled/locked S01 module links (`5.06:1` on chrome; `5.80:1` on white sheet).
+- **Ink** (`text-primary`, `action-primary`, `#17171A`): headings, values, body ink, the mark's lines, the primary button fill (Stone label at 15.8:1), the Night sky.
+- **Pebble** (`text-secondary`, `text-muted`, `#62625E`): secondary text, rail labels, table header labels, placeholders, inactive tabs — on Stone (5.4:1) and Card (5.7:1) only.
+- **Faint** (`#A8A7A1`): non-text only. Inactive dots, disabled icons, field stars on Night, hollow trail steps. Never text (3.1:1 on Stone fails AA).
+- **Control** (`border-control`, `#86857F`): the stroke of inputs, selects, checkboxes and radios and the toggle-off track. 3.3:1 on Stone, 3.5:1 on Card — it meets the 3:1 non-text minimum that Silt cannot.
+- **Silt** (`border-hairline`, `#DCDAD2`): hairlines, table rules, secondary-button strokes, dividers, the neutral-status rule.
+- **Card** (`bg-surface`, `#F8F7F3`): raised sheets, tables, inputs, the app sidebar, neutral badge ground.
+- **Stone** (`bg-canvas`, `action-primary-ink`, `#F2F1EC`): the app ground, text and stars on Night.
+- **Inkline** (`night-line`, `action-primary-hover`, `#2E2E33`): hairlines and raised panels on Night; primary-button hover on light.
+- **Tangerine** (`family-tangerine`, `#FF5A1F`): orphac only — the Sillage dot in the `athera by orphac` endorsement. Never an Athera accent, never in product UI.
 
 ### Semantic Status
-- **Verified / Ok Register** (`status-ok-bg` `#e7f3ec`, `status-ok-text` `#115c38`, `status-ok-border` `#b6dbc5`): Verified/live/eligible operational states (`7.06:1` text-on-wash); unused on unbound default-deny screens.
-- **Warning / Default-Deny Register** (`status-warn-bg` `#fbf2df`, `status-warn-text` `#7b4900`, `status-warn-border` `#e5cb94`): Unbound scope badges, read-only boundary banners, restricted-entity notices, pending approval badges, and default-deny security callouts (`6.75:1` text-on-wash).
-- **Danger / Error Register** (`status-danger-bg` `#fbeaea`, `status-danger-text` `#941b20`, `status-danger-border` `#e5b7b9`): Inline login failure alerts, sign-out error alerts, session verification failure card border/icon, and `aria-invalid="true"` input border shifts (`7.41:1` text-on-wash).
+Each register is an ink on a *derived* wash, always paired with an icon and explicit Bahasa/English text — never colour alone. Cobalt is never a status; information notices are neutral, never blue.
+- **Success — Fern** (`status-ok-*`): ink `#1F6B45`, wash `#E5F0EA`. Ink is 5.54:1 on its wash, 6.03:1 on Card. Disetujui, diposting, diterima bernilai, dibayar, direkonsiliasi.
+- **Pending — Ochre** (`status-warn-*`): ink `#8A5A00`, wash `#F5EBD5`. Ink is 5.00:1 on its wash, 5.53:1 on Card. Menunggu persetujuan, di dok belum dinilai, diterima sebagian, ditahan untuk ditinjau.
+- **Blocked — Brick** (`status-danger-*`): ink `#B42318`, wash `#FBE9E6`. Ink is 5.60:1 on its wash, 6.13:1 on Card. Diblokir, ditolak, selisih harga, kurang, gagal. A negative difference carries a minus sign plus a Brick label, not red numerals alone.
+- **Neutral** (`status-neutral-*`): Pebble ink on Card with a `1px` Silt rule (5.71:1). Draf, dibatalkan, dibalik, digantikan; ungranted modules and locked capability; informational notices that are not a document state.
 
 ### Named Rules
-**The Action-Only Accent Rule.** Sumatra Teal-Jade (`#0e5a53`) is restricted to interactive primary controls, active navigation state, the brand shield mark, inline anchor icons, and keyboard focus rings; never flood cards, banners, or decorative tiles with teal background fills.
-**The Distinct Semantic Signal Rule.** Semantic status tokens (`status-ok`, `status-warn`, `status-danger`) stay strictly separate from brand teal and never rely on color alone—every badge, banner, or callout pairs tinted fill and `1px` matching border with an icon and explicit state text.
+**The Neutral Action Rule.** Every button is neutral: Ink primary, Card secondary, transparent ghost. No cobalt and no status colour ever fills a button except the Cobalt send inside Ask Athera; destructive intent is carried by Brick ink, an icon and a confirm step.
+
+**The One Cobalt Rule.** Cobalt appears only where Athera itself acts or where the reader's place is marked — at most about 5% of any screen. Where you are is a Cobalt Wash fill with Ink text; Ink fill is reserved for action and is never a selected state.
+
+**The Distinct Semantic Signal Rule.** Status colours stay apart from the brand: cobalt never means success or info, and Fern is never decoration. Every status pairs its wash with an icon and explicit text.
 
 ## Typography
 
-**Display / UI Font:** `ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` (native system workhorse sans; no external webfont loaded)
-**Body Font:** `ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`
-**Label / Mono Font:** `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace` (applied via `.font-code`)
+**Display Font:** Urbanist 500 (with Manrope and the system sans as fallback)
+**Body Font:** Manrope 400/500/600 (with the system sans as fallback)
+**Label/Mono Font:** none — document numbers are Manrope 500 with tabular figures; there is no monospace face
 
-**Character:** Utilitarian, fast-rendering system typography tuned for dense Indonesian and English commercial scanning, tight heading tracking, and clear optical distinction between prose labels and fixed-width technical codes. Note: the direction contract (`OWN-WORLD`) named `system-ui, -apple-system, "Segoe UI", sans-serif`, whereas the shipped stylesheet prepends `ui-sans-serif` and appends `Roboto`.
+**Character:** Manrope does the work: clear, warm, with true tabular figures. Urbanist, the orphac display face, gives the wordmark and the few display lines their voice. Headings use sentence case, tracking `-0.02em`, line-height 1.05; the largest display size is `6rem`.
 
 ### Hierarchy
-- **Headline** (`600`, `1.5rem` / `24px` on `sm+` login view, `1.25rem` / `20px` on mobile, line-height `1.333`, letter-spacing `-0.025em`): Primary authentication page heading (`Masuk ke Sistem Operasional`). No oversized hero display tier exists in the workspace.
-- **Title** (`600`, `1.25rem` / `20px` workspace `h1` with `-0.025em` tracking and `1.4` line-height; `1rem` / `16px` panel `h2` and error card `h1` with `1.5` line-height; `0.875rem` / `14px` sub-card `h2`): Workspace view headers and structural panel headings.
-- **Body** (`400`–`500`, `0.875rem` / `14px`, line-height `1.4286`, `1.625` with `leading-relaxed` on multi-line callouts and security notes): Primary prose, form inputs, form labels (`500`), navigation links, and table row labels/values (`500` on non-mono cells).
-- **Label** (`500`–`600`, `0.75rem` / `12px`, line-height `1.333`): Environment tag, scope status badges, table card header title, mobile table field labels, navigation group header, sign-out button, and `ID`/`EN` toggle labels (`tracking-wide` `0.025em`).
-- **Code / Tabular Mono** (`400`, `0.8125rem` / `13px` in ledger table cells and `0.6875rem` / `11px` in header user email, `.font-code` + `tabular-nums`, line-height `1.4`): Email identifiers, locale codes (`id-ID`), WIB timestamps, and workspace status codes (`S00_DEFAULT_DENY`).
+- **Display** (500, `1.75rem` / 28px, line-height `1.2`, `-0.02em`, Urbanist): sign-in headline, overview greeting, empty-state headline. At most one per screen.
+- **Headline** (500, `1.5rem` / 24px, line-height `1.25`, `-0.02em`, Urbanist): the page title of every workbench. In the app Urbanist appears only here and in the wordmark.
+- **Title** (600, `1rem` / 16px, line-height `1.5`, Manrope): card, panel, sheet and dialog titles; sub-card titles drop to `0.875rem` at 600.
+- **Body** (400, `0.875rem` / 14px, line-height `1.55`, Manrope): prose, inputs, table cells; rail labels and button labels at 500–600. Prose is capped at 65 to 75ch.
+- **Label** (600, `0.75rem` / 12px, line-height `1.333`, Manrope): KPI labels, table headers, badges, captions, breadcrumbs, field hints. Sentence case, never uppercase.
+- **Metric** (600, `1.5rem` / 24px, line-height `1.25`, `-0.01em`, Manrope tabular): KPI values and document totals.
+- **Code** (500, `0.8125rem` / 13px, line-height `1.4`, Manrope tabular): hashes, raw status codes and technical identifiers. Nothing a business user compares.
 
 ### Named Rules
-**The Tabular Ledger Rule.** Machine identifiers, emails, status codes, WIB timestamps, and numeric ledger entries pair `.font-code` monospace with `font-variant-numeric: tabular-nums` so columns and key-value sheets align down the vertical scanline.
-**The Direct Heading Rule.** Page and section headings enter directly in `semibold` (`600`) with `-0.025em` tracking without uppercase eyebrow kickers above them.
+**The Manrope Counts Rule.** Every figure a person compares (amounts, quantities, dates, document numbers, item codes) is Manrope with `font-feature-settings: "tnum"`, right-aligned in tables. Urbanist never sets a number in a table, KPI or form. Money is written `Rp 48.840.000` with full-stop thousands; dates read `12 Nov 2026`.
+
+**The Two Voices Rule.** Urbanist appears only at Display, Headline and the wordmark. Buttons, labels, inputs, tables and navigation are always Manrope.
+
+**The Direct Heading Rule.** Headings enter directly in medium weight with no uppercase eyebrow above them. No tracked uppercase exists in the system.
 
 ## Layout
 
-Orphac Athera enforces two disciplined structural shells built on `1px` borders and Tailwind responsive breakpoints (`sm: 640px`, `md: 768px`, `lg: 1024px`).
+The shell is one rail, one top bar and a Stone ground of Card sheets. Measurements marked *derived* come from the board's proportions and are tuned in the build.
 
-**Authenticated Shell (`AppShell.tsx` + `(shell)/page.tsx` + `/w/[tenantId]/[entityId]/*`):** A sticky `48px` (`h-12`) full-width top scope bar on white sheet (`#ffffff`) displays the mobile drawer button (`< 1024px`), brand mark, Scope Switcher disclosure or unbound default-deny warning badge (`md+`), `LocaleToggle`, signed-in identity (`sm+`), and Sign Out button. Below `768px` (`md`), a compact full-width scope switcher strip docks directly beneath the header bar. Below the header, a single `232px` left navigation rail on cool slate chrome (`#eef0eb`) flanks the scrollable warm paper workspace (`#f6f5f0`), where main content centers inside `max-w-4xl` (`896px`) on session overview or `max-w-5xl` (`1024px`) on dense ledger workspace/master-data tables with `16px` mobile, `24px` `sm`, and `32px` `lg` padding. A keyboard `skip-to-main` link jumps directly to `#main-content`.
-
-**Authentication Split (`/login`):** Shares the identical `48px` top header bar (showing brand mark, PostgreSQL environment pill on `sm+`, and `LocaleToggle`) above a full-height 12-column grid (`lg:grid-cols-12`): `5` columns left security posture aside on cool slate chrome (`#eef0eb`) and `7` columns right focused credential form (`max-w-md` / `448px`) on white sheet (`#ffffff`). Below `1024px`, the form stacks first (`order-1`) above the security boundary checklist (`order-2`) so operators reach credentials without scrolling past explanatory copy.
-
-**Ledger Table & Grid Rhythm:** Key-value record tables switch from stacked vertical `block` rows below `640px` to aligned horizontal `table-row` entries on `sm+` with a fixed `240px` (`sm:w-60`) label column. Callout cards below the table form a 2-column grid (`grid-cols-1 md:grid-cols-2`, `16px` gap) separated from the table by a `1px` top hairline and `20px` top padding.
+- **Rail** (`240px`, Card ground, Silt right hairline, collapses to a `60px` icon rail): the lockup at the top, the legal-entity switcher naming the company and workspace, then grouped navigation — Ringkasan; Pembelian; Persediaan; Penjualan; Keuangan; Dokumen & Jejak Bukti; Administrasi — with a lock and reason on ungranted modules. The collapsed desktop rail hides the lockup and keeps the expand button. The footer links to the account profile and offers sign out with confirmation. Signed-in users change ID/EN on the profile and confirm before the new language takes effect in this browser. Below `1024px` the rail becomes a slide-over drawer behind a top bar (menu, mark, page title).
+- **Top bar** (*derived*, Stone ground, Silt bottom hairline): breadcrumb to the current document on the left, "Tanya Athera" at the right on every page.
+- **Workspace:** `16px` / `24px` / `40px` page padding at base / `640px` / `1024px`. Workbenches run to `1180px` (*derived*); forms and reading views to `896px`. A skip link jumps to main content.
+- **Page header:** the Urbanist title, the document's status badge, an optional one-line lead in Pebble, and at most one primary button (Ink), right-aligned. Tabs sit directly beneath with a Cobalt underline on the active tab, then filters, then the content sheet.
+- **Card grid:** 12 columns, `16px` gap, `24px` between sections. Worklists group as stacked sheets with Silt header strips, not metric tiles. A main sheet pairs with the `400px` Ask Athera panel and stacks below `1024px`.
+- **Density:** `40px` controls, `44px` table rows, `24px` card padding (`16px` below `640px`). Touch targets reach `44px` on coarse pointers.
+- **Tables** scroll horizontally inside their sheet below `1024px` with a sticky first column; the page never scrolls sideways.
+- **Document detail** is the signature screen: a document trail of small stars across the top — Ink when a step is done, hollow when not reached, Cobalt on the step being viewed — above Ringkasan / Penerimaan / Tagihan / Jurnal / Riwayat tabs.
 
 ### Named Rules
-**The Single-Rail Workspace Rule.** Primary navigation occupies one `232px` left rail on desktop (collapsing into an on-demand slide-over drawer below `1024px`)—never secondary inner sidebars or competing horizontal nav bars.
+**The Single-Rail Rule.** One rail carries primary navigation. No inner sidebars and no second horizontal nav; movement inside a page is tabs.
+
+**The One Job Per Sheet Rule.** A sheet holds one job: a table, a form group, a journal, the Ask Athera panel. Sheets never nest; inside a sheet, structure is Silt hairlines and spacing.
 
 ## Elevation & Depth
 
-Desktop surfaces are strictly flat at rest. Hierarchy is conveyed exclusively through tonal surface stepping—warm paper ground (`#f6f5f0`) -> cool slate chrome (`#eef0eb`) -> white operational sheet (`#ffffff`) -> subtle header strip (`#f1f3ee`)—anchored by `1px` solid hairline borders (`#d5d9d2`) and stronger interactive strokes (`#b2b8ae`).
+Quiet and near-flat. Depth comes first from Card on Stone and a Silt hairline; shadow is reserved for surfaces that float above the work.
 
 ### Shadow Vocabulary
-- **Mobile Navigation Drawer (`--shadow-lg`):** `box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)` — Applied exclusively to the off-canvas navigation `<aside>` when opened below `1024px` (`lg:shadow-none`), backed by a `rgba(0, 0, 0, 0.35)` scrim (`bg-black/35`) that dismisses on click or `Escape`.
+- **The one shadow** (`box-shadow: 0 12px 32px -12px rgb(23 23 26 / .18)`): the Ask Athera panel, popovers, menus and drawers. It is the only shadow in the system.
+- **Scrim** (`rgb(23 23 26 / .32)`): under the mobile rail drawer, the Ask Athera sheet below `1440px`, and posting/draft drawers.
 
 ### Named Rules
-**The Hairline Paper Rule.** Surfaces are flat at rest and separated by tonal paper steps and `1px` structural hairlines (`#d5d9d2`), reserving drop shadows strictly for transient mobile drawer overlays.
+**The Hairline Rule.** If a surface isn't floating it has no shadow: buttons, inputs, badges, table rows and resting cards are Silt hairlines and Stone-to-Card steps only. A shadow always means the surface sits above the page.
 
 ## Shapes
 
-Geometry stays crisp and low-radius across all controls and containers:
-- **Controls & Pills (`--radius-sm`, `4px`):** Applied to buttons, text inputs, alert banners, scope badges, environment pills, the `28px x 28px` brand emblem, sidebar navigation items, and the `LocaleToggle` outer frame.
-- **Sheets & Cards (`--radius-md`, `6px`):** Applied to record table containers (paired with `overflow-hidden` so internal `#f1f3ee` header strips and `border-b` rules clip cleanly), loading/error cards, and post-table callout panels.
-- **Concentric Toggle Inset (`3px`):** Inside `LocaleToggle`, inner buttons (`min-h-9 min-w-10`) sit inside a `4px` frame with `2px` (`p-0.5`) padding using a `3px` inner radius (`rounded-[3px]`).
-- **Stroke Hierarchy:** `1px solid` `--border-hairline` (`#d5d9d2`) bounds containers, tables, and inactive frames; `1px solid` `--border-strong` (`#b2b8ae`) frames interactive inputs, checkboxes, and secondary buttons; `1px solid` `--status-danger-text` (`#941b20`) replaces the stroke when `aria-invalid="true"`.
+Soft, consistent rounding with hairline strokes.
+
+- **8px** (`xs`): chips, the Ask Athera scope chip, keyboard-hint chips, the inner segment of a segmented control.
+- **12px** (`sm`): buttons, inputs, selects, rail items, alerts, draft surfaces.
+- **16px** (`md`): sheets, table containers, panels, message bubbles, drawers, dialogs.
+- **Pill** (`full`): status badges, avatars, segmented switches, the round Cobalt send.
+- **Nesting** stays concentric: inner radius equals outer radius minus padding.
+- **Strokes** are `1px`: Silt for structure and labelled buttons, Control (`#86857F`) for form-control boundaries, Cobalt Line on Cobalt Wash surfaces.
+- **Icons** are authored outline SVG with a `1.75px` stroke and round caps and joins: `16px` inline and in buttons, `18px` in the rail, `20px` in tiles. Never emoji or unicode glyphs.
 
 ## Components
 
-Every component is self-contained, hairline-bounded, keyboard-operable (`2px solid #0e5a53` `focus-visible` outline with `2px` offset), and free of gratuitous motion (`150ms cubic-bezier(0.4, 0, 0.2, 1)` color transitions only, suppressed under `prefers-reduced-motion: reduce`).
+Every control ships default, hover, focus-visible, active and disabled states, plus loading where it submits. Focus is a `2px` Ink outline with a `3px` offset on every interactive element (Stone on Night). The caret is Cobalt; text selection is Ink on Cobalt Line; scrollbars are thin, Silt thumb on transparent. Motion is state feedback only: `150–200ms` on colour, border and background; nothing animates around posting, approval or payment beyond the instant state change; all of it is off under `prefers-reduced-motion`, where every animated mark sits composed.
 
 ### Buttons
-Confidence through crisp flat contrast and generous hit targets rather than elevation.
-- **Shape:** Subtle square corners (`4px` radius via `--radius-sm`).
-- **Primary (`button-primary`):** Sumatra Teal-Jade (`#0e5a53`) background, pure white (`#ffffff`) semibold `14px` text, `44px` min-height with `10px 16px` padding on form submission (`40px` min-height, `0 14px` padding on compact recovery actions).
-- **Hover / Focus:** Transitions over `150ms` to deepened teal-jade (`#0a4640`); disabled state retains fill at `opacity: 0.6` with `not-allowed` cursor; `focus-visible` renders `2px solid #0e5a53` with `2px` offset.
-- **Secondary (`button-secondary`) & Icon (`button-icon`):** White sheet (`#ffffff`) fill with `1px solid #b2b8ae` stroke and `#171c1e` `12px`/`14px` text (`36px`–`40px` height), shifting to `#eef0eb` on hover; icon buttons (password eye reveal, mobile drawer toggle) use `36px x 36px` square footprint with `#495256` or `#171c1e` `16px` `lucide-react` icons (`1.75px` stroke).
+Quiet, neutral and flat.
+- **Shape:** softly rounded (`12px`). `40px` default, `36px` compact (table rows, top bar), `44px` for form submit and touch. Label in Manrope 600 at 13–14px, optional `16px` leading icon with an `8px` gap.
+- **Primary:** Ink fill, Stone label, `0 16px` padding. One per view region.
+- **Hover / Focus:** hover shifts to Inkline and active returns to Ink; disabled keeps the fill at 60% opacity with a not-allowed cursor and, where the reason is a missing approval, a label that says why; loading keeps the label and swaps the leading icon for a spinner with `aria-busy`.
+- **Secondary:** Card fill, `1px` Silt stroke, Ink label; hover Stone.
+- **Ghost / Icon:** transparent with a Pebble label or icon; hover Stone. Icon buttons are `36px` square and carry an accessible name.
+- **Danger:** a secondary button with Brick ink and rule; hover Brick wash. Never a red fill.
+- **Ask send:** the one allowed Cobalt fill — a `32px` round button with a white up-arrow, only inside the Ask Athera composer.
 
 ### Chips / Badges & Alerts
-Explicit state framing using semantic washes, matching `1px` borders, and mandatory `1.75px`-stroke icons.
-- **Scope Status Badge (`badge-warn`) & Disclosure Switcher:** When zero workspaces are active, renders amber parchment wash (`#fbf2df`), `1px solid #e5cb94` border, `#7b4900` `12px` medium text paired with `14px` `Building2` SVG icon. When authorized entities exist, the header displays a bordered Scope Switcher disclosure (`aria-expanded`, `aria-controls`, `Escape` focus return) showing `{tenant.code} · {entity.code} · {currency}` in `.font-code tabular-nums` at `lg+` (`>=1024px`), collapsing cleanly into a full-width top sub-strip below `1024px` so tablet (`768px`) and mobile (`390px`) top bars never collide with `LocaleToggle`.
-- **Three-State Module Readiness & Governance Badges:** Shipped/live states (`Aktif (S00–S18)`, `Aktif`, `Diposting`, `Terbuka`, `Disetujui`, `Diterima`, `Diterima & Divaluasi`, `Diproses`, `Lengkap Diterima`, `Dirilis ke Gate 2`, `Dieksekusi`, `Terpenuhi`, `Aktif (Pool)`, `Tanpa Pembatasan`, `Terekonsiliasi`) use emerald `status-ok` (`#e7f3ec`/`#115c38`/`#b6dbc5`) paired with `CheckCircle2`; pending approvals, `Draf` composer states, closed fiscal periods (`Ditutup`), `UNREVIEWED_CONFIGURABLE` tax rules (`OD-07`), `UNREVIEWED_SAFE_DEFAULT` PO tolerances (`OD-01`) / moving-average rules (`OD-04`), restricted-entity warnings, partial receipts/acceptances (`Sebagian Diterima (Bernilai)`), `QUALITY_INSPECTION` stock buckets, partial quality dispositions (`Sebagian Diputuskan`), Gate 1 dock custody states (`Tiba di Dermaga`, `Menunggu Cek`, `Ditahan di Dermaga`), open GRNI accruals (`Terbuka`), partial replacement entitlements (`RPA`), and pending invitations use amber `status-warn` paired with `Clock` or `RotateCcw`; ungranted/locked capabilities, superseded revisions (`Digantikan`), closed-without-replacement states, and non-eligible entity policies use `--bg-subtle`/`--border-hairline` paired with `Lock`; deactivated masters (`Nonaktif`), hard-locked periods (`Terkunci`), reversed journals (`Telah Dibalik`), unbalanced variances, Gate 1 unvalued rejections (`Ditolak Tanpa Nilai`), `BLOCKED` stock/pools, `M4`–`M7` policy blocks, and rejected/revoked/cancelled/failed states use `status-danger` paired with `AlertCircle` or `RotateCcw`.
-- **Environment Pill:** Cool slate fill (`#eef0eb`), `1px solid #d5d9d2` border, `#495256` `12px` medium text (`4px` radius, `2px 8px` padding).
-- **Inline Danger Alert (`alert-danger`):** Crimson wash (`#fbeaea`), `1px solid #e5b7b9` border, `#941b20` `14px` text (`4px` radius, `12px 14px` padding) with `role="alert"` and `16px` `AlertCircle` icon.
+- **Status badge:** register wash, ink label (Label), `14px` icon, pill radius, `4px 10px` padding. Neutral badges add the `1px` Silt rule. Every badge is icon plus text.
+- **Alert / callout:** the same register at `12px` radius with `12px 14px` padding, a `16px` icon and Body text. Errors use `role="alert"` and name the blocking reason and the way out.
+- **Scope chip / draft chip:** Cobalt Wash with a Cobalt Line rule and Ink text — only for Ask Athera's named scope and draft values.
+- **Filter chip / segment:** Card with a Silt stroke at rest; selected is Cobalt Wash with an Ink label.
 
 ### Cards / Containers
-Structured archival sheets clipped cleanly to `6px` corners with zero rest shadows.
-- **Corner Style:** Soft crisp corners (`6px` radius via `--radius-md`) with `overflow-hidden` on multi-band table containers.
-- **Background & Border:** Operational white (`#ffffff`) with `1px solid #d5d9d2` border for record sheets, loading skeletons, and next-step cards; `#fbf2df` background with `1px solid #e5cb94` border for default-deny warning callouts; `#ffffff` with `1px solid #e5b7b9` border for full-screen session errors.
-- **Header Strip & Row Rhythm:** Ledger table cards open with a `10px 16px` `#f1f3ee` strip (`12px` semibold title + `16px` `#0e5a53` `ShieldCheck` icon) above `border-b` `#d5d9d2` rows (`12px 16px` desktop cell padding, `240px` key column, `.font-code tabular-nums` `13px` values).
-- **Internal Padding:** `16px` (`p-4`) on operational callout cards; `24px` (`p-6`) on centered loading/error panels.
+- **Corner Style:** `16px`.
+- **Background:** Card on the Stone ground.
+- **Shadow Strategy:** none at rest; see Elevation & Depth.
+- **Border:** `1px` Silt.
+- **Internal Padding:** `24px` (`16px` below `640px`). Table sheets have no padding and clip their header strip.
+- **Worklist group:** a Silt header strip on Stone naming the queue and its count, then the rows. Work lists are grouped tables, never metric tiles.
+- **Sheets and dialogs:** Card, `16px` corners, the one shadow, anchored to the row or control that opened them; focus returns there on close.
 
 ### Inputs / Fields
-High-legibility operational fields designed for error association and keyboard flow.
-- **Style:** `44px` min-height (`min-h-11`), `#ffffff` background, `1px solid #b2b8ae` border, `4px` radius (`--radius-sm`), `8px 12px` padding (`pr-12` when hosting the `36px` password visibility toggle), `#171c1e` `14px` text, `#5d676b` placeholder, `#0e5a53` text caret; checkboxes (`16px x 16px`) use `accent-color: #0e5a53`.
-- **Focus:** `2px solid #0e5a53` `focus-visible` outline (`2px` offset).
-- **Error:** `aria-invalid="true"` shifts the stroke to `#941b20` and links `aria-describedby` to `#login-error-banner`.
+- **Style:** `40px` (`44px` on sign-in and touch), Card fill, `1px` Control stroke, `12px` radius, `0 12px` padding, Ink text, Pebble placeholder, label above in Body 500. Selects add a `16px` chevron.
+- **Focus:** the global `2px` Ink outline; the stroke itself does not change. Caret is Cobalt.
+- **Error / Disabled:** `aria-invalid` turns the stroke to Brick ink and links the message through `aria-describedby`; disabled is a Stone-tinted fill with Pebble text.
+- **Checkbox / Radio:** `16px` with a Control stroke at rest; checked is Ink with a Stone mark.
+- **Toggle:** a pill with a Control track when off, an Ink track when on, and a Card thumb.
 
 ### Navigation
-Single-rail navigation anchored by a `48px` sticky scope bar.
-- **Top Bar & Rail:** `48px` sticky `#ffffff` header (`border-b #d5d9d2`) above a `232px` `#eef0eb` sidebar (`border-r #d5d9d2`, `14px` padding) hosting global links (`/`, `/workspaces`, `/invitations`) above a `12px` semibold module group title (`#495256`).
-- **Active / Shipped Entity Modules (`S00`–`S18` RC):** When inside an authorized `/w/[tenantId]/[entityId]` workspace, permitted live modules (`partners`, `catalog`, `procurement`, `receiving`, `returns`, `inventory`, `payables`, `payments`, `sales`, `fulfillment`, `billing`, `receivables`, `approvals`, `finance`, `reports`, `documents`, `admin`) become clickable `<Link>` items highlighting the active route with a `40px` min-height `#0e5a53` pill (`4px` radius, `#ffffff` semibold `14px` text, `aria-current="page"`). Ungranted capabilities remain `disabled` buttons in muted `#5d676b` ink paired with trailing `14px` `Lock` icon.
-- **Mobile & Tablet Treatment & Unified Ledger Grammar:** Below `1024px`, the sidebar hides behind a `36px x 36px` header menu toggle and slides out as a full-height drawer (`z-40`) with a `36px x 36px` close button (`--shadow-lg` + `rgba(0,0,0,0.35)` click/Escape backdrop), while the Scope Switcher sits in a clean full-width sub-strip below the `48px` top bar. Across all operational workbenches (`/workspaces`, `/partners`, `/catalog`, `/procurement`, `/receiving`, `/returns`, `/inventory`, `/payables`, `/payments`, `/sales-orders`, `/fulfillment`, `/billing`, `/receivables`, `/finance`, `/reports`, `/documents`, `/approvals`, `/admin`), summary metrics use joined single-sheet `1px` hairline KPI strips (`divide-x`/`divide-y`), module tabs use the neutral hairline segmented tray (`--bg-subtle` tray + `--bg-surface` active tab, preserving Sumatra Teal-Jade strictly for primary CTAs and links), wide 6–7 column accounting tables (including S16 `Rekonsiliasi 5 Akun Kontrol` and `Riwayat Audit Tutup Buku Periode`) reflow into stacked key-value cards below `1024px` (`lg:table-row`) and standard tables below `768px` (`md:table-row`) with inline field labels, S16 Accounting Reports (`/reports`) hosts Trial Balance, P&L, Balance Sheet, 5-control reconciliations, source-linked GL drilldown, CSV export, and audited Period Close/Lock/Reopen governance, and S17 Documents & Evidence (`/documents`) hosts append-only document uploads with SHA-256 verification, time-limited signed downloads, deterministic PDF evidence summaries, operational exception queues, outbox retry diagnostics, and immutable CSV-exportable entity audit trails.
+- **Rail item:** `40px`, `12px` radius, `0 12px` padding, `18px` icon and a label in Body 500, Pebble at rest. Hover Stone. Active is Cobalt Wash with an Ink 600 label, marked `aria-current="page"`. Ungranted modules stay visible in Pebble with a Faint `14px` lock and a spoken reason.
+- **Tabs:** underline tabs on a Silt baseline. Active is Ink with a `2px` Cobalt underline; inactive is Pebble, Ink on hover.
+- **Breadcrumb:** Label in Pebble with slashes; the current page in Ink.
+- **Scope switcher:** a secondary control showing legal entity, workspace and currency in Manrope tabular with a chevron; its list carries the one shadow.
+- **Locale toggle:** a two-segment control in a Card tray with a Silt stroke, `12px` radius and a `3px` inset. The active segment is Cobalt Wash with an Ink label; the inactive one is Pebble.
+- **Account avatar:** a `30px` circle with an Inkline ground and Stone initials. It links to the signed-in user's account profile, including when the desktop rail is collapsed.
 
-### Bilingual Locale Segmented Control (LocaleToggle)
-A compact, signature switch keeping `ID` (`id-ID`) and `EN` (`en-US`) language state instantly accessible in every top bar.
-- **Structure:** Inline flex group (`role="group"`) with `#ffffff` surface, `1px solid #d5d9d2` border, `4px` radius, and `2px` inset padding.
-- **Segments:** `36px` min-height by `40px` min-width buttons (`3px` inner radius, `12px` semibold `tracking-wide` labels, `aria-pressed`). Active locale takes `#0e5a53` fill with `#ffffff` text; inactive locale renders `#495256` text with `#eef0eb` hover fill over `150ms`.
+### Tables
+- **Header:** Stone strip, Pebble Label, `10px 16px` padding.
+- **Rows:** `44px` minimum, `12px 16px` cells, Silt rules, hover Stone, selected Cobalt Wash.
+- **Alignment:** text left; quantities and amounts right, in Manrope tabular with their unit or currency (`240 krt`, `Rp 48.840.000`); document numbers and item codes in Manrope 500–600.
+- **Exceptions** (shortage, variance, overdue) use Brick ink plus a label or icon, never colour alone; money is never coloured to mean good or bad.
+- **Row actions** are compact secondary buttons with named verbs ("Tinjau & posting"). At most one is visible per row; the rest sit in an overflow menu.
+- **Balanced totals** end every journal and bill table; the debit total equals the credit total and a Fern "Seimbang" badge says so.
+
+### Ask Athera
+The brand's signature surface: scoped, evidentiary, confirm-first.
+- **Panel:** a `400px` right-side surface beside the record, the system's one allowed shadow, Card ground; full-height sheet below `1024px`. The header holds the small mark, "Tanya Athera" and a close control; reopen from the top-bar button.
+- **Scope chip:** Cobalt Wash with a Cobalt Line rule naming the record ("Tagihan INV/CKN/1187 · PO-2026-0418") before any message.
+- **Messages:** the person's message is a right-aligned Ink bubble with Stone text; the answer is left-aligned Manrope beside the small mark, in short factual Bahasa Indonesia. Referenced records (document numbers, dates, quantities) are Manrope 500 tabular and link to their source.
+- **Evidence:** hairline rows under each answer, one per source document, each linked.
+- **Drafts:** a next step Athera drafted sits in Cobalt Wash with a Cobalt Line rule, "Tinjau draf" / "Abaikan". Nothing is applied until a person confirms; review opens a drawer with the draft text and a named save.
+- **Working state:** a thin Cobalt line inside the panel while Athera works — no progress narration, no confidence scores, no chat history as a home screen.
+- **Entry points:** the top-bar "Tanya Athera" button on every page, always carrying the current record as context. Never a floating chat bubble.
+- **Composer:** pinned at the panel foot, Card tray with a Control stroke, the round Cobalt send.
+- **Tone:** first person ("Saya membandingkan tagihan ini dengan…"), no certainty it doesn't have, no glow, shimmer or gradient text.
+
+### Brand Mark, Illustration & Data
+- **Mark and lockup:** the Balance constellation (four stars in a parallelogram plus the S1–S3 brace, top-right star Cobalt) and the lowercase `athera` wordmark in Urbanist 500 from `../design/athera/logo/`; the mark alone at `22px` in tight chrome. Never redrawn, never an icon standing in for it; the Tangerine Sillage dot appears only in the endorsed `athera by orphac` lockup.
+- **Trail:** the document trail reuses the mark's star language — small stars on a Silt hairline, Ink when done, hollow Faint when not reached, Cobalt on the step being viewed.
+- **Charts:** the primary series is a `2px` Ink line over a flat Cobalt Wash area; the comparison series is a `1.5px` dashed Faint line; Silt gridlines, Pebble axis labels, and a legend with a dot and label. No chart without real data.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** preserve the four-tier paper surface ladder (`#f6f5f0` canvas, `#eef0eb` navigation chrome, `#ffffff` operational sheet, `#f1f3ee` table header strips) separated by `1px solid #d5d9d2` hairlines.
-- **Do** format machine identifiers, emails, status codes, WIB timestamps, and currency/quantity cells with `.font-code` and `tabular-nums` (`font-variant-numeric: tabular-nums`) so rows align down scanlines.
-- **Do** pair every semantic status (`status-warn`, `status-danger`, `status-ok`) with an explicit `1.75px`-stroke `lucide-react` icon, `1px` matching border, and clear bilingual copy rather than color alone.
-- **Do** maintain `36px`–`44px` minimum interactive heights and preserve the global `2px solid #0e5a53` `focus-visible` outline (`2px` offset) across every link, input, and button.
-- **Do** disable smooth scrolling and pulse animations under `@media (prefers-reduced-motion: reduce)`.
+- **Do** keep every button neutral: Ink (`#17171A`) primary with a Stone label, Card secondary with a Silt stroke, transparent ghost.
+- **Do** show selection and current location as a Cobalt Wash (`#E3E9FF`) fill with Ink text.
+- **Do** use Cobalt Deep (`#1F44D6`) whenever cobalt must be read, and Cobalt (`#2F5BFF`) only as fill, star or send.
+- **Do** set every comparable figure in Manrope with `tabular-nums`, right-aligned in tables, with its unit or `Rp`.
+- **Do** pair every status with an icon, explicit bilingual text and its register wash.
+- **Do** keep the `2px` Ink `focus-visible` outline with a `3px` offset on every link, input and button (Stone on Night), and `36px` to `44px` interactive heights.
+- **Do** give inputs, selects, checkboxes and radios the Control (`#86857F`) stroke so their boundary holds 3:1; Silt never carries a control edge.
+- **Do** keep the caret Cobalt and text selection Ink on Cobalt Line.
+- **Do** switch off transitions and pulse animations under `prefers-reduced-motion: reduce`, leaving every mark composed.
+- **Do** let a posting preview name its consequences and a named button confirm it — never a one-click posting.
 
 ### Don't:
-- **Don't** add drop shadows to desktop cards, record tables, inputs, or buttons; shadows belong strictly on transient mobile drawer overlays below `1024px`.
-- **Don't** apply Sumatra Teal-Jade (`#0e5a53`) to decorative metric banners, background gradients, or warning states; reserve it strictly for actions, active navigation, brand shield, inline anchor icons, and focus rings.
-- **Don't** place uppercase eyebrow kickers above headings or fabricate placeholder KPI dashboard tiles before real ledger data exists.
-- **Don't** ship vague failure messages ("Something went wrong"); display concrete server/boundary states and next legal actions via `role="alert"` and `aria-describedby`.
-- **Don't** substitute unicode/emoji glyphs for `1.75px`-stroke `lucide-react` vector icons (`aria-hidden="true"`).
+- **Don't** fill a button with Cobalt or any status colour — the only exception is the round send inside Ask Athera.
+- **Don't** set text in Cobalt (`3.7:1` on Stone) or Faint; use Cobalt Deep, and keep Faint for non-text marks.
+- **Don't** use blue for information notices; info is neutral Pebble on Card.
+- **Don't** colour money to mean good or bad; a negative difference is a minus sign plus a Brick label.
+- **Don't** add a second shadow, a gradient, a glow on a static mark, or pure black.
+- **Don't** nest sheets, and don't add shadows to buttons, inputs, badges or rows.
+- **Don't** use cobalt to mean success, or Fern as decoration.
+- **Don't** show a metric, chart or Ask Athera answer without real records and evidence behind it.
+- **Don't** float a context-free chat bubble; Ask Athera always carries the current scope or record.
+- **Don't** substitute emoji or unicode glyphs for `1.75px`-stroke authored SVG icons, and don't ship vague errors such as "Something went wrong".
+- **Don't** carry retired sage tokens, the ribbon mark, Inter or Plus Jakarta Sans into new UI — `apps/web/src/app/globals.css` keeps them only until a UI slice migrates.

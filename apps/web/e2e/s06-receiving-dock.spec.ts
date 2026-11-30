@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, Page, test } from "@playwright/test";
+import { signOut } from "./account-actions";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S06/screenshots");
@@ -21,11 +22,6 @@ async function signInAs(page: Page, email: string) {
   await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
-}
-
-async function signOut(page: Page) {
-  await page.getByRole("button", { name: /Keluar|Sign out/ }).click();
-  await expect(page).toHaveURL(/\/login$/);
 }
 
 async function selectOptionMatching(selectLocator: ReturnType<Page["locator"]>, pattern: RegExp) {
@@ -160,7 +156,7 @@ test.describe("S06 Dock Custody & Receiving Gate One (Unvalued)", () => {
       /Seimbang dengan Fisik Tiba|Matches Physical Delivery/,
     );
     await page.locator("#dock-submit-0").click();
-    await expect(page.locator("#rcv-detail-sheet")).toContainText(/Dirilis ke Gate 2|Released to Gate 2/);
+    await expect(page.locator("#rcv-detail-sheet")).toContainText(/siap diterima sebagai stok|released for stock acceptance/i);
     await expect(page.locator("#rcv-detail-sheet")).toContainText(/(?:Cek|Pend) 0 · (?:Tahan|Hold) 0 · (?:Rilis|Rel) 20 · (?:Tolak|Rej) 4/);
 
     // 6. Arrival #2: 2 BOX (= 48 PCS) exceeds 28 PCS remaining PO cap -> 20 PCS OD-01 hold
@@ -174,7 +170,7 @@ test.describe("S06 Dock Custody & Receiving Gate One (Unvalued)", () => {
 
     const detailSheet = page.locator("#rcv-detail-sheet");
     await expect(detailSheet).toContainText(sj2);
-    await expect(detailSheet).toContainText("OD-01 +20 PCS");
+    await expect(detailSheet).toContainText(/Kelebihan kirim \+20 PCS|Excess delivery \+20 PCS/);
 
     // 7. Attempt releasing 30 PCS (above 28 cap) -> live cap warning AND server OD-01 409 block
     await page.locator("#dock-pending-0").fill("0");
@@ -186,7 +182,7 @@ test.describe("S06 Dock Custody & Receiving Gate One (Unvalued)", () => {
       /Melebihi batas PO|Exceeds approved PO cap/,
     );
     await page.locator("#dock-submit-0").click();
-    await expect(page.locator("#dock-error-0")).toContainText(/OD-01/);
+    await expect(page.locator("#dock-error-0")).toContainText(/Pelepasan melebihi sisa komitmen PO|Releasing above the approved PO quantity/);
 
     // 8. Apply "Release Within PO Cap" preset -> releases 28, holds 20 in DOCK_HELD
     await page.locator("#dock-preset-release-0").click();

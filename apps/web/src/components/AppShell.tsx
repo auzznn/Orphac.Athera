@@ -47,7 +47,7 @@ import {
   WorkspacesResponse,
 } from "@/lib/api/client";
 import { hasSavedLocalePreference, useLocale } from "@/lib/i18n/LocaleProvider";
-import { LocaleToggle } from "@/components/LocaleToggle";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 const SessionContext = createContext<CurrentUserResponse | null>(null);
 const WorkspacesContext = createContext<WorkspacesResponse | null>(null);
@@ -110,6 +110,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -803,28 +804,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }`}
             >
               <div
-                className={`flex items-center gap-2 px-3 ${
-                  navCollapsed
-                    ? "h-12 justify-between lg:h-auto lg:flex-col lg:items-center lg:gap-1 lg:px-2 lg:py-2.5"
-                    : "h-12 justify-between"
+                className={`flex h-12 shrink-0 items-center justify-between gap-2 px-3 ${
+                  navCollapsed ? "lg:justify-center lg:px-0" : ""
                 }`}
               >
-                <Link href="/" aria-label="Athera" className="inline-flex shrink-0 items-center">
+                <Link
+                  href="/"
+                  aria-label="Athera"
+                  className={`inline-flex shrink-0 items-center ${navCollapsed ? "lg:hidden" : ""}`}
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/brand/athera-lockup.svg"
                     alt=""
                     width={132}
                     height={28}
-                    className={`h-[22px] w-auto ${navCollapsed ? "lg:hidden" : ""}`}
-                  />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/brand/athera-mark-small.svg"
-                    alt=""
-                    width={22}
-                    height={22}
-                    className={`hidden h-[22px] w-auto ${navCollapsed ? "lg:block" : ""}`}
+                    className="h-[22px] w-auto"
                   />
                 </Link>
                 <button
@@ -840,6 +835,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={toggleNavCollapsed}
                   aria-label={navCollapsed ? t.shell.expandNav : t.shell.collapseNav}
+                  title={navCollapsed ? t.shell.expandNav : t.shell.collapseNav}
                   className="hidden h-9 w-9 items-center justify-center rounded-sm text-pebble hover:bg-canvas hover:text-ink lg:inline-flex"
                 >
                   {navCollapsed ? (
@@ -964,19 +960,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     aria-hidden="true"
                   />
                 </Link>
-                <div
-                  className={`mt-2.5 flex items-center gap-2 ${
-                    navCollapsed ? "lg:flex-col lg:items-center" : "justify-between"
-                  }`}
-                >
-                  <LocaleToggle vertical={navCollapsed} />
+                <div className={`mt-2.5 flex ${navCollapsed ? "lg:justify-center" : ""}`}>
                   <button
                     type="button"
-                    onClick={handleSignOut}
+                    onClick={(event) => {
+                      event.currentTarget.focus();
+                      setConfirmSignOut(true);
+                    }}
                     disabled={signingOut}
                     title={navCollapsed ? t.shell.signOut : undefined}
-                    className={`inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60 ${
-                      navCollapsed ? "lg:px-2" : ""
+                    className={`inline-flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60 lg:min-h-9 ${
+                      navCollapsed ? "lg:h-9 lg:w-9 lg:px-0" : "lg:w-auto"
                     }`}
                   >
                     <LogOut className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -987,6 +981,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
               </div>
             </aside>
+
+            <ConfirmDialog
+              open={confirmSignOut}
+              title={t.profile.signOutTitle}
+              description={t.profile.signOutBody}
+              confirmLabel={t.shell.signOut}
+              onCancel={() => setConfirmSignOut(false)}
+              onConfirm={() => {
+                setConfirmSignOut(false);
+                setMobileNavOpen(false);
+                void handleSignOut();
+              }}
+            />
 
             <div className="flex min-w-0 flex-1 flex-col">
               <header className="sticky top-0 z-20 hidden h-12 items-center border-b border-hairline bg-canvas px-5 lg:flex">

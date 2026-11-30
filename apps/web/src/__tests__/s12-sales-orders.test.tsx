@@ -417,7 +417,7 @@ describe("S12 Customer Sales Orders UI", () => {
 
     // Expand OD-09 governance rule strip
     fireEvent.click(document.getElementById("so-policy-toggle") as HTMLButtonElement);
-    expect(screen.getByText(/Aturan Harga Aman OD-09|OD-09 Safe Commercial Defaults/)).toBeInTheDocument();
+    expect(screen.getByText(/Aturan Harga Pesanan|Order Pricing Rules/)).toBeInTheDocument();
 
     // Open editor tab & inspect live stock availability + totals
     fireEvent.click(document.getElementById("so-tab-editor") as HTMLButtonElement);

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, Page } from "@playwright/test";
 import { confirmAndRetry } from "./step-up";
+import { signOut } from "./account-actions";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S02/screenshots");
@@ -19,11 +20,6 @@ async function signInAs(page: Page, email: string) {
   await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
-}
-
-async function signOut(page: Page) {
-  await page.getByRole("button", { name: /Keluar|Sign out/ }).click();
-  await expect(page).toHaveURL(/\/login$/);
 }
 
 test.describe("S02 Organization Administration, Approvals, Audit and Outbox", () => {
@@ -110,7 +106,7 @@ test.describe("S02 Organization Administration, Approvals, Audit and Outbox", ()
 
     const ownRow = page.locator("tr", { hasText: justification });
     await expect(ownRow).toBeVisible();
-    await expect(ownRow).toContainText(/Aturan Empat Mata \(OD-02\)|Four-Eyes Rule \(OD-02\)/);
+    await expect(ownRow).toContainText(/Aturan persetujuan independen|Independent approval rule/);
     await expect(ownRow.getByRole("button", { name: /Setujui|Approve/ })).toHaveCount(0);
 
     await page.screenshot({ path: path.join(evidenceDir, "s02-approvals-requester-desktop.png"), fullPage: true });

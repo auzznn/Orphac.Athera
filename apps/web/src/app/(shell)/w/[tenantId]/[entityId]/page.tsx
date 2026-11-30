@@ -284,15 +284,12 @@ function EntityWorkspaceSheet({
             </thead>
             <tbody>
               {detail.navigationCapabilities.map((item) => {
-                const isAvailable = item.status === "AVAILABLE";
-                const sliceStage = item.status
-                  .replace(/^PLANNED_/, "")
-                  .replace(/_/g, "–");
-                const statusText = isAvailable
-                  ? t.entitySheet.availableState
-                  : item.permitted
-                    ? `${t.entitySheet.permittedPlannedPrefix} ${sliceStage}`
-                    : t.entitySheet.notGrantedState;
+                const isAvailable = item.permitted && item.status === "AVAILABLE";
+                const statusText = !item.permitted
+                  ? t.entitySheet.notGrantedState
+                  : isAvailable
+                    ? t.entitySheet.availableState
+                    : t.entitySheet.permittedPlannedState;
 
                 const badgeClasses = isAvailable
                   ? "bg-ok-wash text-ok"

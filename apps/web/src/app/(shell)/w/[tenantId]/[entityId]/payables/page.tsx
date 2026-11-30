@@ -35,6 +35,7 @@ import {
   PaymentBlockBadge,
   SupplierBillDetailSheet,
 } from "@/components/payables/SupplierBillDetailSheet";
+import { formatMatchBlockingReason } from "@/lib/payables/matchReasons";
 import { formatIdr, formatUnitCostIdr } from "@/lib/i18n/messages";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { formatQuantityValue } from "@/lib/receivingMath";
@@ -980,22 +981,24 @@ export default function PayablesPage() {
                     />
                     <MatchStatusBadge
                       status={previewResult.dqOutcome}
-                      label={`DQ: ${pt.dimensionOutcomeLabels[previewResult.dqOutcome] ?? previewResult.dqOutcome}`}
+                      label={`${pt.micro.qtyShort}: ${pt.dimensionOutcomeLabels[previewResult.dqOutcome] ?? previewResult.dqOutcome}`}
                     />
                     <MatchStatusBadge
                       status={previewResult.ppOutcome}
-                      label={`PP: ${pt.dimensionOutcomeLabels[previewResult.ppOutcome] ?? previewResult.ppOutcome}`}
+                      label={`${pt.micro.priceShort}: ${pt.dimensionOutcomeLabels[previewResult.ppOutcome] ?? previewResult.ppOutcome}`}
                     />
                     <MatchStatusBadge
                       status={previewResult.bdOutcome}
-                      label={`BD: ${pt.dimensionOutcomeLabels[previewResult.bdOutcome] ?? previewResult.bdOutcome}`}
+                      label={`${pt.micro.balanceShort}: ${pt.dimensionOutcomeLabels[previewResult.bdOutcome] ?? previewResult.bdOutcome}`}
                     />
                   </div>
                 </div>
 
                 {previewResult.blockingReasons.length > 0 ? (
                   <div className="px-4 py-2.5 text-xs text-danger">
-                    {previewResult.blockingReasons.join(" | ")}
+                    {previewResult.blockingReasons
+                      .map((reason) => formatMatchBlockingReason(reason, pt.errors, pt.matchReasonDetails))
+                      .join(" | ")}
                   </div>
                 ) : null}
 
@@ -1510,8 +1513,11 @@ export default function PayablesPage() {
             </div>
             <div className="divide-y divide-hairline px-4 text-xs">
               <div className="flex flex-wrap justify-between gap-2 py-2.5">
-                <span className="text-pebble">{overview.activeMatchPolicy.code}</span>
-                <span className="font-semibold text-ink">{overview.activeMatchPolicy.name}</span>
+                <span className="font-semibold text-ink">
+                  {overview.activeMatchPolicy.code === "EXACT_MATCH_OD03_SAFE"
+                    ? pt.exactMatchPolicyLabel
+                    : overview.activeMatchPolicy.name}
+                </span>
               </div>
               <div className="grid grid-cols-1 gap-2 py-2.5 sm:grid-cols-3">
                 <div className="font-code tabular-nums text-ink">

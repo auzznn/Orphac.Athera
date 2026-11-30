@@ -138,7 +138,7 @@ describe("S02 Approvals and Admin UI", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/Aturan Empat Mata \(OD-02\)/)).toBeInTheDocument();
+      expect(screen.getByText(/Aturan persetujuan independen/)).toBeInTheDocument();
     });
     expect(screen.getByRole("button", { name: /Setujui/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Tolak/ })).toBeInTheDocument();

@@ -112,7 +112,7 @@ describe("S03 Partners, Catalogue and UoM UI", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Mitra Bisnis (Pemasok & Pelanggan)");
     });
-    expect(screen.getByText(/OD-07/i)).toBeInTheDocument();
+    expect(screen.getByText(/NPWP dan status PKP dicatat sebagai metadata/)).toBeInTheDocument();
     expect(screen.getByText("PT-DUAL-001")).toBeInTheDocument();
     expect(screen.getByText("Pemasok & Pelanggan")).toBeInTheDocument();
     expect(screen.getByText("Tidak Layak di Entitas Ini")).toBeInTheDocument();

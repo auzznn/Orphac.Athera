@@ -95,4 +95,4 @@ Sources: `DESIGN.md` (tokens and components), `../design/athera/PRODUCT.md` (bra
 
 ## Remaining visible differences from app.html
 
-See `docs/evidence/brand-migration/README.md` (paired screenshots and the full list).
+The paired screenshots and the full list were in `docs/evidence/brand-migration/README.md`, removed from the working tree on 2026-11-30 at the user's instruction; read it with `git show c5bfb81:docs/evidence/brand-migration/README.md`.

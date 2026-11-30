@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { signOut } from "./account-actions";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "apps/web/test-results/s00");
@@ -48,7 +49,8 @@ test.describe("S00 Authenticated Vertical Path", () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("complementary").getByText("Rina Utami (Demo Procurement)")).toBeVisible();
     await expect(page.getByRole("cell", { name: "Rina Utami (Demo Procurement)" })).toBeVisible();
-    await expect(page.getByRole("cell", { name: "ACTIVE_WORKSPACES" })).toBeVisible();
+    const wsStatusRow = page.getByRole("row", { name: /Status Ruang Kerja|Workspace Status/ });
+    await expect(wsStatusRow).toContainText(/Aktif|Active/);
 
     await page.screenshot({ path: path.join(evidenceDir, "s00-shell-desktop.png"), fullPage: true });
     fs.copyFileSync(
@@ -70,8 +72,7 @@ test.describe("S00 Authenticated Vertical Path", () => {
 
     // 7. Sign out clears session cookie and subsequent /api/auth/me returns 401
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.getByRole("button", { name: /Keluar|Sign out/ }).click();
-    await expect(page).toHaveURL(/\/login$/);
+    await signOut(page);
 
     const postSignOutMe = await page.request.get("/api/auth/me");
     expect(postSignOutMe.status()).toBe(401);

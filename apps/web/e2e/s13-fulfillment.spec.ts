@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, Page, test } from "@playwright/test";
+import { signOut } from "./account-actions";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S13/screenshots");
@@ -18,11 +19,6 @@ async function signInAs(page: Page, email: string) {
   await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
-}
-
-async function signOut(page: Page) {
-  await page.getByRole("button", { name: /Keluar|Sign out/ }).click();
-  await expect(page).toHaveURL(/\/login$/);
 }
 
 async function assertNoLayoutClipping(page: Page) {
@@ -68,7 +64,7 @@ test.describe("S13 Sales Reservation, Pick and Dispatch", () => {
     await expect(page.locator("#ful-orders-table")).toContainText("SO-2026-00001");
     await page.locator("#ful-policy-toggle").click();
     await expect(
-      page.getByText(/Larangan Stok Tertahan & Negatif \(OD-10\)|No Restricted or Negative Stock \(OD-10\)/),
+      page.getByText(/Larangan Stok Tertahan & Negatif|No Restricted or Negative Stock/),
     ).toBeVisible();
 
     await page.getByTestId("open-reserve-SO-2026-00001-SO-L001").click();

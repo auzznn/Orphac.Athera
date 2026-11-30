@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, Page, test } from "@playwright/test";
+import { signOut, changeProfileLanguage } from "./account-actions";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S08/screenshots");
@@ -20,11 +21,6 @@ async function signInAs(page: Page, email: string) {
   await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
-}
-
-async function signOut(page: Page) {
-  await page.getByRole("button", { name: /Keluar|Sign out/ }).click();
-  await expect(page).toHaveURL(/\/login$/);
 }
 
 async function assertNoLayoutClipping(page: Page) {
@@ -315,7 +311,7 @@ test.describe("S08 Stock Availability, Warehouses, Lots & Quality Restrictions",
     await page.locator("#inv-rsv-source-doc").fill(`SO-OVER-${stamp}`);
     await page.locator("#inv-rsv-qty").fill("25");
     await page.locator("#inv-rsv-submit").click();
-    await expect(page.locator("#inv-op-error")).toContainText(/OD-10/);
+    await expect(page.locator("#inv-op-error")).toContainText(/saldo bebas pakai tidak mencukupi|insufficient unreserved unrestricted stock/);
 
     // Valid reservation of 6 from LOC-MAIN -> Available drops from 17 to 11
     const rsvMainBalVal = await page
@@ -363,7 +359,7 @@ test.describe("S08 Stock Availability, Warehouses, Lots & Quality Restrictions",
     // Inspect State & Movement Timeline in English
     await page.locator("#inv-detail-tab-timeline").click();
     await expect(page.locator("#inv-stock-detail-sheet")).toContainText(lotNum);
-    await page.getByRole("button", { name: "English", exact: true }).click();
+    await changeProfileLanguage(page, "English");
     await expect(page.getByTestId("inv-reconciled-badge")).toContainText("Reconciled");
     await expect(page.locator("#inv-op-success")).toContainText("Released");
     await expect(page.locator("#inv-stock-detail-sheet")).toContainText("-15 PCS");

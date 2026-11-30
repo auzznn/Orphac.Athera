@@ -1,0 +1,273 @@
+2026-11-30 full product verification evidence
+
+Scope and constraints
+- Repository: /Users/Shared/Workspace/orphac/Orphac.Athera
+- Tree under verification: 19 stripped migration Designer stubs with M08/M09 kept in full, plus the user's uncommitted work exactly as present at Phase 0.
+- Verification only. No product code, tests, specs, or configuration were edited.
+- PostgreSQL container athera-greenfield-pg was reused and left running. athera_dev was not reset or modified. Existing athera_e2e* databases were not touched.
+- Secret note: PostgreSQL passwords and connection strings are redacted from this evidence log. No operator password is included.
+
+
+Top-level exit-code ledger
+--------------------------
+- Phase 0 protection chain: 0 (every step in the chain completed)
+- dotnet build: 0
+- dotnet test full: 0
+- S18_PERF_01 isolated run 1: 0
+- S18_PERF_01 isolated run 2: 1
+- S18_PERF_01 isolated run 3: 1
+- npm run api:check: 0
+- npm run lint: 0
+- npm run typecheck: 0
+- npm test: 0
+- npm run build: 0
+- npm audit --omit=dev --audit-level=high: 0
+- npm --prefix apps/web run e2e:fresh: 1
+- scripts/dev/e2e-fresh-db.sh --dev-console e2e/s02-dev-console.spec.ts: 0
+- npm --prefix apps/web run e2e:fresh -- e2e/s06-receiving-dock.spec.ts: 1
+- Phase 4 rsync/status/hash commands: 0; evidence sha diff: 0; git status diff: 1
+- authorized athera_test cleanup drop: 0
+
+Phase 0 — protect uncommitted evidence
+--------------------------------------
+Commands:
+mkdir -p /tmp/athera-verify
+git status --short > /tmp/athera-verify/status-before.txt
+(cd docs/evidence && find . -type f -print0 | sort -z | xargs -0 shasum -a 256) > /tmp/athera-verify/evidence-sha-before.txt
+rsync -a docs/evidence/ /tmp/athera-verify/evidence-backup/
+docker exec -e PGPASSWORD=<redacted> athera-greenfield-pg psql -U athera_dev_admin -d athera_dev -Atc "select datname from pg_database where datname like 'athera%' order by 1" > /tmp/athera-verify/dbs-before.txt
+
+Result: exit 0.
+Evidence files hashed/backed up: 267.
+Initial status lines: 303.
+
+Initial athera* databases:
+athera_dev
+athera_e2e
+athera_e2e_20261119133820_17622
+athera_e2e_20261119135127_33263
+athera_e2e_20261123134907_89408
+athera_e2e_20261123135846_96295
+athera_e2e_20261123135924_96851
+athera_e2e_20261123140900_4617
+athera_e2e_20261123141710_11143
+athera_e2e_20261127000946_70747
+athera_e2e_20261127000959_70790
+athera_e2e_20261127001037_70948
+athera_e2e_20261127001235_71347
+athera_e2e_20261127002300_72899
+athera_e2e_20261127002517_73232
+athera_e2e_20261127002611_73472
+athera_e2e_20261127002658_73582
+athera_e2e_20261127002728_73719
+athera_e2e_20261127113712_45449
+athera_e2e_20261127115353_56681
+athera_e2e_20261127115708_58938
+athera_e2e_20261127145750_80606
+athera_test_22abbd2ebb8e42cfaa853fee0f5b818a
+athera_test_27c275e4eec842188a93df8254a52530
+
+Phase 1 — backend
+-----------------
+Command:
+dotnet build Orphac.Athera.sln 2>&1 | tee /tmp/athera-verify/dotnet-build.log
+Exit code: 0
+Summary:
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Command:
+dotnet test Orphac.Athera.sln 2>&1 | tee /tmp/athera-verify/dotnet-test-full.log
+Exit code: 0
+Per-project summaries:
+Passed!  - Failed:     0, Passed:    79, Skipped:     0, Total:    79, Duration: 139 ms - Orphac.Athera.UnitTests.dll (net10.0)
+Passed!  - Failed:     0, Passed:   159, Skipped:     0, Total:   159, Duration: 11 m - Orphac.Athera.IntegrationTests.dll (net10.0)
+
+No non-perf test failed in the full run, so no focused non-perf reruns or baseline worktree were needed.
+
+S18_PERF_01 isolated runs, sequential, all on this tree. Command shape:
+dotnet test tests/Orphac.Athera.IntegrationTests/Orphac.Athera.IntegrationTests.csproj --no-build --filter "FullyQualifiedName~S18_PERF_01" --logger "console;verbosity=detailed"
+
+Run 1 log: /tmp/athera-verify/perf-1.log
+Exit code: 0
+ S18_PERF_01 READ n=40 min=1201 median=1220 p95=1416 max=1598 ms (journals in period=2001)
+ S18_PERF_01 POST n=40 min=8 median=10 p95=12 max=14 ms (journals in period=2044)
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+
+Run 2 log: /tmp/athera-verify/perf-2.log
+Exit code: 1
+[xUnit.net 00:01:15.93]       Read p95 4032ms exceeds 2000ms target
+[xUnit.net 00:01:15.93]         S18_PERF_01 READ n=40 min=17 median=28 p95=4032 max=4373 ms (journals in period=2001)
+[xUnit.net 00:01:15.93]         S18_PERF_01 POST n=40 min=10 median=12,5 p95=15 max=29 ms (journals in period=2044)
+   Read p95 4032ms exceeds 2000ms target
+ S18_PERF_01 READ n=40 min=17 median=28 p95=4032 max=4373 ms (journals in period=2001)
+ S18_PERF_01 POST n=40 min=10 median=12,5 p95=15 max=29 ms (journals in period=2044)
+Test Run Failed.
+Total tests: 1
+     Failed: 1
+
+Run 3 log: /tmp/athera-verify/perf-3.log
+Exit code: 1
+[xUnit.net 00:01:26.46]       Read p95 2069ms exceeds 2000ms target
+[xUnit.net 00:01:26.46]         S18_PERF_01 READ n=40 min=14 median=1337 p95=2069 max=2443 ms (journals in period=2001)
+[xUnit.net 00:01:26.46]         S18_PERF_01 POST n=40 min=10 median=14 p95=22 max=29 ms (journals in period=2044)
+   Read p95 2069ms exceeds 2000ms target
+ S18_PERF_01 READ n=40 min=14 median=1337 p95=2069 max=2443 ms (journals in period=2001)
+ S18_PERF_01 POST n=40 min=10 median=14 p95=22 max=29 ms (journals in period=2044)
+Test Run Failed.
+Total tests: 1
+     Failed: 1
+
+Perf classification: latency-sensitive and unstable in isolated reruns on this tree (pass/fail/fail). The same test passed inside this verification's full suite and is already known to fail on pristine c5bfb81 with p95 2047ms against the same 2000ms target. No regression fix or product change was attempted.
+
+Phase 2 — frontend static gate
+------------------------------
+Commands run sequentially in apps/web:
+
+npm run api:check > /tmp/athera-verify/npm-api-check.log 2>&1
+Exit code: 0
+Summary:
+> @orphac-athera/web@0.1.0 api:check
+> openapi-typescript ../../docs/contracts/openapi.v1.json -o .openapi.check.d.ts && diff -u src/lib/api/schema.d.ts .openapi.check.d.ts && rm -f .openapi.check.d.ts
+
+✨ openapi-typescript 7.13.0
+🚀 ../../docs/contracts/openapi.v1.json → .openapi.check.d.ts [255.1ms]
+
+npm run lint > /tmp/athera-verify/npm-lint.log 2>&1
+Exit code: 0
+Summary:
+
+> @orphac-athera/web@0.1.0 lint
+> eslint .
+
+
+npm run typecheck > /tmp/athera-verify/npm-typecheck.log 2>&1
+Exit code: 0
+Summary:
+
+> @orphac-athera/web@0.1.0 typecheck
+> tsc --noEmit
+
+
+npm test > /tmp/athera-verify/npm-test.log 2>&1
+Exit code: 0
+Summary:
+ Test Files  23 passed (23)
+      Tests  82 passed (82)
+   Duration  4.07s (environment 33%, tests 33%, import 26%, setup 5%, transform 2%, worker 1%)
+
+npm run build > /tmp/athera-verify/npm-build.log 2>&1
+Exit code: 0
+Summary:
+✓ Compiled successfully in 917ms
+  Finished TypeScript in 5.4s ...
+✓ Generating static pages using 7 workers (5/5) in 81ms
+
+npm audit --omit=dev --audit-level=high > /tmp/athera-verify/npm-audit.log 2>&1
+Exit code: 0
+Summary:
+found 0 vulnerabilities
+
+Phase 3 — end-to-end
+--------------------
+Command:
+npm --prefix apps/web run e2e:fresh 2>&1 | tee /tmp/athera-verify/e2e-full.log
+Exit code: 1
+Fresh retained database: athera_e2e_20261130125133_88153
+Summary:
+  1 failed
+  1 skipped
+  36 passed (2.7m)
+The skip was the dev-console spec self-skipping in the non-dev-console run. The run therefore executed 37 non-skipped tests: 36 passed, 1 failed.
+
+First failure, verbatim key output:
+Error: expect(locator).toHaveText(expected) failed
+
+Locator: getByRole('heading', { level: 1 })
+Expected pattern: /Penerimaan Dermaga|Dock Custody/
+Received string:  "Penerimaan di Dermaga & Penerimaan Stok Bernilai"
+Timeout: 10000ms
+
+      110 |     await signInAs(page, "rina.utami@demo.athera.local");
+      111 |     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/receiving`);
+    > 112 |     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+          |                                                           ^
+      113 |       /Penerimaan Dermaga|Dock Custody/,
+      114 |     );
+        at /Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/e2e/s06-receiving-dock.spec.ts:112:59
+
+Dev-console command used exactly:
+scripts/dev/e2e-fresh-db.sh --dev-console e2e/s02-dev-console.spec.ts
+Exit code: 0
+Fresh retained database: athera_e2e_20261130125442_88594
+Summary:
+  1 passed (11.0s)
+
+Failing-spec rerun command:
+npm --prefix apps/web run e2e:fresh -- e2e/s06-receiving-dock.spec.ts
+Exit code: 1
+Fresh retained database: athera_e2e_20261130125511_88778
+Summary:
+  1 failed
+  1 passed (25.2s)
+
+Rerun failure classification: reproducible on a second fresh database. The failure is a current-tree UI/spec text mismatch: the spec expects /Penerimaan Dermaga|Dock Custody/ and the rendered H1 is "Penerimaan di Dermaga & Penerimaan Stok Bernilai". No fix was attempted.
+
+Phase 4 — restore user evidence files
+-------------------------------------
+Commands:
+git status --short > /tmp/athera-verify/status-after-e2e.txt
+rsync -a --delete /tmp/athera-verify/evidence-backup/ docs/evidence/
+(cd docs/evidence && find . -type f -print0 | sort -z | xargs -0 shasum -a 256) > /tmp/athera-verify/evidence-sha-after.txt
+diff -u /tmp/athera-verify/evidence-sha-before.txt /tmp/athera-verify/evidence-sha-after.txt > /tmp/athera-verify/evidence-sha.diff
+git status --short > /tmp/athera-verify/status-after.txt
+diff -u /tmp/athera-verify/status-before.txt /tmp/athera-verify/status-after.txt > /tmp/athera-verify/status.diff
+
+Evidence SHA diff exit code: 0
+Evidence SHA diff line count: 0
+
+Git status diff exit code: 1
+Git status diff, verbatim:
+--- /tmp/athera-verify/status-before.txt	2026-11-30 19:33:42
++++ /tmp/athera-verify/status-after.txt	2026-11-30 19:56:28
+@@ -299,5 +299,7 @@
+ ?? apps/web/src/__tests__/match-reasons.test.ts
+ ?? apps/web/src/__tests__/product-copy.test.ts
+ ?? apps/web/src/lib/payables/
++?? docs/decisions/ATH-CR-016-post-mvp-scope-expansion.md
+ ?? docs/evidence/maintenance/
++?? docs/product/ATH-POST-MVP-SLICES-002.md
+ ?? scripts/dev/up.sh
+
+The two added paths are outside docs/evidence. No verification command in this log writes those paths, and they were not reverted. Filesystem timestamps observed:
+2026-11-30 19:59:38 docs/decisions/ATH-CR-016-post-mvp-scope-expansion.md
+2026-11-30 19:59:47 docs/product/ATH-POST-MVP-SLICES-002.md
+
+Phase 5 — cleanup and runtime state
+-----------------------------------
+Command (password redacted here):
+docker exec -e PGPASSWORD=<redacted> athera-greenfield-pg psql -U athera_dev_admin -d athera_dev -v ON_ERROR_STOP=1 -c 'DROP DATABASE IF EXISTS "athera_test_22abbd2ebb8e42cfaa853fee0f5b818a" WITH (FORCE);'
+Exit code: 0
+Output:
+DROP DATABASE
+
+athera_test databases remaining after cleanup:
+athera_test_27c275e4eec842188a93df8254a52530
+
+athera_e2e databases created during this verification and retained by design:
+- athera_e2e_20261130125133_88153 (full e2e run)
+- athera_e2e_20261130125442_88594 (dev-console spec)
+- athera_e2e_20261130125511_88778 (s06 rerun)
+
+Port listener check:
+port 5200 listeners:
+port 3200 listeners:
+
+No listener output was produced for either port, so ports 5200 and 3200 were free after the runs.
+
+Artifacts
+---------
+Raw run artifacts are under /tmp/athera-verify/. This log intentionally contains summaries and failure excerpts rather than full raw output; no secrets or connection strings are included.

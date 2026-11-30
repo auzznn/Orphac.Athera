@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, Page, test } from "@playwright/test";
+import { signOut, changeProfileLanguage } from "./account-actions";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S07/screenshots");
@@ -20,11 +21,6 @@ async function signInAs(page: Page, email: string) {
   await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
-}
-
-async function signOut(page: Page) {
-  await page.getByRole("button", { name: /Keluar|Sign out/ }).click();
-  await expect(page).toHaveURL(/\/login$/);
 }
 
 async function assertNoLayoutClipping(page: Page) {
@@ -348,7 +344,7 @@ test.describe("S07 Valued Acceptance, Moving-Average Inventory & Open GRNI", () 
     await expect(page.locator("#inv-item-ledger-sheet")).toContainText("18.000.000");
 
     // Switch to English & capture desktop ledger screenshot
-    await page.getByRole("button", { name: "English", exact: true }).click();
+    await changeProfileLanguage(page, "English");
     await expect(page.getByRole("heading", { name: /Inventory, Moving-Average Valuation/ })).toBeVisible();
     await assertNoLayoutClipping(page);
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -388,7 +384,7 @@ test.describe("S07 Valued Acceptance, Moving-Average Inventory & Open GRNI", () 
 
     // Return desktop viewport & Indonesian locale
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.getByRole("button", { name: "Bahasa Indonesia", exact: true }).click();
+    await changeProfileLanguage(page, "Bahasa Indonesia");
 
     // 4. NUSA-SBY read-only /inventory empty state (zero NUSA-JKT cross-entity leakage)
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_SBY_ID}/inventory`);

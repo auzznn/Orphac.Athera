@@ -42,6 +42,9 @@ describe("S00 Formatting and Login UI", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Masuk ke Sistem Operasional");
     expect(screen.getByRole("button", { name: "Masuk ke Athera" })).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: "Bahasa Indonesia" }));
+    expect(window.localStorage.getItem("athera.locale")).toBe("id-ID");
+
     fireEvent.click(screen.getByRole("button", { name: "English" }));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sign In to Operations");
 

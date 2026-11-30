@@ -602,11 +602,11 @@ describe("S10 Supplier Returns, Replacements & Credits UI", () => {
     expect(screen.getByText("GRN-2026-00010")).toBeDefined();
     expect(screen.getByText("GRNI-2026-00011")).toBeDefined();
     expect(screen.getByText("BILL-2026-00010")).toBeDefined();
-    expect(screen.getByText(/OD-05 \(M5\)/)).toBeDefined();
+    expect(screen.getByText(/Retur otomatis diblokir pada tagihan lunas/)).toBeDefined();
 
     // Toggle policy matrix M1-M7
     fireEvent.click(document.getElementById("ret-matrix-toggle")!);
-    expect(await screen.findByText("M4")).toBeDefined();
+    expect(await screen.findByText(/Diblokir otomatis oleh kebijakan retur; wajib menggunakan Nota Kredit Pemasok/)).toBeDefined();
 
     // Open composer from M3 billed line, test M4 REPLACEMENT_ONLY block banner
     fireEvent.click(document.getElementById("ret-prepare-m3-sbl-1")!);
@@ -617,7 +617,7 @@ describe("S10 Supplier Returns, Replacements & Credits UI", () => {
     fireEvent.click(document.getElementById("ret-preview-btn")!);
 
     const blockBanner = await screen.findByTestId("ret-preview-blocked-banner");
-    expect(blockBanner.textContent).toContain("OD-05 (M4)");
+    expect(blockBanner.textContent).toContain("ditolak untuk barang yang sudah memiliki faktur terposting");
     expect(document.querySelector('[data-testid="ret-live-preview"] table')).toBeNull();
 
     // Switch back to AP_CREDIT_NOTE, fill Nota Retur and save draft

@@ -282,7 +282,7 @@ describe("S13 Sales Reservation, Pick and Dispatch UI", () => {
     // Expand OD-10 governance rule strip
     fireEvent.click(document.getElementById("ful-policy-toggle") as HTMLButtonElement);
     expect(
-      screen.getByText(/Larangan Stok Tertahan & Negatif \(OD-10\)|No Restricted or Negative Stock \(OD-10\)/),
+      screen.getByText(/Larangan Stok Tertahan & Negatif|No Restricted or Negative Stock/),
     ).toBeInTheDocument();
 
     // Open reserve drawer for SO-2026-00001 SO-L001

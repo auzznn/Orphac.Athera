@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, Page, test } from "@playwright/test";
+import { signOut } from "./account-actions";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S10/screenshots");
@@ -18,11 +19,6 @@ async function signInAs(page: Page, email: string) {
   await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
-}
-
-async function signOut(page: Page) {
-  await page.getByRole("button", { name: /Keluar|Sign out/ }).click();
-  await expect(page).toHaveURL(/\/login$/);
 }
 
 async function assertNoLayoutClipping(page: Page) {
@@ -57,7 +53,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     await expect(page.getByTestId("ret-governance-banner")).toBeVisible();
     await page.locator("#ret-matrix-toggle").click();
     await expect(page.locator("#ret-matrix-panel")).toBeVisible();
-    await expect(page.locator("#ret-matrix-panel")).toContainText("M7");
+    await expect(page.locator("#ret-matrix-panel")).toContainText(/Periode ditutup atau dikunci|Closed or locked period/);
     await assertNoLayoutClipping(page);
     await page.screenshot({
       path: path.join(evidenceDir, "01-returns-overview-and-matrix-desktop.png"),
@@ -77,7 +73,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
 
     const preview = page.getByTestId("ret-live-preview");
     await expect(preview).toBeVisible();
-    await expect(preview).toContainText("M1");
+    await expect(preview).toContainText(/Ditolak di dermaga|Rejected at dock/);
     await expect(preview).toContainText("Rp");
     await page.locator("#ret-save-draft-btn").click();
 
@@ -146,7 +142,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     await page.locator("#dock-released-0").fill("2");
     await page.locator("#dock-rejected-0").fill("0");
     await page.locator("#dock-submit-0").click();
-    await expect(page.locator("#rcv-detail-sheet")).toContainText(/Dirilis ke Gate 2|Released to Gate 2/);
+    await expect(page.locator("#rcv-detail-sheet")).toContainText(/siap diterima sebagai stok|released for stock acceptance/i);
 
     await page.locator("#gate2-acceptance-date").fill("2026-11-11");
     await page.locator("#gate2-preview-btn").click();
@@ -248,7 +244,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     await page.locator("#ret-composer-resolution").selectOption("REPLACEMENT_ONLY");
     await page.locator("#ret-composer-qty").fill("2");
     await page.locator("#ret-preview-btn").click();
-    await expect(page.getByTestId("ret-preview-blocked-banner")).toContainText("OD-05 (M4)");
+    await expect(page.getByTestId("ret-preview-blocked-banner")).toContainText(/ditolak untuk barang yang sudah memiliki faktur terposting|Replacement after billing is blocked/);
     await assertNoLayoutClipping(page);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({
@@ -265,7 +261,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     await expect(sheet.locator("h2")).toHaveText(/DRT-\d{4}-\d+/);
     const draftRef = (await sheet.locator("h2").textContent())?.trim() ?? "";
     await page.locator("#ret-submit-btn").click();
-    await expect(page.locator("#ret-detail-error")).toContainText("OD-07");
+    await expect(page.locator("#ret-detail-error")).toContainText(/Nomor Nota Retur|Tax Return Note Number/);
     await assertNoLayoutClipping(page);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({

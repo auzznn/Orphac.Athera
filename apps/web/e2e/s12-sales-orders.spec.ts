@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, Page, test } from "@playwright/test";
+import { signOut } from "./account-actions";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S12/screenshots");
@@ -18,11 +19,6 @@ async function signInAs(page: Page, email: string) {
   await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
-}
-
-async function signOut(page: Page) {
-  await page.getByRole("button", { name: /Keluar|Sign out/ }).click();
-  await expect(page).toHaveURL(/\/login$/);
 }
 
 async function selectOptionMatching(selectLocator: ReturnType<Page["locator"]>, pattern: RegExp) {
@@ -81,7 +77,7 @@ test.describe("S12 Customer Sales Orders and Commercial Commitments", () => {
     await expect(page.locator("#so-orders-table")).toBeVisible();
     await expect(page.locator("#so-orders-table")).toContainText("SO-2026-00001");
     await page.locator("#so-policy-toggle").click();
-    await expect(page.getByText(/Aturan Harga Aman OD-09|OD-09 Safe Commercial Defaults/)).toBeVisible();
+    await expect(page.getByText(/^2\. Aturan Harga Pesanan$|^2\. Order Pricing Rules/)).toBeVisible();
     await assertNoLayoutClipping(page);
     await captureTopScreenshot(page, "01-sales-orders-overview-desktop.png");
 

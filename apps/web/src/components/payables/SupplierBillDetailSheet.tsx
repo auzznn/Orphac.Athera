@@ -20,6 +20,7 @@ import {
   updateSupplierBillPaymentBlock,
 } from "@/lib/api/client";
 import { formatIdr, formatJakartaDateTime, formatUnitCostIdr } from "@/lib/i18n/messages";
+import { formatMatchBlockingReason } from "@/lib/payables/matchReasons";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { formatQuantityValue } from "@/lib/receivingMath";
 
@@ -432,11 +433,11 @@ export function SupplierBillDetailSheet({
                       <div className="mt-1 flex flex-wrap gap-1 md:justify-end">
                         <MatchStatusBadge
                           status={line.dqOutcome}
-                          label={`DQ: ${pt.dimensionOutcomeLabels[line.dqOutcome] ?? line.dqOutcome}`}
+                          label={`${pt.micro.qtyShort}: ${pt.dimensionOutcomeLabels[line.dqOutcome] ?? line.dqOutcome}`}
                         />
                         <MatchStatusBadge
                           status={line.ppOutcome}
-                          label={`PP: ${pt.dimensionOutcomeLabels[line.ppOutcome] ?? line.ppOutcome}`}
+                          label={`${pt.micro.priceShort}: ${pt.dimensionOutcomeLabels[line.ppOutcome] ?? line.ppOutcome}`}
                         />
                       </div>
                     </td>
@@ -515,7 +516,9 @@ export function SupplierBillDetailSheet({
                   </p>
                   {ev.blockingReasons.length > 0 ? (
                     <p className="mt-1 text-xs text-danger">
-                      {ev.blockingReasons.join(" | ")}
+                      {ev.blockingReasons
+                        .map((reason) => formatMatchBlockingReason(reason, pt.errors, pt.matchReasonDetails))
+                        .join(" | ")}
                     </p>
                   ) : null}
                 </div>
@@ -570,7 +573,13 @@ export function SupplierBillDetailSheet({
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                   <div className="space-y-0.5">
                     <p className="font-semibold">{dt.blockingReasonsTitle}</p>
-                    <p>{blockingReasons.length > 0 ? blockingReasons.join(" | ") : pt.errors.posting_blocked}</p>
+                    <p>
+                      {blockingReasons.length > 0
+                        ? blockingReasons
+                            .map((reason) => formatMatchBlockingReason(reason, pt.errors, pt.matchReasonDetails))
+                            .join(" | ")
+                        : pt.errors.posting_blocked}
+                    </p>
                   </div>
                 </div>
               ) : null}

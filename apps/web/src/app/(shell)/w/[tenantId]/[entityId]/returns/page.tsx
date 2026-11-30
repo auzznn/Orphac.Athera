@@ -752,8 +752,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             <table className="w-full border-collapse text-left text-[13px]">
               <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
                 <tr>
-                  <th scope="col" className="py-2 pl-4 pr-2 font-semibold">{rt.colMatrixCode}</th>
-                  <th scope="col" className="py-2 px-2 font-semibold">{rt.colMatrixCase}</th>
+                  <th scope="col" className="py-2 pl-4 pr-2 font-semibold">{rt.colMatrixCase}</th>
                   <th scope="col" className="py-2 px-2 font-semibold">{rt.colMatrixResolution}</th>
                   <th scope="col" className="py-2 px-2 font-semibold">{rt.colMatrixPrecondition}</th>
                   <th scope="col" className="py-2 px-2 font-semibold">{rt.colMatrixEffect}</th>
@@ -765,17 +764,11 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   const localizedRule = rt.matrixRulesByCode[rule.matrixCode];
                   return (
                     <tr key={rule.matrixCode} className="block p-3 md:table-row md:p-0">
-                      <td className="block py-1 md:table-cell md:py-2 md:pl-4 md:pr-2">
-                        <span className="block font-medium text-pebble md:hidden">
-                          {rt.colMatrixCode}
-                        </span>
-                        <span className="font-code font-semibold text-ink">{rule.matrixCode}</span>
-                      </td>
-                      <td className="block py-1 text-xs text-ink md:table-cell md:py-2 md:px-2">
+                      <td className="block py-1 text-xs text-ink md:table-cell md:py-2 md:pl-4 md:px-2">
                         <span className="block text-xs font-medium text-pebble md:hidden">
                           {rt.colMatrixCase}
                         </span>
-                        {rt.caseTypeLabels[rule.returnCaseType] ?? rule.returnCaseType}
+                        {localizedRule?.label ?? rt.caseTypeLabels[rule.returnCaseType] ?? rule.returnCaseType}
                       </td>
                       <td className="block py-1 text-xs text-pebble md:table-cell md:py-2 md:px-2">
                         <span className="block text-xs font-medium text-pebble md:hidden">
@@ -1067,9 +1060,11 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     <span className="text-xs font-semibold text-ink">
                       {rt.composer.previewTitle}
                     </span>
-                    <span className="font-code text-xs font-semibold text-ink">
-                      {previewResult.matrixCode}
-                    </span>
+                    {rt.matrixRulesByCode[previewResult.matrixCode]?.label ? (
+                      <span className="text-xs font-semibold text-ink">
+                        {rt.matrixRulesByCode[previewResult.matrixCode]?.label}
+                      </span>
+                    ) : null}
                     <DispositionBadge
                       disposition={previewResult.disposition}
                       label={rt.dispositionLabels[previewResult.disposition] ?? previewResult.disposition}
@@ -1182,7 +1177,9 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                             </tbody>
                           </table>
                         </div>
-                      ) : null}
+                      ) : (
+                        <p className="text-xs text-pebble">{rt.composer.previewZeroGlNotice}</p>
+                      )}
                     </>
                   );
                 })()}
@@ -1625,6 +1622,18 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   <tbody className="divide-y divide-hairline">
                     {overview.queuedValuedBilledLines.map((row) => {
                       const isSupported = row.matrixStatusCode === "M3";
+                      const blockedDisposition =
+                        row.matrixStatusCode === "M6" ? "BLOCKED_POLICY_OD07" : "BLOCKED_POLICY_OD05";
+                      const blockedErrorKey =
+                        row.matrixStatusCode === "M5"
+                          ? "od05_paid_bill_return_policy_blocked"
+                          : row.matrixStatusCode === "M6"
+                            ? "od07_withholding_return_reversal_blocked"
+                            : null;
+                      const blockReasonText =
+                        (row.matrixBlockReason && rt.errors[row.matrixBlockReason]) ||
+                        (blockedErrorKey ? rt.errors[blockedErrorKey] : null) ||
+                        row.matrixBlockReason;
                       return (
                         <tr key={row.supplierBillLineId} className="block p-3 md:table-row md:p-0">
                           <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
@@ -1658,16 +1667,19 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                             <span className="block font-medium text-pebble md:hidden">{rt.colMatrixState}</span>
                             <div className="flex flex-col items-start gap-1">
                               <DispositionBadge
-                                disposition={isSupported ? "SUPPORTED" : "BLOCKED_POLICY_OD05"}
-                                label={`${row.matrixStatusCode} · ${
+                                disposition={isSupported ? "SUPPORTED" : blockedDisposition}
+                                label={
                                   isSupported
                                     ? rt.dispositionLabels.SUPPORTED
-                                    : rt.dispositionLabels.BLOCKED_POLICY_OD05
-                                }`}
+                                    : rt.dispositionLabels[blockedDisposition]
+                                }
                               />
-                              {row.matrixBlockReason ? (
+                              {!isSupported && blockReasonText ? (
                                 <span className="text-xs text-danger">
-                                  {rt.errors[row.matrixBlockReason] ?? row.matrixBlockReason}
+                                  {blockReasonText}
+                                  {row.matrixStatusCode === "M5" && Number(row.payablePaidAmount) > 0
+                                    ? ` (${rt.paidAmountShort} ${formatIdr(row.payablePaidAmount)})`
+                                    : null}
                                 </span>
                               ) : null}
                             </div>

@@ -1,0 +1,235 @@
+2026-11-30 migration Designer BuildTargetModel strip evidence
+
+Scope
+- Repository: /Users/Shared/Workspace/orphac/Orphac.Athera
+- Baseline git commit: c5bfb81
+- PostgreSQL: existing container athera-greenfield-pg on 127.0.0.1:55433; container and athera_dev were not reset or recreated.
+- No migration body or AtheraDbContextModelSnapshot.cs was changed.
+
+Exact commands used
+-------------------
+EF="--project src/Orphac.Athera.Modules --startup-project src/Orphac.Athera.Api"
+dotnet ef migrations script 0 $EF -o /tmp/athera-strip/up-before.sql
+dotnet ef migrations script 0 $EF --idempotent -o /tmp/athera-strip/idem-before.sql
+dotnet ef migrations script 20261126235925_M22_DevWorkspaceSubscription 0 $EF -o /tmp/athera-strip/down-before.sql
+dotnet ef migrations list $EF --no-connect > /tmp/athera-strip/list-before.txt 2>/tmp/athera-strip/ef-list-before.err
+dotnet build Orphac.Athera.sln 2>&1 | tee /tmp/athera-strip/build-after-restore-m08-m09.log
+dotnet ef migrations script 0 $EF -o /tmp/athera-strip/up-after.sql > /tmp/athera-strip/ef-up-after.out 2>&1
+dotnet ef migrations script 0 $EF --idempotent -o /tmp/athera-strip/idem-after.sql > /tmp/athera-strip/ef-idem-after.out 2>&1
+dotnet ef migrations script 20261126235925_M22_DevWorkspaceSubscription 0 $EF -o /tmp/athera-strip/down-after.sql > /tmp/athera-strip/ef-down-after.out 2>&1
+dotnet ef migrations list $EF --no-connect > /tmp/athera-strip/list-after.txt 2>/tmp/athera-strip/ef-list-after.err
+dotnet ef migrations has-pending-model-changes $EF 2>&1 | tee /tmp/athera-strip/has-pending.out
+dotnet test Orphac.Athera.sln 2>&1 | tee /tmp/athera-strip/dotnet-test.log
+
+First attempt: all 21 Designer files stripped
+---------------------------------------------
+All 21 *.Designer.cs files were replaced by the approved attribute-only stub. The generated SQL was not byte-identical, so the run was stopped as instructed.
+
+First-attempt diff exit codes: up=1, idempotent=1, down=1, list=0.
+
+First-attempt up diff, verbatim:
+--- /tmp/athera-strip/up-before.sql	2026-11-30 18:55:56
++++ /tmp/athera-strip/up-after.sql	2026-11-30 18:57:42
+@@ -3111,8 +3111,10 @@
+     END IF;
+ END $EF$;
+ 
++ALTER TABLE inventory.valuation_entries ALTER COLUMN stock_movement_id TYPE uuid;
+ ALTER TABLE inventory.valuation_entries ALTER COLUMN stock_movement_id DROP NOT NULL;
+ 
++ALTER TABLE inventory.valuation_entries ALTER COLUMN movement_line_id TYPE uuid;
+ ALTER TABLE inventory.valuation_entries ALTER COLUMN movement_line_id DROP NOT NULL;
+ 
+ ALTER TABLE inventory.valuation_entries ADD CONSTRAINT "AK_valuation_entries_tenant_id_legal_entity_id_valuation_entry~" UNIQUE (tenant_id, legal_entity_id, valuation_entry_id);
+
+First-attempt idempotent diff, verbatim:
+--- /tmp/athera-strip/idem-before.sql	2026-11-30 18:56:02
++++ /tmp/athera-strip/idem-after.sql	2026-11-30 18:57:48
+@@ -4606,6 +4606,7 @@
+ DO $EF$
+ BEGIN
+     IF NOT EXISTS(SELECT 1 FROM identity.__ef_migrations_history WHERE "MigrationId" = '20261118034334_M09_SupplierInvoiceThreeWayMatchApAndPriceDifference') THEN
++    ALTER TABLE inventory.valuation_entries ALTER COLUMN stock_movement_id TYPE uuid;
+     ALTER TABLE inventory.valuation_entries ALTER COLUMN stock_movement_id DROP NOT NULL;
+     END IF;
+ END $EF$;
+@@ -4613,6 +4614,7 @@
+ DO $EF$
+ BEGIN
+     IF NOT EXISTS(SELECT 1 FROM identity.__ef_migrations_history WHERE "MigrationId" = '20261118034334_M09_SupplierInvoiceThreeWayMatchApAndPriceDifference') THEN
++    ALTER TABLE inventory.valuation_entries ALTER COLUMN movement_line_id TYPE uuid;
+     ALTER TABLE inventory.valuation_entries ALTER COLUMN movement_line_id DROP NOT NULL;
+     END IF;
+ END $EF$;
+
+First-attempt down diff, verbatim:
+--- /tmp/athera-strip/down-before.sql	2026-11-30 18:56:08
++++ /tmp/athera-strip/down-after.sql	2026-11-30 18:57:53
+@@ -381,10 +381,12 @@
+ DELETE FROM inventory.stock_movements
+ WHERE movement_type = 'OPERATIONAL_ISSUE';
+ 
++ALTER TABLE inventory.valuation_entries ALTER COLUMN stock_movement_id TYPE uuid;
+ UPDATE inventory.valuation_entries SET stock_movement_id = '00000000-0000-0000-0000-000000000000' WHERE stock_movement_id IS NULL;
+ ALTER TABLE inventory.valuation_entries ALTER COLUMN stock_movement_id SET NOT NULL;
+ ALTER TABLE inventory.valuation_entries ALTER COLUMN stock_movement_id SET DEFAULT '00000000-0000-0000-0000-000000000000';
+ 
++ALTER TABLE inventory.valuation_entries ALTER COLUMN movement_line_id TYPE uuid;
+ UPDATE inventory.valuation_entries SET movement_line_id = '00000000-0000-0000-0000-000000000000' WHERE movement_line_id IS NULL;
+ ALTER TABLE inventory.valuation_entries ALTER COLUMN movement_line_id SET NOT NULL;
+ ALTER TABLE inventory.valuation_entries ALTER COLUMN movement_line_id SET DEFAULT '00000000-0000-0000-0000-000000000000';
+
+Restore step 1: M09 kept in full
+--------------------------------
+Restored exactly:
+git show c5bfb81:src/Orphac.Athera.Modules/Persistence/Migrations/20261118034334_M09_SupplierInvoiceThreeWayMatchApAndPriceDifference.Designer.cs > src/Orphac.Athera.Modules/Persistence/Migrations/20261118034334_M09_SupplierInvoiceThreeWayMatchApAndPriceDifference.Designer.cs
+
+Result: up and idempotent diffs became empty; down still differed. Intermediate down diff, verbatim:
+--- /tmp/athera-strip/down-before.sql	2026-11-30 18:56:08
++++ /tmp/athera-strip/down-after.sql	2026-11-30 19:02:43
+@@ -381,10 +381,12 @@
+ DELETE FROM inventory.stock_movements
+ WHERE movement_type = 'OPERATIONAL_ISSUE';
+ 
++ALTER TABLE inventory.valuation_entries ALTER COLUMN stock_movement_id TYPE uuid;
+ UPDATE inventory.valuation_entries SET stock_movement_id = '00000000-0000-0000-0000-000000000000' WHERE stock_movement_id IS NULL;
+ ALTER TABLE inventory.valuation_entries ALTER COLUMN stock_movement_id SET NOT NULL;
+ ALTER TABLE inventory.valuation_entries ALTER COLUMN stock_movement_id SET DEFAULT '00000000-0000-0000-0000-000000000000';
+ 
++ALTER TABLE inventory.valuation_entries ALTER COLUMN movement_line_id TYPE uuid;
+ UPDATE inventory.valuation_entries SET movement_line_id = '00000000-0000-0000-0000-000000000000' WHERE movement_line_id IS NULL;
+ ALTER TABLE inventory.valuation_entries ALTER COLUMN movement_line_id SET NOT NULL;
+ ALTER TABLE inventory.valuation_entries ALTER COLUMN movement_line_id SET DEFAULT '00000000-0000-0000-0000-000000000000';
+
+Restore step 2: M08 kept in full
+--------------------------------
+Restored exactly:
+git show c5bfb81:src/Orphac.Athera.Modules/Persistence/Migrations/20261118020321_M08_StockAvailabilityLocationsAndQualityRestrictions.Designer.cs > src/Orphac.Athera.Modules/Persistence/Migrations/20261118020321_M08_StockAvailabilityLocationsAndQualityRestrictions.Designer.cs
+
+Final Designer file disposition
+-------------------------------
+Kept in full:
+- 20261118020321_M08_StockAvailabilityLocationsAndQualityRestrictions.Designer.cs
+- 20261118034334_M09_SupplierInvoiceThreeWayMatchApAndPriceDifference.Designer.cs
+
+Stripped:
+- 20261117173251_M00_InitialIdentityFoundation.Designer.cs
+- 20261117180435_M01_TenantAndLegalEntityWorkspace.Designer.cs
+- 20261117183813_M02_AdminApprovalsAuditAndOutbox.Designer.cs
+- 20261117191830_M03_PartnersCatalogueAndUom.Designer.cs
+- 20261117200508_M04_FinancialConfigAndPostingKernel.Designer.cs
+- 20261117205100_M05_PurchaseOrdersRevisionsAndFourEyes.Designer.cs
+- 20261117214046_M06_DockCustodyAndReceivingGateOne.Designer.cs
+- 20261118005753_M07_ValuedAcceptanceMovingAverageInventoryAndGrni.Designer.cs
+- 20261118135307_M10_SupplierReturnsReplacementsAndFinancialCorrections.Designer.cs
+- 20261118183609_M11_SupplierSettlementOutboundClearingAndBankReconciliation.Designer.cs
+- 20261118193048_M12_CustomerSalesOrdersAndCommercialCommitments.Designer.cs
+- 20261118202955_M13_SalesReservationPickAndDispatch.Designer.cs
+- 20261119002526_M14_CustomerBillingTaxAndReceivables.Designer.cs
+- 20261119005242_M15_CustomerReceiptsAllocationAndArAging.Designer.cs
+- 20261119011903_M16_PeriodCloseAuditAndReconciliation.Designer.cs
+- 20261119015232_M17_DocumentsAndEvidenceTrails.Designer.cs
+- 20261124073805_M19_AccountSessionSecurity.Designer.cs
+- 20261124131756_M21_SessionHandleRotation.Designer.cs
+- 20261126235925_M22_DevWorkspaceSubscription.Designer.cs
+
+Designer line counts
+--------------------
+Before: 168432 lines across 21 files.
+After: 14795 lines across 21 files.
+Removed net lines: 153637.
+Final migration list count: 21.
+Stripped files: 19 of 21. Kept in full: M08 and M09.
+
+Final generated SQL/list sizes
+------------------------------
+  398472 /tmp/athera-strip/up-before.sql
+  398472 /tmp/athera-strip/up-after.sql
+  537232 /tmp/athera-strip/idem-before.sql
+  537232 /tmp/athera-strip/idem-after.sql
+   26188 /tmp/athera-strip/down-before.sql
+   26188 /tmp/athera-strip/down-after.sql
+    1395 /tmp/athera-strip/list-before.txt
+    1395 /tmp/athera-strip/list-after.txt
+ 1926574 total
+
+Final generated SQL/list SHA-256
+--------------------------------
+e769a0377251971d63f3e2cc04c94968e7067e1effb93a65185572eb935565b3  /tmp/athera-strip/up-before.sql
+e769a0377251971d63f3e2cc04c94968e7067e1effb93a65185572eb935565b3  /tmp/athera-strip/up-after.sql
+488231f2939107be4a54e652805183de45867d21030ca7eba12e2ea32a5e602e  /tmp/athera-strip/idem-before.sql
+488231f2939107be4a54e652805183de45867d21030ca7eba12e2ea32a5e602e  /tmp/athera-strip/idem-after.sql
+8f945144440fd08ad43d4537b87b3a69e347f7d6af4fd2f4d303a23f8f18b268  /tmp/athera-strip/down-before.sql
+8f945144440fd08ad43d4537b87b3a69e347f7d6af4fd2f4d303a23f8f18b268  /tmp/athera-strip/down-after.sql
+73c3246269b11f518f04926764cd657af30696cf08185cfcc5fb931952c59c32  /tmp/athera-strip/list-before.txt
+73c3246269b11f518f04926764cd657af30696cf08185cfcc5fb931952c59c32  /tmp/athera-strip/list-after.txt
+
+Final diff exit codes
+---------------------
+up=0
+idempotent=0
+down=0
+list=0
+
+Final build summary
+-------------------
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+has-pending-model-changes output
+--------------------------------
+Build started...
+Build succeeded.
+No changes have been made to the model since the last migration.
+
+dotnet test Orphac.Athera.sln summary lines
+-------------------------------------------
+Passed!  - Failed:     0, Passed:    79, Skipped:     0, Total:    79, Duration: 152 ms - Orphac.Athera.UnitTests.dll (net10.0)
+Failed!  - Failed:     2, Passed:   157, Skipped:     0, Total:   159, Duration: 14 m 28 s - Orphac.Athera.IntegrationTests.dll (net10.0)
+
+dotnet test failures and baseline classification
+------------------------------------------------
+The full post-strip run failed two integration tests. Full output: /tmp/athera-strip/dotnet-test.log.
+
+Failure 1:
+Orphac.Athera.IntegrationTests.S05ProcurementPostgresTests.S05_PG_01_MissingContextDeniesAndCrossTenantProcurementIsolatedUnderForcedRls
+Npgsql.NpgsqlException : Exception while reading from stream
+---- System.TimeoutException : Timeout during reading attempt
+The failure occurred in PostgresTestDatabaseFixture.DisposeAsync while dropping the per-test database after the test body.
+
+Focused pristine-baseline command:
+dotnet test tests/Orphac.Athera.IntegrationTests/Orphac.Athera.IntegrationTests.csproj --filter "FullyQualifiedName=Orphac.Athera.IntegrationTests.S05ProcurementPostgresTests.S05_PG_01_MissingContextDeniesAndCrossTenantProcurementIsolatedUnderForcedRls"
+
+Focused pristine-baseline summary:
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 17 s - Orphac.Athera.IntegrationTests.dll (net10.0)
+
+Focused post-strip summary for the same test:
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 13 s - Orphac.Athera.IntegrationTests.dll (net10.0)
+Classification: not reproduced in focused runs on either pristine baseline c5bfb81 or the stripped tree; observed only in the highly parallel full-suite run. Not demonstrated as a strip regression by the focused evidence.
+
+Failure 2:
+Orphac.Athera.IntegrationTests.S18PerformancePostgresTests.S18_PERF_01_ReadAndPostingLatencyAtEngineeringChosenVolume
+Post-strip failure: Read p95 2231ms exceeds 2000ms target.
+
+Focused pristine-baseline command:
+dotnet test tests/Orphac.Athera.IntegrationTests/Orphac.Athera.IntegrationTests.csproj --filter "FullyQualifiedName=Orphac.Athera.IntegrationTests.S18PerformancePostgresTests.S18_PERF_01_ReadAndPostingLatencyAtEngineeringChosenVolume"
+
+Focused pristine-baseline output excerpts:
+   Read p95 2047ms exceeds 2000ms target
+ S18_PERF_01 READ n=40 min=17 median=1459 p95=2047 max=2691 ms (journals in period=2001)
+ S18_PERF_01 POST n=40 min=10 median=12 p95=14 max=18 ms (journals in period=2044)
+Failed!  - Failed:     1, Passed:     0, Skipped:     0, Total:     1, Duration: 1 m 42 s - Orphac.Athera.IntegrationTests.dll (net10.0)
+Classification: also fails on pristine baseline c5bfb81 with Read p95 2047ms exceeding the same 2000ms target; pre-existing/performance-threshold failure, not a strip regression.
+
+The pristine baseline worktree /tmp/athera-baseline was removed afterwards with:
+git worktree remove --force /tmp/athera-baseline
+
+Brand-migration evidence deletion and documentation edits
+---------------------------------------------------------
+Executed exactly:
+git rm -r -q docs/evidence/brand-migration
+
+The two approved documentation references were edited to point readers to git history at c5bfb81. The new WORKSTREAM-STATE migration-snapshot bullet was not inserted because the full dotnet test run had two failures; the insertion condition required every check to pass.
+
+Addendum (lead review, same day): a WORKSTREAM-STATE bullet was added afterwards that records the strip together with the 236/238 result and both failures as not a clean pass.
