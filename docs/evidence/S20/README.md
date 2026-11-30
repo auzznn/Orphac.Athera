@@ -1,6 +1,6 @@
 # Evidence Packet — Slice S20: Fiscal Years, Period Balances and Statements
 
-- **Base commit:** `e7bf9f1` (S19). S20 was tested on that base plus only the S20 changes; the commit that records them is listed in `WORKSTREAM-STATE.md`.
+- **Base commit:** `e7bf9f1` (S19). S20 was tested on that base plus only the S20 changes; committed as `4d092b9`.
 - **Status:** `CODE_COMPLETE` | `ENGINEERING_PASS` | **Product Owner Acceptance:** `PENDING`
 - **Design:** [S20-design.md](../../design/slices/S20-design.md)
 - **Rulings:** [ATH-CR-017](../../decisions/ATH-CR-017-delegated-accounting-rulings.md), OD-13 and OD-15 (delegated, not signed by the Owner)
