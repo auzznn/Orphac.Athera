@@ -3625,10 +3625,23 @@ export type CloseChecklistDto = components["schemas"]["CloseChecklistDto"];
 export type CloseChecklistItemDto = components["schemas"]["CloseChecklistItemDto"];
 export type DispatchedUninvoicedLineDto = components["schemas"]["DispatchedUninvoicedLineDto"];
 
+export type DimensionPnlRowDto = components["schemas"]["DimensionPnlRowDto"];
+export type DimensionValueDto = components["schemas"]["DimensionValueDto"];
+export type DimensionsOverviewResponse = components["schemas"]["DimensionsOverviewResponse"];
+
 export async function fetchAccountingReportsOverview(
   tenantId: string,
   entityId: string,
-  options?: { periodId?: string; fromPeriodId?: string; toPeriodId?: string; asOfDate?: string },
+  options?: {
+    periodId?: string;
+    fromPeriodId?: string;
+    toPeriodId?: string;
+    asOfDate?: string;
+    departmentId?: string;
+    branchId?: string;
+    projectId?: string;
+    groupByDimension?: string;
+  },
 ): Promise<AccountingReportsOverviewResponse> {
   const { data, error, response } = await rawClient.GET(
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/overview",
@@ -3636,12 +3649,23 @@ export async function fetchAccountingReportsOverview(
       params: {
         path: { tenantId, entityId },
         query:
-          options?.periodId || options?.fromPeriodId || options?.toPeriodId || options?.asOfDate
+          options?.periodId ||
+          options?.fromPeriodId ||
+          options?.toPeriodId ||
+          options?.asOfDate ||
+          options?.departmentId ||
+          options?.branchId ||
+          options?.projectId ||
+          options?.groupByDimension
             ? {
                 periodId: options.periodId,
                 fromPeriodId: options.fromPeriodId,
                 toPeriodId: options.toPeriodId,
                 asOfDate: options.asOfDate,
+                departmentId: options.departmentId,
+                branchId: options.branchId,
+                projectId: options.projectId,
+                groupByDimension: options.groupByDimension,
               }
             : undefined,
       },
@@ -4150,5 +4174,28 @@ export function openingApi(tenantId: string, entityId: string) {
       { params: { path: { ...path, taxCodeId } }, headers: await headers(), body: { note } })),
     reviewMatch: async (note: string) => result(rawClient.POST(`${base}/match-policy/review`, { ...get, headers: await headers(), body: { note } })),
     goLive: async () => result(rawClient.POST(`${base}/go-live`, { ...get, headers: await headers() })),
+  };
+}
+
+export function dimensionsApi(tenantId: string, entityId: string) {
+  const base = "/api/workspaces/{tenantId}/entities/{entityId}/finance/dimensions" as const;
+  const path = { tenantId, entityId };
+  const headers = async () => ({ "X-CSRF-Token": await ensureCsrfToken() });
+  async function result<T>(request: Promise<{ response: Response; error?: unknown; data?: T }>) {
+    const response = await request;
+    if (!response.response.ok) {
+      handleCsrfFailure(response.response.status);
+      throw extractProblemError(response.error, response.response.status);
+    }
+    return response.data!;
+  }
+  return {
+    list: () => result(rawClient.GET(base, { params: { path }, cache: "no-store" })),
+    create: async (body: components["schemas"]["CreateDimensionValueRequest"]) =>
+      result(rawClient.POST(base, { params: { path }, headers: await headers(), body })),
+    update: async (dimensionValueId: string, body: components["schemas"]["UpdateDimensionValueRequest"]) =>
+      result(rawClient.PUT(`${base}/{dimensionValueId}`, { params: { path: { ...path, dimensionValueId } }, headers: await headers(), body })),
+    setPolicy: async (requireDepartmentOnPnl: boolean) =>
+      result(rawClient.PUT(`${base}/policy`, { params: { path }, headers: await headers(), body: { requireDepartmentOnPnl } })),
   };
 }

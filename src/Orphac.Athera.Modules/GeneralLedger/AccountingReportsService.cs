@@ -111,6 +111,14 @@ public sealed record AccountLedgerEntryRow(
     decimal CreditAmount,
     decimal RunningBalance);
 
+public sealed record DimensionPnlRow(
+    Guid? DimensionValueId,
+    string Code,
+    string Name,
+    decimal TotalRevenue,
+    decimal TotalExpense,
+    decimal NetIncome);
+
 public sealed record AccountingReportsSnapshot(
     TrialBalanceReport TrialBalance,
     ProfitAndLossReport ProfitAndLoss,
@@ -122,7 +130,9 @@ public sealed record AccountingReportsSnapshot(
     AgingBucketTotals ApAging,
     AgingBucketTotals ArAging,
     IReadOnlyList<FinancialPeriod> Periods,
-    IReadOnlyList<PeriodCloseReview> CloseReviews);
+    IReadOnlyList<PeriodCloseReview> CloseReviews,
+    string? GroupByDimension = null,
+    IReadOnlyList<DimensionPnlRow>? DimensionBreakdown = null);
 
 public sealed record PeriodCloseOutcome(
     bool Succeeded,
@@ -150,7 +160,11 @@ public static class AccountingReportsService
         DateOnly asOfDate,
         CancellationToken ct,
         Guid? fromPeriodId = null,
-        Guid? toPeriodId = null)
+        Guid? toPeriodId = null,
+        Guid? departmentId = null,
+        Guid? branchId = null,
+        Guid? projectId = null,
+        string? groupByDimension = null)
     {
         var periods = await db.FinancialPeriods.AsNoTracking()
             .Where(p => p.TenantId == tenantId && p.LegalEntityId == legalEntityId)
@@ -188,13 +202,35 @@ public static class AccountingReportsService
             .OrderBy(a => a.AccountCode)
             .ToListAsync(ct);
 
-        var projectionRows = await (
-            from b in db.PeriodAccountBalances.AsNoTracking()
-            join p in db.FinancialPeriods.AsNoTracking()
-                on new { b.TenantId, b.LegalEntityId, b.PeriodId } equals new { p.TenantId, p.LegalEntityId, p.PeriodId }
-            where b.TenantId == tenantId && b.LegalEntityId == legalEntityId
-            select new { b.AccountId, p.FiscalYear, p.PeriodNumber, b.IsYearEnd, b.DebitTotal, b.CreditTotal })
-            .ToListAsync(ct);
+        var hasDimensionFilter = departmentId.HasValue || branchId.HasValue || projectId.HasValue;
+        var projectionRows = hasDimensionFilter
+            ? await (
+                from jl in db.JournalLines.AsNoTracking()
+                join je in db.JournalEntries.AsNoTracking()
+                    on new { jl.TenantId, jl.LegalEntityId, jl.JournalId } equals new { je.TenantId, je.LegalEntityId, je.JournalId }
+                join p in db.FinancialPeriods.AsNoTracking()
+                    on new { je.TenantId, je.LegalEntityId, je.PeriodId } equals new { p.TenantId, p.LegalEntityId, p.PeriodId }
+                where jl.TenantId == tenantId && jl.LegalEntityId == legalEntityId
+                    && (!departmentId.HasValue || jl.DepartmentId == departmentId.Value)
+                    && (!branchId.HasValue || jl.BranchId == branchId.Value)
+                    && (!projectId.HasValue || jl.ProjectId == projectId.Value)
+                group jl by new { jl.AccountId, p.FiscalYear, p.PeriodNumber, IsYearEnd = je.SourceModule == GlSourceModules.YearEnd } into g
+                select new
+                {
+                    g.Key.AccountId,
+                    g.Key.FiscalYear,
+                    g.Key.PeriodNumber,
+                    g.Key.IsYearEnd,
+                    DebitTotal = g.Sum(x => x.DebitAmount),
+                    CreditTotal = g.Sum(x => x.CreditAmount)
+                }).ToListAsync(ct)
+            : await (
+                from b in db.PeriodAccountBalances.AsNoTracking()
+                join p in db.FinancialPeriods.AsNoTracking()
+                    on new { b.TenantId, b.LegalEntityId, b.PeriodId } equals new { p.TenantId, p.LegalEntityId, p.PeriodId }
+                where b.TenantId == tenantId && b.LegalEntityId == legalEntityId
+                select new { b.AccountId, p.FiscalYear, p.PeriodNumber, b.IsYearEnd, b.DebitTotal, b.CreditTotal })
+                .ToListAsync(ct);
         var rows = projectionRows.Select(x => new {
             x.AccountId,
             Key = x.FiscalYear * 100 + x.PeriodNumber,
@@ -356,8 +392,65 @@ public static class AccountingReportsService
             .Take(30)
             .ToListAsync(ct);
 
+        string? normalizedGroupBy = null;
+        IReadOnlyList<DimensionPnlRow>? breakdown = null;
+        if (!string.IsNullOrWhiteSpace(groupByDimension) && DimensionTypes.IsValid(groupByDimension))
+        {
+            normalizedGroupBy = DimensionTypes.Normalize(groupByDimension);
+            var pnlAccountTypes = accounts
+                .Where(a => a.AccountType is GlAccountTypes.Revenue or GlAccountTypes.Expense)
+                .ToDictionary(a => a.AccountId, a => a.AccountType);
+            var pnlAccountIds = pnlAccountTypes.Keys.ToList();
+
+            var rawPnlLines = await (
+                from jl in db.JournalLines.AsNoTracking()
+                join je in db.JournalEntries.AsNoTracking()
+                    on new { jl.TenantId, jl.LegalEntityId, jl.JournalId } equals new { je.TenantId, je.LegalEntityId, je.JournalId }
+                join p in db.FinancialPeriods.AsNoTracking()
+                    on new { je.TenantId, je.LegalEntityId, je.PeriodId } equals new { p.TenantId, p.LegalEntityId, p.PeriodId }
+                where jl.TenantId == tenantId && jl.LegalEntityId == legalEntityId
+                    && je.SourceModule != GlSourceModules.YearEnd
+                    && pnlAccountIds.Contains(jl.AccountId)
+                    && (p.FiscalYear * 100 + p.PeriodNumber) >= fromKey
+                    && (p.FiscalYear * 100 + p.PeriodNumber) <= toKey
+                    && (!departmentId.HasValue || jl.DepartmentId == departmentId.Value)
+                    && (!branchId.HasValue || jl.BranchId == branchId.Value)
+                    && (!projectId.HasValue || jl.ProjectId == projectId.Value)
+                select new { jl.AccountId, jl.DebitAmount, jl.CreditAmount, jl.DepartmentId, jl.BranchId, jl.ProjectId })
+                .ToListAsync(ct);
+
+            var dimValues = await db.DimensionValues.AsNoTracking()
+                .Where(d => d.TenantId == tenantId && d.DimensionType == normalizedGroupBy)
+                .ToDictionaryAsync(d => d.DimensionValueId, ct);
+
+            breakdown = rawPnlLines
+                .GroupBy(x => normalizedGroupBy switch
+                {
+                    DimensionTypes.Department => x.DepartmentId,
+                    DimensionTypes.Branch => x.BranchId,
+                    _ => x.ProjectId
+                })
+                .Select(g =>
+                {
+                    decimal rev = 0m, exp = 0m;
+                    foreach (var row in g)
+                    {
+                        var net = row.DebitAmount - row.CreditAmount;
+                        if (pnlAccountTypes[row.AccountId] == GlAccountTypes.Revenue) rev += -net;
+                        else exp += net;
+                    }
+
+                    var dim = g.Key.HasValue ? dimValues.GetValueOrDefault(g.Key.Value) : null;
+                    return new DimensionPnlRow(g.Key, dim?.Code ?? "UNASSIGNED", dim?.Name ?? "(Unassigned)", rev, exp, rev - exp);
+                })
+                .Where(r => r.TotalRevenue != 0m || r.TotalExpense != 0m)
+                .OrderBy(r => r.DimensionValueId is null ? 1 : 0)
+                .ThenBy(r => r.Code, StringComparer.Ordinal)
+                .ToList();
+        }
+
         return new AccountingReportsSnapshot(tb, pnl, bs, cashFlow, selectedFrom?.PeriodId, selectedTo?.PeriodId, reconciliations, apAging, arAging,
-            periods.OrderByDescending(p => p.FiscalYear).ThenByDescending(p => p.PeriodNumber).ToList(), closeReviews);
+            periods.OrderByDescending(p => p.FiscalYear).ThenByDescending(p => p.PeriodNumber).ToList(), closeReviews, normalizedGroupBy, breakdown);
     }
 
     /// <summary>Indirect method. Cash = CASH_BANK accounts; financing = equity; investing has no category until S33; all other balance-sheet accounts are operating.</summary>

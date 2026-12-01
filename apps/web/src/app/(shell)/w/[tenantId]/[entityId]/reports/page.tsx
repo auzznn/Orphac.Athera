@@ -27,6 +27,8 @@ import {
   CloseChecklistDto,
   closeReportPeriod,
   decideReopenRequest,
+  dimensionsApi,
+  DimensionValueDto,
   fetchCloseChecklist,
   listReopenRequests,
   ReopenRequestDto,
@@ -67,6 +69,9 @@ export default function AccountingReportsPage() {
   const [overview, setOverview] = useState<AccountingReportsOverviewResponse | null>(null);
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>("");
   const [selectedFromPeriodId, setSelectedFromPeriodId] = useState<string>("");
+  const [dimensions, setDimensions] = useState<DimensionValueDto[]>([]);
+  const [selectedDepartmentId, setSelectedDepartmentId] = useState<string>("");
+  const [selectedGroupBy, setSelectedGroupBy] = useState<string>("");
   const [activeTab, setActiveTab] = useState<ActiveTab>("reconciliation-close");
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -106,6 +111,29 @@ export default function AccountingReportsPage() {
     [t.login.errors.unknown, tr.errors],
   );
 
+  useEffect(() => {
+    if (!tenantId || !entityId) return;
+    let cancelled = false;
+    dimensionsApi(tenantId, entityId)
+      .list()
+      .then((res) => { if (!cancelled) setDimensions(res.items.filter((d) => d.status === "ACTIVE" && d.isEligibleForCurrentEntity)); })
+      .catch(() => { /* dimensions optional for reports */ });
+    return () => { cancelled = true; };
+  }, [tenantId, entityId]);
+
+  const buildReportQuery = useCallback(
+    (periodId?: string) => {
+      if (!periodId && !selectedFromPeriodId && !selectedDepartmentId && !selectedGroupBy) return undefined;
+      return {
+        toPeriodId: periodId || undefined,
+        fromPeriodId: selectedFromPeriodId || undefined,
+        departmentId: selectedDepartmentId || undefined,
+        groupByDimension: selectedGroupBy || undefined,
+      };
+    },
+    [selectedDepartmentId, selectedFromPeriodId, selectedGroupBy],
+  );
+
   const loadOverview = useCallback(
     async (periodId?: string) => {
       if (!tenantId || !entityId) return;
@@ -115,7 +143,7 @@ export default function AccountingReportsPage() {
         const data = await fetchAccountingReportsOverview(
           tenantId,
           entityId,
-          periodId ? { toPeriodId: periodId, fromPeriodId: selectedFromPeriodId || undefined } : undefined,
+          buildReportQuery(periodId),
         );
         setOverview(data);
       } catch (err) {
@@ -124,7 +152,7 @@ export default function AccountingReportsPage() {
         setLoading(false);
       }
     },
-    [entityId, resolveError, selectedFromPeriodId, tenantId],
+    [buildReportQuery, entityId, resolveError, tenantId],
   );
 
   useEffect(() => {
@@ -133,9 +161,7 @@ export default function AccountingReportsPage() {
     fetchAccountingReportsOverview(
       tenantId,
       entityId,
-      selectedPeriodId
-        ? { toPeriodId: selectedPeriodId, fromPeriodId: selectedFromPeriodId || undefined }
-        : undefined,
+      buildReportQuery(selectedPeriodId || undefined),
     )
       .then((data) => {
         if (cancelled) return;
@@ -151,7 +177,7 @@ export default function AccountingReportsPage() {
     return () => {
       cancelled = true;
     };
-  }, [entityId, resolveError, selectedFromPeriodId, selectedPeriodId, tenantId]);
+  }, [buildReportQuery, entityId, resolveError, selectedPeriodId, tenantId]);
 
   const activePeriodId = selectedPeriodId || overview?.toPeriodId || overview?.trialBalance.periodId || "";
   const toPeriod = overview?.periods.find((p) => p.periodId === activePeriodId);
@@ -437,6 +463,34 @@ export default function AccountingReportsPage() {
                 ))}
               </select>
             </label>
+          )}
+
+          {dimensions.some((d) => d.dimensionType === "DEPARTMENT") && (
+            <select
+              aria-label={locale === "id-ID" ? "Filter Departemen" : "Filter Department"}
+              value={selectedDepartmentId}
+              onChange={(e) => setSelectedDepartmentId(e.target.value)}
+              className="min-h-10 rounded-sm border border-control bg-surface px-2.5 py-1.5 text-xs font-medium text-ink"
+            >
+              <option value="">{locale === "id-ID" ? "Semua Departemen" : "All Departments"}</option>
+              {dimensions.filter((d) => d.dimensionType === "DEPARTMENT").map((d) => (
+                <option key={d.dimensionValueId} value={d.dimensionValueId}>{d.code} · {d.name}</option>
+              ))}
+            </select>
+          )}
+
+          {dimensions.length > 0 && (
+            <select
+              aria-label={locale === "id-ID" ? "Kelompokkan Laba Rugi" : "Group P&L By"}
+              value={selectedGroupBy}
+              onChange={(e) => setSelectedGroupBy(e.target.value)}
+              className="min-h-10 rounded-sm border border-control bg-surface px-2.5 py-1.5 text-xs font-medium text-ink"
+            >
+              <option value="">{locale === "id-ID" ? "Tanpa pengelompokan dimensi" : "No dimension grouping"}</option>
+              <option value="DEPARTMENT">{locale === "id-ID" ? "Per Departemen" : "By Department"}</option>
+              <option value="BRANCH">{locale === "id-ID" ? "Per Cabang" : "By Branch"}</option>
+              <option value="PROJECT">{locale === "id-ID" ? "Per Proyek" : "By Project"}</option>
+            </select>
           )}
 
           <a
@@ -1337,6 +1391,36 @@ export default function AccountingReportsPage() {
                   {formatIdr(formatNumber(overview.profitAndLoss.netIncome))}
                 </span>
               </div>
+
+              {overview.dimensionBreakdown && overview.dimensionBreakdown.length > 0 && (
+                <div className="border-t border-hairline pt-3">
+                  <h3 className="mb-2 font-semibold text-pebble">
+                    {locale === "id-ID" ? "Ringkasan Laba Rugi per Dimensi" : "P&L Breakdown by Dimension"} ({overview.groupByDimension})
+                  </h3>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs tabular-nums">
+                      <thead>
+                        <tr className="border-b border-hairline text-pebble">
+                          <th className="py-1.5 text-left">{locale === "id-ID" ? "Dimensi" : "Dimension"}</th>
+                          <th className="py-1.5 text-right">{tr.pnlRevenueHeading}</th>
+                          <th className="py-1.5 text-right">{tr.pnlExpenseHeading}</th>
+                          <th className="py-1.5 text-right">{tr.pnlNetIncome}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-hairline">
+                        {overview.dimensionBreakdown.map((row) => (
+                          <tr key={row.dimensionValueId ?? row.code}>
+                            <td className="py-1.5"><span className="font-code">{row.code}</span> · {row.name}</td>
+                            <td className="py-1.5 text-right font-code">{formatIdr(formatNumber(row.totalRevenue))}</td>
+                            <td className="py-1.5 text-right font-code">{formatIdr(formatNumber(row.totalExpense))}</td>
+                            <td className="py-1.5 text-right font-code font-semibold">{formatIdr(formatNumber(row.netIncome))}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
             </div>
           </section>
 

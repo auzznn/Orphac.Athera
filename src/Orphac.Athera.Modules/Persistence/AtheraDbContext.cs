@@ -65,6 +65,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<OpeningRun> OpeningRuns => Set<OpeningRun>();
     public DbSet<OpeningRunLine> OpeningRunLines => Set<OpeningRunLine>();
     public DbSet<TaxCodeAttestation> TaxCodeAttestations => Set<TaxCodeAttestation>();
+    public DbSet<DimensionValue> DimensionValues => Set<DimensionValue>();
+    public DbSet<DimensionEntityEligibility> DimensionEntityEligibilities => Set<DimensionEntityEligibility>();
     public DbSet<JournalLine> JournalLines => Set<JournalLine>();
     public DbSet<JournalRequest> JournalRequests => Set<JournalRequest>();
     public DbSet<JournalRequestLine> JournalRequestLines => Set<JournalRequestLine>();
@@ -359,6 +361,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.OperationalStatus).HasColumnName("operational_status").HasMaxLength(16).HasDefaultValue(EntityOperationalStatuses.Cutover).IsRequired();
             entity.Property(x => x.GoLiveAtUtc).HasColumnName("go_live_at_utc");
             entity.Property(x => x.GoLiveByUserId).HasColumnName("go_live_by_user_id");
+            entity.Property(x => x.RequireDepartmentOnPnl).HasColumnName("require_department_on_pnl").HasDefaultValue(false).IsRequired();
             entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
             entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
             entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
@@ -993,6 +996,61 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
+        builder.Entity<DimensionValue>(entity =>
+        {
+            entity.ToTable("dimension_values", "gl", t =>
+            {
+                t.HasCheckConstraint("ck_gl_dimension_values_type", "dimension_type IN ('DEPARTMENT', 'BRANCH', 'PROJECT')");
+                t.HasCheckConstraint("ck_gl_dimension_values_scope", "entity_scope IN ('ALL_ENTITIES', 'SELECTED_ENTITIES')");
+                t.HasCheckConstraint("ck_gl_dimension_values_status", "status IN ('ACTIVE', 'INACTIVE')");
+            });
+
+            entity.HasKey(x => x.DimensionValueId);
+            entity.HasAlternateKey(x => new { x.TenantId, x.DimensionValueId });
+
+            entity.Property(x => x.DimensionValueId).HasColumnName("dimension_value_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.DimensionType).HasColumnName("dimension_type").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.Code).HasColumnName("code").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.Name).HasColumnName("name").HasMaxLength(120).IsRequired();
+            entity.Property(x => x.EntityScope).HasColumnName("entity_scope").HasMaxLength(24).HasDefaultValue(DimensionEntityScopes.AllEntities).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+            entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
+
+            entity.HasIndex(x => new { x.TenantId, x.DimensionType, x.Code }).IsUnique();
+            entity.HasOne<Tenant>()
+                .WithMany()
+                .HasForeignKey(x => x.TenantId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<DimensionEntityEligibility>(entity =>
+        {
+            entity.ToTable("dimension_entity_eligibilities", "gl");
+            entity.HasKey(x => x.EligibilityId);
+
+            entity.Property(x => x.EligibilityId).HasColumnName("eligibility_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.DimensionValueId).HasColumnName("dimension_value_id").IsRequired();
+            entity.Property(x => x.IsEligible).HasColumnName("is_eligible").HasDefaultValue(true).IsRequired();
+            entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.DimensionValueId }).IsUnique();
+            entity.HasOne<LegalEntity>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId })
+                .HasPrincipalKey(e => new { e.TenantId, e.LegalEntityId })
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<DimensionValue>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.DimensionValueId })
+                .HasPrincipalKey(d => new { d.TenantId, d.DimensionValueId })
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
         builder.Entity<OpeningRun>(entity =>
         {
             entity.ToTable("opening_runs", "opening", t =>
@@ -1335,6 +1393,9 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.PartnerId).HasColumnName("partner_id");
             entity.Property(x => x.ItemId).HasColumnName("item_id");
             entity.Property(x => x.TaxCodeId).HasColumnName("tax_code_id");
+            entity.Property(x => x.DepartmentId).HasColumnName("department_id");
+            entity.Property(x => x.BranchId).HasColumnName("branch_id");
+            entity.Property(x => x.ProjectId).HasColumnName("project_id");
 
             entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.JournalRequestId, x.LineNumber }).IsUnique();
 
@@ -1529,8 +1590,14 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.PartnerId).HasColumnName("partner_id");
             entity.Property(x => x.ItemId).HasColumnName("item_id");
             entity.Property(x => x.TaxCodeId).HasColumnName("tax_code_id");
+            entity.Property(x => x.DepartmentId).HasColumnName("department_id");
+            entity.Property(x => x.BranchId).HasColumnName("branch_id");
+            entity.Property(x => x.ProjectId).HasColumnName("project_id");
 
             entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.JournalId, x.LineNumber }).IsUnique();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.DepartmentId }).HasFilter("department_id IS NOT NULL");
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.BranchId }).HasFilter("branch_id IS NOT NULL");
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.ProjectId }).HasFilter("project_id IS NOT NULL");
 
             entity.HasOne<JournalEntry>()
                 .WithMany()

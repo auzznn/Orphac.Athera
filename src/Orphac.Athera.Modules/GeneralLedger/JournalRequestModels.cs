@@ -35,6 +35,7 @@ public static class JournalRequestPayloadHash
         IReadOnlyList<GlJournalLineInput> lines,
         bool useAdjustmentPeriod = false)
     {
+        var hasDimensions = lines.Any(l => l.DepartmentId.HasValue || l.BranchId.HasValue || l.ProjectId.HasValue);
         var sb = new StringBuilder()
             .Append(reference).Append('|')
             .Append(kind).Append('|')
@@ -43,7 +44,8 @@ public static class JournalRequestPayloadHash
             .Append(description).Append('|')
             .Append(autoReverseOn?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty).Append('|')
             .Append(reversalOfJournalId?.ToString("D") ?? string.Empty)
-            .Append(useAdjustmentPeriod ? "|adjustment" : string.Empty);
+            .Append(useAdjustmentPeriod ? "|adjustment" : string.Empty)
+            .Append(hasDimensions ? "|v2" : string.Empty);
 
         foreach (var line in lines)
         {
@@ -55,6 +57,13 @@ public static class JournalRequestPayloadHash
                 .Append(line.PartnerId?.ToString("D") ?? string.Empty).Append('|')
                 .Append(line.ItemId?.ToString("D") ?? string.Empty).Append('|')
                 .Append(line.TaxCodeId?.ToString("D") ?? string.Empty);
+            if (hasDimensions)
+            {
+                sb.Append('|')
+                    .Append(line.DepartmentId?.ToString("D") ?? string.Empty).Append('|')
+                    .Append(line.BranchId?.ToString("D") ?? string.Empty).Append('|')
+                    .Append(line.ProjectId?.ToString("D") ?? string.Empty);
+            }
         }
 
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString())));
@@ -309,6 +318,9 @@ public sealed class JournalRequestLine
     public Guid? PartnerId { get; private set; }
     public Guid? ItemId { get; private set; }
     public Guid? TaxCodeId { get; private set; }
+    public Guid? DepartmentId { get; private set; }
+    public Guid? BranchId { get; private set; }
+    public Guid? ProjectId { get; private set; }
 
     private JournalRequestLine()
     {
@@ -326,7 +338,10 @@ public sealed class JournalRequestLine
         decimal creditAmount,
         Guid? partnerId,
         Guid? itemId,
-        Guid? taxCodeId)
+        Guid? taxCodeId,
+        Guid? departmentId = null,
+        Guid? branchId = null,
+        Guid? projectId = null)
     {
         GuardValidation.RequireNonEmptyGuid(lineId, nameof(lineId));
         GuardValidation.RequireNonEmptyGuid(tenantId, nameof(tenantId));
@@ -365,7 +380,10 @@ public sealed class JournalRequestLine
             CreditAmount = creditAmount,
             PartnerId = partnerId,
             ItemId = itemId,
-            TaxCodeId = taxCodeId
+            TaxCodeId = taxCodeId,
+            DepartmentId = departmentId,
+            BranchId = branchId,
+            ProjectId = projectId
         };
     }
 }

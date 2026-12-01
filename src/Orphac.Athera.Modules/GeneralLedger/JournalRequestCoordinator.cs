@@ -241,7 +241,10 @@ public static class JournalRequestCoordinator
                     l.DebitAmount,
                     l.PartnerId,
                     l.ItemId,
-                    l.TaxCodeId))
+                    l.TaxCodeId,
+                    l.DepartmentId,
+                    l.BranchId,
+                    l.ProjectId))
                 .ToList();
 
             var validation = await GlPostingKernel.PostJournalAsync(
@@ -563,14 +566,18 @@ public static class JournalRequestCoordinator
                 input.CreditAmount,
                 input.PartnerId,
                 input.ItemId,
-                input.TaxCodeId));
+                input.TaxCodeId,
+                input.DepartmentId,
+                input.BranchId,
+                input.ProjectId));
         }
 
         return lines;
     }
 
     private static GlJournalLineInput ToLineInput(JournalRequestLine line) =>
-        new(line.AccountId, line.Description, line.DebitAmount, line.CreditAmount, line.PartnerId, line.ItemId, line.TaxCodeId);
+        new(line.AccountId, line.Description, line.DebitAmount, line.CreditAmount, line.PartnerId, line.ItemId, line.TaxCodeId,
+            line.DepartmentId, line.BranchId, line.ProjectId);
 
     private static void AppendAudit(
         AtheraDbContext db,

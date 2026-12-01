@@ -112,6 +112,14 @@ public sealed record PeriodCloseReviewDto(
     string? Reason,
     DateTimeOffset CreatedAtUtc);
 
+public sealed record DimensionPnlRowDto(
+    Guid? DimensionValueId,
+    string Code,
+    string Name,
+    decimal TotalRevenue,
+    decimal TotalExpense,
+    decimal NetIncome);
+
 public sealed record AccountingReportsOverviewResponse(
     bool CanClosePeriod,
     bool CanLockOrReopen,
@@ -125,7 +133,9 @@ public sealed record AccountingReportsOverviewResponse(
     AgingBucketTotalsDto ApAging,
     AgingBucketTotalsDto ArAging,
     IReadOnlyList<ReportPeriodDto> Periods,
-    IReadOnlyList<PeriodCloseReviewDto> CloseReviews);
+    IReadOnlyList<PeriodCloseReviewDto> CloseReviews,
+    string? GroupByDimension = null,
+    IReadOnlyList<DimensionPnlRowDto>? DimensionBreakdown = null);
 
 public sealed record AccountLedgerEntryDto(
     Guid JournalId,

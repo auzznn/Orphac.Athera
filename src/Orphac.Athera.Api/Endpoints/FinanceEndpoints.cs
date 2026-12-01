@@ -1292,7 +1292,8 @@ public static class FinanceEndpoints
                             request.Description,
                             request.AutoReverseOn,
                             (request.Lines ?? Array.Empty<JournalLineInputDto>())
-                                .Select(l => new GlJournalLineInput(l.AccountId, l.Description, l.DebitAmount, l.CreditAmount, l.PartnerId, l.ItemId, l.TaxCodeId))
+                                .Select(l => new GlJournalLineInput(l.AccountId, l.Description, l.DebitAmount, l.CreditAmount, l.PartnerId, l.ItemId, l.TaxCodeId,
+                                    l.DepartmentId, l.BranchId, l.ProjectId))
                                 .ToList(),
                             actorUserId,
                             scope.EvaluatedAtUtc,
@@ -1655,7 +1656,10 @@ public static class FinanceEndpoints
                     l.CreditAmount,
                     l.PartnerId,
                     l.ItemId,
-                    l.TaxCodeId);
+                    l.TaxCodeId,
+                    l.DepartmentId,
+                    l.BranchId,
+                    l.ProjectId);
             })
             .ToList();
 
@@ -1905,7 +1909,10 @@ public static class FinanceEndpoints
                     l.CreditAmount,
                     l.PartnerId,
                     l.ItemId,
-                    l.TaxCodeId);
+                    l.TaxCodeId,
+                    l.DepartmentId,
+                    l.BranchId,
+                    l.ProjectId);
             })
             .ToList();
 

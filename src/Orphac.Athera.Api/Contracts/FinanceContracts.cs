@@ -181,7 +181,10 @@ public sealed record JournalLineInputDto(
     decimal CreditAmount,
     Guid? PartnerId,
     Guid? ItemId,
-    Guid? TaxCodeId);
+    Guid? TaxCodeId,
+    Guid? DepartmentId = null,
+    Guid? BranchId = null,
+    Guid? ProjectId = null);
 
 public sealed record SubmitJournalRequestRequest(
     string Reference,
@@ -297,7 +300,10 @@ public sealed record JournalLineDto(
     decimal CreditAmount,
     Guid? PartnerId,
     Guid? ItemId,
-    Guid? TaxCodeId);
+    Guid? TaxCodeId,
+    Guid? DepartmentId = null,
+    Guid? BranchId = null,
+    Guid? ProjectId = null);
 
 public sealed record JournalDetailDto(
     Guid JournalId,

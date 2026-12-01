@@ -4419,6 +4419,116 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.ToTable("account_mappings", "gl");
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.DimensionEntityEligibility", b =>
+                {
+                    b.Property<Guid>("EligibilityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("eligibility_id");
+
+                    b.Property<Guid>("DimensionValueId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dimension_value_id");
+
+                    b.Property<bool>("IsEligible")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_eligible");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("EligibilityId");
+
+                    b.HasIndex("TenantId", "DimensionValueId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "DimensionValueId")
+                        .IsUnique();
+
+                    b.ToTable("dimension_entity_eligibilities", "gl");
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.DimensionValue", b =>
+                {
+                    b.Property<Guid>("DimensionValueId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dimension_value_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("DimensionType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("dimension_type");
+
+                    b.Property<string>("EntityScope")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasDefaultValue("ALL_ENTITIES")
+                        .HasColumnName("entity_scope");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("version");
+
+                    b.HasKey("DimensionValueId");
+
+                    b.HasIndex("TenantId", "DimensionType", "Code")
+                        .IsUnique();
+
+                    b.ToTable("dimension_values", "gl", t =>
+                        {
+                            t.HasCheckConstraint("ck_gl_dimension_values_scope", "entity_scope IN ('ALL_ENTITIES', 'SELECTED_ENTITIES')");
+
+                            t.HasCheckConstraint("ck_gl_dimension_values_status", "status IN ('ACTIVE', 'INACTIVE')");
+
+                            t.HasCheckConstraint("ck_gl_dimension_values_type", "dimension_type IN ('DEPARTMENT', 'BRANCH', 'PROJECT')");
+                        });
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.FinancialPeriod", b =>
                 {
                     b.Property<Guid>("PeriodId")
@@ -4891,6 +5001,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("account_id");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
                     b.Property<decimal>("CreditAmount")
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("credit_amount");
@@ -4898,6 +5012,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<decimal>("DebitAmount")
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("debit_amount");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
 
                     b.Property<string>("Description")
                         .HasMaxLength(240)
@@ -4924,6 +5042,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("partner_id");
 
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
                     b.Property<Guid?>("TaxCodeId")
                         .HasColumnType("uuid")
                         .HasColumnName("tax_code_id");
@@ -4939,6 +5061,15 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.HasIndex("TenantId", "PartnerId");
 
                     b.HasIndex("TenantId", "LegalEntityId", "AccountId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "BranchId")
+                        .HasFilter("branch_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "DepartmentId")
+                        .HasFilter("department_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ProjectId")
+                        .HasFilter("project_id IS NOT NULL");
 
                     b.HasIndex("TenantId", "LegalEntityId", "TaxCodeId");
 
@@ -5110,6 +5241,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("account_id");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
                     b.Property<decimal>("CreditAmount")
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("credit_amount");
@@ -5117,6 +5252,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<decimal>("DebitAmount")
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("debit_amount");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
 
                     b.Property<string>("Description")
                         .HasMaxLength(240)
@@ -5142,6 +5281,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<Guid?>("PartnerId")
                         .HasColumnType("uuid")
                         .HasColumnName("partner_id");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
 
                     b.Property<Guid?>("TaxCodeId")
                         .HasColumnType("uuid")
@@ -8014,6 +8157,12 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("character varying(16)")
                         .HasDefaultValue("CUTOVER")
                         .HasColumnName("operational_status");
+
+                    b.Property<bool>("RequireDepartmentOnPnl")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("require_department_on_pnl");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -12589,6 +12738,32 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId", "AccountId")
                         .HasPrincipalKey("TenantId", "LegalEntityId", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.DimensionEntityEligibility", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.DimensionValue", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DimensionValueId")
+                        .HasPrincipalKey("TenantId", "DimensionValueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.DimensionValue", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -31,6 +31,7 @@ public static partial class ReportsEndpoints
     public static void MapReportsEndpoints(this IEndpointRouteBuilder app)
     {
         MapOpeningEndpoints(app);
+        MapDimensionsEndpoints(app);
         var group = app.MapGroup("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/reports")
             .RequireAuthorization();
 
@@ -41,6 +42,10 @@ public static partial class ReportsEndpoints
             [FromQuery] Guid? fromPeriodId,
             [FromQuery] Guid? toPeriodId,
             [FromQuery] DateOnly? asOfDate,
+            [FromQuery] Guid? departmentId,
+            [FromQuery] Guid? branchId,
+            [FromQuery] Guid? projectId,
+            [FromQuery] string? groupByDimension,
             UserManager<ApplicationUser> userManager,
             TenantScopeExecutor scopeExecutor,
             AtheraDbContext db,
@@ -72,7 +77,8 @@ public static partial class ReportsEndpoints
                     AccountingReportsSnapshot snap;
                     try
                     {
-                        snap = await AccountingReportsService.BuildSnapshotAsync(db, tenantId, entityId, periodId, effectiveAsOf, innerCt, fromPeriodId, toPeriodId);
+                        snap = await AccountingReportsService.BuildSnapshotAsync(db, tenantId, entityId, periodId, effectiveAsOf, innerCt,
+                            fromPeriodId, toPeriodId, departmentId, branchId, projectId, groupByDimension);
                     }
                     catch (InvalidOperationException ex) when (ex.Message.StartsWith("invalid_report_range", StringComparison.Ordinal))
                     {
@@ -140,7 +146,10 @@ public static partial class ReportsEndpoints
                         snap.CloseReviews.Select(r => new PeriodCloseReviewDto(
                             r.CloseReviewId, r.PeriodId, r.PeriodCodeSnapshot, r.ActionType,
                             r.TrialBalanceDebits, r.TrialBalanceCredits, r.IsTrialBalanceBalanced,
-                            r.ReconciliationVarianceCount, r.TotalVarianceAmount, r.UnbilledGrniAmount, r.Reason, r.CreatedAtUtc)).ToList());
+                            r.ReconciliationVarianceCount, r.TotalVarianceAmount, r.UnbilledGrniAmount, r.Reason, r.CreatedAtUtc)).ToList(),
+                        snap.GroupByDimension,
+                        snap.DimensionBreakdown?.Select(b => new DimensionPnlRowDto(
+                            b.DimensionValueId, b.Code, b.Name, b.TotalRevenue, b.TotalExpense, b.NetIncome)).ToList());
 
                     return (Allowed: true, Payload: (AccountingReportsOverviewResponse?)dto);
                 },

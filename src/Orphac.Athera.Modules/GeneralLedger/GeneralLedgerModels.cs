@@ -709,7 +709,10 @@ public sealed record GlJournalLineInput(
     decimal CreditAmount,
     Guid? PartnerId = null,
     Guid? ItemId = null,
-    Guid? TaxCodeId = null);
+    Guid? TaxCodeId = null,
+    Guid? DepartmentId = null,
+    Guid? BranchId = null,
+    Guid? ProjectId = null);
 
 public static class GlPostingHash
 {
@@ -723,6 +726,7 @@ public static class GlPostingHash
         ArgumentNullException.ThrowIfNull(lines);
         var normalizedCurrency = GuardValidation.RequireExactIsoCode(currencyCode, "IDR", 3, nameof(currencyCode));
         var normalizedKind = JournalEntryKinds.Normalize(entryKind);
+        var hasDimensions = lines.Any(l => l.DepartmentId.HasValue || l.BranchId.HasValue || l.ProjectId.HasValue);
 
         var sb = new StringBuilder();
         sb.Append(postingDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))
@@ -732,6 +736,10 @@ public static class GlPostingHash
             .Append(normalizedKind)
             .Append('|')
             .Append(reversalOfJournalId?.ToString("D") ?? string.Empty);
+        if (hasDimensions)
+        {
+            sb.Append("|v2");
+        }
 
         foreach (var line in lines)
         {
@@ -747,6 +755,15 @@ public static class GlPostingHash
                 .Append(line.ItemId?.ToString("D") ?? string.Empty)
                 .Append('|')
                 .Append(line.TaxCodeId?.ToString("D") ?? string.Empty);
+            if (hasDimensions)
+            {
+                sb.Append('|')
+                    .Append(line.DepartmentId?.ToString("D") ?? string.Empty)
+                    .Append('|')
+                    .Append(line.BranchId?.ToString("D") ?? string.Empty)
+                    .Append('|')
+                    .Append(line.ProjectId?.ToString("D") ?? string.Empty);
+            }
         }
 
         var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
@@ -871,7 +888,10 @@ public sealed class JournalEntry
                 credit,
                 input.PartnerId,
                 input.ItemId,
-                input.TaxCodeId));
+                input.TaxCodeId,
+                input.DepartmentId,
+                input.BranchId,
+                input.ProjectId));
         }
 
         if (totalDebit <= 0m || totalDebit != totalCredit)
@@ -925,6 +945,9 @@ public sealed class JournalLine
     public Guid? PartnerId { get; private set; }
     public Guid? ItemId { get; private set; }
     public Guid? TaxCodeId { get; private set; }
+    public Guid? DepartmentId { get; private set; }
+    public Guid? BranchId { get; private set; }
+    public Guid? ProjectId { get; private set; }
 
     private JournalLine()
     {
@@ -942,7 +965,10 @@ public sealed class JournalLine
         decimal creditAmount,
         Guid? partnerId,
         Guid? itemId,
-        Guid? taxCodeId) =>
+        Guid? taxCodeId,
+        Guid? departmentId = null,
+        Guid? branchId = null,
+        Guid? projectId = null) =>
         new()
         {
             LineId = lineId,
@@ -956,7 +982,10 @@ public sealed class JournalLine
             CreditAmount = creditAmount,
             PartnerId = partnerId,
             ItemId = itemId,
-            TaxCodeId = taxCodeId
+            TaxCodeId = taxCodeId,
+            DepartmentId = departmentId,
+            BranchId = branchId,
+            ProjectId = projectId
         };
 }
 

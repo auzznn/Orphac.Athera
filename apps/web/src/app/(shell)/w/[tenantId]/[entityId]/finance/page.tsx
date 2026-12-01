@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DimensionsPanel } from "@/components/DimensionsPanel";
 import { OpeningBalances } from "@/components/OpeningBalances";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -2220,6 +2221,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               </table>
             </div>
           </section>
+          <DimensionsPanel tenantId={tenantId} entityId={entityId} />
         </div>
       ) : null}
 

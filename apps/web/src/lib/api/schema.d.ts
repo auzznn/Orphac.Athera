@@ -2644,6 +2644,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/dimensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetDimensionsOverview"];
+        put?: never;
+        post: operations["CreateDimensionValue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/dimensions/{dimensionValueId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateDimensionValue"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/dimensions/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateDimensionPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/overview": {
         parameters: {
             query?: never;
@@ -3037,6 +3085,8 @@ export interface components {
             arAging: components["schemas"]["AgingBucketTotalsDto"];
             periods: components["schemas"]["ReportPeriodDto"][];
             closeReviews: components["schemas"]["PeriodCloseReviewDto"][];
+            groupByDimension?: null | string;
+            dimensionBreakdown?: null | components["schemas"]["DimensionPnlRowDto"][];
         };
         AccountLedgerDrilldownResponse: {
             /** Format: uuid */
@@ -3718,6 +3768,13 @@ export interface components {
             email: string;
             roleTemplateCode: string;
         };
+        CreateDimensionValueRequest: {
+            dimensionType: string;
+            code: string;
+            name: string;
+            entityScope: null | string;
+            isEligibleForCurrentEntity: null | boolean;
+        };
         CreateFinancialPeriodRequest: {
             periodCode: string;
             /** Format: int32 */
@@ -4200,6 +4257,35 @@ export interface components {
         };
         DevSubscriptionResponse: {
             active: boolean;
+        };
+        DimensionPnlRowDto: {
+            /** Format: uuid */
+            dimensionValueId: null | string;
+            code: string;
+            name: string;
+            /** Format: double */
+            totalRevenue: number | string;
+            /** Format: double */
+            totalExpense: number | string;
+            /** Format: double */
+            netIncome: number | string;
+        };
+        DimensionsOverviewResponse: {
+            canManage: boolean;
+            requireDepartmentOnPnl: boolean;
+            items: components["schemas"]["DimensionValueDto"][];
+        };
+        DimensionValueDto: {
+            /** Format: uuid */
+            dimensionValueId: string;
+            dimensionType: string;
+            code: string;
+            name: string;
+            entityScope: string;
+            status: string;
+            isEligibleForCurrentEntity: boolean;
+            /** Format: date-time */
+            updatedAtUtc: string;
         };
         DispatchedUninvoicedLineDto: {
             /** Format: uuid */
@@ -5336,6 +5422,12 @@ export interface components {
             itemId: null | string;
             /** Format: uuid */
             taxCodeId: null | string;
+            /** Format: uuid */
+            departmentId?: null | string;
+            /** Format: uuid */
+            branchId?: null | string;
+            /** Format: uuid */
+            projectId?: null | string;
         };
         JournalLineInputDto: {
             /** Format: uuid */
@@ -5351,6 +5443,12 @@ export interface components {
             itemId: null | string;
             /** Format: uuid */
             taxCodeId: null | string;
+            /** Format: uuid */
+            departmentId?: null | string;
+            /** Format: uuid */
+            branchId?: null | string;
+            /** Format: uuid */
+            projectId?: null | string;
         };
         JournalListItemDto: {
             /** Format: uuid */
@@ -8352,6 +8450,15 @@ export interface components {
         };
         UpdateDevSubscriptionRequest: {
             active: null | boolean;
+        };
+        UpdateDimensionPolicyRequest: {
+            requireDepartmentOnPnl: boolean;
+        };
+        UpdateDimensionValueRequest: {
+            name: string;
+            entityScope: null | string;
+            status: null | string;
+            isEligibleForCurrentEntity: null | boolean;
         };
         UpdateGlAccountRequest: {
             name: string;
@@ -19037,6 +19144,109 @@ export interface operations {
             };
         };
     };
+    GetDimensionsOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionsOverviewResponse"];
+                };
+            };
+        };
+    };
+    CreateDimensionValue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDimensionValueRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionValueDto"];
+                };
+            };
+        };
+    };
+    UpdateDimensionValue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                dimensionValueId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDimensionValueRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionValueDto"];
+                };
+            };
+        };
+    };
+    UpdateDimensionPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDimensionPolicyRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     GetAccountingReportsOverview: {
         parameters: {
             query?: {
@@ -19044,6 +19254,10 @@ export interface operations {
                 fromPeriodId?: string;
                 toPeriodId?: string;
                 asOfDate?: string;
+                departmentId?: string;
+                branchId?: string;
+                projectId?: string;
+                groupByDimension?: string;
             };
             header?: never;
             path: {

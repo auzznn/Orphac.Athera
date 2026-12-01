@@ -17,6 +17,7 @@ public sealed class LegalEntity
     public string OperationalStatus { get; private set; } = EntityOperationalStatuses.Cutover;
     public DateTimeOffset? GoLiveAtUtc { get; private set; }
     public Guid? GoLiveByUserId { get; private set; }
+    public bool RequireDepartmentOnPnl { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset UpdatedAtUtc { get; private set; }
     public long Version { get; private set; }
@@ -92,6 +93,13 @@ public sealed class LegalEntity
         OperationalStatus = EntityOperationalStatuses.Live;
         GoLiveAtUtc = atUtc;
         GoLiveByUserId = actorUserId;
+    }
+
+    public void SetRequireDepartmentOnPnl(bool required, DateTimeOffset atUtc)
+    {
+        RequireDepartmentOnPnl = required;
+        UpdatedAtUtc = atUtc;
+        Version++;
     }
 
     public void Activate(DateTimeOffset atUtc) => Transition(LegalEntityStatuses.Active, atUtc);

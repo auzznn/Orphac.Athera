@@ -170,15 +170,16 @@ public static class GlPostingKernel
             return GlPostingOutcome.Fail(400, "adjustment_period_date_invalid", "Adjustment-period postings must use posting date 31 December.");
         }
 
+        var entityFlags = await db.LegalEntities
+            .AsNoTracking()
+            .Where(e => e.TenantId == cmd.TenantId && e.LegalEntityId == cmd.LegalEntityId)
+            .Select(e => new { e.OperationalStatus, e.RequireDepartmentOnPnl })
+            .SingleOrDefaultAsync(ct);
+
         // In cutover only opening postings (and their reversals) are accepted; everything else waits for the go-live gate.
         if (normalizedSourceModule != GlSourceModules.OpeningBalance)
         {
-            var entityOperationalStatus = await db.LegalEntities
-                .AsNoTracking()
-                .Where(e => e.TenantId == cmd.TenantId && e.LegalEntityId == cmd.LegalEntityId)
-                .Select(e => e.OperationalStatus)
-                .SingleOrDefaultAsync(ct);
-            if (entityOperationalStatus == EntityOperationalStatuses.Cutover &&
+            if (entityFlags?.OperationalStatus == EntityOperationalStatuses.Cutover &&
                 !(normalizedSourceModule == GlSourceModules.Reversal && cmd.ReversalOfJournalId.HasValue &&
                     await db.JournalEntries.AnyAsync(j => j.TenantId == cmd.TenantId && j.LegalEntityId == cmd.LegalEntityId &&
                         j.JournalId == cmd.ReversalOfJournalId && j.SourceModule == GlSourceModules.OpeningBalance, ct)))
@@ -381,6 +382,64 @@ public static class GlPostingKernel
             }
         }
 
+        // S23 dimensions validation (OD-17): existence, type, active status, entity eligibility, mandatory department on P&L.
+        var dimRefs = cmd.Lines.SelectMany(l => new (Guid? Id, string ExpectedType)[]
+        {
+            (l.DepartmentId, DimensionTypes.Department),
+            (l.BranchId, DimensionTypes.Branch),
+            (l.ProjectId, DimensionTypes.Project)
+        }).Where(x => x.Id.HasValue).Select(x => (Id: x.Id!.Value, x.ExpectedType)).Distinct().ToList();
+
+        if (dimRefs.Count > 0)
+        {
+            var dimIds = dimRefs.Select(x => x.Id).Distinct().ToList();
+            var dimById = await db.DimensionValues.AsNoTracking()
+                .Where(d => d.TenantId == cmd.TenantId && dimIds.Contains(d.DimensionValueId))
+                .ToDictionaryAsync(d => d.DimensionValueId, ct);
+            var eligById = await db.DimensionEntityEligibilities.AsNoTracking()
+                .Where(e => e.TenantId == cmd.TenantId && e.LegalEntityId == cmd.LegalEntityId && dimIds.Contains(e.DimensionValueId))
+                .ToDictionaryAsync(e => e.DimensionValueId, ct);
+
+            var allowInactive = normalizedSourceModule is GlSourceModules.Reversal or GlSourceModules.YearEnd;
+            foreach (var (dimId, expectedType) in dimRefs)
+            {
+                if (!dimById.TryGetValue(dimId, out var dim))
+                {
+                    return GlPostingOutcome.Fail(404, "foreign_or_missing_dimension", $"Referenced {expectedType} dimension was not found in tenant.");
+                }
+
+                if (dim.DimensionType != expectedType)
+                {
+                    return GlPostingOutcome.Fail(400, "dimension_type_mismatch", $"Dimension '{dim.Code}' is type {dim.DimensionType}, not {expectedType}.");
+                }
+
+                if (!allowInactive && dim.Status != MasterStatuses.Active)
+                {
+                    return GlPostingOutcome.Fail(400, "dimension_inactive", $"Dimension '{dim.Code}' is inactive.");
+                }
+
+                if (!allowInactive && !DimensionEligibilityEvaluator.IsEligible(dim, eligById.GetValueOrDefault(dimId)))
+                {
+                    return GlPostingOutcome.Fail(403, "dimension_entity_ineligible", $"Dimension '{dim.Code}' is not eligible for this legal entity.");
+                }
+            }
+        }
+
+        if (entityFlags?.RequireDepartmentOnPnl == true
+            && normalizedSourceModule is not (GlSourceModules.YearEnd or GlSourceModules.Reversal or GlSourceModules.OpeningBalance))
+        {
+            foreach (var line in cmd.Lines)
+            {
+                if (accounts.TryGetValue(line.AccountId, out var acc)
+                    && acc.AccountType is GlAccountTypes.Revenue or GlAccountTypes.Expense
+                    && !line.DepartmentId.HasValue)
+                {
+                    return GlPostingOutcome.Fail(400, "department_required_on_pnl",
+                        $"Department dimension is required on revenue/expense account '{acc.AccountCode}'.");
+                }
+            }
+        }
+
         if (validateOnly)
         {
             return GlPostingOutcome.Validated(period.PeriodCode);
@@ -516,7 +575,10 @@ public static class GlPostingKernel
                 CreditAmount: l.DebitAmount,
                 PartnerId: l.PartnerId,
                 ItemId: l.ItemId,
-                TaxCodeId: l.TaxCodeId))
+                TaxCodeId: l.TaxCodeId,
+                DepartmentId: l.DepartmentId,
+                BranchId: l.BranchId,
+                ProjectId: l.ProjectId))
             .ToList();
 
         var reason = cmd.Reason.Trim();
