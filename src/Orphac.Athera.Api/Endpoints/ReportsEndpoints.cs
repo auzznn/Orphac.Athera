@@ -35,6 +35,7 @@ public static partial class ReportsEndpoints
         MapApArCompletenessEndpoints(app);
         MapInventoryOperationsEndpoints(app);
         MapRecurringAllocationEndpoints(app);
+        MapBudgetEndpoints(app);
         var group = app.MapGroup("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/reports")
             .RequireAuthorization();
 

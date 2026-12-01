@@ -81,7 +81,13 @@ test.describe("S02 Organization Administration, Approvals, Audit and Outbox", ()
     // 3. Admin U2 returns to NUSA-JKT Admin, dispatches outbox, and revokes U3 cleanly (restoring default-deny state)
     await signInAs(page, "budi.santoso@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/admin`);
-    await page.getByRole("button", { name: /Proses Antrean Outbox|Process Outbox Queue/ }).click();
+    const dispatchBtn = page.getByRole("button", { name: /Proses Antrean Outbox|Process Outbox Queue/ });
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/outbox/dispatch") && r.request().method() === "POST"),
+      dispatchBtn.click(),
+    ]);
+    await expect(dispatchBtn).toBeEnabled();
+    await page.waitForLoadState("networkidle");
 
     const hendraRow = page
       .locator("tbody tr", { hasText: "hendra.wijaya@demo.athera.local" })

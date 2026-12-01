@@ -1,0 +1,63 @@
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261201141637_12758
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (11ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test e2e/s02-admin-approvals.spec.ts e2e/s07-valued-acceptance-inventory.spec.ts
+
+
+Running 3 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/s02-admin-approvals.spec.ts:31:3 › S02 Organization Administration, Approvals, Audit and Outbox › S02-E2E-01 U2 invites U3, U3 accepts token and gains NUSA-JKT, then U2 dispatches outbox and revokes U3 (45.3s)
+  ✓  2 [chromium] › e2e/s02-admin-approvals.spec.ts:96:3 › S02 Organization Administration, Approvals, Audit and Outbox › S02-E2E-02 U1 submits approval request, self-approval blocked in UI, and U2 approves independently (3.7s)
+  ✓  3 [chromium] › e2e/s07-valued-acceptance-inventory.spec.ts:76:3 › S07 Valued Acceptance, Moving-Average Inventory & Open GRNI › S07-E2E-01 Gate 2 closed-period block, preview-before-confirm moving-average recalculation, GRNI & inventory ledger (7.8s)
+
+
+  1) [chromium] › e2e/s02-admin-approvals.spec.ts:31:3 › S02 Organization Administration, Approvals, Audit and Outbox › S02-E2E-01 U2 invites U3, U3 accepts token and gains NUSA-JKT, then U2 dispatches outbox and revokes U3 
+
+    Test timeout of 45000ms exceeded.
+
+    Error: locator.click: Test timeout of 45000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: /Verifikasi Ulang Diperlukan|Re-authentication Required/ }).getByRole('button', { name: /^(Tutup|Close)$/ })
+
+
+       at step-up.ts:8
+
+       6 |   await dialog.getByLabel(/Kata Sandi Akun|Account Password/).fill(password);
+       7 |   await dialog.getByRole("button", { name: /^(Verifikasi|Verify)$/ }).click();
+    >  8 |   await dialog.getByRole("button", { name: /^(Tutup|Close)$/ }).click();
+         |                                                                 ^
+       9 |   await expect(dialog).not.toBeVisible();
+      10 |   await action.click();
+      11 | }
+        at confirmAndRetry (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/e2e/step-up.ts:8:65)
+        at /Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/e2e/s02-admin-approvals.spec.ts:89:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/s02-admin-approvals-S02-Or-e54c3-tches-outbox-and-revokes-U3-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/s02-admin-approvals-S02-Or-e54c3-tches-outbox-and-revokes-U3-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/s02-admin-approvals-S02-Or-e54c3-tches-outbox-and-revokes-U3-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/s02-admin-approvals-S02-Or-e54c3-tches-outbox-and-revokes-U3-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/s02-admin-approvals.spec.ts:31:3 › S02 Organization Administration, Approvals, Audit and Outbox › S02-E2E-01 U2 invites U3, U3 accepts token and gains NUSA-JKT, then U2 dispatches outbox and revokes U3 
+  2 passed (1.1m)

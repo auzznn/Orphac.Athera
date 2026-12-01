@@ -75,6 +75,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<AllocationSchedule> AllocationSchedules => Set<AllocationSchedule>();
     public DbSet<AllocationScheduleTarget> AllocationScheduleTargets => Set<AllocationScheduleTarget>();
     public DbSet<AllocationRun> AllocationRuns => Set<AllocationRun>();
+    public DbSet<BudgetVersion> BudgetVersions => Set<BudgetVersion>();
+    public DbSet<BudgetLine> BudgetLines => Set<BudgetLine>();
     public DbSet<JournalLine> JournalLines => Set<JournalLine>();
     public DbSet<JournalRequest> JournalRequests => Set<JournalRequest>();
     public DbSet<JournalRequestLine> JournalRequestLines => Set<JournalRequestLine>();
@@ -1012,6 +1014,55 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                 .HasPrincipalKey(a => new { a.TenantId, a.LegalEntityId, a.AccountId })
                 .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<BudgetVersion>(entity =>
+        {
+            entity.ToTable("budget_versions", "gl", t =>
+            {
+                t.HasCheckConstraint("ck_budget_versions_category", "category IN ('ORIGINAL', 'REVISED', 'FORECAST')");
+                t.HasCheckConstraint("ck_budget_versions_status", "status IN ('DRAFT', 'LOCKED')");
+                t.HasCheckConstraint("ck_budget_versions_year", "fiscal_year BETWEEN 2000 AND 2100");
+            });
+            entity.HasKey(x => x.BudgetVersionId);
+            entity.HasAlternateKey(x => new { x.TenantId, x.LegalEntityId, x.BudgetVersionId });
+            entity.Property(x => x.BudgetVersionId).HasColumnName("budget_version_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.FiscalYear).HasColumnName("fiscal_year").IsRequired();
+            entity.Property(x => x.Code).HasColumnName("code").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.Name).HasColumnName("name").HasMaxLength(120).IsRequired();
+            entity.Property(x => x.Category).HasColumnName("category").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.CreatedByUserId).HasColumnName("created_by_user_id").IsRequired();
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+            entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.FiscalYear, x.Code }).IsUnique();
+        });
+
+        builder.Entity<BudgetLine>(entity =>
+        {
+            entity.ToTable("budget_lines", "gl", t =>
+            {
+                t.HasCheckConstraint("ck_budget_lines_period", "period_number BETWEEN 1 AND 12");
+                t.HasCheckConstraint("ck_budget_lines_amount", "amount >= 0");
+            });
+            entity.HasKey(x => x.BudgetLineId);
+            entity.Property(x => x.BudgetLineId).HasColumnName("budget_line_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.BudgetVersionId).HasColumnName("budget_version_id").IsRequired();
+            entity.Property(x => x.AccountId).HasColumnName("account_id").IsRequired();
+            entity.Property(x => x.PeriodNumber).HasColumnName("period_number").IsRequired();
+            entity.Property(x => x.DepartmentId).HasColumnName("department_id");
+            entity.Property(x => x.BranchId).HasColumnName("branch_id");
+            entity.Property(x => x.ProjectId).HasColumnName("project_id");
+            entity.Property(x => x.Amount).HasColumnName("amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(240);
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.BudgetVersionId, x.AccountId, x.PeriodNumber });
+            entity.HasOne<BudgetVersion>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.BudgetVersionId })
+                .HasPrincipalKey(v => new { v.TenantId, v.LegalEntityId, v.BudgetVersionId }).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<StatisticalAccount>(entity =>

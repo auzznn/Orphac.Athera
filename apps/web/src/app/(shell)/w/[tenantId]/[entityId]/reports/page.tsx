@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { BudgetVsActualPanel } from "@/components/BudgetVsActualPanel";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -1712,6 +1713,9 @@ export default function AccountingReportsPage() {
             </div>
           )}
         </section>
+      )}
+      {tenantId && entityId && (
+        <BudgetVsActualPanel tenantId={tenantId} entityId={entityId} departmentId={selectedDepartmentId || undefined} />
       )}
     </div>
   );

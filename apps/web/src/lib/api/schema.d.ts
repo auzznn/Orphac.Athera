@@ -3172,6 +3172,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListBudgetVersions"];
+        put?: never;
+        post: operations["CreateBudgetVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/budgets/{budgetVersionId}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ReplaceBudgetLines"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/budgets/{budgetVersionId}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LockBudgetVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/reports/budget-vs-actual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetBudgetVsActualReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/overview": {
         parameters: {
             query?: never;
@@ -4085,6 +4149,86 @@ export interface components {
             withholdingTaxCodeId: null | string;
             lineNotes: null | string;
         };
+        BudgetLineInput: {
+            /** Format: uuid */
+            accountId: string;
+            /** Format: int32 */
+            periodNumber: number | string;
+            /** Format: double */
+            amount: number | string;
+            /** Format: uuid */
+            departmentId?: null | string;
+            /** Format: uuid */
+            branchId?: null | string;
+            /** Format: uuid */
+            projectId?: null | string;
+            notes?: null | string;
+        };
+        BudgetVersion: {
+            /** Format: uuid */
+            budgetVersionId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            /** Format: int32 */
+            fiscalYear?: number | string;
+            code?: string;
+            name?: string;
+            category?: string;
+            status?: string;
+            /** Format: uuid */
+            createdByUserId?: string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+            /** Format: date-time */
+            updatedAtUtc?: string;
+            /** Format: int64 */
+            version?: number | string;
+        };
+        BudgetVsActualReport: {
+            /** Format: uuid */
+            budgetVersionId: string;
+            budgetCode: string;
+            budgetName: string;
+            category: string;
+            /** Format: int32 */
+            fiscalYear: number | string;
+            /** Format: int32 */
+            fromPeriodNumber: number | string;
+            /** Format: int32 */
+            toPeriodNumber: number | string;
+            /** Format: double */
+            totalBudgetRevenue: number | string;
+            /** Format: double */
+            totalActualRevenue: number | string;
+            /** Format: double */
+            totalBudgetExpense: number | string;
+            /** Format: double */
+            totalActualExpense: number | string;
+            /** Format: double */
+            budgetNetIncome: number | string;
+            /** Format: double */
+            actualNetIncome: number | string;
+            /** Format: double */
+            netIncomeVariance: number | string;
+            rows: components["schemas"]["BudgetVsActualRow"][];
+        };
+        BudgetVsActualRow: {
+            /** Format: uuid */
+            accountId: string;
+            accountCode: string;
+            accountName: string;
+            accountType: string;
+            /** Format: double */
+            budgetAmount: number | string;
+            /** Format: double */
+            actualAmount: number | string;
+            /** Format: double */
+            favorableVariance: number | string;
+            /** Format: double */
+            variancePercent: null | number | string;
+        };
         BusinessDocumentItemDto: {
             /** Format: uuid */
             documentId: string;
@@ -4289,6 +4433,13 @@ export interface components {
             reason: string;
             /** Format: uuid */
             targetUserId?: null | string;
+        };
+        CreateBudgetVersionRequest: {
+            /** Format: int32 */
+            fiscalYear: number | string;
+            code: string;
+            name: string;
+            category: null | string;
         };
         CreateCreditNoteLineRequest: {
             /** Format: uuid */
@@ -21629,6 +21780,136 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AllocationRunResponse"];
+                };
+            };
+        };
+    };
+    ListBudgetVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetVersion"][];
+                };
+            };
+        };
+    };
+    CreateBudgetVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBudgetVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetVersion"];
+                };
+            };
+        };
+    };
+    ReplaceBudgetLines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                budgetVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetLineInput"][];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LockBudgetVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                budgetVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetVersion"];
+                };
+            };
+        };
+    };
+    GetBudgetVsActualReport: {
+        parameters: {
+            query: {
+                budgetVersionId: string;
+                fromPeriodNumber?: number | string;
+                toPeriodNumber?: number | string;
+                departmentId?: string;
+                branchId?: string;
+                projectId?: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetVsActualReport"];
                 };
             };
         };

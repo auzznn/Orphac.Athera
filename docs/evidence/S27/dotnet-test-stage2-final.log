@@ -1,0 +1,28 @@
+Test run for /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.UnitTests/bin/Debug/net10.0/Orphac.Athera.UnitTests.dll (.NETCoreApp,Version=v10.0)
+Test run for /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.IntegrationTests/bin/Debug/net10.0/Orphac.Athera.IntegrationTests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   116, Skipped:     0, Total:   116, Duration: 104 ms - Orphac.Athera.UnitTests.dll (net10.0)
+[xUnit.net 00:01:10.18]     Orphac.Athera.IntegrationTests.S12SalesOrdersPostgresTests.S12_PG_03_RuntimeDeleteDeniedSqlFreezeTriggersOd09CheckAndFourEyesConstraintEnforced [FAIL]
+  Failed Orphac.Athera.IntegrationTests.S12SalesOrdersPostgresTests.S12_PG_03_RuntimeDeleteDeniedSqlFreezeTriggersOd09CheckAndFourEyesConstraintEnforced [1 m 9 s]
+  Error Message:
+   Npgsql.NpgsqlException : Failed to connect to 127.0.0.1:55433
+---- System.TimeoutException : Timeout during connection attempt
+  Stack Trace:
+     at Npgsql.Internal.NpgsqlConnector.ConnectAsync(NpgsqlTimeout timeout, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.RawOpen(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.<Open>g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.<Open>g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.Internal.NpgsqlConnector.Open(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.OpenNewConnector(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.PoolingDataSource.<Get>g__RentAsync|33_0(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)
+   at Npgsql.NpgsqlConnection.<Open>g__OpenAsync|42_0(Boolean async, CancellationToken cancellationToken)
+   at Orphac.Athera.IntegrationTests.Infrastructure.PostgresTestDatabaseFixture.DisposeAsync() in /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.IntegrationTests/Infrastructure/PostgresTestDatabaseFixture.cs:line 158
+   at Orphac.Athera.IntegrationTests.Infrastructure.PostgresTestDatabaseFixture.DisposeAsync() in /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.IntegrationTests/Infrastructure/PostgresTestDatabaseFixture.cs:line 172
+   at Orphac.Athera.IntegrationTests.S12SalesOrdersPostgresTests.S12_PG_03_RuntimeDeleteDeniedSqlFreezeTriggersOd09CheckAndFourEyesConstraintEnforced() in /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.IntegrationTests/S12SalesOrdersPostgresTests.cs:line 294
+--- End of stack trace from previous location ---
+----- Inner Stack Trace -----
+
+
+Failed!  - Failed:     1, Passed:   188, Skipped:     0, Total:   189, Duration: 28 m 9 s - Orphac.Athera.IntegrationTests.dll (net10.0)

@@ -5148,6 +5148,141 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.ToTable("allocation_schedule_targets", "gl");
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.BudgetLine", b =>
+                {
+                    b.Property<Guid>("BudgetLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("budget_line_id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<Guid>("BudgetVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("budget_version_id");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("notes");
+
+                    b.Property<int>("PeriodNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("period_number");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("BudgetLineId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "BudgetVersionId", "AccountId", "PeriodNumber");
+
+                    b.ToTable("budget_lines", "gl", t =>
+                        {
+                            t.HasCheckConstraint("ck_budget_lines_amount", "amount >= 0");
+
+                            t.HasCheckConstraint("ck_budget_lines_period", "period_number BETWEEN 1 AND 12");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.BudgetVersion", b =>
+                {
+                    b.Property<Guid>("BudgetVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("budget_version_id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("category");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<int>("FiscalYear")
+                        .HasColumnType("integer")
+                        .HasColumnName("fiscal_year");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("version");
+
+                    b.HasKey("BudgetVersionId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "FiscalYear", "Code")
+                        .IsUnique();
+
+                    b.ToTable("budget_versions", "gl", t =>
+                        {
+                            t.HasCheckConstraint("ck_budget_versions_category", "category IN ('ORIGINAL', 'REVISED', 'FORECAST')");
+
+                            t.HasCheckConstraint("ck_budget_versions_status", "status IN ('DRAFT', 'LOCKED')");
+
+                            t.HasCheckConstraint("ck_budget_versions_year", "fiscal_year BETWEEN 2000 AND 2100");
+                        });
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.DimensionEntityEligibility", b =>
                 {
                     b.Property<Guid>("EligibilityId")
@@ -14182,6 +14317,16 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId", "ScheduleId")
                         .HasPrincipalKey("TenantId", "LegalEntityId", "ScheduleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.BudgetLine", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.BudgetVersion", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "BudgetVersionId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "BudgetVersionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
