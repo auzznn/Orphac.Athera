@@ -50,3 +50,4 @@
 | S25 | CODE_COMPLETE | PASS (T1) | PENDING | cd32086 | [S25 Evidence Packet](../evidence/S25/README.md); [S25 design](../design/slices/S25-design.md); [ATH-CR-017 (OD-04/10, delegated)](../decisions/ATH-CR-017-delegated-accounting-rulings.md) |
 | S26 | CODE_COMPLETE | PASS (T2) | PENDING | 92c9599 | [S26 Evidence Packet](../evidence/S26/README.md); [S26 design](../design/slices/S26-design.md) |
 | S27 | CODE_COMPLETE | PASS (Stage 2 gate) | PENDING | 7a8cae1 | [S27 Evidence Packet](../evidence/S27/README.md); [S27 design](../design/slices/S27-design.md) |
+| S28 | CODE_COMPLETE | PASS (T1) | PENDING | 2533284 | [S28 Evidence Packet](../evidence/S28/README.md); [S28 design](../design/slices/S28-design.md); [ATH-CR-017 (OD-18, delegated)](../decisions/ATH-CR-017-delegated-accounting-rulings.md) |
