@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DimensionsPanel } from "@/components/DimensionsPanel";
 import { OpeningBalances } from "@/components/OpeningBalances";
+import { RecurringAllocationsPanel } from "@/components/RecurringAllocationsPanel";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -1901,6 +1902,11 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               </div>
             </section>
           ) : null}
+          <RecurringAllocationsPanel
+            tenantId={tenantId}
+            entityId={entityId}
+            defaultPeriodId={periodsData.items.find((p) => p.status === "OPEN")?.periodId}
+          />
         </div>
       ) : null}
 

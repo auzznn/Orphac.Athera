@@ -67,6 +67,14 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<TaxCodeAttestation> TaxCodeAttestations => Set<TaxCodeAttestation>();
     public DbSet<DimensionValue> DimensionValues => Set<DimensionValue>();
     public DbSet<DimensionEntityEligibility> DimensionEntityEligibilities => Set<DimensionEntityEligibility>();
+    public DbSet<StatisticalAccount> StatisticalAccounts => Set<StatisticalAccount>();
+    public DbSet<StatisticalEntry> StatisticalEntries => Set<StatisticalEntry>();
+    public DbSet<RecurringJournalTemplate> RecurringJournalTemplates => Set<RecurringJournalTemplate>();
+    public DbSet<RecurringJournalTemplateLine> RecurringJournalTemplateLines => Set<RecurringJournalTemplateLine>();
+    public DbSet<RecurringJournalRun> RecurringJournalRuns => Set<RecurringJournalRun>();
+    public DbSet<AllocationSchedule> AllocationSchedules => Set<AllocationSchedule>();
+    public DbSet<AllocationScheduleTarget> AllocationScheduleTargets => Set<AllocationScheduleTarget>();
+    public DbSet<AllocationRun> AllocationRuns => Set<AllocationRun>();
     public DbSet<JournalLine> JournalLines => Set<JournalLine>();
     public DbSet<JournalRequest> JournalRequests => Set<JournalRequest>();
     public DbSet<JournalRequestLine> JournalRequestLines => Set<JournalRequestLine>();
@@ -1004,6 +1012,164 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                 .HasPrincipalKey(a => new { a.TenantId, a.LegalEntityId, a.AccountId })
                 .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<StatisticalAccount>(entity =>
+        {
+            entity.ToTable("statistical_accounts", "gl", t => t.HasCheckConstraint("ck_stat_accounts_status", "status IN ('ACTIVE', 'INACTIVE')"));
+            entity.HasKey(x => x.StatisticalAccountId);
+            entity.HasAlternateKey(x => new { x.TenantId, x.LegalEntityId, x.StatisticalAccountId });
+            entity.Property(x => x.StatisticalAccountId).HasColumnName("statistical_account_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.Code).HasColumnName("code").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.Name).HasColumnName("name").HasMaxLength(120).IsRequired();
+            entity.Property(x => x.UnitLabel).HasColumnName("unit_label").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.Code }).IsUnique();
+        });
+
+        builder.Entity<StatisticalEntry>(entity =>
+        {
+            entity.ToTable("statistical_entries", "gl", t => t.HasCheckConstraint("ck_stat_entries_qty", "quantity <> 0"));
+            entity.HasKey(x => x.StatisticalEntryId);
+            entity.Property(x => x.StatisticalEntryId).HasColumnName("statistical_entry_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.StatisticalAccountId).HasColumnName("statistical_account_id").IsRequired();
+            entity.Property(x => x.PeriodId).HasColumnName("period_id").IsRequired();
+            entity.Property(x => x.EntryDate).HasColumnName("entry_date").IsRequired();
+            entity.Property(x => x.DepartmentId).HasColumnName("department_id");
+            entity.Property(x => x.BranchId).HasColumnName("branch_id");
+            entity.Property(x => x.ProjectId).HasColumnName("project_id");
+            entity.Property(x => x.Quantity).HasColumnName("quantity").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.Description).HasColumnName("description").HasMaxLength(240).IsRequired();
+            entity.Property(x => x.CreatedByUserId).HasColumnName("created_by_user_id").IsRequired();
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.HasOne<StatisticalAccount>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.StatisticalAccountId })
+                .HasPrincipalKey(a => new { a.TenantId, a.LegalEntityId, a.StatisticalAccountId }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<RecurringJournalTemplate>(entity =>
+        {
+            entity.ToTable("recurring_journal_templates", "gl", t =>
+            {
+                t.HasCheckConstraint("ck_rec_tpl_cadence", "cadence IN ('MONTHLY', 'QUARTERLY')");
+                t.HasCheckConstraint("ck_rec_tpl_status", "status IN ('ACTIVE', 'INACTIVE')");
+            });
+            entity.HasKey(x => x.TemplateId);
+            entity.HasAlternateKey(x => new { x.TenantId, x.LegalEntityId, x.TemplateId });
+            entity.Property(x => x.TemplateId).HasColumnName("template_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.Code).HasColumnName("code").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.Name).HasColumnName("name").HasMaxLength(120).IsRequired();
+            entity.Property(x => x.Description).HasColumnName("description").HasMaxLength(300).IsRequired();
+            entity.Property(x => x.Cadence).HasColumnName("cadence").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.NextRunDate).HasColumnName("next_run_date").IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.CreatedByUserId).HasColumnName("created_by_user_id").IsRequired();
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+            entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.Code }).IsUnique();
+        });
+
+        builder.Entity<RecurringJournalTemplateLine>(entity =>
+        {
+            entity.ToTable("recurring_journal_template_lines", "gl");
+            entity.HasKey(x => x.TemplateLineId);
+            entity.Property(x => x.TemplateLineId).HasColumnName("template_line_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.TemplateId).HasColumnName("template_id").IsRequired();
+            entity.Property(x => x.LineNumber).HasColumnName("line_number").IsRequired();
+            entity.Property(x => x.AccountId).HasColumnName("account_id").IsRequired();
+            entity.Property(x => x.Description).HasColumnName("description").HasMaxLength(240);
+            entity.Property(x => x.DebitAmount).HasColumnName("debit_amount").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.CreditAmount).HasColumnName("credit_amount").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.DepartmentId).HasColumnName("department_id");
+            entity.Property(x => x.BranchId).HasColumnName("branch_id");
+            entity.Property(x => x.ProjectId).HasColumnName("project_id");
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.TemplateId, x.LineNumber }).IsUnique();
+            entity.HasOne<RecurringJournalTemplate>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.TemplateId })
+                .HasPrincipalKey(t => new { t.TenantId, t.LegalEntityId, t.TemplateId }).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<RecurringJournalRun>(entity =>
+        {
+            entity.ToTable("recurring_journal_runs", "gl");
+            entity.HasKey(x => x.RunId);
+            entity.Property(x => x.RunId).HasColumnName("run_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.TemplateId).HasColumnName("template_id").IsRequired();
+            entity.Property(x => x.PeriodId).HasColumnName("period_id").IsRequired();
+            entity.Property(x => x.JournalRequestId).HasColumnName("journal_request_id").IsRequired();
+            entity.Property(x => x.PostingDate).HasColumnName("posting_date").IsRequired();
+            entity.Property(x => x.TriggeredByUserId).HasColumnName("triggered_by_user_id").IsRequired();
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.TemplateId, x.PeriodId }).IsUnique();
+        });
+
+        builder.Entity<AllocationSchedule>(entity =>
+        {
+            entity.ToTable("allocation_schedules", "gl", t =>
+            {
+                t.HasCheckConstraint("ck_alloc_sched_mode", "weight_mode IN ('FIXED_PERCENT', 'STATISTICAL')");
+                t.HasCheckConstraint("ck_alloc_sched_status", "status IN ('ACTIVE', 'INACTIVE')");
+            });
+            entity.HasKey(x => x.ScheduleId);
+            entity.HasAlternateKey(x => new { x.TenantId, x.LegalEntityId, x.ScheduleId });
+            entity.Property(x => x.ScheduleId).HasColumnName("schedule_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.Code).HasColumnName("code").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.Name).HasColumnName("name").HasMaxLength(120).IsRequired();
+            entity.Property(x => x.SourceAccountId).HasColumnName("source_account_id").IsRequired();
+            entity.Property(x => x.SourceDepartmentId).HasColumnName("source_department_id");
+            entity.Property(x => x.WeightMode).HasColumnName("weight_mode").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.StatisticalAccountId).HasColumnName("statistical_account_id");
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.CreatedByUserId).HasColumnName("created_by_user_id").IsRequired();
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.Code }).IsUnique();
+        });
+
+        builder.Entity<AllocationScheduleTarget>(entity =>
+        {
+            entity.ToTable("allocation_schedule_targets", "gl");
+            entity.HasKey(x => x.TargetId);
+            entity.Property(x => x.TargetId).HasColumnName("target_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.ScheduleId).HasColumnName("schedule_id").IsRequired();
+            entity.Property(x => x.LineNumber).HasColumnName("line_number").IsRequired();
+            entity.Property(x => x.TargetAccountId).HasColumnName("target_account_id").IsRequired();
+            entity.Property(x => x.TargetDepartmentId).HasColumnName("target_department_id");
+            entity.Property(x => x.FixedWeightPercent).HasColumnName("fixed_weight_percent").HasColumnType("numeric(9,4)").IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.ScheduleId, x.LineNumber }).IsUnique();
+            entity.HasOne<AllocationSchedule>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.ScheduleId })
+                .HasPrincipalKey(s => new { s.TenantId, s.LegalEntityId, s.ScheduleId }).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<AllocationRun>(entity =>
+        {
+            entity.ToTable("allocation_runs", "gl");
+            entity.HasKey(x => x.RunId);
+            entity.Property(x => x.RunId).HasColumnName("run_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.ScheduleId).HasColumnName("schedule_id").IsRequired();
+            entity.Property(x => x.PeriodId).HasColumnName("period_id").IsRequired();
+            entity.Property(x => x.AllocatedAmount).HasColumnName("allocated_amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.JournalRequestId).HasColumnName("journal_request_id").IsRequired();
+            entity.Property(x => x.TriggeredByUserId).HasColumnName("triggered_by_user_id").IsRequired();
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.ScheduleId, x.PeriodId }).IsUnique();
         });
 
         builder.Entity<DimensionValue>(entity =>

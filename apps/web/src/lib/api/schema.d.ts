@@ -3076,6 +3076,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/statistical-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListStatisticalAccounts"];
+        put?: never;
+        post: operations["CreateStatisticalAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/statistical-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListStatisticalEntries"];
+        put?: never;
+        post: operations["CreateStatisticalEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/recurring-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListRecurringTemplates"];
+        put?: never;
+        post: operations["CreateRecurringTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/recurring-templates/{templateId}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RunRecurringTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/allocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListAllocationSchedules"];
+        put?: never;
+        post: operations["CreateAllocationSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/allocations/{scheduleId}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RunAllocationSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/overview": {
         parameters: {
             query?: never;
@@ -3547,6 +3643,62 @@ export interface components {
         };
         AllocateCustomerReceiptRequest: {
             allocations: components["schemas"]["ReceiptAllocationLineRequest"][];
+        };
+        AllocationRun: {
+            /** Format: uuid */
+            runId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            /** Format: uuid */
+            scheduleId?: string;
+            /** Format: uuid */
+            periodId?: string;
+            /** Format: double */
+            allocatedAmount?: number | string;
+            /** Format: uuid */
+            journalRequestId?: string;
+            /** Format: uuid */
+            triggeredByUserId?: string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+        };
+        AllocationRunResponse: {
+            run: components["schemas"]["AllocationRun"];
+            request: components["schemas"]["JournalRequest"];
+        };
+        AllocationSchedule: {
+            /** Format: uuid */
+            scheduleId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            code?: string;
+            name?: string;
+            /** Format: uuid */
+            sourceAccountId?: string;
+            /** Format: uuid */
+            sourceDepartmentId?: null | string;
+            weightMode?: string;
+            /** Format: uuid */
+            statisticalAccountId?: null | string;
+            status?: string;
+            /** Format: uuid */
+            createdByUserId?: string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+            /** Format: int64 */
+            version?: number | string;
+        };
+        AllocationTargetInput: {
+            /** Format: uuid */
+            targetAccountId: string;
+            /** Format: uuid */
+            targetDepartmentId: null | string;
+            /** Format: double */
+            fixedWeightPercent: number | string;
         };
         ApplyAdvanceRequest: {
             /** Format: uuid */
@@ -4119,6 +4271,18 @@ export interface components {
             /** Format: double */
             amount: number | string;
         };
+        CreateAllocationScheduleRequest: {
+            code: string;
+            name: string;
+            /** Format: uuid */
+            sourceAccountId: string;
+            /** Format: uuid */
+            sourceDepartmentId: null | string;
+            weightMode: string;
+            /** Format: uuid */
+            statisticalAccountId: null | string;
+            targets: components["schemas"]["AllocationTargetInput"][];
+        };
         CreateApprovalCaseRequest: {
             policyCode: string;
             targetPermissionCode: string;
@@ -4373,6 +4537,15 @@ export interface components {
             postingDate: string;
             reason: string;
         };
+        CreateRecurringTemplateRequest: {
+            code: string;
+            name: string;
+            description: string;
+            cadence: string;
+            /** Format: date */
+            nextRunDate: string;
+            lines: components["schemas"]["TemplateLineInput"][];
+        };
         CreateSalesOrderRequest: {
             /** Format: uuid */
             customerPartnerId: string;
@@ -4391,6 +4564,28 @@ export interface components {
         };
         CreateSoAmendmentRequest: {
             changeReason: string;
+        };
+        CreateStatisticalAccountRequest: {
+            code: string;
+            name: string;
+            unitLabel: string;
+        };
+        CreateStatisticalEntryRequest: {
+            /** Format: uuid */
+            statisticalAccountId: string;
+            /** Format: uuid */
+            periodId: string;
+            /** Format: date */
+            entryDate: string;
+            /** Format: uuid */
+            departmentId: null | string;
+            /** Format: uuid */
+            branchId: null | string;
+            /** Format: uuid */
+            projectId: null | string;
+            /** Format: double */
+            quantity: number | string;
+            description: string;
         };
         CreateStockCountRequest: {
             /** Format: uuid */
@@ -6141,6 +6336,44 @@ export interface components {
             /** Format: date-time */
             postedAtUtc: string;
         };
+        JournalRequest: {
+            /** Format: uuid */
+            journalRequestId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            reference?: string;
+            kind?: string;
+            status?: string;
+            /** Format: date */
+            postingDate?: string;
+            currencyCode?: string;
+            description?: string;
+            /** Format: double */
+            totalDebit?: number | string;
+            /** Format: date */
+            autoReverseOn?: null | string;
+            /** Format: uuid */
+            reversalOfJournalId?: null | string;
+            payloadHash?: string;
+            useAdjustmentPeriod?: boolean;
+            /** Format: uuid */
+            requestedByUserId?: string;
+            /** Format: date-time */
+            requestedAtUtc?: string;
+            /** Format: uuid */
+            decidedByUserId?: null | string;
+            /** Format: date-time */
+            decidedAtUtc?: null | string;
+            decisionReason?: null | string;
+            /** Format: uuid */
+            postedJournalId?: null | string;
+            /** Format: uuid */
+            autoReversalJournalId?: null | string;
+            /** Format: int64 */
+            version?: number | string;
+        };
         JournalRequestDetailDto: {
             /** Format: uuid */
             journalRequestId: string;
@@ -7690,6 +7923,53 @@ export interface components {
         RecoveryCodesResponse: {
             codes: string[];
         };
+        RecurringJournalRun: {
+            /** Format: uuid */
+            runId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            /** Format: uuid */
+            templateId?: string;
+            /** Format: uuid */
+            periodId?: string;
+            /** Format: uuid */
+            journalRequestId?: string;
+            /** Format: date */
+            postingDate?: string;
+            /** Format: uuid */
+            triggeredByUserId?: string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+        };
+        RecurringJournalTemplate: {
+            /** Format: uuid */
+            templateId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            code?: string;
+            name?: string;
+            description?: string;
+            cadence?: string;
+            /** Format: date */
+            nextRunDate?: string;
+            status?: string;
+            /** Format: uuid */
+            createdByUserId?: string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+            /** Format: date-time */
+            updatedAtUtc?: string;
+            /** Format: int64 */
+            version?: number | string;
+        };
+        RecurringRunResponse: {
+            run: components["schemas"]["RecurringJournalRun"];
+            request: components["schemas"]["JournalRequest"];
+        };
         RefundAdvanceRequest: {
             /** Format: double */
             amount: number | string;
@@ -7894,6 +8174,12 @@ export interface components {
         };
         RevokeSessionResponse: {
             revoked: boolean;
+        };
+        RunForPeriodRequest: {
+            /** Format: uuid */
+            periodId: string;
+            /** Format: date */
+            postingDate: string;
         };
         SalesCustomerOptionDto: {
             /** Format: uuid */
@@ -8397,6 +8683,49 @@ export interface components {
             accountType: string;
             /** Format: double */
             amount: number | string;
+        };
+        StatisticalAccount: {
+            /** Format: uuid */
+            statisticalAccountId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            code?: string;
+            name?: string;
+            unitLabel?: string;
+            status?: string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+            /** Format: int64 */
+            version?: number | string;
+        };
+        StatisticalEntry: {
+            /** Format: uuid */
+            statisticalEntryId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            /** Format: uuid */
+            statisticalAccountId?: string;
+            /** Format: uuid */
+            periodId?: string;
+            /** Format: date */
+            entryDate?: string;
+            /** Format: uuid */
+            departmentId?: null | string;
+            /** Format: uuid */
+            branchId?: null | string;
+            /** Format: uuid */
+            projectId?: null | string;
+            /** Format: double */
+            quantity?: number | string;
+            description?: string;
+            /** Format: uuid */
+            createdByUserId?: string;
+            /** Format: date-time */
+            createdAtUtc?: string;
         };
         StepUpRequest: {
             method: string;
@@ -9341,6 +9670,21 @@ export interface components {
             counterpartyNpwpSnapshot: null | string;
             /** Format: date */
             transactionDate: string;
+        };
+        TemplateLineInput: {
+            /** Format: uuid */
+            accountId: string;
+            description: null | string;
+            /** Format: double */
+            debitAmount: number | string;
+            /** Format: double */
+            creditAmount: number | string;
+            /** Format: uuid */
+            departmentId?: null | string;
+            /** Format: uuid */
+            branchId?: null | string;
+            /** Format: uuid */
+            projectId?: null | string;
         };
         TenantEntitiesResponse: {
             tenant: components["schemas"]["TenantSummaryDto"];
@@ -21027,6 +21371,264 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InventoryTransferOrder"];
+                };
+            };
+        };
+    };
+    ListStatisticalAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatisticalAccount"][];
+                };
+            };
+        };
+    };
+    CreateStatisticalAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStatisticalAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatisticalAccount"];
+                };
+            };
+        };
+    };
+    ListStatisticalEntries: {
+        parameters: {
+            query?: {
+                periodId?: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatisticalEntry"][];
+                };
+            };
+        };
+    };
+    CreateStatisticalEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStatisticalEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatisticalEntry"];
+                };
+            };
+        };
+    };
+    ListRecurringTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringJournalTemplate"][];
+                };
+            };
+        };
+    };
+    CreateRecurringTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRecurringTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringJournalTemplate"];
+                };
+            };
+        };
+    };
+    RunRecurringTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunForPeriodRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringRunResponse"];
+                };
+            };
+        };
+    };
+    ListAllocationSchedules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationSchedule"][];
+                };
+            };
+        };
+    };
+    CreateAllocationSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAllocationScheduleRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationSchedule"];
+                };
+            };
+        };
+    };
+    RunAllocationSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                scheduleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunForPeriodRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationRunResponse"];
                 };
             };
         };
