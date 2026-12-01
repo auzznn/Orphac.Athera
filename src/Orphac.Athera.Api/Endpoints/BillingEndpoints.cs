@@ -301,7 +301,7 @@ public static class BillingEndpoints
                     var unbilledQty = decimal.Round(billableDtos.Sum(x => x.RemainingBillableBaseQuantity), 6, MidpointRounding.AwayFromZero);
                     var openDrafts = invoices.Count(i => i.Status is CustomerInvoiceStatuses.Draft or CustomerInvoiceStatuses.Submitted);
                     var postedRev = decimal.Round(
-                        invoices.Where(i => i.Status == CustomerInvoiceStatuses.Posted)
+                        invoices.Where(i => i.Status == CustomerInvoiceStatuses.Posted && i.DocumentType != InvoiceDocumentTypes.Opening)
                             .Sum(i => i.DocumentType == InvoiceDocumentTypes.CreditNote ? -i.SubtotalAmount : i.SubtotalAmount),
                         2,
                         MidpointRounding.AwayFromZero);

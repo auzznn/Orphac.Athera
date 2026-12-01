@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Orphac.Athera.Modules.Platform;
+using Orphac.Athera.Modules.Partners;
+using Orphac.Athera.Modules.GeneralLedger;
 
 namespace Orphac.Athera.Modules.AccountsPayable;
 
@@ -175,6 +177,14 @@ public sealed class InvoiceMatchPolicy
         }
     }
 
+    public void ReviewExactMatch(DateTimeOffset nowUtc)
+    {
+        EnsurePublicSafeValues(PpTolerancePercent, PpToleranceAmount, DqTolerancePercent, DqToleranceBaseQty, BdWriteOffLimitAmount, BdWriteOffAccountId);
+        ReviewStatus = InvoiceMatchPolicyReviewStatuses.ReviewedInternal;
+        UpdatedAtUtc = nowUtc;
+        Version++;
+    }
+
     public static InvoiceMatchPolicy CreateSafeDefault(
         Guid policyId,
         Guid tenantId,
@@ -263,13 +273,14 @@ public sealed class InvoiceMatchPolicy
 public sealed class SupplierBill
 {
     public Guid SupplierBillId { get; private set; }
+    public Guid? OpeningRunLineId { get; private set; }
     public Guid TenantId { get; private set; }
     public Guid LegalEntityId { get; private set; }
     public string DraftCode { get; private set; } = string.Empty;
     public string? BillNumber { get; private set; }
     public string BillType { get; private set; } = SupplierBillTypes.PoThreeWayMatch;
-    public Guid PurchaseOrderId { get; private set; }
-    public Guid PurchaseOrderRevisionId { get; private set; }
+    public Guid? PurchaseOrderId { get; private set; }
+    public Guid? PurchaseOrderRevisionId { get; private set; }
     public string PoNumberSnapshot { get; private set; } = string.Empty;
     public Guid SupplierPartnerId { get; private set; }
     public string SupplierCodeSnapshot { get; private set; } = string.Empty;
@@ -317,6 +328,21 @@ public sealed class SupplierBill
     private SupplierBill()
     {
     }
+
+    internal static SupplierBill CreateOpening(Guid id, string number, OpeningRun run, OpeningRunLine line,
+        Partner supplier, Guid approver, DateTimeOffset nowUtc) =>
+        new()
+        {
+            SupplierBillId = id, TenantId = run.TenantId, LegalEntityId = run.LegalEntityId,
+            OpeningRunLineId = line.LineId, BillType = "OPENING", DraftCode = number, BillNumber = number,
+            SupplierPartnerId = supplier.PartnerId, SupplierCodeSnapshot = supplier.PartnerCode,
+            SupplierLegalNameSnapshot = supplier.LegalName, SupplierNpwpSnapshot = supplier.TaxRegistrationNpwp,
+            SupplierInvoiceNumber = line.ExternalReference!, InvoiceDate = line.DocumentDate!.Value, DueDate = line.DueDate!.Value,
+            DeclaredGrossAmount = line.Amount, ComputedGrossTotal = line.Amount, NetPayableAmount = line.Amount,
+            Status = SupplierBillStatuses.Approved, MatchStatus = "OPENING", ApprovalPolicyCode = "OPENING",
+            CreatedByUserId = run.CreatedByUserId, CreatedAtUtc = run.CreatedAtUtc, SubmittedByUserId = run.SubmittedByUserId,
+            SubmittedAtUtc = run.SubmittedAtUtc, ApprovedByUserId = approver, ApprovedAtUtc = nowUtc, UpdatedAtUtc = nowUtc, Version = 1
+        };
 
     public static SupplierBill CreateDraft(
         Guid supplierBillId,

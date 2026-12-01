@@ -13,7 +13,7 @@ using Orphac.Athera.Modules.Platform;
 
 namespace Orphac.Athera.Api.Endpoints;
 
-public static class ReportsEndpoints
+public static partial class ReportsEndpoints
 {
     private static readonly string[] ReadPermissions =
     [
@@ -30,6 +30,7 @@ public static class ReportsEndpoints
 
     public static void MapReportsEndpoints(this IEndpointRouteBuilder app)
     {
+        MapOpeningEndpoints(app);
         var group = app.MapGroup("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/reports")
             .RequireAuthorization();
 

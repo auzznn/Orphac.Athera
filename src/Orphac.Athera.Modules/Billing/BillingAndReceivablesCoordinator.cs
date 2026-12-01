@@ -880,7 +880,7 @@ public static class BillingAndReceivablesCoordinator
             InvoiceDocumentTypes.CreditNote,
             originalInvoice.InvoiceId,
             originalInvoice.InvoiceNumber,
-            originalInvoice.SalesOrderId,
+            originalInvoice.SalesOrderId!.Value,
             originalInvoice.SalesOrderNumberSnapshot,
             originalInvoice.CustomerPartnerId,
             originalInvoice.CustomerCodeSnapshot,

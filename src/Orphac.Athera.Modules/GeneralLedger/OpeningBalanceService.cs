@@ -1,4 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using Orphac.Athera.Modules.Audit;
+using Orphac.Athera.Modules.Billing;
+using Orphac.Athera.Modules.AccountsPayable;
+using Orphac.Athera.Modules.Inventory;
+using Orphac.Athera.Modules.Partners;
+using Orphac.Athera.Modules.Procurement;
+using Orphac.Athera.Modules.Catalog;
 using Orphac.Athera.Modules.Persistence;
 using Orphac.Athera.Modules.Platform;
 
@@ -37,6 +44,7 @@ public static class OpeningBalanceService
     public static async Task<ServiceError?> ReplaceLinesAsync(
         AtheraDbContext db, OpeningRun run, IReadOnlyList<OpeningRunLineInput> inputs, Guid tenantId, Guid entityId, DateTimeOffset nowUtc, CancellationToken ct)
     {
+        if (run.TenantId != tenantId || run.LegalEntityId != entityId) return new ServiceError(404, "opening_run_missing", "Run not found.");
         if (run.Status != OpeningRunStatuses.Draft)
         {
             return new ServiceError(409, "opening_run_not_draft", $"Lines can only be edited while the run is DRAFT (now {run.Status}).");
@@ -67,15 +75,23 @@ public static class OpeningBalanceService
                 input.PartnerId, input.ItemId, input.WarehouseId, input.AccountId,
                 input.ExternalReference, input.DocumentDate, input.DueDate,
                 input.Quantity ?? 0m, input.Amount ?? 0m, input.DebitAmount, input.CreditAmount,
-                input.Description, nowUtc));
+                input.Description, nowUtc, input.GoodsReceiptLineId, input.LotNumber));
         }
 
         await db.SaveChangesAsync(ct);
         return null;
     }
 
-    private static ServiceError? ValidateLine(string area, OpeningRunLineInput input, int index)
+    public static ServiceError? ValidateLine(string area, OpeningRunLineInput input, int index)
     {
+        if (new[] { input.Amount, input.DebitAmount, input.CreditAmount }.Any(v => v >= 100_000_000_000_000m || v < 0m) ||
+            input.Quantity >= 1_000_000_000_000m || input.Amount is { } a && a != decimal.Round(a, 2) ||
+            input.DebitAmount is { } d && d != decimal.Round(d, 2) ||
+            input.CreditAmount is { } c && c != decimal.Round(c, 2) ||
+            input.Quantity is { } q && q != decimal.Round(q, 4) ||
+            input.LotNumber?.Trim().Length > 48 || input.Description?.Trim().Length > 300 || input.ExternalReference?.Trim().Length > 100)
+            return new ServiceError(400, "opening_line_invalid", $"Line {index}: check precision and reference lengths.");
+
         switch (area)
         {
             case OpeningRunAreas.Gl:
@@ -86,7 +102,7 @@ public static class OpeningBalanceService
 
                 var debit = input.DebitAmount ?? 0m;
                 var credit = input.CreditAmount ?? 0m;
-                if ((debit > 0m) == (credit > 0m))
+                if (debit < 0m || credit < 0m || (debit > 0m) == (credit > 0m))
                 {
                     return new ServiceError(400, "opening_line_invalid", $"Line {index}: exactly one of debit or credit must be positive.");
                 }
@@ -94,7 +110,7 @@ public static class OpeningBalanceService
                 break;
             case OpeningRunAreas.Ar:
             case OpeningRunAreas.Ap:
-                if (input.PartnerId is null || string.IsNullOrWhiteSpace(input.ExternalReference) || input.DocumentDate is null || input.Amount is null or <= 0m)
+                if (input.PartnerId is null || string.IsNullOrWhiteSpace(input.ExternalReference) || input.DocumentDate is null || input.DueDate is null || input.DueDate < input.DocumentDate || input.ExternalReference.Trim().Length > (area == OpeningRunAreas.Ar ? 40 : 64) || input.Amount is null or <= 0m)
                 {
                     return new ServiceError(400, "opening_line_invalid", $"Line {index}: needs partner, external reference, document date and positive amount.");
                 }
@@ -102,14 +118,14 @@ public static class OpeningBalanceService
                 break;
             case OpeningRunAreas.Inventory:
             case OpeningRunAreas.Grni:
-                if (input.ItemId is null || input.WarehouseId is null || input.Quantity is null or <= 0m || input.Amount is null or < 0m)
+                if (input.ItemId is null || input.WarehouseId is null || input.Quantity is null or <= 0m || input.Amount is null or <= 0m)
                 {
-                    return new ServiceError(400, "opening_line_invalid", $"Line {index}: needs item, warehouse, positive quantity and non-negative value.");
+                    return new ServiceError(400, "opening_line_invalid", $"Line {index}: needs item, warehouse, positive quantity and value.");
                 }
 
-                if (area == OpeningRunAreas.Grni && input.PartnerId is null)
+                if (area == OpeningRunAreas.Grni && (input.PartnerId is null || input.GoodsReceiptLineId is null || string.IsNullOrWhiteSpace(input.ExternalReference)))
                 {
-                    return new ServiceError(400, "opening_line_invalid", $"Line {index}: GRNI lines need the supplier.");
+                    return new ServiceError(400, "opening_line_invalid", $"Line {index}: GRNI lines need the supplier, receipt line and delivery note.");
                 }
 
                 break;
@@ -158,7 +174,11 @@ public static class OpeningBalanceService
             .ToListAsync(ct);
 
         var entity = await db.LegalEntities.SingleAsync(e => e.TenantId == run.TenantId && e.LegalEntityId == run.LegalEntityId, ct);
+        if (entity.OperationalStatus != EntityOperationalStatuses.Cutover)
+            return new ServiceError(409, "entity_already_live", "Opening postings require cutover.");
         var openingEquity = await EnsureOpeningEquityAccountAsync(db, run.TenantId, run.LegalEntityId, nowUtc, ct);
+        if (openingEquity is null)
+            return new ServiceError(409, "opening_equity_invalid", "Account 3300 must be an active, postable equity control account.");
         var period = await CutoverPeriodAsync(db, run.TenantId, run.LegalEntityId, ct);
         if (period is null)
         {
@@ -169,8 +189,10 @@ public static class OpeningBalanceService
         {
             ServiceError? error = run.Area switch
             {
+                OpeningRunAreas.Ar or OpeningRunAreas.Ap => await PostOpenItemAsync(db, run, line, openingEquity, period, entity, approverUserId, nowUtc, ct),
+                OpeningRunAreas.Inventory or OpeningRunAreas.Grni => await PostStockLineAsync(db, run, line, openingEquity, period, entity, approverUserId, nowUtc, ct),
                 OpeningRunAreas.Gl => await PostGlLineAsync(db, run, line, openingEquity, period, entity, approverUserId, nowUtc, ct),
-                _ => new ServiceError(400, "opening_area_not_implemented", $"Area {run.Area} posting is not implemented yet."),
+                _ => new ServiceError(400, "opening_area_invalid", $"Unknown area {run.Area}."),
             };
             if (error is not null)
             {
@@ -180,6 +202,125 @@ public static class OpeningBalanceService
 
         run.MarkPosted(approverUserId, nowUtc);
         await db.SaveChangesAsync(ct);
+        return null;
+    }
+
+    private static async Task<ServiceError?> PostOpenItemAsync(
+        AtheraDbContext db, OpeningRun run, OpeningRunLine line, GlAccount equity, FinancialPeriod period,
+        LegalEntity entity, Guid actor, DateTimeOffset nowUtc, CancellationToken ct)
+    {
+        var ar = run.Area == OpeningRunAreas.Ar;
+        var partner = await db.Partners.SingleOrDefaultAsync(p => p.TenantId == run.TenantId && p.PartnerId == line.PartnerId, ct);
+        var profile = await db.PartnerEntityProfiles.SingleOrDefaultAsync(p => p.TenantId == run.TenantId &&
+            p.LegalEntityId == run.LegalEntityId && p.PartnerId == line.PartnerId, ct);
+        var eligible = partner is null ? (SupplierEligible: false, CustomerEligible: false) : PartnerEligibilityEvaluator.Evaluate(partner, profile);
+        if (partner is null || !(ar ? eligible.CustomerEligible : eligible.SupplierEligible))
+            return new ServiceError(404, "opening_partner_missing", $"Line {line.LineNumber}: eligible partner not found.");
+        if (line.DocumentDate is null || line.DocumentDate > period.StartDate || line.DueDate is null || line.DueDate < line.DocumentDate)
+            return new ServiceError(400, "opening_document_dates", $"Line {line.LineNumber}: check the original date and due date.");
+
+        var purpose = ar ? GlMappingPurposes.ArTradeControl : GlMappingPurposes.ApTradeControl;
+        var mapping = await db.AccountMappings.SingleOrDefaultAsync(m => m.TenantId == run.TenantId &&
+            m.LegalEntityId == run.LegalEntityId && m.PurposeCode == purpose, ct);
+        if (mapping is null || mapping.AccountId == equity.AccountId)
+            return new ServiceError(409, "opening_mapping_missing", $"Configure {purpose} before approving.");
+
+        var duplicate = ar
+            ? await db.CustomerInvoices.AnyAsync(i => i.TenantId == run.TenantId && i.LegalEntityId == run.LegalEntityId &&
+                i.InvoiceNumber == line.ExternalReference, ct)
+            : await db.SupplierBills.AnyAsync(b => b.TenantId == run.TenantId && b.LegalEntityId == run.LegalEntityId &&
+                b.SupplierPartnerId == line.PartnerId && b.SupplierInvoiceNumber == line.ExternalReference && b.Status != SupplierBillStatuses.Cancelled, ct);
+        if (duplicate) return new ServiceError(409, "opening_duplicate_reference", $"Line {line.LineNumber}: invoice reference already exists.");
+
+        var id = Guid.NewGuid();
+        var error = await PostOpeningJournalAsync(db, run, line, period, entity, [
+            new(mapping.AccountId, line.ExternalReference!, ar ? line.Amount : 0m, ar ? 0m : line.Amount, partner.PartnerId),
+            new(equity.AccountId, OpeningEquityAccountName, ar ? 0m : line.Amount, ar ? line.Amount : 0m)
+        ], actor, nowUtc, id, ct);
+        if (error is not null) return error;
+        var journal = await db.JournalEntries.SingleAsync(j => j.JournalId == line.JournalId, ct);
+        var year = period.StartDate.Year;
+        if (ar)
+        {
+            var invoice = CustomerInvoice.CreateOpening(id, run, line, partner, nowUtc);
+            var seq = await InventoryValuationService.IncrementEntityYearSequenceAsync(db, "ar.receivable_sequences", run.TenantId, run.LegalEntityId, year, ct);
+            var receivable = CustomerReceivable.Create(Guid.NewGuid(), run.TenantId, run.LegalEntityId, $"AR-{year}-{seq:D5}",
+                id, invoice.InvoiceNumber, partner.PartnerId, partner.PartnerCode, partner.LegalName, invoice.InvoiceDate,
+                invoice.DueDate, entity.FunctionalCurrencyCode, line.Amount, journal.JournalId, journal.JournalNumber, nowUtc);
+            invoice.MarkPosted(journal.JournalId, journal.JournalNumber, receivable.ReceivableId, null, actor, nowUtc);
+            db.CustomerInvoices.Add(invoice);
+            db.CustomerReceivables.Add(receivable);
+        }
+        else
+        {
+            var seq = await SupplierBillCoordinator.IncrementApYearSequenceAsync(db, "ap.payable_sequences", run.TenantId, run.LegalEntityId, year, ct);
+            var bill = SupplierBill.CreateOpening(id, $"OB-{year}-{seq:D5}", run, line, partner, actor, nowUtc);
+            bill.MarkPosted(journal.JournalId, $"opening:{line.LineId:D}", actor, nowUtc);
+            db.SupplierBills.Add(bill);
+            db.PayableItems.Add(PayableItem.Create(Guid.NewGuid(), run.TenantId, run.LegalEntityId, $"AP-{year}-{seq:D5}",
+                bill, journal.JournalId, period.StartDate, actor, nowUtc));
+        }
+        await db.SaveChangesAsync(ct);
+        return null;
+    }
+
+    private static async Task<ServiceError?> PostStockLineAsync(
+        AtheraDbContext db, OpeningRun run, OpeningRunLine line, GlAccount equity, FinancialPeriod period,
+        LegalEntity entity, Guid actor, DateTimeOffset nowUtc, CancellationToken ct)
+    {
+        var tid = run.TenantId;
+        var eid = run.LegalEntityId;
+        var item = await db.Items.SingleOrDefaultAsync(i => i.TenantId == tid && i.ItemId == line.ItemId, ct);
+        var policy = await db.ItemEntityPolicies.SingleOrDefaultAsync(i => i.TenantId == tid && i.LegalEntityId == eid && i.ItemId == line.ItemId, ct);
+        if (item is null || item.ItemKind != ItemKinds.StockedGood || ItemEligibilityEvaluator.Evaluate(item, policy) == (false, false))
+            return new ServiceError(404, "opening_stock_item_missing", "Eligible stocked item not found.");
+        var uom = await db.UnitsOfMeasure.SingleAsync(u => u.TenantId == tid && u.UomId == item.BaseUomId, ct);
+        if (decimal.Round(line.Quantity, uom.QuantityPrecisionScale) != line.Quantity || line.Quantity <= 0 || line.Amount <= 0)
+            return new ServiceError(400, "opening_stock_quantity", "Check the base-unit quantity and positive carrying value.");
+        var location = await (from l in db.WarehouseLocations
+            join w in db.Warehouses on l.WarehouseId equals w.WarehouseId
+            where l.TenantId == tid && l.LegalEntityId == eid && w.TenantId == tid && w.LegalEntityId == eid &&
+                w.WarehouseId == line.WarehouseId && l.Status == MasterStatuses.Active && w.Status == MasterStatuses.Active
+            orderby l.ZoneType == LocationZoneTypes.Storage descending, l.LocationCode select l).ToListAsync(ct);
+        var target = location.FirstOrDefault(l => InventoryAvailabilityService.IsZoneCompatibleWithStatus(l.ZoneType, StockStatuses.Unrestricted));
+        if (target is null) return new ServiceError(409, "opening_location_missing", "Select an active warehouse with an unrestricted storage location.");
+
+        if (run.Area == OpeningRunAreas.Grni)
+        {
+            var receipt = await (from l in db.GoodsReceiptLines join r in db.GoodsReceipts on l.GoodsReceiptId equals r.GoodsReceiptId
+                where l.TenantId == tid && l.LegalEntityId == eid && l.GoodsReceiptLineId == line.GoodsReceiptLineId && l.ItemId == line.ItemId &&
+                    r.TenantId == tid && r.LegalEntityId == eid && r.SupplierPartnerId == line.PartnerId &&
+                    r.SupplierDeliveryNoteNumber == line.ExternalReference!.ToUpper() && r.ReceivedDate <= period.StartDate
+                select r).SingleOrDefaultAsync(ct);
+            if (receipt is null) return new ServiceError(409, "opening_receipt_mismatch", "Supplier, item, delivery note and historical receipt line must agree.");
+            var accepted = await ReceiptAcceptanceCoordinator.AcceptReceiptAsync(db, new AcceptReceiptCommand(
+                tid, eid, entity.FunctionalCurrencyCode, receipt.GoodsReceiptId, $"opening:{line.LineId:D}",
+                period.StartDate, StockStatuses.Unrestricted, line.Description,
+                [new(line.GoodsReceiptLineId!.Value, line.Quantity, target.LocationId, line.LotNumber)], actor, nowUtc)
+                { OpeningLine = line }, ct);
+            if (!accepted.Succeeded) return new ServiceError(accepted.FailureHttpStatus, accepted.ErrorCode!, accepted.ErrorDetail!);
+            if (accepted.Acceptance!.TotalAcceptedAmount != line.Amount)
+                return new ServiceError(409, "opening_grni_value_mismatch", "Opening value differs from the historical PO receipt valuation.");
+            line.MarkPosted(accepted.GlJournal!.JournalId, accepted.Acceptance.ValuedAcceptanceId);
+            return null;
+        }
+
+        var mapping = await db.AccountMappings.SingleOrDefaultAsync(m => m.TenantId == tid && m.LegalEntityId == eid && m.PurposeCode == GlMappingPurposes.InventoryAsset, ct);
+        if (mapping is null || mapping.AccountId == equity.AccountId) return new ServiceError(409, "opening_mapping_missing", "Configure the inventory asset account.");
+        var locked = await InventoryValuationService.EnsureAndLockItemTargetsAsync(db, tid, eid, entity.FunctionalCurrencyCode, [(item.ItemId, item.BaseUomId)], nowUtc, ct);
+        var error = await PostOpeningJournalAsync(db, run, line, period, entity, [
+            new(mapping.AccountId, item.ItemCode, line.Amount, 0m, ItemId: item.ItemId),
+            new(equity.AccountId, OpeningEquityAccountName, 0m, line.Amount)
+        ], actor, nowUtc, null, ct);
+        if (error is not null) return error;
+        var input = new InventoryLineValuationInput(Guid.Empty, line.LineId, 1, item.ItemId, item.ItemCode, item.Name,
+            item.BaseUomId, uom.UomCode, line.Quantity, decimal.Round(line.Amount / line.Quantity, 6, MidpointRounding.AwayFromZero),
+            line.Amount, target.LocationId, line.LotNumber);
+        var result = await InventoryValuationService.PostAcceptedStockAndValuationAsync(db, locked, tid, eid, entity.FunctionalCurrencyCode,
+            period.StartDate, StockStatuses.Unrestricted, line.LineId, $"OB-{line.LineId:N}", $"opening:{line.LineId:D}",
+            line.Description, [(input, line.LineId)], line.JournalId, actor, nowUtc, ct, openingInventory: true);
+        if (!result.Succeeded) return new ServiceError(result.FailureHttpStatus, result.ErrorCode!, result.ErrorDetail!);
+        line.MarkPosted(line.JournalId!.Value, result.Movement!.StockMovementId);
         return null;
     }
 
@@ -194,16 +335,31 @@ public static class OpeningBalanceService
             return new ServiceError(404, "foreign_or_missing_account", $"Line {line.LineNumber}: account not found in this entity.");
         }
 
-        if (account.IsControlAccount)
+        if (account.IsControlAccount || await db.AccountMappings.AnyAsync(m => m.TenantId == run.TenantId && m.LegalEntityId == run.LegalEntityId &&
+            m.AccountId == account.AccountId && GlMappingPurposes.SubledgerControl.Contains(m.PurposeCode), ct))
         {
             return new ServiceError(409, "opening_control_account_blocked", $"Line {line.LineNumber}: control account '{account.AccountCode}' must be opened through its own area run, not the GL area.");
         }
 
+        if (line.PartnerId is { } partnerId)
+        {
+            var partner = await db.Partners.SingleOrDefaultAsync(p => p.TenantId == run.TenantId && p.PartnerId == partnerId, ct);
+            var profile = await db.PartnerEntityProfiles.SingleOrDefaultAsync(p => p.TenantId == run.TenantId && p.LegalEntityId == run.LegalEntityId && p.PartnerId == partnerId, ct);
+            if (partner is null || PartnerEligibilityEvaluator.Evaluate(partner, profile) == (false, false))
+                return new ServiceError(404, "opening_partner_missing", "Eligible partner not found.");
+        }
+        if (line.ItemId is { } itemId)
+        {
+            var item = await db.Items.SingleOrDefaultAsync(i => i.TenantId == run.TenantId && i.ItemId == itemId, ct);
+            var policy = await db.ItemEntityPolicies.SingleOrDefaultAsync(p => p.TenantId == run.TenantId && p.LegalEntityId == run.LegalEntityId && p.ItemId == itemId, ct);
+            if (item is null || ItemEligibilityEvaluator.Evaluate(item, policy) == (false, false))
+                return new ServiceError(404, "opening_item_missing", "Eligible item not found.");
+        }
         var debit = line.DebitAmount ?? 0m;
         var credit = line.CreditAmount ?? 0m;
         var lines = new List<GlJournalLineInput>
         {
-            new(account.AccountId, line.Description ?? "Saldo awal / Opening balance", debit, credit),
+            new(account.AccountId, line.Description ?? "Saldo awal / Opening balance", debit, credit, line.PartnerId, line.ItemId),
             new(openingEquity.AccountId, "Lawan saldo awal / Opening balance offset", credit, debit)
         };
 
@@ -246,8 +402,9 @@ public static class OpeningBalanceService
         bool ReconciliationsTie,
         bool NoOpenRuns,
         bool TaxReviewed,
+        bool MatchPolicyReviewed,
         IReadOnlyList<string> BlockingReasons,
-        IReadOnlyList<ControlReconciliationRow> Reconciliations);
+        IReadOnlyList<ControlReconciliationRow> Reconciliations, decimal EquityResidual);
 
     /// <summary>OD-07 attestation: insert-only evidence plus flips the code to REVIEWED_INTERNAL. Idempotent per code.</summary>
     public static async Task<ServiceError?> AttestTaxCodeAsync(
@@ -260,6 +417,10 @@ public static class OpeningBalanceService
             return new ServiceError(404, "tax_code_not_found", "Tax code not found in this entity.");
         }
 
+        if (code.Status != MasterStatuses.Active) return new ServiceError(409, "opening_tax_inactive", "Only active codes can be attested.");
+        if (code.ReviewStatus == Orphac.Athera.Modules.Tax.TaxReviewStatuses.ReviewedInternal &&
+            await db.TaxCodeAttestations.AnyAsync(a => a.TenantId == tenantId && a.LegalEntityId == entityId && a.TaxCodeId == taxCodeId, ct))
+            return null;
         db.TaxCodeAttestations.Add(TaxCodeAttestation.Create(
             Guid.NewGuid(), tenantId, entityId, taxCodeId, note, actorUserId, nowUtc));
         code.MarkReviewedInternal(nowUtc);
@@ -283,7 +444,8 @@ public static class OpeningBalanceService
 
         var unreviewedTax = await db.TaxCodes
             .Where(t => t.TenantId == tenantId && t.LegalEntityId == entityId
-                && t.Status == MasterStatuses.Active && t.ReviewStatus != Orphac.Athera.Modules.Tax.TaxReviewStatuses.ReviewedInternal)
+                && t.Status == MasterStatuses.Active && (t.ReviewStatus != Orphac.Athera.Modules.Tax.TaxReviewStatuses.ReviewedInternal ||
+                    !db.TaxCodeAttestations.Any(a => a.TenantId == tenantId && a.LegalEntityId == entityId && a.TaxCodeId == t.TaxCodeId)))
             .Select(t => t.Code)
             .ToListAsync(ct);
         var taxReviewed = unreviewedTax.Count == 0;
@@ -292,7 +454,17 @@ public static class OpeningBalanceService
             blocking.Add($"Kode pajak belum diatestasi: {string.Join(", ", unreviewedTax)}. / Tax codes not attested: {string.Join(", ", unreviewedTax)}.");
         }
 
-        var snapshot = await AccountingReportsService.BuildSnapshotAsync(db, tenantId, entityId, null, asOfDate, ct);
+        var period = await CutoverPeriodAsync(db, tenantId, entityId, ct);
+        if (period is null) blocking.Add("Periode cutover tidak tersedia / No eligible cutover period.");
+        var matchPolicyReviewed = await db.InvoiceMatchPolicies.AnyAsync(p => p.TenantId == tenantId && p.LegalEntityId == entityId &&
+            p.IsDefault && p.Status == MasterStatuses.Active && p.ReviewStatus == InvoiceMatchPolicyReviewStatuses.ReviewedInternal, ct);
+        if (!matchPolicyReviewed)
+            blocking.Add("Kebijakan pencocokan belum ditinjau / Active default match policy needs review.");
+        if (!await db.ApprovalPolicies.AnyAsync(p => p.TenantId == tenantId && p.LegalEntityId == entityId &&
+            p.IsActive && p.RequiresFourEyes && p.PolicyCode == ApPolicyDefaults.SupplierBillApprovalPolicyCode, ct))
+            blocking.Add("Kebijakan persetujuan belum tersedia / Four-eyes bill approval policy required.");
+        var snapshot = await AccountingReportsService.BuildSnapshotAsync(db, tenantId, entityId, period?.PeriodId, period?.EndDate ?? asOfDate, ct);
+        if (!snapshot.TrialBalance.IsBalanced) blocking.Add("Neraca saldo tidak seimbang / Opening trial balance is unbalanced.");
         var untied = snapshot.Reconciliations.Where(r => r.Status != "RECONCILED").ToList();
         var reconciliationsTie = untied.Count == 0;
         if (!reconciliationsTie)
@@ -301,12 +473,12 @@ public static class OpeningBalanceService
         }
 
         return new GoLiveEvaluation(
-            noOpenRuns && taxReviewed && reconciliationsTie,
+            blocking.Count == 0,
             reconciliationsTie,
             noOpenRuns,
-            taxReviewed,
+            taxReviewed, matchPolicyReviewed,
             blocking,
-            snapshot.Reconciliations);
+            snapshot.Reconciliations, snapshot.TrialBalance.Rows.Where(r => r.AccountCode == OpeningEquityAccountCode).Sum(r => r.EndingCredit - r.EndingDebit));
     }
 
     public static async Task<ServiceError?> GoLiveAsync(
@@ -325,6 +497,9 @@ public static class OpeningBalanceService
         }
 
         entity.GoLive(actorUserId, nowUtc);
+        db.AuditEvents.Add(AuditEvent.Append(Guid.NewGuid(), tenantId, entityId, actorUserId, "ENTITY_GO_LIVE",
+            "LEGAL_ENTITY", entityId.ToString("D"), "Opening balances approved for operational posting.",
+            System.Text.Json.JsonSerializer.Serialize(new { evaluation.EquityResidual, evaluation.Reconciliations }), nowUtc));
         await db.SaveChangesAsync(ct);
         return null;
     }
@@ -333,7 +508,7 @@ public static class OpeningBalanceService
     public static async Task<FinancialPeriod?> CutoverPeriodAsync(AtheraDbContext db, Guid tenantId, Guid entityId, CancellationToken ct)
     {
         var period = await db.FinancialPeriods
-            .Where(p => p.TenantId == tenantId && p.LegalEntityId == entityId && p.Status == FinancialPeriodStatuses.Open)
+            .Where(p => p.TenantId == tenantId && p.LegalEntityId == entityId && p.Status == FinancialPeriodStatuses.Open && p.PeriodNumber != 13)
             .OrderBy(p => p.StartDate)
             .FirstOrDefaultAsync(ct);
         if (period is null)
@@ -349,15 +524,15 @@ public static class OpeningBalanceService
         return hasOperational ? null : period;
     }
 
-    private static async Task<GlAccount> EnsureOpeningEquityAccountAsync(AtheraDbContext db, Guid tenantId, Guid entityId, DateTimeOffset nowUtc, CancellationToken ct)
+    private static async Task<GlAccount?> EnsureOpeningEquityAccountAsync(AtheraDbContext db, Guid tenantId, Guid entityId, DateTimeOffset nowUtc, CancellationToken ct)
     {
         var existing = await db.GlAccounts.SingleOrDefaultAsync(
             a => a.TenantId == tenantId && a.LegalEntityId == entityId && a.AccountCode == OpeningEquityAccountCode, ct);
         if (existing is not null)
         {
-            if (!existing.IsControlAccount)
+            if (!existing.IsControlAccount || existing.AccountType != GlAccountTypes.Equity || !existing.AllowPosting || existing.Status != MasterStatuses.Active)
             {
-                throw new InvalidOperationException($"opening_equity_not_control: Account {OpeningEquityAccountCode} exists but is not flagged as a control account; fix the chart before opening postings.");
+                return null;
             }
 
             return existing;
@@ -384,4 +559,6 @@ public sealed record OpeningRunLineInput(
     decimal? Amount,
     decimal? DebitAmount,
     decimal? CreditAmount,
-    string? Description);
+    string? Description,
+    Guid? GoodsReceiptLineId = null,
+    string? LotNumber = null);

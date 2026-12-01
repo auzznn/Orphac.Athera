@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { OpeningBalances } from "@/components/OpeningBalances";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -66,7 +67,7 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { useSessionUser } from "@/components/AppShell";
 import { formatIdr, formatJakartaDateTime } from "@/lib/i18n/messages";
 
-type FinanceTab = "journals" | "coa" | "tax";
+type FinanceTab = "journals" | "coa" | "tax" | "opening";
 
 interface DraftLine {
   key: string;
@@ -830,7 +831,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   }
 
   function handleTabKeyDown(e: React.KeyboardEvent, current: FinanceTab) {
-    const order: FinanceTab[] = ["journals", "coa", "tax"];
+    const order: FinanceTab[] = ["journals", "coa", "tax", "opening"];
     const idx = order.indexOf(current);
     let nextTab: FinanceTab | null = null;
     if (e.key === "ArrowRight") {
@@ -1009,7 +1010,27 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           <CalendarClock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{t.finance.tabPeriodsTax}</span>
         </button>
+        <button
+          id="tab-btn-opening"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "opening"}
+          aria-controls="panel-opening"
+          onClick={() => setActiveTab("opening")}
+          onKeyDown={(e) => handleTabKeyDown(e, "opening")}
+          className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${
+            activeTab === "opening"
+              ? "border-b-2 border-cobalt text-ink"
+              : "border-b-2 border-transparent text-pebble hover:text-ink"
+          }`}
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span>{locale === "id-ID" ? "Saldo Awal" : "Opening Balances"}</span>
+        </button>
       </div>
+
+      {activeTab === "opening" && <OpeningBalances tenantId={tenantId} entityId={entityId} actor={user.userId}
+        accounts={accountsData.items} permissions={detail.effectivePermissions} />}
 
       {activeTab === "journals" ? (
         <div id="panel-journals" role="tabpanel" aria-labelledby="tab-btn-journals" className="space-y-6">

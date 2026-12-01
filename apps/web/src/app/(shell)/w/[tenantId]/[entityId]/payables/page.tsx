@@ -287,6 +287,7 @@ export default function PayablesPage() {
 
   function handleEditDraft(detail: SupplierBillDetailResponse) {
     const b = detail.bill;
+    if (!b.purchaseOrderId) return;
     const firstLine = detail.lines[0];
     setEditingBillState({ billId: b.supplierBillId, draftLabel: b.billNumber ?? b.draftCode });
     setSelectedPoId(b.purchaseOrderId);

@@ -1765,7 +1765,7 @@ public static class SupplierBillCoordinator
             .SingleOrDefault();
     }
 
-    private static async Task<long> IncrementApYearSequenceAsync(
+    internal static async Task<long> IncrementApYearSequenceAsync(
         AtheraDbContext db,
         string tableName,
         Guid tenantId,

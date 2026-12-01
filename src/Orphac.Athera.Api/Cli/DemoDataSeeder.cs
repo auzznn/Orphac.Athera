@@ -337,6 +337,7 @@ public static partial class DemoDataSeeder
             ct);
 
         // S04 financial configuration fixtures (CoA, periods, mappings, OD-07 configurable tax rules, sample journal)
+        await EnsureCutoverDemoAsync(db, nusaId, u2Id, u4Id, nowUtc, ct);
         await EnsureFinanceConfigurationAsync(db, nusaId, nusaJktId, u2Id, "IDR", seedInitialJournal: true, nowUtc, ct);
         await EnsureFinanceConfigurationAsync(db, nusaId, nusaSbyId, u2Id, "IDR", seedInitialJournal: true, nowUtc, ct);
         await EnsureFinanceConfigurationAsync(db, smdrId, smdrBdgId, u2Id, "IDR", seedInitialJournal: true, nowUtc, ct);
@@ -583,6 +584,32 @@ public static partial class DemoDataSeeder
         return tenant.TenantId;
     }
 
+    private static async Task EnsureCutoverDemoAsync(AtheraDbContext db, Guid tenant, Guid preparer, Guid approver, DateTimeOffset now, CancellationToken ct)
+    {
+        var entity = await EnsureEntityAsync(db, Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa122"), tenant,
+            "NUSA-OPEN", "PT Nusantara · Simulasi Saldo Awal", "01.234.567.8-022.000", now, ct, EntityOperationalStatuses.Cutover);
+        foreach (var actor in new[] { preparer, approver })
+            foreach (var permission in new[] { PermissionCodes.WorkspaceView, PermissionCodes.FinanceRead, PermissionCodes.FinanceOpeningApprove })
+                await EnsureGrantAsync(db, tenant, entity, actor, permission, now, ct);
+        foreach (var permission in new[] { PermissionCodes.FinanceOpeningPrepare, PermissionCodes.FinanceTaxManage, PermissionCodes.ApApprove, PermissionCodes.FinanceJournalPost })
+            await EnsureGrantAsync(db, tenant, entity, preparer, permission, now, ct);
+        await EnsureGrantAsync(db, tenant, entity, approver, PermissionCodes.FinanceJournalApprove, now, ct);
+        await EnsureApprovalPolicyAsync(db, tenant, entity, ApPolicyDefaults.SupplierBillApprovalPolicyCode, "Supplier bill approval", true, false, now, ct);
+        await SupplierBillCoordinator.EnsureDefaultMatchPolicyAsync(db, tenant, entity, now, ct);
+        await EnsureFinanceConfigurationAsync(db, tenant, entity, preparer, "IDR", false, now, ct);
+        await InventoryAvailabilityService.EnsureDefaultWarehouseAndLocationsAsync(db, tenant, entity, now, ct);
+        if (!await db.OpeningRuns.AnyAsync(r => r.TenantId == tenant && r.LegalEntityId == entity, ct) &&
+            await db.LegalEntities.AnyAsync(e => e.LegalEntityId == entity && e.OperationalStatus == EntityOperationalStatuses.Cutover, ct))
+        {
+            var run = OpeningRun.Create(Guid.NewGuid(), tenant, entity, OpeningRunAreas.Gl, "Kas awal / Opening cash", preparer, now);
+            var cash = await db.GlAccounts.SingleAsync(a => a.TenantId == tenant && a.LegalEntityId == entity && a.AccountCode == "1110", ct);
+            db.OpeningRuns.Add(run);
+            db.OpeningRunLines.Add(OpeningRunLine.Create(Guid.NewGuid(), tenant, entity, run.RunId, 1, null, null, null, cash.AccountId,
+                null, null, null, 0m, 0m, 1000000m, null, "Kas awal / Opening cash", now));
+            await db.SaveChangesAsync(ct);
+        }
+    }
+
     private static async Task<Guid> EnsureEntityAsync(
         AtheraDbContext db,
         Guid defaultEntityId,
@@ -591,7 +618,8 @@ public static partial class DemoDataSeeder
         string name,
         string npwp,
         DateTimeOffset nowUtc,
-        CancellationToken ct)
+        CancellationToken ct,
+        string operationalStatus = EntityOperationalStatuses.Live)
     {
         var existing = await db.LegalEntities.SingleOrDefaultAsync(
             e => e.TenantId == tenantId && e.Code == code,
@@ -610,7 +638,7 @@ public static partial class DemoDataSeeder
             "IDR",
             "ID",
             "Asia/Jakarta",
-            nowUtc);
+            nowUtc, operationalStatus);
         db.LegalEntities.Add(entity);
         await db.SaveChangesAsync(ct);
         return entity.LegalEntityId;

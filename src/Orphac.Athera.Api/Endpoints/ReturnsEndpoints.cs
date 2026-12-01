@@ -864,7 +864,7 @@ internal static class ReturnsEndpoints
 
         // 3. Queued M3/M5/M6 valued billed lines
         var postedBills = await db.SupplierBills.AsNoTracking()
-            .Where(b => b.TenantId == tenantId && b.LegalEntityId == entityId && b.Status == SupplierBillStatuses.Posted)
+            .Where(b => b.TenantId == tenantId && b.LegalEntityId == entityId && b.Status == SupplierBillStatuses.Posted && b.PurchaseOrderId.HasValue)
             .ToListAsync(ct);
         var postedBillIds = postedBills.Select(b => b.SupplierBillId).ToList();
         var billedLinesRaw = postedBillIds.Count == 0
@@ -936,7 +936,7 @@ internal static class ReturnsEndpoints
 
         var poIds = dockRejectedGrLines.Select(l => l.PurchaseOrderId)
             .Concat(accrualMap.Values.Select(a => a.PurchaseOrderId))
-            .Concat(postedBills.Select(b => b.PurchaseOrderId))
+            .Concat(postedBills.Select(b => b.PurchaseOrderId!.Value))
             .Concat(replacementsRaw.Select(r => r.PurchaseOrderId))
             .Distinct()
             .ToList();
@@ -1110,7 +1110,7 @@ internal static class ReturnsEndpoints
                 var pay = payableByBill[bl.SupplierBillId];
                 var grLine = grLinesLookup.GetValueOrDefault(bl.GoodsReceiptLineId);
                 var gr = grLine is not null ? grMap.GetValueOrDefault(grLine.GoodsReceiptId) : null;
-                var po = poMap[bill.PurchaseOrderId];
+                var po = poMap[bill.PurchaseOrderId!.Value];
                 var priorCred = creditedMap.GetValueOrDefault(bl.SupplierBillLineId, 0m);
                 var inFlightCred = inFlightM3Map.GetValueOrDefault(bl.SupplierBillLineId, 0m);
                 var remQty = Math.Max(0m, decimal.Round(bl.BilledBaseQuantity - priorCred - inFlightCred, 6, MidpointRounding.AwayFromZero));

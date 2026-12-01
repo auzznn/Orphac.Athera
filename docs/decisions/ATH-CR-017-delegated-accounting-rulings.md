@@ -81,3 +81,7 @@ Effect: CR-015 no longer blocks engineering. Real business data stays blocked un
 - **Lines overruled or amended:** `____________________`
 - **Date:** `____________________`
 - **Signature:** `____________________`
+
+### 2026-12-01 · OD-11 historical GRNI (delegated accounting ruling)
+
+Opening GRNI must identify a historical unvalued receipt line linked to the approved PO and revision. Record the supplier delivery note and quantity against that PO before submitting the opening. An independent opening approver values the remaining quantity at the documented PO cost at cutover. A mismatch in supplier, item, quantity, value or receipt evidence blocks approval. The resulting receipt accrual is the source for ordinary three-way matching. Exclude these quantities and values from the paid inventory opening. Owner acceptance remains pending.

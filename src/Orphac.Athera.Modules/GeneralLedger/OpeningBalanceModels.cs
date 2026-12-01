@@ -1,4 +1,5 @@
 using Orphac.Athera.Modules.Platform;
+using System.Text.Json.Serialization;
 
 namespace Orphac.Athera.Modules.GeneralLedger;
 
@@ -135,14 +136,20 @@ public sealed class OpeningRunLine
     public int LineNumber { get; private set; }
     public Guid? PartnerId { get; private set; }
     public Guid? ItemId { get; private set; }
+    public Guid? GoodsReceiptLineId { get; private set; }
+    public string? LotNumber { get; private set; }
     public Guid? WarehouseId { get; private set; }
     public Guid? AccountId { get; private set; }
     public string? ExternalReference { get; private set; }
     public DateOnly? DocumentDate { get; private set; }
     public DateOnly? DueDate { get; private set; }
+    [JsonNumberHandling(JsonNumberHandling.WriteAsString | JsonNumberHandling.AllowReadingFromString)]
     public decimal Quantity { get; private set; }
+    [JsonNumberHandling(JsonNumberHandling.WriteAsString | JsonNumberHandling.AllowReadingFromString)]
     public decimal Amount { get; private set; }
+    [JsonNumberHandling(JsonNumberHandling.WriteAsString | JsonNumberHandling.AllowReadingFromString)]
     public decimal? DebitAmount { get; private set; }
+    [JsonNumberHandling(JsonNumberHandling.WriteAsString | JsonNumberHandling.AllowReadingFromString)]
     public decimal? CreditAmount { get; private set; }
     public string? Description { get; private set; }
     public Guid? JournalId { get; private set; }
@@ -156,7 +163,7 @@ public sealed class OpeningRunLine
         Guid? partnerId, Guid? itemId, Guid? warehouseId, Guid? accountId,
         string? externalReference, DateOnly? documentDate, DateOnly? dueDate,
         decimal quantity, decimal amount, decimal? debitAmount, decimal? creditAmount,
-        string? description, DateTimeOffset nowUtc)
+        string? description, DateTimeOffset nowUtc, Guid? goodsReceiptLineId = null, string? lotNumber = null)
     {
         return new OpeningRunLine
         {
@@ -166,6 +173,7 @@ public sealed class OpeningRunLine
             RunId = GuardValidation.RequireNonEmptyGuid(runId, nameof(runId)),
             LineNumber = lineNumber,
             PartnerId = partnerId,
+            GoodsReceiptLineId = goodsReceiptLineId, LotNumber = lotNumber?.Trim(),
             ItemId = itemId,
             WarehouseId = warehouseId,
             AccountId = accountId,

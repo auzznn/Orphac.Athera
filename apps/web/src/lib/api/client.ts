@@ -4119,3 +4119,36 @@ export async function fetchSecurityEvents(): Promise<SecurityEventListResponse> 
   if (error || !data) throw extractProblemError(error, (response as Response).status);
   return data;
 }
+
+// The generated client preserves decimal request strings through to ASP.NET's decimal binder.
+export function openingApi(tenantId: string, entityId: string) {
+  const base = "/api/workspaces/{tenantId}/entities/{entityId}/finance/opening" as const;
+  const path = { tenantId, entityId };
+  const get = { params: { path }, cache: "no-store" as const };
+  const headers = async () => ({ "X-CSRF-Token": await ensureCsrfToken() });
+  async function result<T>(request: Promise<{ response: Response; error?: unknown; data?: T }>) {
+    const response = await request;
+    if (!response.response.ok) {
+      handleCsrfFailure(response.response.status);
+      throw extractProblemError(response.error, response.response.status);
+    }
+    return response.data!;
+  }
+  return {
+    status: () => result(rawClient.GET(`${base}/status`, get)),
+    runs: () => result(rawClient.GET(`${base}/runs`, get)),
+    run: (runId: string) => result(rawClient.GET(`${base}/runs/{runId}`, { ...get, params: { path: { ...path, runId } } })),
+    choices: (area: string) => result(rawClient.GET(`${base}/choices/{area}`, { ...get, params: { path: { ...path, area } } })),
+    create: async (area: string) => result(rawClient.POST(`${base}/runs`, { ...get, headers: await headers(), body: { area, notes: null } })),
+    save: async (runId: string, lines: components["schemas"]["OpeningRunLineInput"][]) =>
+      result(rawClient.PUT(`${base}/runs/{runId}/lines`, { params: { path: { ...path, runId } }, headers: await headers(), body: lines })),
+    transition: async (runId: string, action: "submit" | "approve" | "redraft") => result(rawClient.POST(
+      `${base}/runs/{runId}/${action}`, { params: { path: { ...path, runId } }, headers: await headers() })),
+    reject: async (runId: string, note: string) => result(rawClient.POST(`${base}/runs/{runId}/reject`,
+      { params: { path: { ...path, runId } }, headers: await headers(), body: { note } })),
+    attest: async (taxCodeId: string, note: string) => result(rawClient.POST(`${base}/tax-codes/{taxCodeId}/attest`,
+      { params: { path: { ...path, taxCodeId } }, headers: await headers(), body: { note } })),
+    reviewMatch: async (note: string) => result(rawClient.POST(`${base}/match-policy/review`, { ...get, headers: await headers(), body: { note } })),
+    goLive: async () => result(rawClient.POST(`${base}/go-live`, { ...get, headers: await headers() })),
+  };
+}

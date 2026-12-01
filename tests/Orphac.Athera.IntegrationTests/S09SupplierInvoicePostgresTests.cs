@@ -20,7 +20,7 @@ using Orphac.Athera.Modules.Tax;
 
 namespace Orphac.Athera.IntegrationTests;
 
-public sealed class S09SupplierInvoicePostgresTests
+public sealed partial class S09SupplierInvoicePostgresTests
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -758,9 +758,28 @@ public sealed class S09SupplierInvoicePostgresTests
         string deliveryNote,
         string idempBase)
     {
-        var procBase = $"/api/workspaces/{tenantId:D}/entities/{entityId:D}/procurement";
+        var (approved, poLine, grn) = await ReleaseDockStockAsync(buyer, controller, tenantId, entityId, supplierId, itemId,
+            uomId, qty, unitPrice, date, deliveryNote, idempBase);
         var rcvBase = $"/api/workspaces/{tenantId:D}/entities/{entityId:D}/receiving";
         var apBase = $"/api/workspaces/{tenantId:D}/entities/{entityId:D}/payables";
+
+        var accRes = await buyer.PostAsJsonAsync($"{rcvBase}/receipts/{grn.GoodsReceiptId:D}/accept", new AcceptReceiptRequest(
+            $"{idempBase}-acc", date, StockStatuses.Unrestricted, "Gate 2 acceptance",
+            [new AcceptReceiptLineRequest(grn.Lines[0].GoodsReceiptLineId, qty)]));
+        Assert.Equal(HttpStatusCode.Created, accRes.StatusCode);
+
+        var overview = (await (await controller.GetAsync($"{apBase}/overview"))
+            .Content.ReadFromJsonAsync<PayablesOverviewResponse>(JsonOptions))!;
+        var accLine = overview.EligibleAccrualLines.Single(l => l.PoLineId == poLine.PoLineId);
+        return (approved, poLine, accLine);
+    }
+
+    private static async Task<(PurchaseOrderDetailDto, PurchaseOrderLineDto, GoodsReceiptDetailDto)> ReleaseDockStockAsync(
+        HttpClient buyer, HttpClient controller, Guid tenantId, Guid entityId, Guid supplierId, Guid itemId, Guid uomId,
+        decimal qty, decimal unitPrice, DateOnly date, string deliveryNote, string idempBase)
+    {
+        var procBase = $"/api/workspaces/{tenantId:D}/entities/{entityId:D}/procurement";
+        var rcvBase = $"/api/workspaces/{tenantId:D}/entities/{entityId:D}/receiving";
 
         var createRes = await buyer.PostAsJsonAsync($"{procBase}/purchase-orders", new CreatePurchaseOrderRequest(
             supplierId, "IDR", date, date.AddDays(14), "Gudang Jakarta", 30, null, null,
@@ -788,15 +807,7 @@ public sealed class S09SupplierInvoicePostgresTests
             $"{rcvBase}/receipts/{grn.GoodsReceiptId:D}/lines/{grn.Lines[0].GoodsReceiptLineId:D}/dock-checks",
             new RecordDockCheckRequest($"{idempBase}-dc", 0m, 0m, qty, 0m, DiscrepancyReasonCodes.None, "Released", null))).StatusCode);
 
-        var accRes = await buyer.PostAsJsonAsync($"{rcvBase}/receipts/{grn.GoodsReceiptId:D}/accept", new AcceptReceiptRequest(
-            $"{idempBase}-acc", date, StockStatuses.Unrestricted, "Gate 2 acceptance",
-            [new AcceptReceiptLineRequest(grn.Lines[0].GoodsReceiptLineId, qty)]));
-        Assert.Equal(HttpStatusCode.Created, accRes.StatusCode);
-
-        var overview = (await (await controller.GetAsync($"{apBase}/overview"))
-            .Content.ReadFromJsonAsync<PayablesOverviewResponse>(JsonOptions))!;
-        var accLine = overview.EligibleAccrualLines.Single(l => l.PoLineId == poLine.PoLineId);
-        return (approved, poLine, accLine);
+        return (approved, poLine, grn);
     }
 
     private static async Task<S09SeedWorld> SeedWorldAsync(PostgresTestDatabaseFixture fx, bool seedPostedBill)

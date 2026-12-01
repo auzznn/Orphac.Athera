@@ -1,6 +1,6 @@
 # S22 — Opening Balances, Cutover and Go-Live Gate
 
-Status: IN PROGRESS (backend backbone built, see continuation state below). Rulings: ATH-CR-017 OD-11 ("opening balances enter as approved opening documents that must tie to the opening trial balance before the first period opens") and CR-015-4 (real data blocked until go-live gate, tax review, Owner acceptance).
+Status: CODE_COMPLETE (Stage 1 gate passed; PO acceptance pending). Rulings: ATH-CR-017 OD-11 ("opening balances enter as approved opening documents that must tie to the opening trial balance before the first period opens") and CR-015-4 (real data blocked until go-live gate, tax review, Owner acceptance).
 
 ## Problem
 
@@ -79,37 +79,13 @@ Finance page new tab "Saldo Awal / Opening Balances": area cards with run lists,
 - Return-to-cutover (irreversible v1).
 
 
-## Implementation deltas (2026-11-30, as built)
+## Implementation deltas (2026-11-30 – 2026-12-01, as built)
 
-1. No `opening_equity` flag column: account 3300 is a normal control account (`IsControlAccount = true`), which blocks manual journals with zero kernel change. `OpeningBalanceService.EnsureOpeningEquityAccountAsync` lazy-creates it (control-flagged) on first opening posting and refuses to use one that is not control-flagged.
-2. No entity-creation API exists; entities are provisioned by seeding only. `LegalEntity.Create` therefore takes optional `operationalStatus`, defaulting to LIVE so all existing seed/tests are undisturbed; cutover entities are provisioned explicitly. When an entity-provisioning endpoint arrives it must default to CUTOVER. The M26 backfill marks every entity that already has journals LIVE.
-3. Kernel cutover gate exempts `OPENING_BALANCE` and `GL_REVERSAL` (corrections of opening errors during cutover).
-4. Tax attestation reuses the existing `TaxCode.ReviewStatus` field: attesting inserts insert-only evidence in `tax.tax_code_attestations` and flips the code to `REVIEWED_INTERNAL` (new `MarkReviewedInternal`).
-5. GL-area opening posts one journal per line: the line account against 3300 as counter-line.
-
-## Continuation state (session boundary)
-
-DONE and compiling (full solution builds, M26 round-trip + S04 posting test pass on real PostgreSQL):
-- Domain models `OpeningBalanceModels.cs` (runs, lines, attestation), entity operational status + `GoLive`, permissions `finance.opening.prepare`/`finance.opening.approve` in `PermissionCodes.KnownAll`.
-- Kernel: `OPENING_BALANCE` source module, cutover gate, reversal exemption.
-- `AtheraDbContext` mappings + migration `20261130234402_M26_OpeningBalancesAndGoLive` with RLS/grants/LIVE backfill (pattern copied from M25).
-- `OpeningBalanceService`: run create/replace-lines/submit/approve lifecycle with four-eyes, GL-area posting through the kernel, cutover-period resolution (refuses once operational journals exist), tax attestation, go-live evaluation (no open runs, all active tax codes REVIEWED_INTERNAL, five reconciliations RECONCILED via `BuildSnapshotAsync`) and `GoLiveAsync`.
-
-NOT DONE (in rough dependency order):
-1. AR area posting: opening invoices. `CustomerInvoice` has mandatory lineage (`SalesOrderId`, invoice lines reference shipment/SO lines). Receivables are 1:1 with invoices (`ux_customer_receivables_invoice`). Approach per design: real CustomerInvoice rows flagged opening with relaxed lineage (make `sales_order_id` nullable or allow empty for opening doc type), zero operational lines, subtotal = amount, tax = 0, posting Dr AR-control / Cr 3300, then create the `CustomerReceivable` exactly as billing does. Check `BillingAndReceivablesCoordinator` for the receivable creation + invoice numbering.
-2. AP area posting: same shape for `SupplierBill` (status flow Draft→PendingApproval→Approved→Posted can be shortcut for opening since the run approval IS the four-eyes).
-3. INVENTORY area: create valuation pool + stock rows as valued acceptance does (see how `InventoryValuationService`/acceptance posts), Dr Inventory / Cr 3300.
-4. GRNI area: synthetic opening receipt consumable by bill matching, Dr Inventory / Cr GRNI. Hardest part; see how GRNI clearing tracks open receipts.
-5. Endpoints + contracts in `FinanceEndpoints.cs`/`ReportsEndpoints.cs`: runs CRUD, submit/approve/reject (approve + go-live + attest need step-up like reopen), `GET /finance/opening/status`, OpenAPI export + client regen.
-6. `PostOpeningJournalAsync` already accepts `documentId` for linking created subledger documents.
-7. Demo seed: a second demo entity in CUTOVER mid-opening for UAT (`operationalStatus: EntityOperationalStatuses.Cutover` in `LegalEntity.Create`).
-8. Backend tests (PG): lifecycle, four-eyes, GL area happy path, cutover kernel refusal, go-live blocked/pass, attestation, RLS negatives, M26 round trip.
-9. Web UI tab + vitest + e2e.
-10. Evidence, state, commit. Backbone committed as wip `4c909c3`.
-
-### Key implementation pointers (researched, do not re-read blindly)
-
-- Invoice posting: `BillingAndReceivablesCoordinator` line ~279 `CustomerInvoice.CreateDraft(...)` — 28 positional args incl. invoice number, doc type, SO lineage, customer snapshots, totals, tax snapshot, idempotency key. Posting at line ~529 posts journal then line ~559 `CustomerReceivable.Create(...)` with the journal id. Opening AR: reuse `CreateDraft` with a sentinel empty-line shape, or better add a dedicated `CustomerInvoice.CreateOpening` factory + relax `sales_order_id` nullability in M27 and skip line rows entirely (posting totals come from header amounts, verify before assuming). Posting must bypass revenue/tax lines: write a dedicated opening posting path (Dr AR-control per mapping / Cr 3300), not the normal billing poster. Receivable number comes from `ReceivableSequence` — reuse the same sequence helper.
-- Supplier bills mirror invoices in `AccountsPayable/SupplierBillCoordinator.cs`; opening bills shortcut straight to POSTED because the run approval IS the four-eyes — check what payables record payment release consumes (1:1 with bill?).
-- Inventory: `InventoryValuationService.PostAcceptedStockAndValuationAsync` (line ~363) is the valued-acceptance path that creates pool+stock+journal atomically — read it before writing opening inventory; opening needs the same pool/stock rows but journal Dr Inventory/Cr 3300 instead of GRNI. `EnsureAndLockItemTargetsAsync` (line ~272) creates/locks per-item-per-warehouse targets.
-- GRNI subledger: no dedicated open-GRNI table found in models by quick grep — check how close-reconciliation computes GRNI subledger balance (`BuildSnapshotAsync` in AccountingReportsService line ~326 area) to learn what "open GRNI" records actually are before designing synthetic receipts.
+1. No `opening_equity` flag column: account 3300 is a normal control account (`IsControlAccount = true`), and `GlPostingKernel` additionally reserves code `3300` exclusively for `OPENING_BALANCE` and linked reversals (`409 opening_equity_reserved`). `OpeningBalanceService.EnsureOpeningEquityAccountAsync` lazy-creates it (control-flagged) on first opening posting and refuses to use one that is not control-flagged.
+2. No entity-creation API exists; entities are provisioned by seeding only. `LegalEntity.Create` therefore takes optional `operationalStatus`, defaulting to LIVE so all existing seed/tests are undisturbed; cutover entities are provisioned explicitly (demo cutover entity `NUSA-OPEN`). The M26 backfill marks every entity that already has journals LIVE.
+3. Kernel cutover gate exempts `OPENING_BALANCE` and linked `GL_REVERSAL` of opening journals during cutover (`409 entity_in_cutover` for operational postings).
+4. Tax attestation reuses `TaxCode.ReviewStatus`: attesting inserts insert-only evidence in `tax.tax_code_attestations` (`finance.tax.manage` + step-up) and flips the code to `REVIEWED_INTERNAL`. Active default AP match policy review (`ap.approve` + step-up) is also enforced by the go-live gate.
+5. Migration `20261201105451_M27_OpeningSubledgers` adds `opening_run_line_id` and nullable operational lineage (`sales_order_id`/`tax_code_id` on `CustomerInvoice`; `purchase_order_id`/`purchase_order_revision_id` on `SupplierBill`), `goods_receipt_line_id`/`lot_number` on `opening.opening_run_lines`, `OPENING_BALANCE` movement/valuation entry types, and `USAGE` grant on schema `opening` for `athera_app`.
+6. GRNI opening (ATH-CR-017 2026-12-01 ruling): values an existing historical unvalued `GoodsReceiptLine` linked to an approved PO/revision via `ReceiptAcceptanceCoordinator.AcceptReceiptAsync` with opening metadata, producing a real `ReceiptAccrual` consumable by normal three-way bill matching; excludes GRNI quantity/value from paid inventory opening.
+7. `BillingEndpoints` excludes `DocumentType == "OPENING"` invoices from `PostedRevenueNetTotal` so opening AR does not inflate current-period revenue.
+8. All five areas (`GL`, `AR`, `AP`, `INVENTORY`, `GRNI`), endpoints (`OpeningEndpoints.cs`), OpenAPI/TS client, `OpeningBalances.tsx` tab, `NUSA-OPEN` demo seed, unit/PG/Vitest/E2E tests, and Stage 1 boundary gate are complete. See `docs/evidence/S22/README.md`.

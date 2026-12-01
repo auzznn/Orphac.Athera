@@ -1040,6 +1040,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.LineNumber).HasColumnName("line_number").IsRequired();
             entity.Property(x => x.PartnerId).HasColumnName("partner_id");
             entity.Property(x => x.ItemId).HasColumnName("item_id");
+            entity.Property(x => x.GoodsReceiptLineId).HasColumnName("goods_receipt_line_id");
+            entity.Property(x => x.LotNumber).HasColumnName("lot_number").HasMaxLength(80);
             entity.Property(x => x.WarehouseId).HasColumnName("warehouse_id");
             entity.Property(x => x.AccountId).HasColumnName("account_id");
             entity.Property(x => x.ExternalReference).HasColumnName("external_reference").HasMaxLength(100);
@@ -2453,7 +2455,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
         {
             entity.ToTable("stock_movements", "inventory", t =>
             {
-                t.HasCheckConstraint("ck_stock_movements_type", "movement_type IN ('PURCHASE_RECEIPT_ACCEPTANCE', 'LOCATION_TRANSFER', 'QUALITY_STATUS_CHANGE', 'OPERATIONAL_ISSUE', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND')");
+                t.HasCheckConstraint("ck_stock_movements_type", "movement_type IN ('OPENING_BALANCE', 'PURCHASE_RECEIPT_ACCEPTANCE', 'LOCATION_TRANSFER', 'QUALITY_STATUS_CHANGE', 'OPERATIONAL_ISSUE', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND')");
             });
 
             entity.HasKey(x => x.StockMovementId);
@@ -2576,10 +2578,10 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
         {
             entity.ToTable("valuation_entries", "inventory", t =>
             {
-                t.HasCheckConstraint("ck_valuation_entries_type", "entry_type IN ('RECEIPT_ACCEPTANCE', 'OPERATIONAL_ISSUE', 'INVOICE_PRICE_ADJUSTMENT', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND')");
+                t.HasCheckConstraint("ck_valuation_entries_type", "entry_type IN ('OPENING_BALANCE', 'RECEIPT_ACCEPTANCE', 'OPERATIONAL_ISSUE', 'INVOICE_PRICE_ADJUSTMENT', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND')");
                 t.HasCheckConstraint("ck_valuation_entries_currency", "currency_code = 'IDR'");
                 t.HasCheckConstraint("ck_valuation_entries_seq", "pool_sequence_number >= 1");
-                t.HasCheckConstraint("ck_valuation_entries_values", "previous_pool_base_quantity >= 0 AND previous_pool_carrying_value >= 0 AND previous_moving_average_cost >= 0 AND new_pool_base_quantity >= 0 AND new_pool_carrying_value >= 0 AND new_moving_average_cost >= 0 AND ((entry_type = 'RECEIPT_ACCEPTANCE' AND quantity_delta > 0 AND value_delta > 0 AND unit_cost_applied > 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type IN ('OPERATIONAL_ISSUE', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND') AND quantity_delta < 0 AND value_delta < 0 AND unit_cost_applied > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type = 'INVOICE_PRICE_ADJUSTMENT' AND quantity_delta = 0 AND value_delta <> 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND gl_journal_id IS NOT NULL))");
+                t.HasCheckConstraint("ck_valuation_entries_values", "previous_pool_base_quantity >= 0 AND previous_pool_carrying_value >= 0 AND previous_moving_average_cost >= 0 AND new_pool_base_quantity >= 0 AND new_pool_carrying_value >= 0 AND new_moving_average_cost >= 0 AND ((entry_type IN ('OPENING_BALANCE', 'RECEIPT_ACCEPTANCE') AND quantity_delta > 0 AND value_delta > 0 AND unit_cost_applied > 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type IN ('OPERATIONAL_ISSUE', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND') AND quantity_delta < 0 AND value_delta < 0 AND unit_cost_applied > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type = 'INVOICE_PRICE_ADJUSTMENT' AND quantity_delta = 0 AND value_delta <> 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND gl_journal_id IS NOT NULL))");
             });
 
             entity.HasKey(x => x.ValuationEntryId);
@@ -3332,14 +3334,18 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
         {
             entity.ToTable("supplier_bills", "ap", t =>
             {
-                t.HasCheckConstraint("ck_supplier_bills_type", "bill_type IN ('PO_THREE_WAY_MATCH')");
+                t.HasCheckConstraint("ck_supplier_bills_type", "(bill_type IN ('PO_THREE_WAY_MATCH') AND opening_run_line_id IS NULL AND purchase_order_id IS NOT NULL AND purchase_order_revision_id IS NOT NULL) OR (bill_type = 'OPENING' AND status = 'POSTED' AND opening_run_line_id IS NOT NULL AND purchase_order_id IS NULL AND purchase_order_revision_id IS NULL)");
                 t.HasCheckConstraint("ck_supplier_bills_status", "status IN ('DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'POSTED', 'CANCELLED')");
-                t.HasCheckConstraint("ck_supplier_bills_match_status", "match_status IN ('MATCHED', 'WITHIN_TOLERANCE', 'APPROVAL_REQUIRED', 'POSTING_BLOCKED')");
+                t.HasCheckConstraint("ck_supplier_bills_match_status", "(match_status = 'OPENING' AND bill_type = 'OPENING') OR match_status IN ('MATCHED', 'WITHIN_TOLERANCE', 'APPROVAL_REQUIRED', 'POSTING_BLOCKED')");
                 t.HasCheckConstraint("ck_supplier_bills_pay_block", "payment_block_status IN ('NONE', 'PAYMENT_BLOCKED', 'RELEASED')");
                 t.HasCheckConstraint("ck_supplier_bills_currency", "currency_code = 'IDR'");
                 t.HasCheckConstraint("ck_supplier_bills_amounts", "declared_gross_amount > 0 AND lines_net_subtotal >= 0 AND total_grni_clear_amount >= 0 AND ppn_tax_total >= 0 AND withholding_tax_total >= 0 AND computed_gross_total >= 0 AND net_payable_amount >= 0 AND due_date >= invoice_date");
             });
 
+            entity.Property(x => x.OpeningRunLineId).HasColumnName("opening_run_line_id");
+            entity.HasIndex(x => x.OpeningRunLineId).IsUnique();
+            entity.HasOne<OpeningRunLine>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.OpeningRunLineId })
+                .HasPrincipalKey(x => new { x.TenantId, x.LegalEntityId, x.LineId }).OnDelete(DeleteBehavior.Restrict);
             entity.HasKey(x => x.SupplierBillId);
             entity.HasAlternateKey(x => new { x.TenantId, x.LegalEntityId, x.SupplierBillId });
             entity.Property(x => x.SupplierBillId).HasColumnName("supplier_bill_id").ValueGeneratedNever();
@@ -3348,8 +3354,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.DraftCode).HasColumnName("draft_code").HasMaxLength(40).IsRequired();
             entity.Property(x => x.BillNumber).HasColumnName("bill_number").HasMaxLength(40);
             entity.Property(x => x.BillType).HasColumnName("bill_type").HasMaxLength(32).IsRequired();
-            entity.Property(x => x.PurchaseOrderId).HasColumnName("purchase_order_id").IsRequired();
-            entity.Property(x => x.PurchaseOrderRevisionId).HasColumnName("purchase_order_revision_id").IsRequired();
+            entity.Property(x => x.PurchaseOrderId).HasColumnName("purchase_order_id");
+            entity.Property(x => x.PurchaseOrderRevisionId).HasColumnName("purchase_order_revision_id");
             entity.Property(x => x.PoNumberSnapshot).HasColumnName("po_number_snapshot").HasMaxLength(40).IsRequired();
             entity.Property(x => x.SupplierPartnerId).HasColumnName("supplier_partner_id").IsRequired();
             entity.Property(x => x.SupplierCodeSnapshot).HasColumnName("supplier_code_snapshot").HasMaxLength(48).IsRequired();
@@ -4909,12 +4915,16 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
         {
             entity.ToTable("customer_invoices", "billing", t =>
             {
-                t.HasCheckConstraint("ck_customer_invoices_doc_type", "document_type IN ('INVOICE', 'CREDIT_NOTE')");
+                t.HasCheckConstraint("ck_customer_invoices_doc_type", "(document_type IN ('INVOICE', 'CREDIT_NOTE') AND opening_run_line_id IS NULL AND sales_order_id IS NOT NULL AND tax_code_id IS NOT NULL) OR (document_type = 'OPENING' AND status = 'POSTED' AND opening_run_line_id IS NOT NULL AND sales_order_id IS NULL AND tax_code_id IS NULL)");
                 t.HasCheckConstraint("ck_customer_invoices_status", "status IN ('DRAFT', 'SUBMITTED', 'POSTED', 'CANCELLED')");
                 t.HasCheckConstraint("ck_customer_invoices_amounts", "subtotal_amount > 0 AND tax_amount >= 0 AND grand_total_amount = subtotal_amount + tax_amount");
                 t.HasCheckConstraint("ck_customer_invoices_dates", "due_date >= invoice_date");
             });
 
+            entity.Property(x => x.OpeningRunLineId).HasColumnName("opening_run_line_id");
+            entity.HasIndex(x => x.OpeningRunLineId).IsUnique();
+            entity.HasOne<OpeningRunLine>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.OpeningRunLineId })
+                .HasPrincipalKey(x => new { x.TenantId, x.LegalEntityId, x.LineId }).OnDelete(DeleteBehavior.Restrict);
             entity.HasKey(x => x.InvoiceId);
             entity.HasAlternateKey(x => new { x.TenantId, x.LegalEntityId, x.InvoiceId });
 
@@ -4925,7 +4935,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.DocumentType).HasColumnName("document_type").HasMaxLength(20).IsRequired();
             entity.Property(x => x.OriginalInvoiceId).HasColumnName("original_invoice_id");
             entity.Property(x => x.OriginalInvoiceNumberSnapshot).HasColumnName("original_invoice_number_snapshot").HasMaxLength(40);
-            entity.Property(x => x.SalesOrderId).HasColumnName("sales_order_id").IsRequired();
+            entity.Property(x => x.SalesOrderId).HasColumnName("sales_order_id");
             entity.Property(x => x.SalesOrderNumberSnapshot).HasColumnName("sales_order_number_snapshot").HasMaxLength(40).IsRequired();
             entity.Property(x => x.CustomerPartnerId).HasColumnName("customer_partner_id").IsRequired();
             entity.Property(x => x.CustomerCodeSnapshot).HasColumnName("customer_code_snapshot").HasMaxLength(32).IsRequired();
@@ -4938,7 +4948,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.SubtotalAmount).HasColumnName("subtotal_amount").HasColumnType("numeric(18,2)").IsRequired();
             entity.Property(x => x.TaxAmount).HasColumnName("tax_amount").HasColumnType("numeric(18,2)").IsRequired();
             entity.Property(x => x.GrandTotalAmount).HasColumnName("grand_total_amount").HasColumnType("numeric(18,2)").IsRequired();
-            entity.Property(x => x.TaxCodeId).HasColumnName("tax_code_id").IsRequired();
+            entity.Property(x => x.TaxCodeId).HasColumnName("tax_code_id");
             entity.Property(x => x.TaxCodeSnapshot).HasColumnName("tax_code_snapshot").HasMaxLength(32).IsRequired();
             entity.Property(x => x.TaxTreatmentClassSnapshot).HasColumnName("tax_treatment_class_snapshot").HasMaxLength(40).IsRequired();
             entity.Property(x => x.TaxRatePercentSnapshot).HasColumnName("tax_rate_percent_snapshot").HasColumnType("numeric(9,4)").IsRequired();

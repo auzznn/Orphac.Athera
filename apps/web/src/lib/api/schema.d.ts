@@ -2452,6 +2452,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/opening/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetOpeningStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/opening/choices/{area}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetOpeningChoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/opening/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListOpeningRuns"];
+        put?: never;
+        post: operations["CreateOpeningRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/opening/runs/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetOpeningRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/opening/runs/{runId}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ReplaceOpeningLines"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/opening/runs/{runId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SubmitOpeningRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/opening/runs/{runId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApproveOpeningRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/opening/runs/{runId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RejectOpeningRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/opening/runs/{runId}/redraft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RedraftOpeningRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/opening/tax-codes/{taxCodeId}/attest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AttestOpeningTaxCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/opening/match-policy/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReviewOpeningMatchPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/opening/go-live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["GoLive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/overview": {
         parameters: {
             query?: never;
@@ -3406,6 +3598,24 @@ export interface components {
             confirmedByName: string;
             evidenceReference: string;
         };
+        ControlReconciliationRow: {
+            purposeCode: string;
+            controlLabel: string;
+            accountCode: null | string;
+            accountName: null | string;
+            /** Format: uuid */
+            accountId: null | string;
+            /** Format: double */
+            glBalance: number | string;
+            /** Format: double */
+            subledgerBalance: number | string;
+            /** Format: double */
+            varianceAmount: number | string;
+            status: string;
+            /** Format: int32 */
+            openItemCount: number | string;
+            explanation: string;
+        };
         ControlReconciliationRowDto: {
             purposeCode: string;
             controlLabel: string;
@@ -3778,7 +3988,7 @@ export interface components {
             originalInvoiceId: null | string;
             originalInvoiceNumber: null | string;
             /** Format: uuid */
-            salesOrderId: string;
+            salesOrderId: null | string;
             salesOrderNumber: string;
             /** Format: uuid */
             customerPartnerId: string;
@@ -3798,7 +4008,7 @@ export interface components {
             /** Format: double */
             grandTotalAmount: number | string;
             /** Format: uuid */
-            taxCodeId: string;
+            taxCodeId: null | string;
             taxCodeSnapshot: string;
             taxTreatmentClassSnapshot: string;
             /** Format: double */
@@ -4462,6 +4672,17 @@ export interface components {
         };
         GlAccountListResponse: {
             items: components["schemas"]["GlAccountDto"][];
+        };
+        GoLiveEvaluation: {
+            canGoLive: boolean;
+            reconciliationsTie: boolean;
+            noOpenRuns: boolean;
+            taxReviewed: boolean;
+            matchPolicyReviewed: boolean;
+            blockingReasons: string[];
+            reconciliations: components["schemas"]["ControlReconciliationRow"][];
+            /** Format: double */
+            equityResidual: number | string;
         };
         GoodsReceiptDetailDto: {
             /** Format: uuid */
@@ -5349,6 +5570,137 @@ export interface components {
             status: string;
             permitted: boolean;
             requiredPermission: null | string;
+        };
+        OpeningChoice: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+        };
+        OpeningChoices: {
+            partners: components["schemas"]["OpeningChoice"][];
+            items: components["schemas"]["OpeningChoice"][];
+            warehouses: components["schemas"]["OpeningChoice"][];
+            receipts: components["schemas"]["OpeningChoice"][];
+        };
+        OpeningCreateRequest: {
+            area: string;
+            notes: null | string;
+        };
+        OpeningNoteRequest: {
+            note: string;
+        };
+        OpeningRun: {
+            /** Format: uuid */
+            runId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            area?: string;
+            status?: string;
+            notes?: null | string;
+            decisionNote?: null | string;
+            /** Format: uuid */
+            createdByUserId?: string;
+            /** Format: uuid */
+            submittedByUserId?: null | string;
+            /** Format: uuid */
+            approvedByUserId?: null | string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+            /** Format: date-time */
+            submittedAtUtc?: null | string;
+            /** Format: date-time */
+            approvedAtUtc?: null | string;
+            /** Format: date-time */
+            updatedAtUtc?: string;
+            /** Format: int64 */
+            version?: number | string;
+        };
+        OpeningRunDetail: {
+            run: components["schemas"]["OpeningRun"];
+            lines: components["schemas"]["OpeningRunLine"][];
+        };
+        OpeningRunLine: {
+            /** Format: uuid */
+            lineId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            /** Format: uuid */
+            runId?: string;
+            /** Format: int32 */
+            lineNumber?: number | string;
+            /** Format: uuid */
+            partnerId?: null | string;
+            /** Format: uuid */
+            itemId?: null | string;
+            /** Format: uuid */
+            goodsReceiptLineId?: null | string;
+            lotNumber?: null | string;
+            /** Format: uuid */
+            warehouseId?: null | string;
+            /** Format: uuid */
+            accountId?: null | string;
+            externalReference?: null | string;
+            /** Format: date */
+            documentDate?: null | string;
+            /** Format: date */
+            dueDate?: null | string;
+            /** Format: double */
+            quantity?: number | string;
+            /** Format: double */
+            amount?: number | string;
+            /** Format: double */
+            debitAmount?: null | number | string;
+            /** Format: double */
+            creditAmount?: null | number | string;
+            description?: null | string;
+            /** Format: uuid */
+            journalId?: null | string;
+            /** Format: uuid */
+            documentId?: null | string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+        };
+        OpeningRunLineInput: {
+            /** Format: uuid */
+            partnerId: null | string;
+            /** Format: uuid */
+            itemId: null | string;
+            /** Format: uuid */
+            warehouseId: null | string;
+            /** Format: uuid */
+            accountId: null | string;
+            externalReference: null | string;
+            /** Format: date */
+            documentDate: null | string;
+            /** Format: date */
+            dueDate: null | string;
+            /** Format: double */
+            quantity: null | number | string;
+            /** Format: double */
+            amount: null | number | string;
+            /** Format: double */
+            debitAmount: null | number | string;
+            /** Format: double */
+            creditAmount: null | number | string;
+            description: null | string;
+            /** Format: uuid */
+            goodsReceiptLineId?: null | string;
+            lotNumber?: null | string;
+        };
+        OpeningStatus: {
+            operationalStatus: string;
+            gate: components["schemas"]["GoLiveEvaluation"];
+            taxCodes: components["schemas"]["OpeningTaxCode"][];
+        };
+        OpeningTaxCode: {
+            /** Format: uuid */
+            taxCodeId: string;
+            code: string;
+            attested: boolean;
         };
         OperationalExceptionDto: {
             exceptionId: string;
@@ -7516,7 +7868,7 @@ export interface components {
             billNumber: null | string;
             billType: string;
             /** Format: uuid */
-            purchaseOrderId: string;
+            purchaseOrderId: null | string;
             poNumber: string;
             /** Format: uuid */
             supplierPartnerId: string;
@@ -18371,6 +18723,317 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
+            };
+        };
+    };
+    GetOpeningStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningStatus"];
+                };
+            };
+        };
+    };
+    GetOpeningChoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                area: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningChoices"];
+                };
+            };
+        };
+    };
+    ListOpeningRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningRun"][];
+                };
+            };
+        };
+    };
+    CreateOpeningRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpeningCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningRun"];
+                };
+            };
+        };
+    };
+    GetOpeningRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningRunDetail"];
+                };
+            };
+        };
+    };
+    ReplaceOpeningLines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpeningRunLineInput"][];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SubmitOpeningRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ApproveOpeningRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RejectOpeningRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpeningNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RedraftOpeningRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AttestOpeningTaxCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                taxCodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpeningNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReviewOpeningMatchPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpeningNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GoLive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

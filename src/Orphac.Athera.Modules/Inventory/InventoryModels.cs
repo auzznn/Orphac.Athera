@@ -28,6 +28,7 @@ public static class StockStatuses
 
 public static class StockMovementTypes
 {
+    public const string OpeningBalance = "OPENING_BALANCE";
     public const string PurchaseReceiptAcceptance = "PURCHASE_RECEIPT_ACCEPTANCE";
     public const string LocationTransfer = "LOCATION_TRANSFER";
     public const string QualityStatusChange = "QUALITY_STATUS_CHANGE";
@@ -35,7 +36,7 @@ public static class StockMovementTypes
     public const string PurchaseReturnOutbound = "PURCHASE_RETURN_OUTBOUND";
     public const string SalesDispatchOutbound = "SALES_DISPATCH_OUTBOUND";
 
-    public static readonly IReadOnlyList<string> All = [PurchaseReceiptAcceptance, LocationTransfer, QualityStatusChange, OperationalIssue, PurchaseReturnOutbound, SalesDispatchOutbound];
+    public static readonly IReadOnlyList<string> All = [OpeningBalance, PurchaseReceiptAcceptance, LocationTransfer, QualityStatusChange, OperationalIssue, PurchaseReturnOutbound, SalesDispatchOutbound];
 }
 
 public static class LocationZoneTypes
@@ -109,13 +110,14 @@ public static class ValuationPoolStatuses
 
 public static class ValuationEntryTypes
 {
+    public const string OpeningBalance = "OPENING_BALANCE";
     public const string ReceiptAcceptance = "RECEIPT_ACCEPTANCE";
     public const string OperationalIssue = "OPERATIONAL_ISSUE";
     public const string InvoicePriceAdjustment = "INVOICE_PRICE_ADJUSTMENT";
     public const string PurchaseReturnOutbound = "PURCHASE_RETURN_OUTBOUND";
     public const string SalesDispatchOutbound = "SALES_DISPATCH_OUTBOUND";
 
-    public static readonly IReadOnlyList<string> All = [ReceiptAcceptance, OperationalIssue, InvoicePriceAdjustment, PurchaseReturnOutbound, SalesDispatchOutbound];
+    public static readonly IReadOnlyList<string> All = [OpeningBalance, ReceiptAcceptance, OperationalIssue, InvoicePriceAdjustment, PurchaseReturnOutbound, SalesDispatchOutbound];
 }
 
 public static class InventoryValuationDefaults

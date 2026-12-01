@@ -204,7 +204,7 @@ public sealed record SupplierBillSummaryDto(
     string DraftCode,
     string? BillNumber,
     string BillType,
-    Guid PurchaseOrderId,
+    Guid? PurchaseOrderId,
     string PoNumber,
     Guid SupplierPartnerId,
     string SupplierCode,

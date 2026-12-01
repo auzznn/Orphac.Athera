@@ -938,7 +938,7 @@ internal static class PayablesEndpoints
                     entityId,
                     currencyCode,
                     bill.BillType,
-                    bill.PurchaseOrderId,
+                    bill.PurchaseOrderId!.Value,
                     bill.CurrencyCode,
                     bill.InvoiceDate,
                     bill.DeclaredGrossAmount,

@@ -38,6 +38,7 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
 
         await using (var createDb = adminConn.CreateCommand())
         {
+            createDb.CommandTimeout = 180;
             createDb.CommandText = $"""
                 CREATE DATABASE "{DatabaseName}" OWNER athera_migrator;
                 REVOKE ALL ON DATABASE "{DatabaseName}" FROM PUBLIC;
@@ -166,7 +167,8 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
         await terminate.ExecuteNonQueryAsync();
 
         await using var dropDb = adminConn.CreateCommand();
-        dropDb.CommandText = $"DROP DATABASE IF EXISTS \"{DatabaseName}\";";
+        dropDb.CommandTimeout = 180;
+        dropDb.CommandText = $"DROP DATABASE IF EXISTS \"{DatabaseName}\" WITH (FORCE);";
         await dropDb.ExecuteNonQueryAsync();
     }
 

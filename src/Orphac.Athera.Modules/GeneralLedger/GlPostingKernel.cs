@@ -171,14 +171,17 @@ public static class GlPostingKernel
         }
 
         // In cutover only opening postings (and their reversals) are accepted; everything else waits for the go-live gate.
-        if (normalizedSourceModule is not (GlSourceModules.OpeningBalance or GlSourceModules.Reversal))
+        if (normalizedSourceModule != GlSourceModules.OpeningBalance)
         {
             var entityOperationalStatus = await db.LegalEntities
                 .AsNoTracking()
                 .Where(e => e.TenantId == cmd.TenantId && e.LegalEntityId == cmd.LegalEntityId)
                 .Select(e => e.OperationalStatus)
                 .SingleOrDefaultAsync(ct);
-            if (entityOperationalStatus == EntityOperationalStatuses.Cutover)
+            if (entityOperationalStatus == EntityOperationalStatuses.Cutover &&
+                !(normalizedSourceModule == GlSourceModules.Reversal && cmd.ReversalOfJournalId.HasValue &&
+                    await db.JournalEntries.AnyAsync(j => j.TenantId == cmd.TenantId && j.LegalEntityId == cmd.LegalEntityId &&
+                        j.JournalId == cmd.ReversalOfJournalId && j.SourceModule == GlSourceModules.OpeningBalance, ct)))
             {
                 return GlPostingOutcome.Fail(
                     409,
@@ -312,6 +315,12 @@ public static class GlPostingKernel
                     "foreign_or_missing_account",
                     $"GL account '{accountId}' does not exist in this legal entity.");
             }
+
+            if (acc.AccountCode == OpeningBalanceService.OpeningEquityAccountCode && normalizedSourceModule != GlSourceModules.OpeningBalance &&
+                !(normalizedSourceModule == GlSourceModules.Reversal && cmd.ReversalOfJournalId.HasValue &&
+                    await db.JournalEntries.AnyAsync(j => j.TenantId == cmd.TenantId && j.LegalEntityId == cmd.LegalEntityId &&
+                        j.JournalId == cmd.ReversalOfJournalId && j.SourceModule == GlSourceModules.OpeningBalance, ct)))
+                return GlPostingOutcome.Fail(409, "opening_equity_reserved", "Opening balance equity is reserved for opening journals and linked reversals.");
 
             if (acc.Status != MasterStatuses.Active && normalizedSourceModule != GlSourceModules.YearEnd)
             {
@@ -606,7 +615,10 @@ public static class GlPostingKernel
         string IdempotencyKey,
         IReadOnlyList<ReceiptAccrualLineInput> Lines,
         Guid ActorUserId,
-        DateTimeOffset NowUtc);
+        DateTimeOffset NowUtc)
+    {
+        internal OpeningRunLine? OpeningLine { get; init; }
+    }
 
     public sealed record AccrualAccountResolution(
         bool IsValid,
@@ -797,10 +809,10 @@ public static class GlPostingKernel
                 cmd.PostingDate,
                 cmd.CurrencyCode,
                 $"Valued Receipt {cmd.AcceptanceNumber} (Dr Inventory / Cr GRNI)",
-                "PROCUREMENT",
-                "VALUED_ACCEPTANCE",
-                cmd.AcceptanceNumber,
-                journalIdempotencyKey,
+                cmd.OpeningLine is null ? "PROCUREMENT" : GlSourceModules.OpeningBalance,
+                cmd.OpeningLine is null ? "VALUED_ACCEPTANCE" : "OPENING_GRNI",
+                cmd.OpeningLine?.LineId.ToString("D") ?? cmd.AcceptanceNumber,
+                cmd.OpeningLine is { } opening ? $"opening:{opening.RunId:D}:{opening.LineId:D}" : journalIdempotencyKey,
                 glLines,
                 cmd.ActorUserId,
                 cmd.NowUtc),

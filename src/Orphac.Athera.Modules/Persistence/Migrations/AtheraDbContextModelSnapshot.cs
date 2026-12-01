@@ -770,6 +770,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("character varying(300)")
                         .HasColumnName("notes");
 
+                    b.Property<Guid?>("OpeningRunLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("opening_run_line_id");
+
                     b.Property<string>("PaymentBlockReason")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
@@ -808,11 +812,11 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("ppn_tax_total");
 
-                    b.Property<Guid>("PurchaseOrderId")
+                    b.Property<Guid?>("PurchaseOrderId")
                         .HasColumnType("uuid")
                         .HasColumnName("purchase_order_id");
 
-                    b.Property<Guid>("PurchaseOrderRevisionId")
+                    b.Property<Guid?>("PurchaseOrderRevisionId")
                         .HasColumnType("uuid")
                         .HasColumnName("purchase_order_revision_id");
 
@@ -912,6 +916,9 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.HasKey("SupplierBillId");
 
+                    b.HasIndex("OpeningRunLineId")
+                        .IsUnique();
+
                     b.HasIndex("TenantId", "CreatedByUserId");
 
                     b.HasIndex("TenantId", "SupplierPartnerId");
@@ -924,6 +931,8 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.HasIndex("TenantId", "LegalEntityId", "DraftCode")
                         .IsUnique()
                         .HasDatabaseName("ux_supplier_bills_draft_code");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "OpeningRunLineId");
 
                     b.HasIndex("TenantId", "LegalEntityId", "PostedJournalId");
 
@@ -945,13 +954,13 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_supplier_bills_currency", "currency_code = 'IDR'");
 
-                            t.HasCheckConstraint("ck_supplier_bills_match_status", "match_status IN ('MATCHED', 'WITHIN_TOLERANCE', 'APPROVAL_REQUIRED', 'POSTING_BLOCKED')");
+                            t.HasCheckConstraint("ck_supplier_bills_match_status", "(match_status = 'OPENING' AND bill_type = 'OPENING') OR match_status IN ('MATCHED', 'WITHIN_TOLERANCE', 'APPROVAL_REQUIRED', 'POSTING_BLOCKED')");
 
                             t.HasCheckConstraint("ck_supplier_bills_pay_block", "payment_block_status IN ('NONE', 'PAYMENT_BLOCKED', 'RELEASED')");
 
                             t.HasCheckConstraint("ck_supplier_bills_status", "status IN ('DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'POSTED', 'CANCELLED')");
 
-                            t.HasCheckConstraint("ck_supplier_bills_type", "bill_type IN ('PO_THREE_WAY_MATCH')");
+                            t.HasCheckConstraint("ck_supplier_bills_type", "(bill_type IN ('PO_THREE_WAY_MATCH') AND opening_run_line_id IS NULL AND purchase_order_id IS NOT NULL AND purchase_order_revision_id IS NOT NULL) OR (bill_type = 'OPENING' AND status = 'POSTED' AND opening_run_line_id IS NOT NULL AND purchase_order_id IS NULL AND purchase_order_revision_id IS NULL)");
                         });
                 });
 
@@ -2235,6 +2244,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("character varying(300)")
                         .HasColumnName("notes");
 
+                    b.Property<Guid?>("OpeningRunLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("opening_run_line_id");
+
                     b.Property<Guid?>("OriginalInvoiceId")
                         .HasColumnType("uuid")
                         .HasColumnName("original_invoice_id");
@@ -2256,7 +2269,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("requires_tax_evidence_snapshot");
 
-                    b.Property<Guid>("SalesOrderId")
+                    b.Property<Guid?>("SalesOrderId")
                         .HasColumnType("uuid")
                         .HasColumnName("sales_order_id");
 
@@ -2288,7 +2301,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("tax_amount");
 
-                    b.Property<Guid>("TaxCodeId")
+                    b.Property<Guid?>("TaxCodeId")
                         .HasColumnType("uuid")
                         .HasColumnName("tax_code_id");
 
@@ -2334,6 +2347,9 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.HasKey("InvoiceId");
 
+                    b.HasIndex("OpeningRunLineId")
+                        .IsUnique();
+
                     b.HasIndex("TenantId", "LegalEntityId", "IdempotencyKey")
                         .IsUnique()
                         .HasDatabaseName("ux_customer_invoices_idempotency");
@@ -2341,6 +2357,8 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.HasIndex("TenantId", "LegalEntityId", "InvoiceNumber")
                         .IsUnique()
                         .HasDatabaseName("ux_customer_invoices_number");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "OpeningRunLineId");
 
                     b.HasIndex("TenantId", "LegalEntityId", "SalesOrderId")
                         .HasDatabaseName("ix_customer_invoices_so");
@@ -2351,7 +2369,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_customer_invoices_dates", "due_date >= invoice_date");
 
-                            t.HasCheckConstraint("ck_customer_invoices_doc_type", "document_type IN ('INVOICE', 'CREDIT_NOTE')");
+                            t.HasCheckConstraint("ck_customer_invoices_doc_type", "(document_type IN ('INVOICE', 'CREDIT_NOTE') AND opening_run_line_id IS NULL AND sales_order_id IS NOT NULL AND tax_code_id IS NOT NULL) OR (document_type = 'OPENING' AND status = 'POSTED' AND opening_run_line_id IS NOT NULL AND sales_order_id IS NULL AND tax_code_id IS NULL)");
 
                             t.HasCheckConstraint("ck_customer_invoices_status", "status IN ('DRAFT', 'SUBMITTED', 'POSTED', 'CANCELLED')");
                         });
@@ -5319,6 +5337,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("external_reference");
 
+                    b.Property<Guid?>("GoodsReceiptLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("goods_receipt_line_id");
+
                     b.Property<Guid?>("ItemId")
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
@@ -5334,6 +5356,11 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<int>("LineNumber")
                         .HasColumnType("integer")
                         .HasColumnName("line_number");
+
+                    b.Property<string>("LotNumber")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("lot_number");
 
                     b.Property<Guid?>("PartnerId")
                         .HasColumnType("uuid")
@@ -5357,8 +5384,6 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnName("warehouse_id");
 
                     b.HasKey("LineId");
-
-                    b.HasAlternateKey("TenantId", "LegalEntityId", "LineId");
 
                     b.HasIndex("RunId");
 
@@ -7094,7 +7119,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.ToTable("stock_movements", "inventory", t =>
                         {
-                            t.HasCheckConstraint("ck_stock_movements_type", "movement_type IN ('PURCHASE_RECEIPT_ACCEPTANCE', 'LOCATION_TRANSFER', 'QUALITY_STATUS_CHANGE', 'OPERATIONAL_ISSUE', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND')");
+                            t.HasCheckConstraint("ck_stock_movements_type", "movement_type IN ('OPENING_BALANCE', 'PURCHASE_RECEIPT_ACCEPTANCE', 'LOCATION_TRANSFER', 'QUALITY_STATUS_CHANGE', 'OPERATIONAL_ISSUE', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND')");
                         });
                 });
 
@@ -7485,9 +7510,9 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_valuation_entries_seq", "pool_sequence_number >= 1");
 
-                            t.HasCheckConstraint("ck_valuation_entries_type", "entry_type IN ('RECEIPT_ACCEPTANCE', 'OPERATIONAL_ISSUE', 'INVOICE_PRICE_ADJUSTMENT', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND')");
+                            t.HasCheckConstraint("ck_valuation_entries_type", "entry_type IN ('OPENING_BALANCE', 'RECEIPT_ACCEPTANCE', 'OPERATIONAL_ISSUE', 'INVOICE_PRICE_ADJUSTMENT', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND')");
 
-                            t.HasCheckConstraint("ck_valuation_entries_values", "previous_pool_base_quantity >= 0 AND previous_pool_carrying_value >= 0 AND previous_moving_average_cost >= 0 AND new_pool_base_quantity >= 0 AND new_pool_carrying_value >= 0 AND new_moving_average_cost >= 0 AND ((entry_type = 'RECEIPT_ACCEPTANCE' AND quantity_delta > 0 AND value_delta > 0 AND unit_cost_applied > 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type IN ('OPERATIONAL_ISSUE', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND') AND quantity_delta < 0 AND value_delta < 0 AND unit_cost_applied > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type = 'INVOICE_PRICE_ADJUSTMENT' AND quantity_delta = 0 AND value_delta <> 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND gl_journal_id IS NOT NULL))");
+                            t.HasCheckConstraint("ck_valuation_entries_values", "previous_pool_base_quantity >= 0 AND previous_pool_carrying_value >= 0 AND previous_moving_average_cost >= 0 AND new_pool_base_quantity >= 0 AND new_pool_carrying_value >= 0 AND new_moving_average_cost >= 0 AND ((entry_type IN ('OPENING_BALANCE', 'RECEIPT_ACCEPTANCE') AND quantity_delta > 0 AND value_delta > 0 AND unit_cost_applied > 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type IN ('OPERATIONAL_ISSUE', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND') AND quantity_delta < 0 AND value_delta < 0 AND unit_cost_applied > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type = 'INVOICE_PRICE_ADJUSTMENT' AND quantity_delta = 0 AND value_delta <> 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND gl_journal_id IS NOT NULL))");
                         });
                 });
 
@@ -11764,6 +11789,12 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.OpeningRunLine", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "OpeningRunLineId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "LineId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId", "PostedJournalId")
@@ -11774,15 +11805,13 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId", "PurchaseOrderId")
                         .HasPrincipalKey("TenantId", "LegalEntityId", "PurchaseOrderId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Orphac.Athera.Modules.Procurement.PurchaseOrderRevision", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId", "PurchaseOrderRevisionId")
                         .HasPrincipalKey("TenantId", "LegalEntityId", "RevisionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Orphac.Athera.Modules.AccountsPayable.SupplierBillLine", b =>
@@ -12118,6 +12147,15 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "LegalEntityId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Billing.CustomerInvoice", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.OpeningRunLine", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "OpeningRunLineId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "LineId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Orphac.Athera.Modules.Billing.CustomerInvoiceLine", b =>

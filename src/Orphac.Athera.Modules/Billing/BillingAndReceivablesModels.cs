@@ -1,4 +1,6 @@
 using Orphac.Athera.Modules.Platform;
+using Orphac.Athera.Modules.Partners;
+using Orphac.Athera.Modules.GeneralLedger;
 
 namespace Orphac.Athera.Modules.Billing;
 
@@ -6,6 +8,7 @@ public static class InvoiceDocumentTypes
 {
     public const string Invoice = "INVOICE";
     public const string CreditNote = "CREDIT_NOTE";
+    public const string Opening = "OPENING";
 
     public static readonly IReadOnlyList<string> All = [Invoice, CreditNote];
 }
@@ -63,13 +66,14 @@ public sealed class ReceivableSequence
 public sealed class CustomerInvoice
 {
     public Guid InvoiceId { get; private set; }
+    public Guid? OpeningRunLineId { get; private set; }
     public Guid TenantId { get; private set; }
     public Guid LegalEntityId { get; private set; }
     public string InvoiceNumber { get; private set; } = string.Empty;
     public string DocumentType { get; private set; } = InvoiceDocumentTypes.Invoice;
     public Guid? OriginalInvoiceId { get; private set; }
     public string? OriginalInvoiceNumberSnapshot { get; private set; }
-    public Guid SalesOrderId { get; private set; }
+    public Guid? SalesOrderId { get; private set; }
     public string SalesOrderNumberSnapshot { get; private set; } = string.Empty;
     public Guid CustomerPartnerId { get; private set; }
     public string CustomerCodeSnapshot { get; private set; } = string.Empty;
@@ -82,7 +86,7 @@ public sealed class CustomerInvoice
     public decimal SubtotalAmount { get; private set; }
     public decimal TaxAmount { get; private set; }
     public decimal GrandTotalAmount { get; private set; }
-    public Guid TaxCodeId { get; private set; }
+    public Guid? TaxCodeId { get; private set; }
     public string TaxCodeSnapshot { get; private set; } = string.Empty;
     public string TaxTreatmentClassSnapshot { get; private set; } = string.Empty;
     public decimal TaxRatePercentSnapshot { get; private set; }
@@ -104,6 +108,19 @@ public sealed class CustomerInvoice
     public long Version { get; private set; }
 
     private CustomerInvoice() { }
+
+    internal static CustomerInvoice CreateOpening(Guid id, OpeningRun run, OpeningRunLine line, Partner customer, DateTimeOffset nowUtc) =>
+        new()
+        {
+            InvoiceId = id, TenantId = run.TenantId, LegalEntityId = run.LegalEntityId,
+            OpeningRunLineId = line.LineId, DocumentType = InvoiceDocumentTypes.Opening, InvoiceNumber = line.ExternalReference!,
+            CustomerPartnerId = customer.PartnerId, CustomerCodeSnapshot = customer.PartnerCode,
+            CustomerNameSnapshot = customer.LegalName, CustomerNpwpSnapshot = customer.TaxRegistrationNpwp,
+            InvoiceDate = line.DocumentDate!.Value, DueDate = line.DueDate!.Value,
+            SubtotalAmount = line.Amount, GrandTotalAmount = line.Amount,
+            TaxDeterminationSummary = "Historical open balance", IdempotencyKey = $"opening:{line.LineId:D}",
+            CreatedByUserId = run.CreatedByUserId, CreatedAtUtc = nowUtc, UpdatedAtUtc = nowUtc, Version = 1
+        };
 
     public static CustomerInvoice CreateDraft(
         Guid invoiceId,

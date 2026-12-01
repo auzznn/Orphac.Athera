@@ -40,7 +40,10 @@ public sealed record AcceptReceiptCommand(
     string? Notes,
     IReadOnlyList<AcceptReceiptLineInput> Lines,
     Guid ActorUserId,
-    DateTimeOffset NowUtc);
+    DateTimeOffset NowUtc)
+{
+    internal OpeningRunLine? OpeningLine { get; init; }
+}
 
 public sealed record PreviewJournalLineSuggestion(
     string Side,
@@ -393,7 +396,7 @@ public static class ReceiptAcceptanceCoordinator
                         p.Plan.ValuationInput.AcceptedLineAmount))
                     .ToList(),
                 cmd.ActorUserId,
-                cmd.NowUtc),
+                cmd.NowUtc) { OpeningLine = cmd.OpeningLine },
             ct);
 
         if (!accrualOutcome.Succeeded || accrualOutcome.Journal is null || accrualOutcome.Accrual is null)

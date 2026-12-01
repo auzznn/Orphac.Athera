@@ -376,7 +376,8 @@ public static class InventoryValuationService
         Guid? glJournalId,
         Guid actorUserId,
         DateTimeOffset nowUtc,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool openingInventory = false)
     {
         try
         {
@@ -396,10 +397,10 @@ public static class InventoryValuationService
                 tenantId,
                 entityId,
                 movementNumber,
-                StockMovementTypes.PurchaseReceiptAcceptance,
+                openingInventory ? StockMovementTypes.OpeningBalance : StockMovementTypes.PurchaseReceiptAcceptance,
                 postingDate,
-                "PROCUREMENT",
-                "VALUED_ACCEPTANCE",
+                openingInventory ? "OPENING_BALANCE" : "PROCUREMENT",
+                openingInventory ? "OPENING_INVENTORY" : "VALUED_ACCEPTANCE",
                 valuedAcceptanceId,
                 acceptanceNumber,
                 idempotencyKey,
@@ -458,7 +459,7 @@ public static class InventoryValuationService
                         line.SupplierLotReference,
                         line.ManufacturedDate,
                         line.ExpiryDate,
-                        valuedAcceptanceId,
+                        openingInventory ? null : valuedAcceptanceId,
                         actorUserId,
                         nowUtc,
                         ct);
@@ -507,12 +508,12 @@ public static class InventoryValuationService
                     entityId,
                     pool.ValuationPoolId,
                     line.ItemId,
-                    ValuationEntryTypes.ReceiptAcceptance,
+                    openingInventory ? ValuationEntryTypes.OpeningBalance : ValuationEntryTypes.ReceiptAcceptance,
                     postingDate,
                     currencyCode,
                     movementId,
                     movLineId,
-                    "VALUED_ACCEPTANCE",
+                    openingInventory ? "OPENING_INVENTORY" : "VALUED_ACCEPTANCE",
                     valuedAcceptanceId,
                     acceptanceNumber,
                     line.AcceptedBaseQuantity,
