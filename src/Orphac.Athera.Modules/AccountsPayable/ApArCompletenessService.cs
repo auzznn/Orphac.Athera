@@ -42,10 +42,28 @@ public static class ApArCompletenessService
     public static async Task<(SupplierBill? Bill, ServiceError? Error)> CreateNonPoExpenseBillAsync(
         AtheraDbContext db, Guid tenantId, Guid entityId, Guid supplierPartnerId, string supplierInvoiceNumber,
         DateOnly invoiceDate, DateOnly dueDate, Guid expenseAccountId, Guid departmentId, Guid? branchId, Guid? projectId,
-        Guid evidenceDocumentId, decimal expenseSubtotal, decimal headerRoundingAmount, string? notes, Guid actorUserId, DateTimeOffset nowUtc, CancellationToken ct)
+        Guid evidenceDocumentId, decimal expenseSubtotal, decimal headerRoundingAmount, string? notes, Guid actorUserId, DateTimeOffset nowUtc, CancellationToken ct,
+        string? currencyCode = null)
     {
         var supplier = await db.Partners.AsNoTracking().SingleOrDefaultAsync(p => p.TenantId == tenantId && p.PartnerId == supplierPartnerId, ct);
         if (supplier is null) return (null, new ServiceError(404, "supplier_not_found", "Supplier not found."));
+
+        var entityFunc = await db.LegalEntities.AsNoTracking()
+            .Where(e => e.TenantId == tenantId && e.LegalEntityId == entityId)
+            .Select(e => e.FunctionalCurrencyCode)
+            .SingleOrDefaultAsync(ct) ?? "IDR";
+        var effectiveCcy = string.IsNullOrWhiteSpace(currencyCode) ? entityFunc : currencyCode.Trim().ToUpperInvariant();
+        if (!await CurrencyService.IsCurrencyActiveAsync(db, tenantId, effectiveCcy, entityFunc, ct))
+            return (null, new ServiceError(400, "currency_not_active", $"Currency '{effectiveCcy}' is not configured or inactive."));
+
+        decimal rate = 1m;
+        if (!string.Equals(effectiveCcy, entityFunc, StringComparison.Ordinal))
+        {
+            var (resRate, rateErr) = await CurrencyService.ResolveApprovedRateAsync(db, tenantId, effectiveCcy, entityFunc, ExchangeRateTypes.Accounting, invoiceDate, ct);
+            if (rateErr is not null || resRate is null)
+                return (null, new ServiceError(rateErr?.Status ?? 409, rateErr?.Code ?? "fx_rate_not_found", rateErr?.Message ?? "Approved ACCOUNTING exchange rate missing."));
+            rate = resRate.Rate;
+        }
 
         var expAcc = await db.GlAccounts.AsNoTracking().SingleOrDefaultAsync(
             a => a.TenantId == tenantId && a.LegalEntityId == entityId && a.AccountId == expenseAccountId, ct);
@@ -66,7 +84,7 @@ public static class ApArCompletenessService
             var draftCode = $"EXP-{nowUtc:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
             bill = SupplierBill.CreateNonPoExpense(Guid.NewGuid(), tenantId, entityId, draftCode, supplier,
                 supplierInvoiceNumber, invoiceDate, dueDate, expenseAccountId, departmentId, branchId, projectId,
-                evidenceDocumentId, expenseSubtotal, headerRoundingAmount, notes, actorUserId, nowUtc);
+                evidenceDocumentId, expenseSubtotal, headerRoundingAmount, notes, actorUserId, nowUtc, effectiveCcy, rate);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
@@ -77,8 +95,8 @@ public static class ApArCompletenessService
         db.SupplierBills.Add(bill);
         db.AuditEvents.Add(AuditEvent.Append(Guid.NewGuid(), tenantId, entityId, actorUserId,
             "AP_NON_PO_EXPENSE_SUBMITTED", "SUPPLIER_BILL", bill.SupplierBillId.ToString("D"),
-            $"Submitted non-PO expense bill {bill.DraftCode} ({bill.ComputedGrossTotal:N2} IDR)",
-            JsonSerializer.Serialize(new { bill.SupplierBillId, bill.SupplierInvoiceNumber, bill.LinesNetSubtotal, bill.HeaderRoundingAmount, bill.EvidenceDocumentId }), nowUtc));
+            $"Submitted non-PO expense bill {bill.DraftCode} ({bill.ComputedGrossTotal:N2} {bill.CurrencyCode})",
+            JsonSerializer.Serialize(new { bill.SupplierBillId, bill.SupplierInvoiceNumber, bill.CurrencyCode, bill.ExchangeRate, bill.LinesNetSubtotal, bill.HeaderRoundingAmount, bill.EvidenceDocumentId }), nowUtc));
         await db.SaveChangesAsync(ct);
         return (bill, null);
     }
@@ -100,26 +118,41 @@ public static class ApArCompletenessService
         var (apAcc, apErr) = await RequireMappedAccountAsync(db, tenantId, entityId, GlMappingPurposes.ApTradeControl, ct);
         if (apErr is not null) return (null, null, apErr);
 
+        var entityFunc = await db.LegalEntities.AsNoTracking()
+            .Where(e => e.TenantId == tenantId && e.LegalEntityId == entityId)
+            .Select(e => e.FunctionalCurrencyCode)
+            .SingleOrDefaultAsync(ct) ?? "IDR";
+        var isFx = !string.Equals(bill.CurrencyCode, entityFunc, StringComparison.Ordinal);
+        var rate = isFx ? bill.ExchangeRate : 1m;
+        var expFunc = isFx ? FxConversion.ConvertToFunctional(bill.LinesNetSubtotal, rate, 2) : bill.LinesNetSubtotal;
+        var roundFunc = isFx ? FxConversion.ConvertToFunctional(bill.HeaderRoundingAmount, rate, 2) : bill.HeaderRoundingAmount;
+        var grossFunc = decimal.Round(expFunc + roundFunc, 2, MidpointRounding.AwayFromZero);
+        bill.SetExchangeRates(rate, null, grossFunc);
+
         var lines = new List<GlJournalLineInput>
         {
-            new(bill.ExpenseAccountId!.Value, $"Non-PO Expense {bill.SupplierInvoiceNumber}", bill.LinesNetSubtotal, 0m,
-                PartnerId: bill.SupplierPartnerId, DepartmentId: bill.DepartmentId, BranchId: bill.BranchId, ProjectId: bill.ProjectId)
+            new(bill.ExpenseAccountId!.Value, $"Non-PO Expense {bill.SupplierInvoiceNumber}", expFunc, 0m,
+                PartnerId: bill.SupplierPartnerId, DepartmentId: bill.DepartmentId, BranchId: bill.BranchId, ProjectId: bill.ProjectId,
+                TransactionCurrencyCode: isFx ? bill.CurrencyCode : null, ExchangeRate: isFx ? rate : null,
+                TransactionDebitAmount: isFx ? bill.LinesNetSubtotal : null, TransactionCreditAmount: isFx ? 0m : null)
         };
 
-        if (bill.HeaderRoundingAmount != 0m)
+        if (roundFunc != 0m)
         {
             var (roundAcc, rErr) = await RequireMappedAccountAsync(db, tenantId, entityId, GlMappingPurposes.InvoiceRounding, ct);
             if (rErr is not null) return (null, null, rErr);
-            lines.Add(bill.HeaderRoundingAmount > 0m
-                ? new(roundAcc!.Value, $"Header rounding {bill.SupplierInvoiceNumber}", bill.HeaderRoundingAmount, 0m, PartnerId: bill.SupplierPartnerId, DepartmentId: bill.DepartmentId)
-                : new(roundAcc!.Value, $"Header rounding {bill.SupplierInvoiceNumber}", 0m, -bill.HeaderRoundingAmount, PartnerId: bill.SupplierPartnerId, DepartmentId: bill.DepartmentId));
+            lines.Add(roundFunc > 0m
+                ? new(roundAcc!.Value, $"Header rounding {bill.SupplierInvoiceNumber}", roundFunc, 0m, PartnerId: bill.SupplierPartnerId, DepartmentId: bill.DepartmentId)
+                : new(roundAcc!.Value, $"Header rounding {bill.SupplierInvoiceNumber}", 0m, -roundFunc, PartnerId: bill.SupplierPartnerId, DepartmentId: bill.DepartmentId));
         }
 
-        lines.Add(new(apAcc!.Value, $"AP {bill.SupplierInvoiceNumber}", 0m, bill.ComputedGrossTotal, PartnerId: bill.SupplierPartnerId));
+        lines.Add(new(apAcc!.Value, $"AP {bill.SupplierInvoiceNumber}", 0m, grossFunc, PartnerId: bill.SupplierPartnerId,
+            TransactionCurrencyCode: isFx ? bill.CurrencyCode : null, ExchangeRate: isFx ? rate : null,
+            TransactionDebitAmount: isFx ? 0m : null, TransactionCreditAmount: isFx ? bill.ComputedGrossTotal : null));
 
         var idempKey = $"ap:nonpo:{bill.SupplierBillId:D}";
         var jrn = await GlPostingKernel.PostJournalAsync(db, new GlPostJournalCommand(
-            tenantId, entityId, "IDR", postingDate, "IDR", $"Non-PO Expense {bill.SupplierInvoiceNumber}",
+            tenantId, entityId, entityFunc, postingDate, bill.CurrencyCode, $"Non-PO Expense {bill.SupplierInvoiceNumber}",
             "ACCOUNTS_PAYABLE", "NON_PO_EXPENSE_BILL", bill.SupplierBillId.ToString("D"), idempKey, lines, actorUserId, nowUtc), ct);
         if (!jrn.Succeeded || jrn.Journal is null) return (null, null, new ServiceError(jrn.FailureHttpStatus, jrn.ErrorCode!, jrn.ErrorDetail!));
 

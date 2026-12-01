@@ -696,6 +696,9 @@ public sealed class ValuedAcceptance
     public DateOnly AcceptanceDate { get; private set; }
     public string StockStatus { get; private set; } = "UNRESTRICTED";
     public string CurrencyCode { get; private set; } = "IDR";
+    public string? TransactionCurrencyCode { get; private set; }
+    public decimal ExchangeRate { get; private set; } = 1m;
+    public decimal? TransactionTotalAmount { get; private set; }
     public string IdempotencyKey { get; private set; } = string.Empty;
     public string PayloadHash { get; private set; } = string.Empty;
     public decimal TotalAcceptedBaseQuantity { get; private set; }
@@ -729,7 +732,10 @@ public sealed class ValuedAcceptance
         Guid glJournalId,
         string? notes,
         Guid acceptedByUserId,
-        DateTimeOffset nowUtc)
+        DateTimeOffset nowUtc,
+        string? transactionCurrencyCode = null,
+        decimal exchangeRate = 1m,
+        decimal? transactionTotalAmount = null)
     {
         GuardValidation.RequireNonEmptyGuid(valuedAcceptanceId, nameof(valuedAcceptanceId));
         GuardValidation.RequireNonEmptyGuid(tenantId, nameof(tenantId));
@@ -747,6 +753,12 @@ public sealed class ValuedAcceptance
             throw new InvalidOperationException("od04_zero_or_negative_acceptance_value_blocked: Valued acceptance requires positive quantity and positive monetary amount under OD-04.");
         }
 
+        var normalizedFuncCcy = GuardValidation.RequireExactIsoCode(currencyCode, "IDR", 3, nameof(currencyCode));
+        var normalizedTxCcy = string.IsNullOrWhiteSpace(transactionCurrencyCode)
+            ? normalizedFuncCcy
+            : GuardValidation.RequireExactIsoCode(transactionCurrencyCode, normalizedFuncCcy, 3, nameof(transactionCurrencyCode));
+        var normRate = decimal.Round(exchangeRate > 0m ? exchangeRate : 1m, 8, MidpointRounding.AwayFromZero);
+
         return new ValuedAcceptance
         {
             ValuedAcceptanceId = valuedAcceptanceId,
@@ -759,7 +771,10 @@ public sealed class ValuedAcceptance
             SupplierPartnerId = receipt.SupplierPartnerId,
             AcceptanceDate = acceptanceDate,
             StockStatus = GuardValidation.RequireCode(stockStatus, nameof(stockStatus), 24),
-            CurrencyCode = GuardValidation.RequireExactIsoCode(currencyCode, "IDR", 3, nameof(currencyCode)),
+            CurrencyCode = normalizedFuncCcy,
+            TransactionCurrencyCode = normalizedTxCcy,
+            ExchangeRate = normRate,
+            TransactionTotalAmount = transactionTotalAmount.HasValue ? decimal.Round(transactionTotalAmount.Value, 4, MidpointRounding.AwayFromZero) : totalAmt,
             IdempotencyKey = GuardValidation.RequireName(idempotencyKey, nameof(idempotencyKey), 80),
             PayloadHash = GuardValidation.RequireName(payloadHash, nameof(payloadHash), 64),
             TotalAcceptedBaseQuantity = totalQty,

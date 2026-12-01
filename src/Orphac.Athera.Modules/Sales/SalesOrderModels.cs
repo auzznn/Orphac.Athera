@@ -147,12 +147,8 @@ public sealed class SalesOrder
         GuardValidation.RequireNonEmptyGuid(customerPartnerId, nameof(customerPartnerId));
         GuardValidation.RequireNonEmptyGuid(createdByUserId, nameof(createdByUserId));
 
-        var normalizedCurrency = GuardValidation.RequireExactIsoCode(currencyCode, expectedFunctionalCurrencyCode, 3, nameof(currencyCode));
         var normalizedExpected = GuardValidation.RequireExactIsoCode(expectedFunctionalCurrencyCode, "IDR", 3, nameof(expectedFunctionalCurrencyCode));
-        if (!string.Equals(normalizedCurrency, normalizedExpected, StringComparison.Ordinal))
-        {
-            throw new InvalidOperationException($"unsupported_currency_mvp: Sales order currency must match legal entity currency '{normalizedExpected}'.");
-        }
+        var normalizedCurrency = GuardValidation.RequireExactIsoCode(currencyCode, normalizedExpected, 3, nameof(currencyCode));
 
         if (requestedDeliveryDate is not null && requestedDeliveryDate.Value < orderDate)
         {

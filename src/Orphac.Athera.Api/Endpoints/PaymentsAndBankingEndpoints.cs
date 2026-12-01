@@ -154,7 +154,8 @@ internal static class PaymentsAndBankingEndpoints
                             request.ClearingGlAccountId,
                             request.Status,
                             actorId,
-                            DateTimeOffset.UtcNow),
+                            DateTimeOffset.UtcNow,
+                            request.CurrencyCode),
                         innerCt);
 
                     if (!outcome.Succeeded || outcome.BankAccount is null)

@@ -8,7 +8,8 @@ public sealed record UpsertBankAccountRequest(
     string AccountHolderName,
     Guid GlAccountId,
     Guid? ClearingGlAccountId,
-    string Status);
+    string Status,
+    string? CurrencyCode = null);
 
 public sealed record PaymentAllocationInputRequest(
     Guid PayableItemId,

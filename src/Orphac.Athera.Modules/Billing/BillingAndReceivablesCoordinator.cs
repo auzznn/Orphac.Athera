@@ -509,10 +509,53 @@ public static class BillingAndReceivablesCoordinator
             }
         }
 
+        var entityFunc = await db.LegalEntities.AsNoTracking()
+            .Where(e => e.TenantId == cmd.TenantId && e.LegalEntityId == cmd.LegalEntityId)
+            .Select(e => e.FunctionalCurrencyCode)
+            .SingleOrDefaultAsync(ct) ?? "IDR";
+        var isFxInv = !string.Equals(invoice.CurrencyCode, entityFunc, StringComparison.Ordinal);
+        decimal invAccRate = 1m;
+        decimal? invTaxRate = null;
+        if (isFxInv)
+        {
+            var (resAcc, accErr) = await CurrencyService.ResolveApprovedRateAsync(
+                db, cmd.TenantId, invoice.CurrencyCode, entityFunc, ExchangeRateTypes.Accounting, invoice.InvoiceDate, ct);
+            if (accErr is not null || resAcc is null)
+            {
+                return BillingOutcome<InvoicePostingResult>.Fail(accErr?.Status ?? 409, accErr?.Code ?? "fx_rate_not_found",
+                    "Missing approved exchange rate", accErr?.Message ?? $"Approved ACCOUNTING rate missing for {invoice.CurrencyCode}/{entityFunc}.");
+            }
+
+            invAccRate = resAcc.Rate;
+            if (invoice.TaxAmount > 0m)
+            {
+                var (resTax, txErr) = await CurrencyService.ResolveApprovedRateAsync(
+                    db, cmd.TenantId, invoice.CurrencyCode, entityFunc, ExchangeRateTypes.Tax, invoice.InvoiceDate, ct);
+                if (txErr is not null || resTax is null)
+                {
+                    return BillingOutcome<InvoicePostingResult>.Fail(txErr?.Status ?? 409, txErr?.Code ?? "fx_rate_not_found",
+                        "Missing approved KMK tax rate", txErr?.Message ?? $"Approved TAX (KMK) rate missing for {invoice.CurrencyCode}/{entityFunc} (OD-18).");
+                }
+
+                invTaxRate = resTax.Rate;
+            }
+        }
+
+        var funcGrand = isFxInv ? FxConversion.ConvertToFunctional(invoice.GrandTotalAmount, invAccRate, 2) : invoice.GrandTotalAmount;
+        var funcSub = isFxInv ? FxConversion.ConvertToFunctional(invoice.SubtotalAmount, invAccRate, 2) : invoice.SubtotalAmount;
+        var funcTax = isFxInv && invoice.TaxAmount > 0m
+            ? FxConversion.ConvertToFunctional(invoice.TaxAmount, invTaxRate ?? invAccRate, 2)
+            : invoice.TaxAmount;
+        invoice.SetExchangeRates(invAccRate, invTaxRate, funcSub, funcTax, funcGrand);
+
         var journalLines = new List<GlJournalLineInput>
         {
-            new(arAccountId, $"Piutang {invoice.InvoiceNumber} · {invoice.CustomerCodeSnapshot}", invoice.GrandTotalAmount, 0m, invoice.CustomerPartnerId, null, null),
-            new(revenueAccountId, $"Pendapatan {invoice.InvoiceNumber} · {invoice.SalesOrderNumberSnapshot}", 0m, invoice.SubtotalAmount, invoice.CustomerPartnerId, null, null)
+            new(arAccountId, $"Piutang {invoice.InvoiceNumber} · {invoice.CustomerCodeSnapshot}", funcGrand, 0m, invoice.CustomerPartnerId, null, null,
+                TransactionCurrencyCode: isFxInv ? invoice.CurrencyCode : null, ExchangeRate: isFxInv ? invAccRate : null,
+                TransactionDebitAmount: isFxInv ? invoice.GrandTotalAmount : null, TransactionCreditAmount: isFxInv ? 0m : null),
+            new(revenueAccountId, $"Pendapatan {invoice.InvoiceNumber} · {invoice.SalesOrderNumberSnapshot}", 0m, funcSub, invoice.CustomerPartnerId, null, null,
+                TransactionCurrencyCode: isFxInv ? invoice.CurrencyCode : null, ExchangeRate: isFxInv ? invAccRate : null,
+                TransactionDebitAmount: isFxInv ? 0m : null, TransactionCreditAmount: isFxInv ? invoice.SubtotalAmount : null)
         };
         if (invoice.TaxAmount > 0m)
         {
@@ -520,10 +563,31 @@ public static class BillingAndReceivablesCoordinator
                 taxOutputAccountId!.Value,
                 $"PPN Keluaran {invoice.InvoiceNumber} ({invoice.TaxCodeSnapshot}) · Ref {effectiveEvidence}",
                 0m,
-                invoice.TaxAmount,
+                funcTax,
                 invoice.CustomerPartnerId,
                 null,
-                taxCode.TaxCodeId));
+                taxCode.TaxCodeId,
+                TransactionCurrencyCode: isFxInv ? invoice.CurrencyCode : null,
+                ExchangeRate: isFxInv ? (invTaxRate ?? invAccRate) : null,
+                TransactionDebitAmount: isFxInv ? 0m : null,
+                TransactionCreditAmount: isFxInv ? invoice.TaxAmount : null));
+        }
+
+        if (isFxInv)
+        {
+            var taxFxDiff = decimal.Round(funcSub + funcTax - funcGrand, 2, MidpointRounding.AwayFromZero);
+            if (taxFxDiff > 0m)
+            {
+                if (!mappings.TryGetValue(GlMappingPurposes.FxRealizedLoss, out var fxLossAcc))
+                    return BillingOutcome<InvoicePostingResult>.Fail(409, "missing_fx_realized_loss_mapping", "Missing FX Realized Loss mapping", "Configure FX_REALIZED_LOSS mapping for KMK vs BI rate difference (OD-18).");
+                journalLines.Add(new GlJournalLineInput(fxLossAcc, $"Selisih Kurs KMK vs BI {invoice.InvoiceNumber}", taxFxDiff, 0m, invoice.CustomerPartnerId));
+            }
+            else if (taxFxDiff < 0m)
+            {
+                if (!mappings.TryGetValue(GlMappingPurposes.FxRealizedGain, out var fxGainAcc))
+                    return BillingOutcome<InvoicePostingResult>.Fail(409, "missing_fx_realized_gain_mapping", "Missing FX Realized Gain mapping", "Configure FX_REALIZED_GAIN mapping for KMK vs BI rate difference (OD-18).");
+                journalLines.Add(new GlJournalLineInput(fxGainAcc, $"Selisih Kurs KMK vs BI {invoice.InvoiceNumber}", 0m, Math.Abs(taxFxDiff), invoice.CustomerPartnerId));
+            }
         }
 
         var journalOutcome = await GlPostingKernel.PostJournalAsync(
@@ -531,7 +595,7 @@ public static class BillingAndReceivablesCoordinator
             new GlPostJournalCommand(
                 cmd.TenantId,
                 cmd.LegalEntityId,
-                invoice.CurrencyCode,
+                entityFunc,
                 invoice.InvoiceDate,
                 invoice.CurrencyCode,
                 $"Faktur Penjualan {invoice.InvoiceNumber} · {invoice.CustomerCodeSnapshot} ({invoice.SalesOrderNumberSnapshot})",
@@ -572,7 +636,9 @@ public static class BillingAndReceivablesCoordinator
             invoice.GrandTotalAmount,
             journalOutcome.Journal.JournalId,
             journalOutcome.Journal.JournalNumber,
-            cmd.NowUtc);
+            cmd.NowUtc,
+            invAccRate,
+            funcGrand);
 
         db.CustomerReceivables.Add(receivable);
         invoice.MarkPosted(

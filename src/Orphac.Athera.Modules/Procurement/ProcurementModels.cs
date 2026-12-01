@@ -224,12 +224,8 @@ public sealed class PurchaseOrder
         GuardValidation.RequireNonEmptyGuid(supplierPartnerId, nameof(supplierPartnerId));
         GuardValidation.RequireNonEmptyGuid(createdByUserId, nameof(createdByUserId));
 
-        var normalizedCurrency = GuardValidation.RequireExactIsoCode(currencyCode, expectedFunctionalCurrencyCode, 3, nameof(currencyCode));
         var normalizedExpected = GuardValidation.RequireExactIsoCode(expectedFunctionalCurrencyCode, "IDR", 3, nameof(expectedFunctionalCurrencyCode));
-        if (!string.Equals(normalizedCurrency, normalizedExpected, StringComparison.Ordinal))
-        {
-            throw new InvalidOperationException($"unsupported_currency_mvp: PO currency must match legal entity currency '{normalizedExpected}'.");
-        }
+        var normalizedCurrency = GuardValidation.RequireExactIsoCode(currencyCode, normalizedExpected, 3, nameof(currencyCode));
 
         if (expectedDeliveryDate is not null && expectedDeliveryDate.Value < orderDate)
         {

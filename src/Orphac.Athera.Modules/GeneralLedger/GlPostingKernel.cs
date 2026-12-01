@@ -746,7 +746,10 @@ public static class GlPostingKernel
         string IdempotencyKey,
         IReadOnlyList<ReceiptAccrualLineInput> Lines,
         Guid ActorUserId,
-        DateTimeOffset NowUtc)
+        DateTimeOffset NowUtc,
+        string? TransactionCurrencyCode = null,
+        decimal ExchangeRate = 1m,
+        decimal? TransactionTotalAmount = null)
     {
         internal OpeningRunLine? OpeningLine { get; init; }
     }
@@ -907,24 +910,40 @@ public static class GlPostingKernel
                 "Valued acceptance requires a strictly positive accrued monetary amount under OD-04.");
         }
 
+        var isFx = !string.IsNullOrWhiteSpace(cmd.TransactionCurrencyCode)
+            && !string.Equals(cmd.TransactionCurrencyCode, cmd.ExpectedFunctionalCurrencyCode, StringComparison.OrdinalIgnoreCase)
+            && cmd.ExchangeRate > 0m;
         var glLines = new List<GlJournalLineInput>(cmd.Lines.Count + 1);
         foreach (var line in cmd.Lines)
         {
+            var funcAmt = decimal.Round(line.AcceptedLineAmount, 4, MidpointRounding.AwayFromZero);
+            var txAmt = isFx ? decimal.Round(funcAmt / cmd.ExchangeRate, 4, MidpointRounding.AwayFromZero) : (decimal?)null;
             glLines.Add(new GlJournalLineInput(
                 invMap.AccountId,
                 $"Dr Inventory {line.ItemCode} ({line.AcceptedBaseQuantity:0.######}) · {cmd.AcceptanceNumber}",
-                DebitAmount: decimal.Round(line.AcceptedLineAmount, 4, MidpointRounding.AwayFromZero),
+                DebitAmount: funcAmt,
                 CreditAmount: 0m,
                 PartnerId: cmd.SupplierPartnerId,
-                ItemId: line.ItemId));
+                ItemId: line.ItemId,
+                TransactionCurrencyCode: isFx ? cmd.TransactionCurrencyCode : null,
+                ExchangeRate: isFx ? cmd.ExchangeRate : null,
+                TransactionDebitAmount: txAmt,
+                TransactionCreditAmount: isFx ? 0m : null));
         }
 
+        var totalTxAmt = isFx
+            ? (cmd.TransactionTotalAmount.HasValue ? decimal.Round(cmd.TransactionTotalAmount.Value, 4, MidpointRounding.AwayFromZero) : decimal.Round(totalAccrued / cmd.ExchangeRate, 4, MidpointRounding.AwayFromZero))
+            : (decimal?)null;
         glLines.Add(new GlJournalLineInput(
             grniMap.AccountId,
             $"Cr GRNI Accrual · {cmd.AcceptanceNumber}",
             DebitAmount: 0m,
             CreditAmount: totalAccrued,
-            PartnerId: cmd.SupplierPartnerId));
+            PartnerId: cmd.SupplierPartnerId,
+            TransactionCurrencyCode: isFx ? cmd.TransactionCurrencyCode : null,
+            ExchangeRate: isFx ? cmd.ExchangeRate : null,
+            TransactionDebitAmount: isFx ? 0m : null,
+            TransactionCreditAmount: totalTxAmt));
 
         var rawJournalKey = $"acc:{cmd.GoodsReceiptId:N}:{cmd.IdempotencyKey.Trim()}";
         var journalIdempotencyKey = rawJournalKey.Length <= 80
@@ -1002,7 +1021,10 @@ public static class GlPostingKernel
             cmd.CurrencyCode,
             totalAccrued,
             cmd.ActorUserId,
-            cmd.NowUtc);
+            cmd.NowUtc,
+            cmd.TransactionCurrencyCode ?? cmd.CurrencyCode,
+            cmd.ExchangeRate > 0m ? cmd.ExchangeRate : 1m,
+            cmd.TransactionTotalAmount ?? totalAccrued);
 
         var accrualLines = cmd.Lines
             .Select(l => ReceiptAccrualLine.Create(

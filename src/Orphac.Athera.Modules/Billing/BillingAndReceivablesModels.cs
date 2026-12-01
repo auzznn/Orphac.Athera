@@ -82,10 +82,15 @@ public sealed class CustomerInvoice
     public DateOnly InvoiceDate { get; private set; }
     public DateOnly DueDate { get; private set; }
     public string CurrencyCode { get; private set; } = "IDR";
+    public decimal ExchangeRate { get; private set; } = 1m;
+    public decimal? TaxExchangeRate { get; private set; }
     public string Status { get; private set; } = CustomerInvoiceStatuses.Draft;
     public decimal SubtotalAmount { get; private set; }
     public decimal TaxAmount { get; private set; }
     public decimal GrandTotalAmount { get; private set; }
+    public decimal FunctionalSubtotalAmount { get; private set; }
+    public decimal FunctionalTaxAmount { get; private set; }
+    public decimal FunctionalGrandTotalAmount { get; private set; }
     public Guid? TaxCodeId { get; private set; }
     public string TaxCodeSnapshot { get; private set; } = string.Empty;
     public string TaxTreatmentClassSnapshot { get; private set; } = string.Empty;
@@ -118,6 +123,7 @@ public sealed class CustomerInvoice
             CustomerNameSnapshot = customer.LegalName, CustomerNpwpSnapshot = customer.TaxRegistrationNpwp,
             InvoiceDate = line.DocumentDate!.Value, DueDate = line.DueDate!.Value,
             SubtotalAmount = line.Amount, GrandTotalAmount = line.Amount,
+            ExchangeRate = 1m, FunctionalSubtotalAmount = line.Amount, FunctionalGrandTotalAmount = line.Amount,
             TaxDeterminationSummary = "Historical open balance", IdempotencyKey = $"opening:{line.LineId:D}",
             CreatedByUserId = run.CreatedByUserId, CreatedAtUtc = nowUtc, UpdatedAtUtc = nowUtc, Version = 1
         };
@@ -198,6 +204,10 @@ public sealed class CustomerInvoice
             SubtotalAmount = sub,
             TaxAmount = tax,
             GrandTotalAmount = grand,
+            ExchangeRate = 1m,
+            FunctionalSubtotalAmount = sub,
+            FunctionalTaxAmount = tax,
+            FunctionalGrandTotalAmount = grand,
             TaxCodeId = GuardValidation.RequireNonEmptyGuid(taxCodeId, nameof(taxCodeId)),
             TaxCodeSnapshot = GuardValidation.RequireCode(taxCodeSnapshot, nameof(taxCodeSnapshot), 32),
             TaxTreatmentClassSnapshot = GuardValidation.RequireCode(taxTreatmentClassSnapshot, nameof(taxTreatmentClassSnapshot), 40),
@@ -239,6 +249,16 @@ public sealed class CustomerInvoice
         Status = CustomerInvoiceStatuses.Cancelled;
         UpdatedAtUtc = nowUtc;
         Version++;
+    }
+
+    public void SetExchangeRates(decimal exchangeRate, decimal? taxExchangeRate, decimal functionalSubtotal, decimal functionalTax, decimal functionalGrand)
+    {
+        if (exchangeRate <= 0m) throw new ArgumentOutOfRangeException(nameof(exchangeRate));
+        ExchangeRate = decimal.Round(exchangeRate, 8, MidpointRounding.AwayFromZero);
+        TaxExchangeRate = taxExchangeRate.HasValue ? decimal.Round(taxExchangeRate.Value, 8, MidpointRounding.AwayFromZero) : null;
+        FunctionalSubtotalAmount = decimal.Round(functionalSubtotal, 2, MidpointRounding.AwayFromZero);
+        FunctionalTaxAmount = decimal.Round(functionalTax, 2, MidpointRounding.AwayFromZero);
+        FunctionalGrandTotalAmount = decimal.Round(functionalGrand, 2, MidpointRounding.AwayFromZero);
     }
 
     public void MarkPosted(
@@ -383,10 +403,15 @@ public sealed class CustomerReceivable
     public DateOnly InvoiceDate { get; private set; }
     public DateOnly DueDate { get; private set; }
     public string CurrencyCode { get; private set; } = "IDR";
+    public decimal ExchangeRate { get; private set; } = 1m;
     public decimal OriginalAmount { get; private set; }
     public decimal CreditedAmount { get; private set; }
     public decimal ReceivedAmount { get; private set; }
     public decimal OpenAmount { get; private set; }
+    public decimal FunctionalOriginalAmount { get; private set; }
+    public decimal FunctionalCreditedAmount { get; private set; }
+    public decimal FunctionalReceivedAmount { get; private set; }
+    public decimal FunctionalOpenAmount { get; private set; }
     public string Status { get; private set; } = ReceivableStatuses.Open;
     public Guid GlJournalId { get; private set; }
     public string GlJournalNumber { get; private set; } = string.Empty;
@@ -412,13 +437,20 @@ public sealed class CustomerReceivable
         decimal originalAmount,
         Guid glJournalId,
         string glJournalNumber,
-        DateTimeOffset nowUtc)
+        DateTimeOffset nowUtc,
+        decimal exchangeRate = 1m,
+        decimal? functionalOriginalAmount = null)
     {
         var amount = decimal.Round(originalAmount, 2, MidpointRounding.AwayFromZero);
         if (amount <= 0m)
         {
             throw new ArgumentOutOfRangeException(nameof(originalAmount), "ar_amount_must_be_positive: Receivable original amount must be strictly positive.");
         }
+
+        var rate = exchangeRate > 0m ? decimal.Round(exchangeRate, 8, MidpointRounding.AwayFromZero) : 1m;
+        var funcOrig = functionalOriginalAmount.HasValue
+            ? decimal.Round(functionalOriginalAmount.Value, 2, MidpointRounding.AwayFromZero)
+            : decimal.Round(amount * rate, 2, MidpointRounding.AwayFromZero);
 
         return new CustomerReceivable
         {
@@ -434,10 +466,15 @@ public sealed class CustomerReceivable
             InvoiceDate = invoiceDate,
             DueDate = dueDate,
             CurrencyCode = GuardValidation.RequireExactIsoCode(currencyCode, "IDR", 3, nameof(currencyCode)),
+            ExchangeRate = rate,
             OriginalAmount = amount,
             CreditedAmount = 0m,
             ReceivedAmount = 0m,
             OpenAmount = amount,
+            FunctionalOriginalAmount = funcOrig,
+            FunctionalCreditedAmount = 0m,
+            FunctionalReceivedAmount = 0m,
+            FunctionalOpenAmount = funcOrig,
             Status = ReceivableStatuses.Open,
             GlJournalId = GuardValidation.RequireNonEmptyGuid(glJournalId, nameof(glJournalId)),
             GlJournalNumber = GuardValidation.RequireCode(glJournalNumber, nameof(glJournalNumber), 40),
@@ -447,7 +484,7 @@ public sealed class CustomerReceivable
         };
     }
 
-    public void ApplyCredit(decimal creditAmount, DateTimeOffset nowUtc)
+    public decimal ApplyCredit(decimal creditAmount, DateTimeOffset nowUtc)
     {
         var credit = decimal.Round(creditAmount, 2, MidpointRounding.AwayFromZero);
         if (credit <= 0m)
@@ -463,14 +500,21 @@ public sealed class CustomerReceivable
 
         CreditedAmount = decimal.Round(CreditedAmount + credit, 2, MidpointRounding.AwayFromZero);
         OpenAmount = decimal.Round(OriginalAmount - CreditedAmount - ReceivedAmount, 2, MidpointRounding.AwayFromZero);
+        var funcCred = OpenAmount == 0m
+            ? FunctionalOpenAmount
+            : Math.Min(FunctionalOpenAmount, decimal.Round(credit * (ExchangeRate > 0m ? ExchangeRate : 1m), 2, MidpointRounding.AwayFromZero));
+        FunctionalCreditedAmount = decimal.Round(FunctionalCreditedAmount + funcCred, 2, MidpointRounding.AwayFromZero);
+        FunctionalOpenAmount = decimal.Round(FunctionalOriginalAmount - FunctionalCreditedAmount - FunctionalReceivedAmount, 2, MidpointRounding.AwayFromZero);
+
         Status = OpenAmount == 0m
             ? (ReceivedAmount > 0m ? ReceivableStatuses.Settled : ReceivableStatuses.Credited)
             : ReceivableStatuses.PartiallySettled;
         UpdatedAtUtc = nowUtc;
         Version++;
+        return funcCred;
     }
 
-    public void ApplyReceipt(decimal receiptAllocationAmount, DateTimeOffset nowUtc)
+    public decimal ApplyReceipt(decimal receiptAllocationAmount, DateTimeOffset nowUtc)
     {
         var amt = decimal.Round(receiptAllocationAmount, 2, MidpointRounding.AwayFromZero);
         if (amt <= 0m)
@@ -486,14 +530,21 @@ public sealed class CustomerReceivable
 
         ReceivedAmount = decimal.Round(ReceivedAmount + amt, 2, MidpointRounding.AwayFromZero);
         OpenAmount = decimal.Round(OriginalAmount - CreditedAmount - ReceivedAmount, 2, MidpointRounding.AwayFromZero);
+        var funcSettled = OpenAmount == 0m
+            ? FunctionalOpenAmount
+            : Math.Min(FunctionalOpenAmount, decimal.Round(amt * (ExchangeRate > 0m ? ExchangeRate : 1m), 2, MidpointRounding.AwayFromZero));
+        FunctionalReceivedAmount = decimal.Round(FunctionalReceivedAmount + funcSettled, 2, MidpointRounding.AwayFromZero);
+        FunctionalOpenAmount = decimal.Round(FunctionalOriginalAmount - FunctionalCreditedAmount - FunctionalReceivedAmount, 2, MidpointRounding.AwayFromZero);
+
         Status = OpenAmount == 0m
             ? ReceivableStatuses.Settled
             : ReceivableStatuses.PartiallySettled;
         UpdatedAtUtc = nowUtc;
         Version++;
+        return funcSettled;
     }
 
-    public void ReverseReceipt(decimal reversedAllocationAmount, DateTimeOffset nowUtc)
+    public void ReverseReceipt(decimal reversedAllocationAmount, DateTimeOffset nowUtc, decimal? functionalReversedAmount = null)
     {
         var amt = decimal.Round(reversedAllocationAmount, 2, MidpointRounding.AwayFromZero);
         if (amt <= 0m || amt > ReceivedAmount)
@@ -504,6 +555,12 @@ public sealed class CustomerReceivable
 
         ReceivedAmount = decimal.Round(ReceivedAmount - amt, 2, MidpointRounding.AwayFromZero);
         OpenAmount = decimal.Round(OriginalAmount - CreditedAmount - ReceivedAmount, 2, MidpointRounding.AwayFromZero);
+        var funcRev = functionalReversedAmount.HasValue
+            ? Math.Min(FunctionalReceivedAmount, decimal.Round(functionalReversedAmount.Value, 2, MidpointRounding.AwayFromZero))
+            : (ReceivedAmount == 0m ? FunctionalReceivedAmount : Math.Min(FunctionalReceivedAmount, decimal.Round(amt * (ExchangeRate > 0m ? ExchangeRate : 1m), 2, MidpointRounding.AwayFromZero)));
+        FunctionalReceivedAmount = decimal.Round(FunctionalReceivedAmount - funcRev, 2, MidpointRounding.AwayFromZero);
+        FunctionalOpenAmount = decimal.Round(FunctionalOriginalAmount - FunctionalCreditedAmount - FunctionalReceivedAmount, 2, MidpointRounding.AwayFromZero);
+
         Status = OpenAmount == 0m
             ? (ReceivedAmount > 0m ? ReceivableStatuses.Settled : ReceivableStatuses.Credited)
             : (ReceivedAmount == 0m && CreditedAmount == 0m ? ReceivableStatuses.Open : ReceivableStatuses.PartiallySettled);

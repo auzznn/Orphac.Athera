@@ -2567,7 +2567,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.ToTable("valued_acceptances", "procurement", t =>
             {
                 t.HasCheckConstraint("ck_valued_acceptances_stock_status", "stock_status IN ('UNRESTRICTED', 'QUALITY_INSPECTION', 'BLOCKED')");
-                t.HasCheckConstraint("ck_valued_acceptances_currency", "currency_code = 'IDR'");
+                t.HasCheckConstraint("ck_valued_acceptances_currency", "currency_code ~ '^[A-Z]{3}$'");
                 t.HasCheckConstraint("ck_valued_acceptances_positive", "total_accepted_base_quantity > 0 AND total_accepted_amount > 0");
                 t.HasCheckConstraint("ck_valued_acceptances_links", "stock_movement_id IS NOT NULL AND receipt_accrual_id IS NOT NULL AND gl_journal_id IS NOT NULL");
             });
@@ -2586,6 +2586,9 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.AcceptanceDate).HasColumnName("acceptance_date").IsRequired();
             entity.Property(x => x.StockStatus).HasColumnName("stock_status").HasMaxLength(24).IsRequired();
             entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).IsRequired();
+            entity.Property(x => x.TransactionCurrencyCode).HasColumnName("transaction_currency_code").HasMaxLength(3);
+            entity.Property(x => x.ExchangeRate).HasColumnName("exchange_rate").HasColumnType("numeric(18,8)").HasDefaultValue(1m).IsRequired();
+            entity.Property(x => x.TransactionTotalAmount).HasColumnName("transaction_total_amount").HasColumnType("numeric(18,4)");
             entity.Property(x => x.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(80).IsRequired();
             entity.Property(x => x.PayloadHash).HasColumnName("payload_hash").HasMaxLength(64).IsRequired();
             entity.Property(x => x.TotalAcceptedBaseQuantity).HasColumnName("total_accepted_base_quantity").HasColumnType("numeric(18,6)").IsRequired();
@@ -2781,7 +2784,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.ToTable("valuation_pools", "inventory", t =>
             {
                 t.HasCheckConstraint("ck_valuation_pools_status", "status IN ('ACTIVE', 'BLOCKED')");
-                t.HasCheckConstraint("ck_valuation_pools_currency", "currency_code = 'IDR'");
+                t.HasCheckConstraint("ck_valuation_pools_currency", "currency_code ~ '^[A-Z]{3}$'");
                 t.HasCheckConstraint("ck_valuation_pools_od04", "valued_base_quantity >= 0 AND carrying_value_amount >= 0 AND moving_average_unit_cost >= 0 AND last_entry_sequence >= 0 AND (valued_base_quantity > 0 OR carrying_value_amount = 0)");
             });
 
@@ -3061,7 +3064,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.ToTable("valuation_entries", "inventory", t =>
             {
                 t.HasCheckConstraint("ck_valuation_entries_type", "entry_type IN ('OPENING_BALANCE', 'RECEIPT_ACCEPTANCE', 'OPERATIONAL_ISSUE', 'INVOICE_PRICE_ADJUSTMENT', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND', 'INVENTORY_ADJUSTMENT', 'STOCK_COUNT_VARIANCE', 'BONUS_GOODS_RECEIPT', 'TRANSFER_DISPATCH', 'TRANSFER_RECEIPT')");
-                t.HasCheckConstraint("ck_valuation_entries_currency", "currency_code = 'IDR'");
+                t.HasCheckConstraint("ck_valuation_entries_currency", "currency_code ~ '^[A-Z]{3}$'");
                 t.HasCheckConstraint("ck_valuation_entries_seq", "pool_sequence_number >= 1");
                 t.HasCheckConstraint("ck_valuation_entries_values", "previous_pool_base_quantity >= 0 AND previous_pool_carrying_value >= 0 AND previous_moving_average_cost >= 0 AND new_pool_base_quantity >= 0 AND new_pool_carrying_value >= 0 AND new_moving_average_cost >= 0 AND ((entry_type IN ('OPENING_BALANCE', 'RECEIPT_ACCEPTANCE', 'TRANSFER_RECEIPT') AND quantity_delta > 0 AND value_delta > 0 AND unit_cost_applied > 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type IN ('OPERATIONAL_ISSUE', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND', 'TRANSFER_DISPATCH') AND quantity_delta < 0 AND value_delta < 0 AND unit_cost_applied > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type = 'INVOICE_PRICE_ADJUSTMENT' AND quantity_delta = 0 AND value_delta <> 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND gl_journal_id IS NOT NULL) OR (entry_type = 'BONUS_GOODS_RECEIPT' AND quantity_delta > 0 AND value_delta = 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (entry_type IN ('INVENTORY_ADJUSTMENT', 'STOCK_COUNT_VARIANCE') AND gl_journal_id IS NOT NULL AND ((quantity_delta > 0 AND value_delta > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (quantity_delta < 0 AND value_delta < 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (quantity_delta = 0 AND value_delta <> 0 AND new_pool_carrying_value > 0))))");
             });
@@ -3146,7 +3149,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.ToTable("receipt_accruals", "gl", t =>
             {
                 t.HasCheckConstraint("ck_receipt_accruals_status", "status IN ('OPEN', 'PARTIALLY_CLEARED', 'CLEARED')");
-                t.HasCheckConstraint("ck_receipt_accruals_currency", "currency_code = 'IDR'");
+                t.HasCheckConstraint("ck_receipt_accruals_currency", "currency_code ~ '^[A-Z]{3}$'");
                 t.HasCheckConstraint("ck_receipt_accruals_amounts", "accrued_amount > 0 AND cleared_amount >= 0 AND returned_amount >= 0 AND remaining_open_amount >= 0 AND accrued_amount = cleared_amount + returned_amount + remaining_open_amount");
             });
 
@@ -3166,6 +3169,9 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.GrniAccountId).HasColumnName("grni_account_id").IsRequired();
             entity.Property(x => x.PostingDate).HasColumnName("posting_date").IsRequired();
             entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).IsRequired();
+            entity.Property(x => x.TransactionCurrencyCode).HasColumnName("transaction_currency_code").HasMaxLength(3);
+            entity.Property(x => x.ExchangeRate).HasColumnName("exchange_rate").HasColumnType("numeric(18,8)").HasDefaultValue(1m).IsRequired();
+            entity.Property(x => x.TransactionAccruedAmount).HasColumnName("transaction_accrued_amount").HasColumnType("numeric(18,4)");
             entity.Property(x => x.AccruedAmount).HasColumnName("accrued_amount").HasColumnType("numeric(18,4)").IsRequired();
             entity.Property(x => x.ClearedAmount).HasColumnName("cleared_amount").HasColumnType("numeric(18,4)").IsRequired();
             entity.Property(x => x.ReturnedAmount).HasColumnName("returned_amount").HasColumnType("numeric(18,4)").HasDefaultValue(0m).IsRequired();
@@ -3993,7 +3999,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                 t.HasCheckConstraint("ck_supplier_bills_status", "status IN ('DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'POSTED', 'CANCELLED')");
                 t.HasCheckConstraint("ck_supplier_bills_match_status", "(match_status = 'OPENING' AND bill_type = 'OPENING') OR match_status IN ('MATCHED', 'WITHIN_TOLERANCE', 'APPROVAL_REQUIRED', 'POSTING_BLOCKED')");
                 t.HasCheckConstraint("ck_supplier_bills_pay_block", "payment_block_status IN ('NONE', 'PAYMENT_BLOCKED', 'RELEASED')");
-                t.HasCheckConstraint("ck_supplier_bills_currency", "currency_code = 'IDR'");
+                t.HasCheckConstraint("ck_supplier_bills_currency", "currency_code ~ '^[A-Z]{3}$'");
                 t.HasCheckConstraint("ck_supplier_bills_amounts", "declared_gross_amount > 0 AND lines_net_subtotal >= 0 AND total_grni_clear_amount >= 0 AND ppn_tax_total >= 0 AND withholding_tax_total >= 0 AND computed_gross_total >= 0 AND net_payable_amount >= 0 AND due_date >= invoice_date");
             });
 
@@ -4028,6 +4034,9 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.InvoiceDate).HasColumnName("invoice_date").IsRequired();
             entity.Property(x => x.DueDate).HasColumnName("due_date").IsRequired();
             entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).IsRequired();
+            entity.Property(x => x.ExchangeRate).HasColumnName("exchange_rate").HasColumnType("numeric(18,8)").HasDefaultValue(1m).IsRequired();
+            entity.Property(x => x.TaxExchangeRate).HasColumnName("tax_exchange_rate").HasColumnType("numeric(18,8)");
+            entity.Property(x => x.FunctionalNetPayableAmount).HasColumnName("functional_net_payable_amount").HasColumnType("numeric(18,4)").HasDefaultValue(0m).IsRequired();
             entity.Property(x => x.DeclaredGrossAmount).HasColumnName("declared_gross_amount").HasColumnType("numeric(18,4)").IsRequired();
             entity.Property(x => x.LinesNetSubtotal).HasColumnName("lines_net_subtotal").HasColumnType("numeric(18,4)").IsRequired();
             entity.Property(x => x.TotalGrniClearAmount).HasColumnName("total_grni_clear_amount").HasColumnType("numeric(18,4)").IsRequired();
@@ -4206,7 +4215,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
         {
             entity.ToTable("payable_items", "ap", t =>
             {
-                t.HasCheckConstraint("ck_payable_items_currency", "currency_code = 'IDR'");
+                t.HasCheckConstraint("ck_payable_items_currency", "currency_code ~ '^[A-Z]{3}$'");
                 t.HasCheckConstraint("ck_payable_items_status", "status IN ('OPEN', 'PARTIALLY_PAID', 'PAID', 'CREDITED', 'REVERSED')");
                 t.HasCheckConstraint("ck_payable_items_pay_block", "payment_block_status IN ('NONE', 'PAYMENT_BLOCKED', 'RELEASED')");
                 t.HasCheckConstraint("ck_payable_items_amounts", "gross_bill_amount > 0 AND withholding_tax_amount >= 0 AND net_payable_amount > 0 AND paid_amount >= 0 AND credited_amount >= 0 AND remaining_open_amount >= 0 AND net_payable_amount = paid_amount + credited_amount + remaining_open_amount");
@@ -4225,6 +4234,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.SupplierInvoiceNumber).HasColumnName("supplier_invoice_number").HasMaxLength(64).IsRequired();
             entity.Property(x => x.GlJournalId).HasColumnName("gl_journal_id").IsRequired();
             entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).IsRequired();
+            entity.Property(x => x.ExchangeRate).HasColumnName("exchange_rate").HasColumnType("numeric(18,8)").HasDefaultValue(1m).IsRequired();
             entity.Property(x => x.PostingDate).HasColumnName("posting_date").IsRequired();
             entity.Property(x => x.DueDate).HasColumnName("due_date").IsRequired();
             entity.Property(x => x.GrossBillAmount).HasColumnName("gross_bill_amount").HasColumnType("numeric(18,4)").IsRequired();
@@ -4233,6 +4243,10 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.PaidAmount).HasColumnName("paid_amount").HasColumnType("numeric(18,4)").IsRequired();
             entity.Property(x => x.CreditedAmount).HasColumnName("credited_amount").HasColumnType("numeric(18,4)").HasDefaultValue(0m).IsRequired();
             entity.Property(x => x.RemainingOpenAmount).HasColumnName("remaining_open_amount").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.FunctionalNetPayableAmount).HasColumnName("functional_net_payable_amount").HasColumnType("numeric(18,4)").HasDefaultValue(0m).IsRequired();
+            entity.Property(x => x.FunctionalPaidAmount).HasColumnName("functional_paid_amount").HasColumnType("numeric(18,4)").HasDefaultValue(0m).IsRequired();
+            entity.Property(x => x.FunctionalCreditedAmount).HasColumnName("functional_credited_amount").HasColumnType("numeric(18,4)").HasDefaultValue(0m).IsRequired();
+            entity.Property(x => x.FunctionalRemainingOpenAmount).HasColumnName("functional_remaining_open_amount").HasColumnType("numeric(18,4)").HasDefaultValue(0m).IsRequired();
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
             entity.Property(x => x.PaymentBlockStatus).HasColumnName("payment_block_status").HasMaxLength(24).IsRequired();
             entity.Property(x => x.PaymentBlockReason).HasColumnName("payment_block_reason").HasMaxLength(300);
@@ -4281,7 +4295,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
         {
             entity.ToTable("invoice_price_adjustments", "inventory", t =>
             {
-                t.HasCheckConstraint("ck_inv_price_adj_currency", "currency_code = 'IDR'");
+                t.HasCheckConstraint("ck_inv_price_adj_currency", "currency_code ~ '^[A-Z]{3}$'");
                 t.HasCheckConstraint("ck_inv_price_adj_qty", "billed_base_quantity > 0 AND pool_on_hand_before_qty >= 0 AND covered_base_quantity >= 0 AND uncovered_base_quantity >= 0 AND billed_base_quantity = covered_base_quantity + uncovered_base_quantity AND total_price_diff_amount = inventory_adjustment_amount + pnl_variance_amount");
             });
 
@@ -4400,7 +4414,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                 t.HasCheckConstraint("ck_supplier_returns_mode", "resolution_mode IN ('CLOSE_WITHOUT_REPLACEMENT', 'REPLACEMENT_ONLY', 'AP_CREDIT_NOTE')");
                 t.HasCheckConstraint("ck_supplier_returns_disposition", "matrix_disposition IN ('SUPPORTED', 'BLOCKED_POLICY_OD05', 'BLOCKED_POLICY_OD07', 'BLOCKED_CLOSED_PERIOD')");
                 t.HasCheckConstraint("ck_supplier_returns_status", "status IN ('DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'EXECUTED', 'CANCELLED')");
-                t.HasCheckConstraint("ck_supplier_returns_currency", "currency_code = 'IDR'");
+                t.HasCheckConstraint("ck_supplier_returns_currency", "currency_code ~ '^[A-Z]{3}$'");
                 t.HasCheckConstraint("ck_supplier_returns_totals", "total_returned_base_quantity > 0 AND total_inventory_credit_amount >= 0 AND total_grni_reversal_amount >= 0 AND total_credit_subtotal_amount >= 0 AND total_ppn_reversal_amount >= 0 AND total_credit_note_amount >= 0");
             });
 
@@ -4594,7 +4608,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
         {
             entity.ToTable("supplier_credits", "ap", t =>
             {
-                t.HasCheckConstraint("ck_supplier_credits_currency", "currency_code = 'IDR'");
+                t.HasCheckConstraint("ck_supplier_credits_currency", "currency_code ~ '^[A-Z]{3}$'");
                 t.HasCheckConstraint("ck_supplier_credits_amounts", "subtotal_credit_amount > 0 AND ppn_reversal_amount >= 0 AND total_credit_amount = subtotal_credit_amount + ppn_reversal_amount AND inventory_credit_amount > 0 AND (subtotal_credit_amount - inventory_credit_amount) = ppv_difference_amount");
             });
 
@@ -4721,7 +4735,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
         {
             entity.ToTable("bank_accounts", "cash", t =>
             {
-                t.HasCheckConstraint("ck_bank_accounts_currency", "currency_code = 'IDR'");
+                t.HasCheckConstraint("ck_bank_accounts_currency", "currency_code ~ '^[A-Z]{3}$'");
                 t.HasCheckConstraint("ck_bank_accounts_status", "status IN ('ACTIVE', 'INACTIVE')");
             });
 
@@ -4757,8 +4771,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
         {
             entity.ToTable("supplier_payments", "ap", t =>
             {
-                t.HasCheckConstraint("ck_supplier_payments_currency", "currency_code = 'IDR'");
-                t.HasCheckConstraint("ck_supplier_payments_method", "payment_method IN ('BANK_TRANSFER_IDR', 'CLEARING_RTGS', 'BIFAST_IDR')");
+                t.HasCheckConstraint("ck_supplier_payments_currency", "currency_code ~ '^[A-Z]{3}$'");
+                t.HasCheckConstraint("ck_supplier_payments_method", "payment_method IN ('BANK_TRANSFER_IDR', 'CLEARING_RTGS', 'BIFAST_IDR', 'WIRE_SWIFT_FX')");
                 t.HasCheckConstraint("ck_supplier_payments_status", "status IN ('DRAFT', 'PENDING_RELEASE', 'RELEASED', 'PARTIALLY_RECONCILED', 'RECONCILED', 'BANK_REJECTED', 'CANCELLED')");
                 t.HasCheckConstraint("ck_supplier_payments_amounts", "total_allocated_amount > 0 AND reconciled_amount >= 0 AND remaining_clearing_amount >= 0 AND ((status IN ('RELEASED', 'PARTIALLY_RECONCILED', 'RECONCILED') AND total_allocated_amount = reconciled_amount + remaining_clearing_amount) OR status NOT IN ('RELEASED', 'PARTIALLY_RECONCILED', 'RECONCILED'))");
             });
@@ -4781,11 +4795,16 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.BeneficiaryAccountNumber).HasColumnName("beneficiary_account_number").HasMaxLength(64).IsRequired();
             entity.Property(x => x.BeneficiaryAccountHolder).HasColumnName("beneficiary_account_holder").HasMaxLength(160).IsRequired();
             entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).IsRequired();
+            entity.Property(x => x.ExchangeRate).HasColumnName("exchange_rate").HasColumnType("numeric(18,8)").HasDefaultValue(1m).IsRequired();
             entity.Property(x => x.PaymentMethod).HasColumnName("payment_method").HasMaxLength(32).IsRequired();
             entity.Property(x => x.PaymentDate).HasColumnName("payment_date").IsRequired();
             entity.Property(x => x.TotalAllocatedAmount).HasColumnName("total_allocated_amount").HasColumnType("numeric(18,4)").IsRequired();
             entity.Property(x => x.ReconciledAmount).HasColumnName("reconciled_amount").HasColumnType("numeric(18,4)").IsRequired();
             entity.Property(x => x.RemainingClearingAmount).HasColumnName("remaining_clearing_amount").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.FunctionalTotalAllocatedAmount).HasColumnName("functional_total_allocated_amount").HasColumnType("numeric(18,4)").HasDefaultValue(0m).IsRequired();
+            entity.Property(x => x.FunctionalReconciledAmount).HasColumnName("functional_reconciled_amount").HasColumnType("numeric(18,4)").HasDefaultValue(0m).IsRequired();
+            entity.Property(x => x.FunctionalRemainingClearingAmount).HasColumnName("functional_remaining_clearing_amount").HasColumnType("numeric(18,4)").HasDefaultValue(0m).IsRequired();
+            entity.Property(x => x.RealizedFxAmount).HasColumnName("realized_fx_amount").HasColumnType("numeric(18,4)").HasDefaultValue(0m).IsRequired();
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
             entity.Property(x => x.SimulatedInstructionCount).HasColumnName("simulated_instruction_count").IsRequired();
             entity.Property(x => x.LatestInstructionId).HasColumnName("latest_instruction_id");
@@ -4843,6 +4862,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.SupplierInvoiceNumberSnapshot).HasColumnName("supplier_invoice_number_snapshot").HasMaxLength(64).IsRequired();
             entity.Property(x => x.PayableOpenBeforeAmount).HasColumnName("payable_open_before_amount").HasColumnType("numeric(18,4)").IsRequired();
             entity.Property(x => x.AllocatedAmount).HasColumnName("allocated_amount").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.FunctionalAllocatedAmount).HasColumnName("functional_allocated_amount").HasColumnType("numeric(18,4)").HasDefaultValue(0m).IsRequired();
+            entity.Property(x => x.RealizedFxAmount).HasColumnName("realized_fx_amount").HasColumnType("numeric(18,4)").HasDefaultValue(0m).IsRequired();
             entity.Property(x => x.PayableRemainingAfterAmount).HasColumnName("payable_remaining_after_amount").HasColumnType("numeric(18,4)").IsRequired();
             entity.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(300);
 
@@ -4859,7 +4880,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.ToTable("payment_instructions", "cash", t =>
             {
                 t.HasCheckConstraint("ck_payment_instructions_simulation_only", "simulation_only = true");
-                t.HasCheckConstraint("ck_payment_instructions_currency", "currency_code = 'IDR'");
+                t.HasCheckConstraint("ck_payment_instructions_currency", "currency_code ~ '^[A-Z]{3}$'");
                 t.HasCheckConstraint("ck_payment_instructions_amount", "total_amount > 0");
             });
 
@@ -4894,7 +4915,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
         {
             entity.ToTable("bank_statements", "cash", t =>
             {
-                t.HasCheckConstraint("ck_bank_statements_currency", "currency_code = 'IDR'");
+                t.HasCheckConstraint("ck_bank_statements_currency", "currency_code ~ '^[A-Z]{3}$'");
                 t.HasCheckConstraint("ck_bank_statements_totals", "line_count >= 1 AND total_debit_amount >= 0 AND total_credit_amount >= 0");
             });
 
@@ -5414,7 +5435,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.ToTable("shipments", "fulfillment", t =>
             {
                 t.HasCheckConstraint("ck_shipments_status", "status IN ('DISPATCHED', 'DELIVERED')");
-                t.HasCheckConstraint("ck_shipments_currency", "currency_code = 'IDR'");
+                t.HasCheckConstraint("ck_shipments_currency", "currency_code ~ '^[A-Z]{3}$'");
                 t.HasCheckConstraint("ck_shipments_totals", "total_dispatched_base_quantity > 0 AND total_cogs_amount >= 0");
             });
 
@@ -5606,10 +5627,15 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.InvoiceDate).HasColumnName("invoice_date").IsRequired();
             entity.Property(x => x.DueDate).HasColumnName("due_date").IsRequired();
             entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).IsRequired();
+            entity.Property(x => x.ExchangeRate).HasColumnName("exchange_rate").HasColumnType("numeric(18,8)").HasDefaultValue(1m).IsRequired();
+            entity.Property(x => x.TaxExchangeRate).HasColumnName("tax_exchange_rate").HasColumnType("numeric(18,8)");
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(20).IsRequired();
             entity.Property(x => x.SubtotalAmount).HasColumnName("subtotal_amount").HasColumnType("numeric(18,2)").IsRequired();
             entity.Property(x => x.TaxAmount).HasColumnName("tax_amount").HasColumnType("numeric(18,2)").IsRequired();
             entity.Property(x => x.GrandTotalAmount).HasColumnName("grand_total_amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.FunctionalSubtotalAmount).HasColumnName("functional_subtotal_amount").HasColumnType("numeric(18,2)").HasDefaultValue(0m).IsRequired();
+            entity.Property(x => x.FunctionalTaxAmount).HasColumnName("functional_tax_amount").HasColumnType("numeric(18,2)").HasDefaultValue(0m).IsRequired();
+            entity.Property(x => x.FunctionalGrandTotalAmount).HasColumnName("functional_grand_total_amount").HasColumnType("numeric(18,2)").HasDefaultValue(0m).IsRequired();
             entity.Property(x => x.TaxCodeId).HasColumnName("tax_code_id");
             entity.Property(x => x.TaxCodeSnapshot).HasColumnName("tax_code_snapshot").HasMaxLength(32).IsRequired();
             entity.Property(x => x.TaxTreatmentClassSnapshot).HasColumnName("tax_treatment_class_snapshot").HasMaxLength(40).IsRequired();
@@ -5711,10 +5737,15 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.InvoiceDate).HasColumnName("invoice_date").IsRequired();
             entity.Property(x => x.DueDate).HasColumnName("due_date").IsRequired();
             entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).IsRequired();
+            entity.Property(x => x.ExchangeRate).HasColumnName("exchange_rate").HasColumnType("numeric(18,8)").HasDefaultValue(1m).IsRequired();
             entity.Property(x => x.OriginalAmount).HasColumnName("original_amount").HasColumnType("numeric(18,2)").IsRequired();
             entity.Property(x => x.CreditedAmount).HasColumnName("credited_amount").HasColumnType("numeric(18,2)").IsRequired();
             entity.Property(x => x.ReceivedAmount).HasColumnName("received_amount").HasColumnType("numeric(18,2)").IsRequired();
             entity.Property(x => x.OpenAmount).HasColumnName("open_amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.FunctionalOriginalAmount).HasColumnName("functional_original_amount").HasColumnType("numeric(18,2)").HasDefaultValue(0m).IsRequired();
+            entity.Property(x => x.FunctionalCreditedAmount).HasColumnName("functional_credited_amount").HasColumnType("numeric(18,2)").HasDefaultValue(0m).IsRequired();
+            entity.Property(x => x.FunctionalReceivedAmount).HasColumnName("functional_received_amount").HasColumnType("numeric(18,2)").HasDefaultValue(0m).IsRequired();
+            entity.Property(x => x.FunctionalOpenAmount).HasColumnName("functional_open_amount").HasColumnType("numeric(18,2)").HasDefaultValue(0m).IsRequired();
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
             entity.Property(x => x.GlJournalId).HasColumnName("gl_journal_id").IsRequired();
             entity.Property(x => x.GlJournalNumber).HasColumnName("gl_journal_number").HasMaxLength(40).IsRequired();
@@ -5767,9 +5798,13 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.ReceiptDate).HasColumnName("receipt_date").IsRequired();
             entity.Property(x => x.BankReferenceSnapshot).HasColumnName("bank_reference_snapshot").HasMaxLength(100).IsRequired();
             entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).IsRequired();
+            entity.Property(x => x.ExchangeRate).HasColumnName("exchange_rate").HasColumnType("numeric(18,8)").HasDefaultValue(1m).IsRequired();
             entity.Property(x => x.ReceiptAmount).HasColumnName("receipt_amount").HasColumnType("numeric(18,2)").IsRequired();
             entity.Property(x => x.AllocatedAmount).HasColumnName("allocated_amount").HasColumnType("numeric(18,2)").IsRequired();
             entity.Property(x => x.UnappliedAmount).HasColumnName("unapplied_amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.FunctionalReceiptAmount).HasColumnName("functional_receipt_amount").HasColumnType("numeric(18,2)").HasDefaultValue(0m).IsRequired();
+            entity.Property(x => x.FunctionalAllocatedAmount).HasColumnName("functional_allocated_amount").HasColumnType("numeric(18,2)").HasDefaultValue(0m).IsRequired();
+            entity.Property(x => x.FunctionalUnappliedAmount).HasColumnName("functional_unapplied_amount").HasColumnType("numeric(18,2)").HasDefaultValue(0m).IsRequired();
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
             entity.Property(x => x.GlJournalId).HasColumnName("gl_journal_id").IsRequired();
             entity.Property(x => x.GlJournalNumber).HasColumnName("gl_journal_number").HasMaxLength(40).IsRequired();
@@ -5812,6 +5847,10 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.InvoiceId).HasColumnName("invoice_id").IsRequired();
             entity.Property(x => x.InvoiceNumberSnapshot).HasColumnName("invoice_number_snapshot").HasMaxLength(40).IsRequired();
             entity.Property(x => x.AllocatedAmount).HasColumnName("allocated_amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.FunctionalAllocatedAmount).HasColumnName("functional_allocated_amount").HasColumnType("numeric(18,2)").HasDefaultValue(0m).IsRequired();
+            entity.Property(x => x.RealizedFxAmount).HasColumnName("realized_fx_amount").HasColumnType("numeric(18,2)").HasDefaultValue(0m).IsRequired();
+            entity.Property(x => x.SettlementFxJournalId).HasColumnName("settlement_fx_journal_id");
+            entity.Property(x => x.ReversalFxJournalId).HasColumnName("reversal_fx_journal_id");
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(20).IsRequired();
             entity.Property(x => x.AllocatedByUserId).HasColumnName("allocated_by_user_id").IsRequired();
             entity.Property(x => x.AllocatedAtUtc).HasColumnName("allocated_at_utc").IsRequired();

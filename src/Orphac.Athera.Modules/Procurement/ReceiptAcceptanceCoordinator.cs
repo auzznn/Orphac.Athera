@@ -8,6 +8,7 @@ using Orphac.Athera.Modules.GeneralLedger;
 using Orphac.Athera.Modules.Integration;
 using Orphac.Athera.Modules.Inventory;
 using Orphac.Athera.Modules.Persistence;
+using Orphac.Athera.Modules.Platform;
 using Orphac.Athera.Modules.Quality;
 
 namespace Orphac.Athera.Modules.Procurement;
@@ -138,7 +139,27 @@ public static class ReceiptAcceptanceCoordinator
             .OrderBy(l => l.LineNumber)
             .ToListAsync(ct);
 
-        var validation = await BuildValidatedLinePlanAsync(db, cmd.TenantId, cmd.LegalEntityId, receipt, po, receiptLines, cmd.Lines, ct);
+        var entityFuncCcy = await db.LegalEntities.AsNoTracking()
+            .Where(e => e.TenantId == cmd.TenantId && e.LegalEntityId == cmd.LegalEntityId)
+            .Select(e => e.FunctionalCurrencyCode)
+            .SingleOrDefaultAsync(ct) ?? "IDR";
+        decimal previewRate = 1m;
+        string? rateBlock = null;
+        if (po is not null && !string.Equals(po.CurrencyCode, entityFuncCcy, StringComparison.Ordinal))
+        {
+            var (resRate, rateErr) = await CurrencyService.ResolveApprovedRateAsync(
+                db, cmd.TenantId, po.CurrencyCode, entityFuncCcy, ExchangeRateTypes.Accounting, cmd.AcceptanceDate, ct);
+            if (rateErr is not null || resRate is null)
+            {
+                rateBlock = $"{rateErr?.Code ?? "fx_rate_not_found"}: {rateErr?.Message ?? "Approved ACCOUNTING exchange rate missing."}";
+            }
+            else
+            {
+                previewRate = resRate.Rate;
+            }
+        }
+
+        var validation = await BuildValidatedLinePlanAsync(db, cmd.TenantId, cmd.LegalEntityId, receipt, po, receiptLines, cmd.Lines, previewRate, ct);
         if (!validation.ValidHeader)
         {
             return AcceptancePreviewResult.Fail(validation.HttpStatus, validation.ErrorCode!, validation.ErrorDetail!);
@@ -150,7 +171,7 @@ public static class ReceiptAcceptanceCoordinator
                 db,
                 cmd.TenantId,
                 cmd.LegalEntityId,
-                po!.CurrencyCode,
+                entityFuncCcy,
                 normalizedStatus,
                 validation.ValuationInputs.Select(x => x.ValuationInput).ToList(),
                 ct);
@@ -163,6 +184,7 @@ public static class ReceiptAcceptanceCoordinator
             ct);
 
         var blockingReasons = new List<string>(validation.BlockingReasons);
+        if (rateBlock is not null) blockingReasons.Add(rateBlock);
         foreach (var linePrev in previews)
         {
             if (!string.IsNullOrWhiteSpace(linePrev.BlockingReason))
@@ -300,7 +322,22 @@ public static class ReceiptAcceptanceCoordinator
                 .SingleOrDefault();
         }
 
-        var validation = await BuildValidatedLinePlanAsync(db, cmd.TenantId, cmd.LegalEntityId, receipt, po, receiptLines, cmd.Lines, ct);
+        var funcCurrency = GuardValidation.RequireExactIsoCode(cmd.ExpectedFunctionalCurrencyCode, "IDR", 3, nameof(cmd.ExpectedFunctionalCurrencyCode));
+        decimal acceptRate = 1m;
+        if (po is not null && !string.Equals(po.CurrencyCode, funcCurrency, StringComparison.Ordinal))
+        {
+            var (resRate, rateErr) = await CurrencyService.ResolveApprovedRateAsync(
+                db, cmd.TenantId, po.CurrencyCode, funcCurrency, ExchangeRateTypes.Accounting, cmd.AcceptanceDate, ct);
+            if (rateErr is not null || resRate is null)
+            {
+                return ReceiptAcceptanceOutcome.Fail(rateErr?.Status ?? 409, rateErr?.Code ?? "fx_rate_not_found",
+                    rateErr?.Message ?? $"Approved ACCOUNTING exchange rate missing for {po.CurrencyCode}/{funcCurrency}.");
+            }
+
+            acceptRate = resRate.Rate;
+        }
+
+        var validation = await BuildValidatedLinePlanAsync(db, cmd.TenantId, cmd.LegalEntityId, receipt, po, receiptLines, cmd.Lines, acceptRate, ct);
         if (!validation.ValidHeader)
         {
             return ReceiptAcceptanceOutcome.Fail(validation.HttpStatus, validation.ErrorCode!, validation.ErrorDetail!);
@@ -337,7 +374,7 @@ public static class ReceiptAcceptanceCoordinator
             db,
             cmd.TenantId,
             cmd.LegalEntityId,
-            po.CurrencyCode,
+            funcCurrency,
             validation.ValuationInputs.Select(x => (x.ValuationInput.ItemId, x.ValuationInput.BaseUomId)),
             cmd.NowUtc,
             ct);
@@ -347,7 +384,7 @@ public static class ReceiptAcceptanceCoordinator
             db,
             cmd.TenantId,
             cmd.LegalEntityId,
-            po.CurrencyCode,
+            funcCurrency,
             normalizedStatus,
             validation.ValuationInputs.Select(x => x.ValuationInput).ToList(),
             ct);
@@ -367,6 +404,7 @@ public static class ReceiptAcceptanceCoordinator
         var preparedLines = validation.ValuationInputs
             .Select(x => (Plan: x, ValuedAcceptanceLineId: Guid.NewGuid()))
             .ToList();
+        var totalTxAmt = decimal.Round(preparedLines.Sum(x => x.Plan.ValuationInput.AcceptedLineAmount) / acceptRate, 4, MidpointRounding.AwayFromZero);
 
         // 1. Post balanced Dr Inventory Asset / Cr GRNI journal & receipt accrual subledger inside transaction.
         var accrualOutcome = await GlPostingKernel.PostReceiptAccrualAsync(
@@ -374,13 +412,13 @@ public static class ReceiptAcceptanceCoordinator
             new GlPostingKernel.PostReceiptAccrualCommand(
                 cmd.TenantId,
                 cmd.LegalEntityId,
-                cmd.ExpectedFunctionalCurrencyCode,
+                funcCurrency,
                 cmd.AcceptanceDate,
-                po.CurrencyCode,
+                funcCurrency,
                 acceptanceId,
                 acceptanceNumber,
                 receipt.GoodsReceiptId,
-                po.PurchaseOrderId,
+                po!.PurchaseOrderId,
                 receipt.SupplierPartnerId,
                 idempotencyKey,
                 preparedLines
@@ -396,7 +434,10 @@ public static class ReceiptAcceptanceCoordinator
                         p.Plan.ValuationInput.AcceptedLineAmount))
                     .ToList(),
                 cmd.ActorUserId,
-                cmd.NowUtc) { OpeningLine = cmd.OpeningLine },
+                cmd.NowUtc,
+                po.CurrencyCode,
+                acceptRate,
+                totalTxAmt) { OpeningLine = cmd.OpeningLine },
             ct);
 
         if (!accrualOutcome.Succeeded || accrualOutcome.Journal is null || accrualOutcome.Accrual is null)
@@ -413,7 +454,7 @@ public static class ReceiptAcceptanceCoordinator
             lockedInventory,
             cmd.TenantId,
             cmd.LegalEntityId,
-            po.CurrencyCode,
+            funcCurrency,
             cmd.AcceptanceDate,
             normalizedStatus,
             acceptanceId,
@@ -456,7 +497,7 @@ public static class ReceiptAcceptanceCoordinator
                 receipt,
                 cmd.AcceptanceDate,
                 normalizedStatus,
-                po.CurrencyCode,
+                funcCurrency,
                 idempotencyKey,
                 payloadHash,
                 totalAcceptedQty,
@@ -466,7 +507,10 @@ public static class ReceiptAcceptanceCoordinator
                 accrualOutcome.Journal.JournalId,
                 cmd.Notes,
                 cmd.ActorUserId,
-                cmd.NowUtc);
+                cmd.NowUtc,
+                po.CurrencyCode,
+                acceptRate,
+                totalTxAmt);
 
             acceptanceLines = new List<ValuedAcceptanceLine>(preparedLines.Count);
             for (var i = 0; i < preparedLines.Count; i++)
@@ -605,6 +649,7 @@ public static class ReceiptAcceptanceCoordinator
         PurchaseOrder? po,
         IReadOnlyList<GoodsReceiptLine> receiptLines,
         IReadOnlyList<AcceptReceiptLineInput> inputs,
+        decimal exchangeRate,
         CancellationToken ct)
     {
         if (receipt.Status == GoodsReceiptStatuses.FullyRejectedUnvalued)
@@ -699,10 +744,10 @@ public static class ReceiptAcceptanceCoordinator
 
             var unitPriceBase = linkedReplacement is not null
                 ? linkedReplacement.AuthorizedInventoryUnitCostBase
-                : decimal.Round(poLine.UnitPrice / poLine.UomFactorToBaseSnapshot, 6, MidpointRounding.AwayFromZero);
+                : decimal.Round((poLine.UnitPrice / poLine.UomFactorToBaseSnapshot) * exchangeRate, 6, MidpointRounding.AwayFromZero);
             var lineAmount = linkedReplacement is not null
                 ? decimal.Round(qty * unitPriceBase, 4, MidpointRounding.AwayFromZero)
-                : decimal.Round((qty * poLine.UnitPrice) / poLine.UomFactorToBaseSnapshot, 4, MidpointRounding.AwayFromZero);
+                : decimal.Round(((qty * poLine.UnitPrice) / poLine.UomFactorToBaseSnapshot) * exchangeRate, 4, MidpointRounding.AwayFromZero);
             if (linkedReplacement is not null && linkedReplacement.AcceptedBaseQuantity + qty > linkedReplacement.DeliveredBaseQuantity)
             {
                 CaptureBlock(

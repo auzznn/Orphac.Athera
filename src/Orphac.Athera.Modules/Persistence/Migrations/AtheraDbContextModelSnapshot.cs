@@ -585,6 +585,36 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("due_date");
 
+                    b.Property<decimal>("ExchangeRate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,8)")
+                        .HasDefaultValue(1m)
+                        .HasColumnName("exchange_rate");
+
+                    b.Property<decimal>("FunctionalCreditedAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_credited_amount");
+
+                    b.Property<decimal>("FunctionalNetPayableAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_net_payable_amount");
+
+                    b.Property<decimal>("FunctionalPaidAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_paid_amount");
+
+                    b.Property<decimal>("FunctionalRemainingOpenAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_remaining_open_amount");
+
                     b.Property<Guid>("GlJournalId")
                         .HasColumnType("uuid")
                         .HasColumnName("gl_journal_id");
@@ -699,7 +729,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_payable_items_amounts", "gross_bill_amount > 0 AND withholding_tax_amount >= 0 AND net_payable_amount > 0 AND paid_amount >= 0 AND credited_amount >= 0 AND remaining_open_amount >= 0 AND net_payable_amount = paid_amount + credited_amount + remaining_open_amount");
 
-                            t.HasCheckConstraint("ck_payable_items_currency", "currency_code = 'IDR'");
+                            t.HasCheckConstraint("ck_payable_items_currency", "currency_code ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("ck_payable_items_pay_block", "payment_block_status IN ('NONE', 'PAYMENT_BLOCKED', 'RELEASED')");
 
@@ -740,6 +770,12 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("allocated_amount");
 
+                    b.Property<decimal>("FunctionalAllocatedAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_allocated_amount");
+
                     b.Property<Guid>("LegalEntityId")
                         .HasColumnType("uuid")
                         .HasColumnName("legal_entity_id");
@@ -770,6 +806,12 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<decimal>("PayableRemainingAfterAmount")
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("payable_remaining_after_amount");
+
+                    b.Property<decimal>("RealizedFxAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("realized_fx_amount");
 
                     b.Property<Guid>("SupplierBillId")
                         .HasColumnType("uuid")
@@ -1173,9 +1215,21 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("evidence_document_id");
 
+                    b.Property<decimal>("ExchangeRate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,8)")
+                        .HasDefaultValue(1m)
+                        .HasColumnName("exchange_rate");
+
                     b.Property<Guid?>("ExpenseAccountId")
                         .HasColumnType("uuid")
                         .HasColumnName("expense_account_id");
+
+                    b.Property<decimal>("FunctionalNetPayableAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_net_payable_amount");
 
                     b.Property<decimal>("HeaderRoundingAmount")
                         .ValueGeneratedOnAdd()
@@ -1315,6 +1369,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("supplier_partner_id");
 
+                    b.Property<decimal?>("TaxExchangeRate")
+                        .HasColumnType("numeric(18,8)")
+                        .HasColumnName("tax_exchange_rate");
+
                     b.Property<string>("TaxInvoiceNumber")
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)")
@@ -1406,7 +1464,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_supplier_bills_amounts", "declared_gross_amount > 0 AND lines_net_subtotal >= 0 AND total_grni_clear_amount >= 0 AND ppn_tax_total >= 0 AND withholding_tax_total >= 0 AND computed_gross_total >= 0 AND net_payable_amount >= 0 AND due_date >= invoice_date");
 
-                            t.HasCheckConstraint("ck_supplier_bills_currency", "currency_code = 'IDR'");
+                            t.HasCheckConstraint("ck_supplier_bills_currency", "currency_code ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("ck_supplier_bills_match_status", "(match_status = 'OPENING' AND bill_type = 'OPENING') OR match_status IN ('MATCHED', 'WITHIN_TOLERANCE', 'APPROVAL_REQUIRED', 'POSTING_BLOCKED')");
 
@@ -1843,7 +1901,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_supplier_credits_amounts", "subtotal_credit_amount > 0 AND ppn_reversal_amount >= 0 AND total_credit_amount = subtotal_credit_amount + ppn_reversal_amount AND inventory_credit_amount > 0 AND (subtotal_credit_amount - inventory_credit_amount) = ppv_difference_amount");
 
-                            t.HasCheckConstraint("ck_supplier_credits_currency", "currency_code = 'IDR'");
+                            t.HasCheckConstraint("ck_supplier_credits_currency", "currency_code ~ '^[A-Z]{3}$'");
                         });
                 });
 
@@ -1989,6 +2047,30 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("draft_code");
 
+                    b.Property<decimal>("ExchangeRate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,8)")
+                        .HasDefaultValue(1m)
+                        .HasColumnName("exchange_rate");
+
+                    b.Property<decimal>("FunctionalReconciledAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_reconciled_amount");
+
+                    b.Property<decimal>("FunctionalRemainingClearingAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_remaining_clearing_amount");
+
+                    b.Property<decimal>("FunctionalTotalAllocatedAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_total_allocated_amount");
+
                     b.Property<string>("LatestInstructionCode")
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
@@ -2025,6 +2107,12 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<Guid>("PreparedByUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("prepared_by_user_id");
+
+                    b.Property<decimal>("RealizedFxAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("realized_fx_amount");
 
                     b.Property<decimal>("ReconciledAmount")
                         .HasColumnType("numeric(18,4)")
@@ -2159,9 +2247,9 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_supplier_payments_amounts", "total_allocated_amount > 0 AND reconciled_amount >= 0 AND remaining_clearing_amount >= 0 AND ((status IN ('RELEASED', 'PARTIALLY_RECONCILED', 'RECONCILED') AND total_allocated_amount = reconciled_amount + remaining_clearing_amount) OR status NOT IN ('RELEASED', 'PARTIALLY_RECONCILED', 'RECONCILED'))");
 
-                            t.HasCheckConstraint("ck_supplier_payments_currency", "currency_code = 'IDR'");
+                            t.HasCheckConstraint("ck_supplier_payments_currency", "currency_code ~ '^[A-Z]{3}$'");
 
-                            t.HasCheckConstraint("ck_supplier_payments_method", "payment_method IN ('BANK_TRANSFER_IDR', 'CLEARING_RTGS', 'BIFAST_IDR')");
+                            t.HasCheckConstraint("ck_supplier_payments_method", "payment_method IN ('BANK_TRANSFER_IDR', 'CLEARING_RTGS', 'BIFAST_IDR', 'WIRE_SWIFT_FX')");
 
                             t.HasCheckConstraint("ck_supplier_payments_status", "status IN ('DRAFT', 'PENDING_RELEASE', 'RELEASED', 'PARTIALLY_RECONCILED', 'RECONCILED', 'BANK_REJECTED', 'CANCELLED')");
                         });
@@ -2769,6 +2857,30 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("due_date");
 
+                    b.Property<decimal>("ExchangeRate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,8)")
+                        .HasDefaultValue(1m)
+                        .HasColumnName("exchange_rate");
+
+                    b.Property<decimal>("FunctionalGrandTotalAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_grand_total_amount");
+
+                    b.Property<decimal>("FunctionalSubtotalAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_subtotal_amount");
+
+                    b.Property<decimal>("FunctionalTaxAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_tax_amount");
+
                     b.Property<Guid?>("GlJournalId")
                         .HasColumnType("uuid")
                         .HasColumnName("gl_journal_id");
@@ -2884,6 +2996,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
                         .HasColumnName("tax_evidence_reference");
+
+                    b.Property<decimal?>("TaxExchangeRate")
+                        .HasColumnType("numeric(18,8)")
+                        .HasColumnName("tax_exchange_rate");
 
                     b.Property<decimal>("TaxRatePercentSnapshot")
                         .HasColumnType("numeric(9,4)")
@@ -3106,6 +3222,36 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<DateOnly>("DueDate")
                         .HasColumnType("date")
                         .HasColumnName("due_date");
+
+                    b.Property<decimal>("ExchangeRate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,8)")
+                        .HasDefaultValue(1m)
+                        .HasColumnName("exchange_rate");
+
+                    b.Property<decimal>("FunctionalCreditedAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_credited_amount");
+
+                    b.Property<decimal>("FunctionalOpenAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_open_amount");
+
+                    b.Property<decimal>("FunctionalOriginalAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_original_amount");
+
+                    b.Property<decimal>("FunctionalReceivedAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_received_amount");
 
                     b.Property<Guid>("GlJournalId")
                         .HasColumnType("uuid")
@@ -3341,7 +3487,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.ToTable("bank_accounts", "cash", t =>
                         {
-                            t.HasCheckConstraint("ck_bank_accounts_currency", "currency_code = 'IDR'");
+                            t.HasCheckConstraint("ck_bank_accounts_currency", "currency_code ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("ck_bank_accounts_status", "status IN ('ACTIVE', 'INACTIVE')");
                         });
@@ -3575,7 +3721,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.ToTable("bank_statements", "cash", t =>
                         {
-                            t.HasCheckConstraint("ck_bank_statements_currency", "currency_code = 'IDR'");
+                            t.HasCheckConstraint("ck_bank_statements_currency", "currency_code ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("ck_bank_statements_totals", "line_count >= 1 AND total_debit_amount >= 0 AND total_credit_amount >= 0");
                         });
@@ -3822,7 +3968,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_payment_instructions_amount", "total_amount > 0");
 
-                            t.HasCheckConstraint("ck_payment_instructions_currency", "currency_code = 'IDR'");
+                            t.HasCheckConstraint("ck_payment_instructions_currency", "currency_code ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("ck_payment_instructions_simulation_only", "simulation_only = true");
                         });
@@ -4767,7 +4913,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.ToTable("shipments", "fulfillment", t =>
                         {
-                            t.HasCheckConstraint("ck_shipments_currency", "currency_code = 'IDR'");
+                            t.HasCheckConstraint("ck_shipments_currency", "currency_code ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("ck_shipments_status", "status IN ('DISPATCHED', 'DELIVERED')");
 
@@ -6838,6 +6984,12 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("character varying(3)")
                         .HasColumnName("currency_code");
 
+                    b.Property<decimal>("ExchangeRate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,8)")
+                        .HasDefaultValue(1m)
+                        .HasColumnName("exchange_rate");
+
                     b.Property<Guid>("GoodsReceiptId")
                         .HasColumnType("uuid")
                         .HasColumnName("goods_receipt_id");
@@ -6890,6 +7042,15 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<decimal?>("TransactionAccruedAmount")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("transaction_accrued_amount");
+
+                    b.Property<string>("TransactionCurrencyCode")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("transaction_currency_code");
+
                     b.Property<DateTimeOffset>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at_utc");
@@ -6936,7 +7097,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_receipt_accruals_amounts", "accrued_amount > 0 AND cleared_amount >= 0 AND returned_amount >= 0 AND remaining_open_amount >= 0 AND accrued_amount = cleared_amount + returned_amount + remaining_open_amount");
 
-                            t.HasCheckConstraint("ck_receipt_accruals_currency", "currency_code = 'IDR'");
+                            t.HasCheckConstraint("ck_receipt_accruals_currency", "currency_code ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("ck_receipt_accruals_status", "status IN ('OPEN', 'PARTIALLY_CLEARED', 'CLEARED')");
                         });
@@ -8478,7 +8639,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.ToTable("invoice_price_adjustments", "inventory", t =>
                         {
-                            t.HasCheckConstraint("ck_inv_price_adj_currency", "currency_code = 'IDR'");
+                            t.HasCheckConstraint("ck_inv_price_adj_currency", "currency_code ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("ck_inv_price_adj_qty", "billed_base_quantity > 0 AND pool_on_hand_before_qty >= 0 AND covered_base_quantity >= 0 AND uncovered_base_quantity >= 0 AND billed_base_quantity = covered_base_quantity + uncovered_base_quantity AND total_price_diff_amount = inventory_adjustment_amount + pnl_variance_amount");
                         });
@@ -9412,7 +9573,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.ToTable("valuation_entries", "inventory", t =>
                         {
-                            t.HasCheckConstraint("ck_valuation_entries_currency", "currency_code = 'IDR'");
+                            t.HasCheckConstraint("ck_valuation_entries_currency", "currency_code ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("ck_valuation_entries_seq", "pool_sequence_number >= 1");
 
@@ -9501,7 +9662,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.ToTable("valuation_pools", "inventory", t =>
                         {
-                            t.HasCheckConstraint("ck_valuation_pools_currency", "currency_code = 'IDR'");
+                            t.HasCheckConstraint("ck_valuation_pools_currency", "currency_code ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("ck_valuation_pools_od04", "valued_base_quantity >= 0 AND carrying_value_amount >= 0 AND moving_average_unit_cost >= 0 AND last_entry_sequence >= 0 AND (valued_base_quantity > 0 OR carrying_value_amount = 0)");
 
@@ -11720,7 +11881,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_supplier_returns_case", "return_case_type IN ('UNVALUED_DOCK_REJECTION', 'VALUED_UNBILLED_RETURN', 'VALUED_BILLED_RETURN')");
 
-                            t.HasCheckConstraint("ck_supplier_returns_currency", "currency_code = 'IDR'");
+                            t.HasCheckConstraint("ck_supplier_returns_currency", "currency_code ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("ck_supplier_returns_disposition", "matrix_disposition IN ('SUPPORTED', 'BLOCKED_POLICY_OD05', 'BLOCKED_POLICY_OD07', 'BLOCKED_CLOSED_PERIOD')");
 
@@ -11919,6 +12080,12 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("character varying(3)")
                         .HasColumnName("currency_code");
 
+                    b.Property<decimal>("ExchangeRate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,8)")
+                        .HasDefaultValue(1m)
+                        .HasColumnName("exchange_rate");
+
                     b.Property<Guid?>("GlJournalId")
                         .HasColumnType("uuid")
                         .HasColumnName("gl_journal_id");
@@ -11986,6 +12153,15 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("numeric(18,6)")
                         .HasColumnName("total_accepted_base_quantity");
 
+                    b.Property<string>("TransactionCurrencyCode")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("transaction_currency_code");
+
+                    b.Property<decimal?>("TransactionTotalAmount")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("transaction_total_amount");
+
                     b.HasKey("ValuedAcceptanceId");
 
                     b.HasIndex("TenantId", "AcceptedByUserId");
@@ -12009,7 +12185,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.ToTable("valued_acceptances", "procurement", t =>
                         {
-                            t.HasCheckConstraint("ck_valued_acceptances_currency", "currency_code = 'IDR'");
+                            t.HasCheckConstraint("ck_valued_acceptances_currency", "currency_code ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("ck_valued_acceptances_links", "stock_movement_id IS NOT NULL AND receipt_accrual_id IS NOT NULL AND gl_journal_id IS NOT NULL");
 
@@ -12406,6 +12582,30 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("customer_partner_id");
 
+                    b.Property<decimal>("ExchangeRate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,8)")
+                        .HasDefaultValue(1m)
+                        .HasColumnName("exchange_rate");
+
+                    b.Property<decimal>("FunctionalAllocatedAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_allocated_amount");
+
+                    b.Property<decimal>("FunctionalReceiptAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_receipt_amount");
+
+                    b.Property<decimal>("FunctionalUnappliedAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_unapplied_amount");
+
                     b.Property<Guid>("GlJournalId")
                         .HasColumnType("uuid")
                         .HasColumnName("gl_journal_id");
@@ -12558,6 +12758,12 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("allocated_by_user_id");
 
+                    b.Property<decimal>("FunctionalAllocatedAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("functional_allocated_amount");
+
                     b.Property<Guid>("InvoiceId")
                         .HasColumnType("uuid")
                         .HasColumnName("invoice_id");
@@ -12572,6 +12778,12 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("legal_entity_id");
 
+                    b.Property<decimal>("RealizedFxAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("realized_fx_amount");
+
                     b.Property<Guid>("ReceiptId")
                         .HasColumnType("uuid")
                         .HasColumnName("receipt_id");
@@ -12580,6 +12792,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("receivable_id");
 
+                    b.Property<Guid?>("ReversalFxJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reversal_fx_journal_id");
+
                     b.Property<DateTimeOffset?>("ReversedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("reversed_at_utc");
@@ -12587,6 +12803,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<Guid?>("ReversedByUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("reversed_by_user_id");
+
+                    b.Property<Guid?>("SettlementFxJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("settlement_fx_journal_id");
 
                     b.Property<string>("Status")
                         .IsRequired()

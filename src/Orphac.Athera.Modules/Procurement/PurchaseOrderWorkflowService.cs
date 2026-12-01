@@ -152,6 +152,11 @@ public static class PurchaseOrderWorkflowService
             return MapDomainFailure(ex);
         }
 
+        if (!await GeneralLedger.CurrencyService.IsCurrencyActiveAsync(db, cmd.TenantId, po.CurrencyCode, cmd.ExpectedFunctionalCurrencyCode, ct))
+        {
+            return PoWorkflowOutcome.Fail(400, "currency_not_active", $"Currency '{po.CurrencyCode}' is not configured or inactive in tenant currency master.");
+        }
+
         var validated = await ValidateAndBuildLinesAsync(
             db,
             cmd.TenantId,

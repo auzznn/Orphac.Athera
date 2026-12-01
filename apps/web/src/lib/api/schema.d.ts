@@ -4705,6 +4705,7 @@ export interface components {
             /** Format: double */
             headerRoundingAmount: number | string;
             notes: null | string;
+            currencyCode?: null | string;
         };
         CreateOperationalIssueRequest: {
             /** Format: uuid */
@@ -7206,6 +7207,8 @@ export interface components {
             /** Format: uuid */
             glJournalId?: string;
             currencyCode?: string;
+            /** Format: double */
+            exchangeRate?: number | string;
             /** Format: date */
             postingDate?: string;
             /** Format: date */
@@ -7222,6 +7225,14 @@ export interface components {
             creditedAmount?: number | string;
             /** Format: double */
             remainingOpenAmount?: number | string;
+            /** Format: double */
+            functionalNetPayableAmount?: number | string;
+            /** Format: double */
+            functionalPaidAmount?: number | string;
+            /** Format: double */
+            functionalCreditedAmount?: number | string;
+            /** Format: double */
+            functionalRemainingOpenAmount?: number | string;
             status?: string;
             paymentBlockStatus?: string;
             paymentBlockReason?: null | string;
@@ -9363,6 +9374,12 @@ export interface components {
             dueDate?: string;
             currencyCode?: string;
             /** Format: double */
+            exchangeRate?: number | string;
+            /** Format: double */
+            taxExchangeRate?: null | number | string;
+            /** Format: double */
+            functionalNetPayableAmount?: number | string;
+            /** Format: double */
             declaredGrossAmount?: number | string;
             /** Format: double */
             linesNetSubtotal?: number | string;
@@ -10250,6 +10267,7 @@ export interface components {
             /** Format: uuid */
             clearingGlAccountId: null | string;
             status: string;
+            currencyCode?: null | string;
         };
         UpsertCurrencyRequest: {
             currencyCode: string;

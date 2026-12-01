@@ -155,6 +155,11 @@ public static class SalesOrderCoordinator
             return MapDomainFailure(ex);
         }
 
+        if (!await GeneralLedger.CurrencyService.IsCurrencyActiveAsync(db, cmd.TenantId, so.CurrencyCode, cmd.ExpectedFunctionalCurrencyCode, ct))
+        {
+            return SalesWorkflowOutcome.Fail(400, "currency_not_active", $"Currency '{so.CurrencyCode}' is not configured or inactive in tenant currency master.");
+        }
+
         var validated = await ValidateAndBuildLinesAsync(
             db, cmd.TenantId, cmd.LegalEntityId, so.SalesOrderId, revId,
             cmd.CustomerPartnerId, cmd.OrderDate, cmd.Lines, ct);

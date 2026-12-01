@@ -324,20 +324,20 @@ public static class AccountingReportsService
             .ToDictionaryAsync(m => m.PurposeCode, m => m.AccountId, StringComparer.Ordinal, ct);
         var accountById = accounts.ToDictionary(a => a.AccountId);
 
-        // Subledger totals
+        // Subledger totals (functional carrying balances so FX subledgers tie cleanly to functional GL control accounts)
         var openClearingPayments = await db.SupplierPayments.AsNoTracking()
             .Where(p => p.TenantId == tenantId && p.LegalEntityId == legalEntityId && p.RemainingClearingAmount > 0m)
-            .Select(p => p.RemainingClearingAmount)
+            .Select(p => p.FunctionalRemainingClearingAmount > 0m ? p.FunctionalRemainingClearingAmount : p.RemainingClearingAmount)
             .ToListAsync(ct);
         var subClearing = decimal.Round(openClearingPayments.Sum(), 2, MidpointRounding.AwayFromZero);
 
         var openArRows = await db.CustomerReceivables.AsNoTracking()
             .Where(r => r.TenantId == tenantId && r.LegalEntityId == legalEntityId && r.OpenAmount > 0m)
-            .Select(r => new { r.DueDate, r.OpenAmount })
+            .Select(r => new { r.DueDate, OpenAmount = r.FunctionalOpenAmount > 0m ? r.FunctionalOpenAmount : r.OpenAmount })
             .ToListAsync(ct);
         var unappliedReceipts = await db.CustomerReceipts.AsNoTracking()
             .Where(r => r.TenantId == tenantId && r.LegalEntityId == legalEntityId && r.Status != CustomerReceiptStatuses.Reversed && r.UnappliedAmount > 0m)
-            .Select(r => r.UnappliedAmount)
+            .Select(r => r.FunctionalUnappliedAmount > 0m ? r.FunctionalUnappliedAmount : r.UnappliedAmount)
             .ToListAsync(ct);
         var subArNet = decimal.Round(openArRows.Sum(x => x.OpenAmount) - unappliedReceipts.Sum(), 2, MidpointRounding.AwayFromZero);
 
@@ -355,7 +355,7 @@ public static class AccountingReportsService
 
         var openApRows = await db.PayableItems.AsNoTracking()
             .Where(p => p.TenantId == tenantId && p.LegalEntityId == legalEntityId && p.RemainingOpenAmount > 0m)
-            .Select(p => new { p.DueDate, p.RemainingOpenAmount })
+            .Select(p => new { p.DueDate, RemainingOpenAmount = p.FunctionalRemainingOpenAmount > 0m ? p.FunctionalRemainingOpenAmount : p.RemainingOpenAmount })
             .ToListAsync(ct);
         var subAp = decimal.Round(openApRows.Sum(x => x.RemainingOpenAmount), 2, MidpointRounding.AwayFromZero);
 

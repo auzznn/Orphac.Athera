@@ -298,6 +298,9 @@ public sealed class SupplierBill
     public DateOnly InvoiceDate { get; private set; }
     public DateOnly DueDate { get; private set; }
     public string CurrencyCode { get; private set; } = "IDR";
+    public decimal ExchangeRate { get; private set; } = 1m;
+    public decimal? TaxExchangeRate { get; private set; }
+    public decimal FunctionalNetPayableAmount { get; private set; }
     public decimal DeclaredGrossAmount { get; private set; }
     public decimal LinesNetSubtotal { get; private set; }
     public decimal TotalGrniClearAmount { get; private set; }
@@ -345,12 +348,21 @@ public sealed class SupplierBill
             SupplierLegalNameSnapshot = supplier.LegalName, SupplierNpwpSnapshot = supplier.TaxRegistrationNpwp,
             SupplierInvoiceNumber = line.ExternalReference!, InvoiceDate = line.DocumentDate!.Value, DueDate = line.DueDate!.Value,
             DeclaredGrossAmount = line.Amount, ComputedGrossTotal = line.Amount, NetPayableAmount = line.Amount,
+            ExchangeRate = 1m, FunctionalNetPayableAmount = line.Amount,
             Status = SupplierBillStatuses.Approved, MatchStatus = "OPENING", ApprovalPolicyCode = "OPENING",
             CreatedByUserId = run.CreatedByUserId, CreatedAtUtc = run.CreatedAtUtc, SubmittedByUserId = run.SubmittedByUserId,
             SubmittedAtUtc = run.SubmittedAtUtc, ApprovedByUserId = approver, ApprovedAtUtc = nowUtc, UpdatedAtUtc = nowUtc, Version = 1
         };
 
     public const decimal MaxHeaderRoundingIdr = 1_000m;
+
+    public void SetExchangeRates(decimal exchangeRate, decimal? taxExchangeRate, decimal functionalNetPayableAmount)
+    {
+        if (exchangeRate <= 0m) throw new ArgumentOutOfRangeException(nameof(exchangeRate));
+        ExchangeRate = decimal.Round(exchangeRate, 8, MidpointRounding.AwayFromZero);
+        TaxExchangeRate = taxExchangeRate.HasValue ? decimal.Round(taxExchangeRate.Value, 8, MidpointRounding.AwayFromZero) : null;
+        FunctionalNetPayableAmount = decimal.Round(functionalNetPayableAmount, 4, MidpointRounding.AwayFromZero);
+    }
 
     public static SupplierBill CreateNonPoExpense(
         Guid billId,
@@ -370,7 +382,9 @@ public sealed class SupplierBill
         decimal headerRoundingAmount,
         string? notes,
         Guid actorUserId,
-        DateTimeOffset nowUtc)
+        DateTimeOffset nowUtc,
+        string currencyCode = "IDR",
+        decimal exchangeRate = 1m)
     {
         GuardValidation.RequireNonEmptyGuid(billId, nameof(billId));
         GuardValidation.RequireNonEmptyGuid(tenantId, nameof(tenantId));
@@ -382,12 +396,17 @@ public sealed class SupplierBill
         ArgumentNullException.ThrowIfNull(supplier);
         if (dueDate < invoiceDate) throw new ArgumentException("DueDate cannot precede InvoiceDate.", nameof(dueDate));
 
+        var normCcy = GuardValidation.RequireExactIsoCode(currencyCode, "IDR", 3, nameof(currencyCode));
+        var normRate = decimal.Round(exchangeRate, 8, MidpointRounding.AwayFromZero);
+        if (normRate <= 0m) throw new ArgumentOutOfRangeException(nameof(exchangeRate), "ExchangeRate must be strictly positive.");
+
         var sub = decimal.Round(expenseSubtotal, 2, MidpointRounding.AwayFromZero);
         var rounding = decimal.Round(headerRoundingAmount, 2, MidpointRounding.AwayFromZero);
         if (sub <= 0m) throw new ArgumentOutOfRangeException(nameof(expenseSubtotal), "Expense subtotal must be positive.");
-        if (Math.Abs(rounding) > MaxHeaderRoundingIdr)
+        var roundingFunctional = FxConversion.ConvertToFunctional(rounding, normRate, 2);
+        if (Math.Abs(roundingFunctional) > MaxHeaderRoundingIdr)
         {
-            throw new InvalidOperationException($"rounding_exceeds_policy_limit: Header rounding ({rounding:F2} IDR) exceeds the Rp 1,000 policy limit (OD-03).");
+            throw new InvalidOperationException($"rounding_exceeds_policy_limit: Header rounding ({roundingFunctional:F2} functional) exceeds the Rp 1,000 policy limit (OD-03).");
         }
 
         var gross = decimal.Round(sub + rounding, 2, MidpointRounding.AwayFromZero);
@@ -407,7 +426,9 @@ public sealed class SupplierBill
             SupplierInvoiceNumber = GuardValidation.RequireName(supplierInvoiceNumber, nameof(supplierInvoiceNumber), 64),
             InvoiceDate = invoiceDate,
             DueDate = dueDate,
-            CurrencyCode = "IDR",
+            CurrencyCode = normCcy,
+            ExchangeRate = normRate,
+            FunctionalNetPayableAmount = FxConversion.ConvertToFunctional(gross, normRate, 2),
             ExpenseAccountId = expenseAccountId,
             DepartmentId = departmentId,
             BranchId = branchId,
@@ -1017,6 +1038,7 @@ public sealed class PayableItem
     public string SupplierInvoiceNumber { get; private set; } = string.Empty;
     public Guid GlJournalId { get; private set; }
     public string CurrencyCode { get; private set; } = "IDR";
+    public decimal ExchangeRate { get; private set; } = 1m;
     public DateOnly PostingDate { get; private set; }
     public DateOnly DueDate { get; private set; }
     public decimal GrossBillAmount { get; private set; }
@@ -1025,6 +1047,10 @@ public sealed class PayableItem
     public decimal PaidAmount { get; private set; }
     public decimal CreditedAmount { get; private set; }
     public decimal RemainingOpenAmount { get; private set; }
+    public decimal FunctionalNetPayableAmount { get; private set; }
+    public decimal FunctionalPaidAmount { get; private set; }
+    public decimal FunctionalCreditedAmount { get; private set; }
+    public decimal FunctionalRemainingOpenAmount { get; private set; }
     public string Status { get; private set; } = PayableStatuses.Open;
     public string PaymentBlockStatus { get; private set; } = PaymentBlockStatuses.None;
     public string? PaymentBlockReason { get; private set; }
@@ -1061,6 +1087,11 @@ public sealed class PayableItem
             throw new ArgumentOutOfRangeException(nameof(bill), "NetPayableAmount must be positive.");
         }
 
+        var rate = bill.ExchangeRate > 0m ? decimal.Round(bill.ExchangeRate, 8, MidpointRounding.AwayFromZero) : 1m;
+        var funcNet = bill.FunctionalNetPayableAmount > 0m
+            ? decimal.Round(bill.FunctionalNetPayableAmount, 4, MidpointRounding.AwayFromZero)
+            : FxConversion.ConvertToFunctional(net, rate, 4);
+
         return new PayableItem
         {
             PayableItemId = payableItemId,
@@ -1074,6 +1105,7 @@ public sealed class PayableItem
             SupplierInvoiceNumber = bill.SupplierInvoiceNumber,
             GlJournalId = glJournalId,
             CurrencyCode = bill.CurrencyCode,
+            ExchangeRate = rate,
             PostingDate = postingDate,
             DueDate = bill.DueDate,
             GrossBillAmount = bill.ComputedGrossTotal,
@@ -1082,6 +1114,10 @@ public sealed class PayableItem
             PaidAmount = 0m,
             CreditedAmount = 0m,
             RemainingOpenAmount = net,
+            FunctionalNetPayableAmount = funcNet,
+            FunctionalPaidAmount = 0m,
+            FunctionalCreditedAmount = 0m,
+            FunctionalRemainingOpenAmount = funcNet,
             Status = PayableStatuses.Open,
             PaymentBlockStatus = bill.PaymentBlockStatus,
             PaymentBlockReason = bill.PaymentBlockReason,
@@ -1133,12 +1169,18 @@ public sealed class PayableItem
             throw new InvalidOperationException("payable_credit_conservation_failed: Payable amounts failed conservation.");
         }
 
+        var funcCred = RemainingOpenAmount == 0m
+            ? FunctionalRemainingOpenAmount
+            : Math.Min(FunctionalRemainingOpenAmount, FxConversion.ConvertToFunctional(amt, ExchangeRate > 0m ? ExchangeRate : 1m, 4));
+        FunctionalCreditedAmount = decimal.Round(FunctionalCreditedAmount + funcCred, 4, MidpointRounding.AwayFromZero);
+        FunctionalRemainingOpenAmount = decimal.Round(FunctionalNetPayableAmount - FunctionalPaidAmount - FunctionalCreditedAmount, 4, MidpointRounding.AwayFromZero);
+
         Status = RemainingOpenAmount == 0m ? PayableStatuses.Credited : PayableStatuses.Open;
         UpdatedAtUtc = nowUtc;
         Version++;
     }
 
-    public void ApplyPaymentSettlement(decimal paymentAmount, DateTimeOffset nowUtc)
+    public decimal ApplyPaymentSettlement(decimal paymentAmount, DateTimeOffset nowUtc)
     {
         if (PaymentBlockStatus == PaymentBlockStatuses.PaymentBlocked)
         {
@@ -1171,12 +1213,19 @@ public sealed class PayableItem
             throw new InvalidOperationException("payable_settlement_conservation_failed: Payable amounts failed conservation.");
         }
 
+        var funcSettled = RemainingOpenAmount == 0m
+            ? FunctionalRemainingOpenAmount
+            : Math.Min(FunctionalRemainingOpenAmount, FxConversion.ConvertToFunctional(amt, ExchangeRate > 0m ? ExchangeRate : 1m, 4));
+        FunctionalPaidAmount = decimal.Round(FunctionalPaidAmount + funcSettled, 4, MidpointRounding.AwayFromZero);
+        FunctionalRemainingOpenAmount = decimal.Round(FunctionalNetPayableAmount - FunctionalPaidAmount - FunctionalCreditedAmount, 4, MidpointRounding.AwayFromZero);
+
         Status = RemainingOpenAmount == 0m ? PayableStatuses.Paid : PayableStatuses.PartiallyPaid;
         UpdatedAtUtc = nowUtc;
         Version++;
+        return funcSettled;
     }
 
-    public void ReversePaymentSettlement(decimal reversalAmount, DateTimeOffset nowUtc)
+    public void ReversePaymentSettlement(decimal reversalAmount, DateTimeOffset nowUtc, decimal? functionalReversalAmount = null)
     {
         var amt = decimal.Round(reversalAmount, 4, MidpointRounding.AwayFromZero);
         if (amt <= 0m)
@@ -1196,6 +1245,12 @@ public sealed class PayableItem
         {
             throw new InvalidOperationException("payable_settlement_conservation_failed: Payable amounts failed conservation on reversal.");
         }
+
+        var funcRev = functionalReversalAmount.HasValue
+            ? Math.Min(FunctionalPaidAmount, decimal.Round(functionalReversalAmount.Value, 4, MidpointRounding.AwayFromZero))
+            : (PaidAmount == 0m ? FunctionalPaidAmount : Math.Min(FunctionalPaidAmount, FxConversion.ConvertToFunctional(amt, ExchangeRate > 0m ? ExchangeRate : 1m, 4)));
+        FunctionalPaidAmount = decimal.Round(FunctionalPaidAmount - funcRev, 4, MidpointRounding.AwayFromZero);
+        FunctionalRemainingOpenAmount = decimal.Round(FunctionalNetPayableAmount - FunctionalPaidAmount - FunctionalCreditedAmount, 4, MidpointRounding.AwayFromZero);
 
         Status = PaidAmount > 0m
             ? PayableStatuses.PartiallyPaid

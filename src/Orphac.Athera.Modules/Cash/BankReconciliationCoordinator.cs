@@ -379,10 +379,30 @@ public static class BankReconciliationCoordinator
             }
 
             line.ApplyMatch(amountToMatch, cmd.NowUtc);
-            payment.ApplyBankReconciliation(amountToMatch, cmd.NowUtc);
+            var clearingFunc = payment.ApplyBankReconciliation(amountToMatch, cmd.NowUtc);
 
             var bankAccount = await db.BankAccounts.AsNoTracking().SingleAsync(
                 b => b.TenantId == cmd.TenantId && b.LegalEntityId == cmd.LegalEntityId && b.BankAccountId == payment.BankAccountId, ct);
+
+            var funcCcy = GuardValidation.RequireExactIsoCode(cmd.ExpectedFunctionalCurrencyCode, "IDR", 3, nameof(cmd.ExpectedFunctionalCurrencyCode));
+            var isFxMatch = !string.Equals(bankAccount.CurrencyCode, funcCcy, StringComparison.Ordinal);
+            decimal matchRate = 1m;
+            if (isFxMatch)
+            {
+                var (resRate, rateErr) = await CurrencyService.ResolveApprovedRateAsync(
+                    db, cmd.TenantId, bankAccount.CurrencyCode, funcCcy, ExchangeRateTypes.Accounting, cmd.PostingDate, ct);
+                if (rateErr is not null || resRate is null)
+                {
+                    await tx.RollbackToSavepointAsync(sp, ct);
+                    return BankReconciliationOutcome.Fail(rateErr?.Status ?? 409, rateErr?.Code ?? "fx_rate_not_found",
+                        rateErr?.Message ?? $"No approved ACCOUNTING rate found for {bankAccount.CurrencyCode}/{funcCcy}.");
+                }
+
+                matchRate = resRate.Rate;
+            }
+
+            var bankFunc = isFxMatch ? FxConversion.ConvertToFunctional(amountToMatch, matchRate, 4) : amountToMatch;
+            var fxDelta = decimal.Round(clearingFunc - bankFunc, 4, MidpointRounding.AwayFromZero);
 
             var matchId = Guid.NewGuid();
             var seq = await InventoryValuationService.IncrementEntityYearSequenceAsync(
@@ -391,16 +411,44 @@ public static class BankReconciliationCoordinator
 
             var journalLines = new List<GlJournalLineInput>
             {
-                new(bankAccount.ClearingGlAccountId, $"Clear outbound clearing {matchNumber} ({payment.PaymentNumber ?? payment.DraftCode})", DebitAmount: amountToMatch, CreditAmount: 0m, PartnerId: payment.SupplierPartnerId),
-                new(bankAccount.GlAccountId, $"Bank settlement {matchNumber} ({bankAccount.AccountCode} Ref:{line.BankReference})", DebitAmount: 0m, CreditAmount: amountToMatch, PartnerId: payment.SupplierPartnerId)
+                new(bankAccount.ClearingGlAccountId, $"Clear outbound clearing {matchNumber} ({payment.PaymentNumber ?? payment.DraftCode})",
+                    DebitAmount: clearingFunc, CreditAmount: 0m, PartnerId: payment.SupplierPartnerId,
+                    TransactionCurrencyCode: isFxMatch ? bankAccount.CurrencyCode : null,
+                    ExchangeRate: isFxMatch ? (payment.ExchangeRate > 0m ? payment.ExchangeRate : matchRate) : null,
+                    TransactionDebitAmount: isFxMatch ? amountToMatch : null,
+                    TransactionCreditAmount: isFxMatch ? 0m : null),
+                new(bankAccount.GlAccountId, $"Bank settlement {matchNumber} ({bankAccount.AccountCode} Ref:{line.BankReference})",
+                    DebitAmount: 0m, CreditAmount: bankFunc, PartnerId: payment.SupplierPartnerId,
+                    TransactionCurrencyCode: isFxMatch ? bankAccount.CurrencyCode : null,
+                    ExchangeRate: isFxMatch ? matchRate : null,
+                    TransactionDebitAmount: isFxMatch ? 0m : null,
+                    TransactionCreditAmount: isFxMatch ? amountToMatch : null)
             };
+
+            if (fxDelta != 0m)
+            {
+                var purpose = fxDelta > 0m ? GlMappingPurposes.FxRealizedGain : GlMappingPurposes.FxRealizedLoss;
+                var fxAccId = await db.AccountMappings.AsNoTracking()
+                    .Where(m => m.TenantId == cmd.TenantId && m.LegalEntityId == cmd.LegalEntityId && m.PurposeCode == purpose)
+                    .Select(m => (Guid?)m.AccountId)
+                    .SingleOrDefaultAsync(ct);
+                if (!fxAccId.HasValue)
+                {
+                    await tx.RollbackToSavepointAsync(sp, ct);
+                    return BankReconciliationOutcome.Fail(409, $"missing_{purpose.ToLowerInvariant()}_mapping", $"Entity GL mapping {purpose} is required for FX bank clearing.");
+                }
+
+                journalLines.Add(fxDelta > 0m
+                    ? new GlJournalLineInput(fxAccId.Value, $"Realized FX Gain on bank match {matchNumber}", 0m, fxDelta, PartnerId: payment.SupplierPartnerId)
+                    : new GlJournalLineInput(fxAccId.Value, $"Realized FX Loss on bank match {matchNumber}", Math.Abs(fxDelta), 0m, PartnerId: payment.SupplierPartnerId));
+            }
 
             var jrnOutcome = await GlPostingKernel.PostJournalAsync(
                 db,
                 new GlPostJournalCommand(
                     cmd.TenantId,
                     cmd.LegalEntityId,
-                    cmd.ExpectedFunctionalCurrencyCode,
+                    funcCcy,
                     cmd.PostingDate,
                     bankAccount.CurrencyCode,
                     $"Bank statement match {matchNumber}: {payment.PaymentNumber ?? payment.DraftCode} <-> {line.BankReference}",

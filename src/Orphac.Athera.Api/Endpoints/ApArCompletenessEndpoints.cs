@@ -15,7 +15,8 @@ public static partial class ReportsEndpoints
     public sealed record CreateNonPoExpenseBillRequest(
         Guid SupplierPartnerId, string SupplierInvoiceNumber, DateOnly InvoiceDate, DateOnly DueDate,
         Guid ExpenseAccountId, Guid DepartmentId, Guid? BranchId, Guid? ProjectId,
-        Guid EvidenceDocumentId, decimal ExpenseSubtotal, decimal HeaderRoundingAmount, string? Notes);
+        Guid EvidenceDocumentId, decimal ExpenseSubtotal, decimal HeaderRoundingAmount, string? Notes,
+        string? CurrencyCode = null);
 
     public sealed record ApproveNonPoExpenseBillRequest(DateOnly PostingDate);
     public sealed record CreateAdvanceRequest(Guid PartnerId, DateOnly AdvanceDate, string Reference, decimal Amount);
@@ -55,7 +56,7 @@ public static partial class ReportsEndpoints
                 var (bill, err) = await ApArCompletenessService.CreateNonPoExpenseBillAsync(
                     db, tenantId, entityId, body.SupplierPartnerId, body.SupplierInvoiceNumber,
                     body.InvoiceDate, body.DueDate, body.ExpenseAccountId, body.DepartmentId, body.BranchId, body.ProjectId,
-                    body.EvidenceDocumentId, body.ExpenseSubtotal, body.HeaderRoundingAmount, body.Notes, actor, scope.EvaluatedAtUtc, innerCt);
+                    body.EvidenceDocumentId, body.ExpenseSubtotal, body.HeaderRoundingAmount, body.Notes, actor, scope.EvaluatedAtUtc, innerCt, body.CurrencyCode);
                 CheckS24(err);
                 return Results.Created($"/api/workspaces/{tenantId:D}/entities/{entityId:D}/payables/bills/{bill!.SupplierBillId:D}",
                     new NonPoExpenseBillResponse(bill, null));

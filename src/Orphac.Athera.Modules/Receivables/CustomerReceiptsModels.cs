@@ -45,9 +45,13 @@ public sealed class CustomerReceipt
     public DateOnly ReceiptDate { get; private set; }
     public string BankReferenceSnapshot { get; private set; } = string.Empty;
     public string CurrencyCode { get; private set; } = "IDR";
+    public decimal ExchangeRate { get; private set; } = 1m;
     public decimal ReceiptAmount { get; private set; }
     public decimal AllocatedAmount { get; private set; }
     public decimal UnappliedAmount { get; private set; }
+    public decimal FunctionalReceiptAmount { get; private set; }
+    public decimal FunctionalAllocatedAmount { get; private set; }
+    public decimal FunctionalUnappliedAmount { get; private set; }
     public string Status { get; private set; } = CustomerReceiptStatuses.Confirmed;
     public Guid GlJournalId { get; private set; }
     public string GlJournalNumber { get; private set; } = string.Empty;
@@ -85,13 +89,20 @@ public sealed class CustomerReceipt
         string idempotencyKey,
         string? notes,
         Guid createdByUserId,
-        DateTimeOffset nowUtc)
+        DateTimeOffset nowUtc,
+        decimal exchangeRate = 1m,
+        decimal? functionalReceiptAmount = null)
     {
         var amt = decimal.Round(receiptAmount, 2, MidpointRounding.AwayFromZero);
         if (amt <= 0m)
         {
             throw new ArgumentOutOfRangeException(nameof(receiptAmount), "ar_receipt_amount_must_be_positive: Receipt amount must be strictly positive.");
         }
+
+        var rate = exchangeRate > 0m ? decimal.Round(exchangeRate, 8, MidpointRounding.AwayFromZero) : 1m;
+        var funcAmt = functionalReceiptAmount.HasValue
+            ? decimal.Round(functionalReceiptAmount.Value, 2, MidpointRounding.AwayFromZero)
+            : decimal.Round(amt * rate, 2, MidpointRounding.AwayFromZero);
 
         return new CustomerReceipt
         {
@@ -108,9 +119,13 @@ public sealed class CustomerReceipt
             ReceiptDate = receiptDate,
             BankReferenceSnapshot = GuardValidation.RequireName(bankReferenceSnapshot, nameof(bankReferenceSnapshot), 100),
             CurrencyCode = GuardValidation.RequireExactIsoCode(currencyCode, "IDR", 3, nameof(currencyCode)),
+            ExchangeRate = rate,
             ReceiptAmount = amt,
             AllocatedAmount = 0m,
             UnappliedAmount = amt,
+            FunctionalReceiptAmount = funcAmt,
+            FunctionalAllocatedAmount = 0m,
+            FunctionalUnappliedAmount = funcAmt,
             Status = CustomerReceiptStatuses.Confirmed,
             GlJournalId = GuardValidation.RequireNonEmptyGuid(glJournalId, nameof(glJournalId)),
             GlJournalNumber = GuardValidation.RequireCode(glJournalNumber, nameof(glJournalNumber), 40),
@@ -123,7 +138,7 @@ public sealed class CustomerReceipt
         };
     }
 
-    public void ApplyAllocation(decimal allocationAmount, DateTimeOffset nowUtc)
+    public decimal ApplyAllocation(decimal allocationAmount, DateTimeOffset nowUtc)
     {
         if (Status == CustomerReceiptStatuses.Reversed)
         {
@@ -144,11 +159,18 @@ public sealed class CustomerReceipt
 
         AllocatedAmount = decimal.Round(AllocatedAmount + amt, 2, MidpointRounding.AwayFromZero);
         UnappliedAmount = decimal.Round(ReceiptAmount - AllocatedAmount, 2, MidpointRounding.AwayFromZero);
+        var funcAlloc = UnappliedAmount == 0m
+            ? FunctionalUnappliedAmount
+            : Math.Min(FunctionalUnappliedAmount, decimal.Round(amt * (ExchangeRate > 0m ? ExchangeRate : 1m), 2, MidpointRounding.AwayFromZero));
+        FunctionalAllocatedAmount = decimal.Round(FunctionalAllocatedAmount + funcAlloc, 2, MidpointRounding.AwayFromZero);
+        FunctionalUnappliedAmount = decimal.Round(FunctionalReceiptAmount - FunctionalAllocatedAmount, 2, MidpointRounding.AwayFromZero);
+
         Status = UnappliedAmount == 0m
             ? CustomerReceiptStatuses.Allocated
             : CustomerReceiptStatuses.PartiallyAllocated;
         UpdatedAtUtc = nowUtc;
         Version++;
+        return funcAlloc;
     }
 
     public void MarkReversed(
@@ -170,6 +192,8 @@ public sealed class CustomerReceipt
         ReversedAtUtc = nowUtc;
         AllocatedAmount = 0m;
         UnappliedAmount = ReceiptAmount;
+        FunctionalAllocatedAmount = 0m;
+        FunctionalUnappliedAmount = FunctionalReceiptAmount;
         Status = CustomerReceiptStatuses.Reversed;
         UpdatedAtUtc = nowUtc;
         Version++;
@@ -186,6 +210,10 @@ public sealed class ReceiptAllocation
     public Guid InvoiceId { get; private set; }
     public string InvoiceNumberSnapshot { get; private set; } = string.Empty;
     public decimal AllocatedAmount { get; private set; }
+    public decimal FunctionalAllocatedAmount { get; private set; }
+    public decimal RealizedFxAmount { get; private set; }
+    public Guid? SettlementFxJournalId { get; private set; }
+    public Guid? ReversalFxJournalId { get; private set; }
     public string Status { get; private set; } = ReceiptAllocationStatuses.Active;
     public Guid AllocatedByUserId { get; private set; }
     public DateTimeOffset AllocatedAtUtc { get; private set; }
@@ -204,7 +232,10 @@ public sealed class ReceiptAllocation
         string invoiceNumberSnapshot,
         decimal allocatedAmount,
         Guid actorUserId,
-        DateTimeOffset nowUtc)
+        DateTimeOffset nowUtc,
+        decimal? functionalAllocatedAmount = null,
+        decimal realizedFxAmount = 0m,
+        Guid? settlementFxJournalId = null)
     {
         var amt = decimal.Round(allocatedAmount, 2, MidpointRounding.AwayFromZero);
         if (amt <= 0m)
@@ -222,18 +253,22 @@ public sealed class ReceiptAllocation
             InvoiceId = GuardValidation.RequireNonEmptyGuid(invoiceId, nameof(invoiceId)),
             InvoiceNumberSnapshot = GuardValidation.RequireCode(invoiceNumberSnapshot, nameof(invoiceNumberSnapshot), 40),
             AllocatedAmount = amt,
+            FunctionalAllocatedAmount = functionalAllocatedAmount.HasValue ? decimal.Round(functionalAllocatedAmount.Value, 2, MidpointRounding.AwayFromZero) : amt,
+            RealizedFxAmount = decimal.Round(realizedFxAmount, 2, MidpointRounding.AwayFromZero),
+            SettlementFxJournalId = settlementFxJournalId,
             Status = ReceiptAllocationStatuses.Active,
             AllocatedByUserId = GuardValidation.RequireNonEmptyGuid(actorUserId, nameof(actorUserId)),
             AllocatedAtUtc = nowUtc
         };
     }
 
-    public void MarkReversed(Guid actorUserId, DateTimeOffset nowUtc)
+    public void MarkReversed(Guid actorUserId, DateTimeOffset nowUtc, Guid? reversalFxJournalId = null)
     {
         if (Status == ReceiptAllocationStatuses.Reversed) return;
         Status = ReceiptAllocationStatuses.Reversed;
         ReversedByUserId = GuardValidation.RequireNonEmptyGuid(actorUserId, nameof(actorUserId));
         ReversedAtUtc = nowUtc;
+        ReversalFxJournalId = reversalFxJournalId;
     }
 }
 

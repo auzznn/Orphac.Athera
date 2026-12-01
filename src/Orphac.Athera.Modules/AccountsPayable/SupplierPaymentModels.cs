@@ -38,11 +38,16 @@ public sealed class SupplierPayment
     public string BeneficiaryAccountNumber { get; private set; } = string.Empty;
     public string BeneficiaryAccountHolder { get; private set; } = string.Empty;
     public string CurrencyCode { get; private set; } = "IDR";
+    public decimal ExchangeRate { get; private set; } = 1m;
     public string PaymentMethod { get; private set; } = PaymentMethods.BankTransferIdr;
     public DateOnly PaymentDate { get; private set; }
     public decimal TotalAllocatedAmount { get; private set; }
     public decimal ReconciledAmount { get; private set; }
     public decimal RemainingClearingAmount { get; private set; }
+    public decimal FunctionalTotalAllocatedAmount { get; private set; }
+    public decimal FunctionalReconciledAmount { get; private set; }
+    public decimal FunctionalRemainingClearingAmount { get; private set; }
+    public decimal RealizedFxAmount { get; private set; }
     public string Status { get; private set; } = SupplierPaymentStatuses.Draft;
     public int SimulatedInstructionCount { get; private set; }
     public Guid? LatestInstructionId { get; private set; }
@@ -207,7 +212,10 @@ public sealed class SupplierPayment
         Guid releaseJournalId,
         Guid actorUserId,
         DateTimeOffset nowUtc,
-        Guid? bankConfirmationDocumentId = null)
+        Guid? bankConfirmationDocumentId = null,
+        decimal exchangeRate = 1m,
+        decimal? functionalTotalAllocatedAmount = null,
+        decimal realizedFxAmount = 0m)
     {
         GuardValidation.RequireNonEmptyGuid(actorUserId, nameof(actorUserId));
         GuardValidation.RequireNonEmptyGuid(releaseJournalId, nameof(releaseJournalId));
@@ -222,6 +230,11 @@ public sealed class SupplierPayment
             throw new InvalidOperationException("four_eyes_violation: Payment release approver must differ from the preparer and submitter (OD-02).");
         }
 
+        var normRate = exchangeRate > 0m ? decimal.Round(exchangeRate, 8, MidpointRounding.AwayFromZero) : 1m;
+        var funcTotal = functionalTotalAllocatedAmount.HasValue
+            ? decimal.Round(functionalTotalAllocatedAmount.Value, 4, MidpointRounding.AwayFromZero)
+            : decimal.Round(TotalAllocatedAmount * normRate, 4, MidpointRounding.AwayFromZero);
+
         PaymentNumber = GuardValidation.RequireCode(paymentNumber, nameof(paymentNumber), 40);
         ReleaseReference = GuardValidation.RequireName(releaseReference, nameof(releaseReference), 120);
         BankConfirmationDocumentId = bankConfirmationDocumentId;
@@ -229,14 +242,19 @@ public sealed class SupplierPayment
         ReleaseJournalId = releaseJournalId;
         ReleasedByUserId = actorUserId;
         ReleasedAtUtc = nowUtc;
+        ExchangeRate = normRate;
         ReconciledAmount = 0m;
         RemainingClearingAmount = TotalAllocatedAmount;
+        FunctionalTotalAllocatedAmount = funcTotal;
+        FunctionalReconciledAmount = 0m;
+        FunctionalRemainingClearingAmount = funcTotal;
+        RealizedFxAmount = decimal.Round(realizedFxAmount, 4, MidpointRounding.AwayFromZero);
         Status = SupplierPaymentStatuses.Released;
         UpdatedAtUtc = nowUtc;
         Version++;
     }
 
-    public void ApplyBankReconciliation(decimal matchedAmount, DateTimeOffset nowUtc)
+    public decimal ApplyBankReconciliation(decimal matchedAmount, DateTimeOffset nowUtc)
     {
         if (Status is not (SupplierPaymentStatuses.Released or SupplierPaymentStatuses.PartiallyReconciled))
         {
@@ -262,14 +280,21 @@ public sealed class SupplierPayment
             throw new InvalidOperationException("payment_clearing_conservation_failed");
         }
 
+        var funcCleared = RemainingClearingAmount == 0m
+            ? FunctionalRemainingClearingAmount
+            : Math.Min(FunctionalRemainingClearingAmount, decimal.Round(amt * (ExchangeRate > 0m ? ExchangeRate : 1m), 4, MidpointRounding.AwayFromZero));
+        FunctionalReconciledAmount = decimal.Round(FunctionalReconciledAmount + funcCleared, 4, MidpointRounding.AwayFromZero);
+        FunctionalRemainingClearingAmount = decimal.Round(FunctionalTotalAllocatedAmount - FunctionalReconciledAmount, 4, MidpointRounding.AwayFromZero);
+
         Status = RemainingClearingAmount == 0m
             ? SupplierPaymentStatuses.Reconciled
             : SupplierPaymentStatuses.PartiallyReconciled;
         UpdatedAtUtc = nowUtc;
         Version++;
+        return funcCleared;
     }
 
-    public void ReverseBankReconciliation(decimal reversalAmount, DateTimeOffset nowUtc)
+    public void ReverseBankReconciliation(decimal reversalAmount, DateTimeOffset nowUtc, decimal? functionalReversalAmount = null)
     {
         var amt = decimal.Round(reversalAmount, 4, MidpointRounding.AwayFromZero);
         if (amt <= 0m || amt > ReconciledAmount)
@@ -279,6 +304,12 @@ public sealed class SupplierPayment
 
         ReconciledAmount = decimal.Round(ReconciledAmount - amt, 4, MidpointRounding.AwayFromZero);
         RemainingClearingAmount = decimal.Round(TotalAllocatedAmount - ReconciledAmount, 4, MidpointRounding.AwayFromZero);
+        var funcRev = functionalReversalAmount.HasValue
+            ? Math.Min(FunctionalReconciledAmount, decimal.Round(functionalReversalAmount.Value, 4, MidpointRounding.AwayFromZero))
+            : (ReconciledAmount == 0m ? FunctionalReconciledAmount : Math.Min(FunctionalReconciledAmount, decimal.Round(amt * (ExchangeRate > 0m ? ExchangeRate : 1m), 4, MidpointRounding.AwayFromZero)));
+        FunctionalReconciledAmount = decimal.Round(FunctionalReconciledAmount - funcRev, 4, MidpointRounding.AwayFromZero);
+        FunctionalRemainingClearingAmount = decimal.Round(FunctionalTotalAllocatedAmount - FunctionalReconciledAmount, 4, MidpointRounding.AwayFromZero);
+
         Status = ReconciledAmount == 0m
             ? SupplierPaymentStatuses.Released
             : SupplierPaymentStatuses.PartiallyReconciled;
@@ -298,6 +329,7 @@ public sealed class SupplierPayment
 
         Status = SupplierPaymentStatuses.BankRejected;
         RemainingClearingAmount = 0m;
+        FunctionalRemainingClearingAmount = 0m;
         RejectionReversalJournalId = reversalJournalId;
         RejectionReason = GuardValidation.RequireName(reason, nameof(reason), 300);
         RejectedByUserId = actorUserId;
@@ -320,6 +352,8 @@ public sealed class PaymentAllocation
     public string SupplierInvoiceNumberSnapshot { get; private set; } = string.Empty;
     public decimal PayableOpenBeforeAmount { get; private set; }
     public decimal AllocatedAmount { get; private set; }
+    public decimal FunctionalAllocatedAmount { get; private set; }
+    public decimal RealizedFxAmount { get; private set; }
     public decimal PayableRemainingAfterAmount { get; private set; }
     public string? Notes { get; private set; }
 
@@ -372,14 +406,22 @@ public sealed class PaymentAllocation
             SupplierInvoiceNumberSnapshot = payable.SupplierInvoiceNumber,
             PayableOpenBeforeAmount = payable.RemainingOpenAmount,
             AllocatedAmount = amt,
+            FunctionalAllocatedAmount = decimal.Round(amt * (payable.ExchangeRate > 0m ? payable.ExchangeRate : 1m), 4, MidpointRounding.AwayFromZero),
+            RealizedFxAmount = 0m,
             PayableRemainingAfterAmount = decimal.Round(payable.RemainingOpenAmount - amt, 4, MidpointRounding.AwayFromZero),
             Notes = GuardValidation.NormalizeOptional(notes, 300, nameof(notes))
         };
     }
 
-    public void RefreshSettlementSnapshots(decimal openBefore, decimal remainingAfter)
+    public void RefreshSettlementSnapshots(decimal openBefore, decimal remainingAfter, decimal? functionalAllocatedAmount = null, decimal realizedFxAmount = 0m)
     {
         PayableOpenBeforeAmount = decimal.Round(openBefore, 4, MidpointRounding.AwayFromZero);
         PayableRemainingAfterAmount = decimal.Round(remainingAfter, 4, MidpointRounding.AwayFromZero);
+        if (functionalAllocatedAmount.HasValue)
+        {
+            FunctionalAllocatedAmount = decimal.Round(functionalAllocatedAmount.Value, 4, MidpointRounding.AwayFromZero);
+        }
+
+        RealizedFxAmount = decimal.Round(realizedFxAmount, 4, MidpointRounding.AwayFromZero);
     }
 }

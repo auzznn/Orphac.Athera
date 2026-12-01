@@ -1146,6 +1146,9 @@ public sealed class ReceiptAccrual
     public Guid GrniAccountId { get; private set; }
     public DateOnly PostingDate { get; private set; }
     public string CurrencyCode { get; private set; } = "IDR";
+    public string? TransactionCurrencyCode { get; private set; }
+    public decimal ExchangeRate { get; private set; } = 1m;
+    public decimal? TransactionAccruedAmount { get; private set; }
     public decimal AccruedAmount { get; private set; }
     public decimal ClearedAmount { get; private set; }
     public decimal ReturnedAmount { get; private set; }
@@ -1176,7 +1179,10 @@ public sealed class ReceiptAccrual
         string currencyCode,
         decimal accruedAmount,
         Guid createdByUserId,
-        DateTimeOffset nowUtc)
+        DateTimeOffset nowUtc,
+        string? transactionCurrencyCode = null,
+        decimal exchangeRate = 1m,
+        decimal? transactionAccruedAmount = null)
     {
         GuardValidation.RequireNonEmptyGuid(receiptAccrualId, nameof(receiptAccrualId));
         GuardValidation.RequireNonEmptyGuid(tenantId, nameof(tenantId));
@@ -1196,6 +1202,12 @@ public sealed class ReceiptAccrual
             throw new ArgumentOutOfRangeException(nameof(accruedAmount), "Accrued GRNI amount must be positive.");
         }
 
+        var normalizedFunc = GuardValidation.RequireExactIsoCode(currencyCode, "IDR", 3, nameof(currencyCode));
+        var normalizedTx = string.IsNullOrWhiteSpace(transactionCurrencyCode)
+            ? normalizedFunc
+            : GuardValidation.RequireExactIsoCode(transactionCurrencyCode, normalizedFunc, 3, nameof(transactionCurrencyCode));
+        var normRate = decimal.Round(exchangeRate > 0m ? exchangeRate : 1m, 8, MidpointRounding.AwayFromZero);
+
         return new ReceiptAccrual
         {
             ReceiptAccrualId = receiptAccrualId,
@@ -1210,7 +1222,10 @@ public sealed class ReceiptAccrual
             InventoryAssetAccountId = inventoryAssetAccountId,
             GrniAccountId = grniAccountId,
             PostingDate = postingDate,
-            CurrencyCode = GuardValidation.RequireExactIsoCode(currencyCode, "IDR", 3, nameof(currencyCode)),
+            CurrencyCode = normalizedFunc,
+            TransactionCurrencyCode = normalizedTx,
+            ExchangeRate = normRate,
+            TransactionAccruedAmount = transactionAccruedAmount.HasValue ? decimal.Round(transactionAccruedAmount.Value, 4, MidpointRounding.AwayFromZero) : amount,
             AccruedAmount = amount,
             ClearedAmount = 0m,
             ReturnedAmount = 0m,

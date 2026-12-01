@@ -863,6 +863,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         <option value="BANK_TRANSFER_IDR">{pt.methodLabels.BANK_TRANSFER_IDR}</option>
                         <option value="CLEARING_RTGS">{pt.methodLabels.CLEARING_RTGS}</option>
                         <option value="BIFAST_IDR">{pt.methodLabels.BIFAST_IDR}</option>
+                        <option value="WIRE_SWIFT_FX">SWIFT / FX Wire</option>
                       </select>
                     </label>
                     <label className="block space-y-1">
@@ -1481,7 +1482,8 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                     <div>
                       <div className="font-semibold text-ink">
                         <span className="font-code font-semibold">{b.accountCode}</span> · {b.bankName} (
-                        <span className="font-code tabular-nums">{b.accountNumber}</span>)
+                        <span className="font-code tabular-nums">{b.accountNumber}</span>) ·{" "}
+                        <span className="font-code text-pebble">{b.currencyCode}</span>
                       </div>
                       <div className="text-pebble">
                         {b.branchName ? `${b.branchName} · ` : ""}

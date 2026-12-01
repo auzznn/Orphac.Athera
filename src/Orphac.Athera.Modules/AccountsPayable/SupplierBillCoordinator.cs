@@ -213,15 +213,7 @@ public static class SupplierBillCoordinator
         try
         {
             var expectedCurrency = GuardValidation.RequireExactIsoCode(cmd.ExpectedFunctionalCurrencyCode, "IDR", 3, nameof(cmd.ExpectedFunctionalCurrencyCode));
-            var requestedCurrency = string.IsNullOrWhiteSpace(cmd.CurrencyCode)
-                ? expectedCurrency
-                : GuardValidation.RequireExactIsoCode(cmd.CurrencyCode, expectedCurrency, 3, nameof(cmd.CurrencyCode));
-
             SupplierBillTypes.EnsureSupported(cmd.BillType);
-            if (!string.Equals(requestedCurrency, expectedCurrency, StringComparison.Ordinal))
-            {
-                return BillPreviewOutcome.Fail(400, "unsupported_currency_mvp", $"AP bill currency must match legal entity functional currency '{expectedCurrency}'.");
-            }
 
             if (cmd.Lines is null || cmd.Lines.Count == 0)
             {
@@ -233,6 +225,14 @@ public static class SupplierBillCoordinator
             if (po is null || po.CurrentApprovedRevisionId is null || string.IsNullOrWhiteSpace(po.PoNumber))
             {
                 return BillPreviewOutcome.Fail(404, "po_not_found_or_not_approved", "Approved purchase order was not found in this legal entity.");
+            }
+
+            var requestedCurrency = string.IsNullOrWhiteSpace(cmd.CurrencyCode)
+                ? po.CurrencyCode
+                : GuardValidation.RequireExactIsoCode(cmd.CurrencyCode, po.CurrencyCode, 3, nameof(cmd.CurrencyCode));
+            if (!string.Equals(requestedCurrency, po.CurrencyCode, StringComparison.Ordinal))
+            {
+                return BillPreviewOutcome.Fail(409, "currency_mismatch", $"AP bill currency '{requestedCurrency}' must match purchase order currency '{po.CurrencyCode}'.");
             }
 
             var partner = await db.Partners.AsNoTracking()
@@ -318,15 +318,7 @@ public static class SupplierBillCoordinator
         try
         {
             var expectedCurrency = GuardValidation.RequireExactIsoCode(cmd.ExpectedFunctionalCurrencyCode, "IDR", 3, nameof(cmd.ExpectedFunctionalCurrencyCode));
-            var requestedCurrency = string.IsNullOrWhiteSpace(cmd.CurrencyCode)
-                ? expectedCurrency
-                : GuardValidation.RequireExactIsoCode(cmd.CurrencyCode, expectedCurrency, 3, nameof(cmd.CurrencyCode));
-
             var billType = SupplierBillTypes.EnsureSupported(cmd.BillType);
-            if (!string.Equals(requestedCurrency, expectedCurrency, StringComparison.Ordinal))
-            {
-                return BillCommandOutcome.Fail(400, "unsupported_currency_mvp", $"AP bill currency must match legal entity functional currency '{expectedCurrency}'.");
-            }
 
             if (cmd.Lines is null || cmd.Lines.Count == 0)
             {
@@ -338,6 +330,14 @@ public static class SupplierBillCoordinator
             if (po is null || po.CurrentApprovedRevisionId is null || string.IsNullOrWhiteSpace(po.PoNumber))
             {
                 return BillCommandOutcome.Fail(404, "po_not_found_or_not_approved", "Approved purchase order was not found in this legal entity.");
+            }
+
+            var requestedCurrency = string.IsNullOrWhiteSpace(cmd.CurrencyCode)
+                ? po.CurrencyCode
+                : GuardValidation.RequireExactIsoCode(cmd.CurrencyCode, po.CurrencyCode, 3, nameof(cmd.CurrencyCode));
+            if (!string.Equals(requestedCurrency, po.CurrencyCode, StringComparison.Ordinal))
+            {
+                return BillCommandOutcome.Fail(409, "currency_mismatch", $"AP bill currency '{requestedCurrency}' must match purchase order currency '{po.CurrencyCode}'.");
             }
 
             var partner = await db.Partners.AsNoTracking()
@@ -385,7 +385,7 @@ public static class SupplierBillCoordinator
                 cmd.WithholdingSlipReference,
                 cmd.InvoiceDate,
                 dueDate,
-                expectedCurrency,
+                requestedCurrency,
                 cmd.DeclaredGrossAmount,
                 cmd.Notes,
                 cmd.ActorUserId,
@@ -879,6 +879,36 @@ public static class SupplierBillCoordinator
                 lockedAccrualLines,
                 lockedInv.PoolsByItem);
 
+            var isFxBill = !string.Equals(bill.CurrencyCode, expectedCurrency, StringComparison.Ordinal);
+            decimal billAccountingRate = 1m;
+            decimal? billTaxRate = null;
+            if (isFxBill)
+            {
+                var (accRate, accErr) = await CurrencyService.ResolveApprovedRateAsync(
+                    db, cmd.TenantId, bill.CurrencyCode, expectedCurrency, ExchangeRateTypes.Accounting, bill.InvoiceDate, ct);
+                if (accErr is not null || accRate is null)
+                {
+                    await tx.RollbackToSavepointAsync(savepointName, ct);
+                    return BillCommandOutcome.Fail(accErr?.Status ?? 409, accErr?.Code ?? "fx_rate_not_found",
+                        accErr?.Message ?? $"Approved ACCOUNTING rate missing for {bill.CurrencyCode}/{expectedCurrency}.");
+                }
+
+                billAccountingRate = accRate.Rate;
+                if (eval.Computation.PpnTaxTotal > 0m || eval.Computation.WithholdingTaxTotal > 0m)
+                {
+                    var (txRate, txErr) = await CurrencyService.ResolveApprovedRateAsync(
+                        db, cmd.TenantId, bill.CurrencyCode, expectedCurrency, ExchangeRateTypes.Tax, bill.InvoiceDate, ct);
+                    if (txErr is not null || txRate is null)
+                    {
+                        await tx.RollbackToSavepointAsync(savepointName, ct);
+                        return BillCommandOutcome.Fail(txErr?.Status ?? 409, txErr?.Code ?? "fx_rate_not_found",
+                            txErr?.Message ?? $"Approved TAX (KMK) rate missing for {bill.CurrencyCode}/{expectedCurrency} (OD-18).");
+                    }
+
+                    billTaxRate = txRate.Rate;
+                }
+            }
+
             var journalRes = await BuildJournalPlanAsync(
                 db,
                 cmd.TenantId,
@@ -890,7 +920,11 @@ public static class SupplierBillCoordinator
                 cmd.PostingDate,
                 checkPeriodAndAccounts: true,
                 bill.BillNumber ?? bill.DraftCode,
-                ct);
+                ct,
+                bill.CurrencyCode,
+                expectedCurrency,
+                billAccountingRate,
+                billTaxRate);
 
             var combinedBlocks = eval.Computation.BlockingReasons.Concat(journalRes.BlockingReasons).Distinct(StringComparer.Ordinal).ToList();
             var liveComp = journalRes.BlockingReasons.Count == 0
@@ -984,6 +1018,10 @@ public static class SupplierBillCoordinator
 
             var journalId = journalOutcome.Journal.JournalId;
             bill.ApplyMatchComputation(liveComp, cmd.NowUtc);
+            var functionalNetPayable = isFxBill
+                ? FxConversion.ConvertToFunctional(liveComp.NetPayableAmount, billAccountingRate, 4)
+                : liveComp.NetPayableAmount;
+            bill.SetExchangeRates(billAccountingRate, billTaxRate, functionalNetPayable);
 
             // 2. Apply GRNI Clearing, DEC-P2P-013 Stock Coverage Adjustment, Match Links & Tax Determinations per line.
             var clearings = new List<ReceiptAccrualClearing>(billLines.Count);
@@ -997,8 +1035,16 @@ public static class SupplierBillCoordinator
                 var billLine = billLines[i];
                 var matchLine = liveComp.Lines[i];
                 var accLine = lockedAccrualLines[billLine.ReceiptAccrualLineId];
+                var accReceiptRate = isFxBill && lockedAccruals.TryGetValue(accLine.ReceiptAccrualId, out var accHdr) && accHdr.ExchangeRate > 0m
+                    ? accHdr.ExchangeRate
+                    : 1m;
+                var grniClearTarget = isFxBill
+                    ? (billLine.BilledBaseQuantity == accLine.RemainingUnbilledBaseQuantity
+                        ? accLine.RemainingOpenLineAmount
+                        : FxConversion.ConvertToFunctional(matchLine.GrniClearAmount, accReceiptRate, 4))
+                    : matchLine.GrniClearAmount;
 
-                var clearedAmt = accLine.ApplyClearing(billLine.BilledBaseQuantity, matchLine.GrniClearAmount);
+                var clearedAmt = accLine.ApplyClearing(billLine.BilledBaseQuantity, grniClearTarget);
                 clearings.Add(ReceiptAccrualClearing.Create(
                     Guid.NewGuid(),
                     cmd.TenantId,
@@ -1020,10 +1066,13 @@ public static class SupplierBillCoordinator
 
                 if (matchLine.PriceVarianceAmount != 0m)
                 {
+                    var priceVarFunc = isFxBill
+                        ? FxConversion.ConvertToFunctional(matchLine.PriceVarianceAmount, accReceiptRate, 4)
+                        : matchLine.PriceVarianceAmount;
                     var pool = lockedInv.PoolsByItem[billLine.ItemId];
                     var adjStep = pool.ApplyInvoicePriceAdjustment(
                         billLine.BilledBaseQuantity,
-                        matchLine.PriceVarianceAmount,
+                        priceVarFunc,
                         cmd.NowUtc);
 
                     coveredQty = adjStep.CoveredBaseQuantity;
@@ -1487,6 +1536,14 @@ public static class SupplierBillCoordinator
             var poUnitBase = poLine.OrderedBaseQuantity > 0m
                 ? decimal.Round(poLine.LineSubtotalAmount / poLine.OrderedBaseQuantity, 6, MidpointRounding.AwayFromZero)
                 : poLine.UnitPrice;
+            var isForeignPo = !string.Equals(po.CurrencyCode, currencyCode, StringComparison.Ordinal);
+            var receiptRate = accHeader.ExchangeRate > 0m ? accHeader.ExchangeRate : 1m;
+            var effectiveAccrualUnitCost = isForeignPo
+                ? decimal.Round(accLine.UnitCostBase / receiptRate, 6, MidpointRounding.AwayFromZero)
+                : accLine.UnitCostBase;
+            var effectiveAccrualRemaining = isForeignPo
+                ? decimal.Round(accLine.RemainingOpenLineAmount / receiptRate, 4, MidpointRounding.AwayFromZero)
+                : accLine.RemainingOpenLineAmount;
 
             sourceInputs.Add(new MatchLineSourceInput(
                 idx + 1,
@@ -1501,8 +1558,8 @@ public static class SupplierBillCoordinator
                 baseUom.UomCode,
                 poLine.OrderedBaseQuantity,
                 accLine.RemainingUnbilledBaseQuantity,
-                accLine.RemainingOpenLineAmount,
-                accLine.UnitCostBase,
+                effectiveAccrualRemaining,
+                effectiveAccrualUnitCost,
                 poUnitBase,
                 input.BilledBaseQuantity,
                 input.InvoiceUnitPriceBase,
@@ -1541,9 +1598,17 @@ public static class SupplierBillCoordinator
         DateOnly postingDate,
         bool checkPeriodAndAccounts,
         string docRef,
-        CancellationToken ct)
+        CancellationToken ct,
+        string? billCurrencyCode = null,
+        string? functionalCurrencyCode = null,
+        decimal billAccountingRate = 1m,
+        decimal? billTaxRate = null)
     {
         var blocking = new List<string>();
+        var isFx = !string.IsNullOrWhiteSpace(billCurrencyCode)
+            && !string.IsNullOrWhiteSpace(functionalCurrencyCode)
+            && !string.Equals(billCurrencyCode, functionalCurrencyCode, StringComparison.OrdinalIgnoreCase);
+        var effectiveTaxRate = billTaxRate ?? billAccountingRate;
 
         if (checkPeriodAndAccounts)
         {
@@ -1569,7 +1634,9 @@ public static class SupplierBillCoordinator
             GlMappingPurposes.PurchasePriceVariance,
             GlMappingPurposes.ApTradeControl,
             GlMappingPurposes.PpnInputTax,
-            GlMappingPurposes.PphWithholdingPayable
+            GlMappingPurposes.PphWithholdingPayable,
+            GlMappingPurposes.FxRealizedGain,
+            GlMappingPurposes.FxRealizedLoss
         };
         var mappings = await db.AccountMappings.AsNoTracking()
             .Where(m => m.TenantId == tenantId && m.LegalEntityId == entityId && purposes.Contains(m.PurposeCode))
@@ -1619,47 +1686,75 @@ public static class SupplierBillCoordinator
             }
         }
 
+        // For foreign-currency PO bills, fetch receipt-date exchange rate so GRNI clears at exact receipt functional cost.
+        decimal receiptRate = 1m;
+        if (isFx && comp.Lines.Count > 0)
+        {
+            var firstAccLineId = comp.Lines[0].ReceiptAccrualLineId;
+            var accRate = await (
+                from al in db.ReceiptAccrualLines.AsNoTracking()
+                join ah in db.ReceiptAccruals.AsNoTracking()
+                    on new { al.TenantId, al.LegalEntityId, al.ReceiptAccrualId } equals new { ah.TenantId, ah.LegalEntityId, ah.ReceiptAccrualId }
+                where al.TenantId == tenantId && al.LegalEntityId == entityId && al.ReceiptAccrualLineId == firstAccLineId
+                select (decimal?)ah.ExchangeRate)
+                .FirstOrDefaultAsync(ct);
+            if (accRate is > 0m) receiptRate = accRate.Value;
+        }
+
         var glLines = new List<GlJournalLineInput>();
         var suggestions = new List<BillJournalSuggestion>();
 
-        void AddDr(GlAccount? acc, decimal amount, string desc, Guid? itemId = null, Guid? taxCodeId = null)
+        void AddDr(GlAccount? acc, decimal amount, string desc, Guid? itemId = null, Guid? taxCodeId = null, decimal? txAmt = null, decimal? txRate = null)
         {
             var amt = decimal.Round(amount, 4, MidpointRounding.AwayFromZero);
             if (amt <= 0m || acc is null) return;
-            glLines.Add(new GlJournalLineInput(acc.AccountId, desc, DebitAmount: amt, CreditAmount: 0m, ItemId: itemId, TaxCodeId: taxCodeId));
+            glLines.Add(new GlJournalLineInput(acc.AccountId, desc, DebitAmount: amt, CreditAmount: 0m, ItemId: itemId, TaxCodeId: taxCodeId,
+                TransactionCurrencyCode: txAmt.HasValue ? billCurrencyCode : null,
+                ExchangeRate: txAmt.HasValue ? txRate : null,
+                TransactionDebitAmount: txAmt.HasValue ? decimal.Round(txAmt.Value, 4, MidpointRounding.AwayFromZero) : null,
+                TransactionCreditAmount: txAmt.HasValue ? 0m : null));
             suggestions.Add(new BillJournalSuggestion("DEBIT", acc.AccountCode, acc.Name, amt, desc));
         }
 
-        void AddCr(GlAccount? acc, decimal amount, string desc, Guid? itemId = null, Guid? taxCodeId = null)
+        void AddCr(GlAccount? acc, decimal amount, string desc, Guid? itemId = null, Guid? taxCodeId = null, decimal? txAmt = null, decimal? txRate = null)
         {
             var amt = decimal.Round(amount, 4, MidpointRounding.AwayFromZero);
             if (amt <= 0m || acc is null) return;
-            glLines.Add(new GlJournalLineInput(acc.AccountId, desc, DebitAmount: 0m, CreditAmount: amt, ItemId: itemId, TaxCodeId: taxCodeId));
+            glLines.Add(new GlJournalLineInput(acc.AccountId, desc, DebitAmount: 0m, CreditAmount: amt, ItemId: itemId, TaxCodeId: taxCodeId,
+                TransactionCurrencyCode: txAmt.HasValue ? billCurrencyCode : null,
+                ExchangeRate: txAmt.HasValue ? txRate : null,
+                TransactionDebitAmount: txAmt.HasValue ? 0m : null,
+                TransactionCreditAmount: txAmt.HasValue ? decimal.Round(txAmt.Value, 4, MidpointRounding.AwayFromZero) : null));
             suggestions.Add(new BillJournalSuggestion("CREDIT", acc.AccountCode, acc.Name, amt, desc));
         }
 
-        // Dr GRNI Clearing
-        AddDr(grniAcc, comp.TotalGrniClearAmount, $"Dr GRNI Clearing · {docRef}");
+        // Dr GRNI Clearing (at receipt-date functional rate for FX POs so GRNI clears cleanly to zero)
+        var grniFunc = isFx ? FxConversion.ConvertToFunctional(comp.TotalGrniClearAmount, receiptRate, 4) : comp.TotalGrniClearAmount;
+        AddDr(grniAcc, grniFunc, $"Dr GRNI Clearing · {docRef}",
+            txAmt: isFx ? comp.TotalGrniClearAmount : null, txRate: isFx ? receiptRate : null);
 
         // DEC-P2P-013 Stock Coverage Inventory Adjustments & Residual P&L Variance per line
         foreach (var line in comp.Lines)
         {
-            if (line.InventoryAdjustmentAmount > 0m)
+            var invAdjFunc = isFx ? FxConversion.ConvertToFunctional(line.InventoryAdjustmentAmount, receiptRate, 4) : line.InventoryAdjustmentAmount;
+            var pnlVarFunc = isFx ? FxConversion.ConvertToFunctional(line.PnlVarianceAmount, receiptRate, 4) : line.PnlVarianceAmount;
+
+            if (invAdjFunc > 0m)
             {
-                AddDr(invAcc, line.InventoryAdjustmentAmount, $"Dr Inventory Price Adj {line.ItemCode} (Cov {line.CoveredBaseQuantity:0.######}) · {docRef}", itemId: line.ItemId);
+                AddDr(invAcc, invAdjFunc, $"Dr Inventory Price Adj {line.ItemCode} (Cov {line.CoveredBaseQuantity:0.######}) · {docRef}", itemId: line.ItemId);
             }
-            else if (line.InventoryAdjustmentAmount < 0m)
+            else if (invAdjFunc < 0m)
             {
-                AddCr(invAcc, Math.Abs(line.InventoryAdjustmentAmount), $"Cr Inventory Price Adj {line.ItemCode} (Cov {line.CoveredBaseQuantity:0.######}) · {docRef}", itemId: line.ItemId);
+                AddCr(invAcc, Math.Abs(invAdjFunc), $"Cr Inventory Price Adj {line.ItemCode} (Cov {line.CoveredBaseQuantity:0.######}) · {docRef}", itemId: line.ItemId);
             }
 
-            if (line.PnlVarianceAmount > 0m)
+            if (pnlVarFunc > 0m)
             {
-                AddDr(ppvAcc, line.PnlVarianceAmount, $"Dr Price Variance Exp {line.ItemCode} (Uncov {line.UncoveredBaseQuantity:0.######}) · {docRef}", itemId: line.ItemId);
+                AddDr(ppvAcc, pnlVarFunc, $"Dr Price Variance Exp {line.ItemCode} (Uncov {line.UncoveredBaseQuantity:0.######}) · {docRef}", itemId: line.ItemId);
             }
-            else if (line.PnlVarianceAmount < 0m)
+            else if (pnlVarFunc < 0m)
             {
-                AddCr(ppvAcc, Math.Abs(line.PnlVarianceAmount), $"Cr Price Variance Gain {line.ItemCode} (Uncov {line.UncoveredBaseQuantity:0.######}) · {docRef}", itemId: line.ItemId);
+                AddCr(ppvAcc, Math.Abs(pnlVarFunc), $"Cr Price Variance Gain {line.ItemCode} (Uncov {line.UncoveredBaseQuantity:0.######}) · {docRef}", itemId: line.ItemId);
             }
 
             if (line.PpnTaxAmount > 0m)
@@ -1667,7 +1762,9 @@ public static class SupplierBillCoordinator
                 var linePpnAcc = ppnAccountMap.TryGetValue(line.PpnTaxCodeId, out var accId) && accId.HasValue && accounts.TryGetValue(accId.Value, out var explicitPpnAcc)
                     ? explicitPpnAcc
                     : ppnDefaultAcc;
-                AddDr(linePpnAcc, line.PpnTaxAmount, $"Dr PPN Input ({line.PpnTaxCodeSnapshot}) {line.ItemCode} · {docRef}", itemId: line.ItemId, taxCodeId: line.PpnTaxCodeId);
+                var ppnFunc = isFx ? FxConversion.ConvertToFunctional(line.PpnTaxAmount, effectiveTaxRate, 4) : line.PpnTaxAmount;
+                AddDr(linePpnAcc, ppnFunc, $"Dr PPN Input ({line.PpnTaxCodeSnapshot}) {line.ItemCode} · {docRef}", itemId: line.ItemId, taxCodeId: line.PpnTaxCodeId,
+                    txAmt: isFx ? line.PpnTaxAmount : null, txRate: isFx ? effectiveTaxRate : null);
             }
 
             if (line.WithholdingTaxAmount > 0m && line.WithholdingTaxCodeId.HasValue)
@@ -1675,21 +1772,44 @@ public static class SupplierBillCoordinator
                 var lineWhAcc = whAccountMap.TryGetValue(line.WithholdingTaxCodeId.Value, out var accId) && accId.HasValue && accounts.TryGetValue(accId.Value, out var explicitWhAcc)
                     ? explicitWhAcc
                     : whDefaultAcc;
-                AddCr(lineWhAcc, line.WithholdingTaxAmount, $"Cr PPh Withholding ({line.WithholdingTaxCodeSnapshot}) {line.ItemCode} · {docRef}", itemId: line.ItemId, taxCodeId: line.WithholdingTaxCodeId);
+                var whFunc = isFx ? FxConversion.ConvertToFunctional(line.WithholdingTaxAmount, effectiveTaxRate, 4) : line.WithholdingTaxAmount;
+                AddCr(lineWhAcc, whFunc, $"Cr PPh Withholding ({line.WithholdingTaxCodeSnapshot}) {line.ItemCode} · {docRef}", itemId: line.ItemId, taxCodeId: line.WithholdingTaxCodeId,
+                    txAmt: isFx ? line.WithholdingTaxAmount : null, txRate: isFx ? effectiveTaxRate : null);
             }
         }
 
-        if (comp.BdWriteOffAmount > 0m)
+        var bdFunc = isFx ? FxConversion.ConvertToFunctional(comp.BdWriteOffAmount, billAccountingRate, 4) : comp.BdWriteOffAmount;
+        if (bdFunc > 0m)
         {
-            AddDr(bdAcc, comp.BdWriteOffAmount, $"Dr BD Small Diff Write-Off · {docRef}");
+            AddDr(bdAcc, bdFunc, $"Dr BD Small Diff Write-Off · {docRef}");
         }
-        else if (comp.BdWriteOffAmount < 0m)
+        else if (bdFunc < 0m)
         {
-            AddCr(bdAcc, Math.Abs(comp.BdWriteOffAmount), $"Cr BD Small Diff Write-Off · {docRef}");
+            AddCr(bdAcc, Math.Abs(bdFunc), $"Cr BD Small Diff Write-Off · {docRef}");
         }
 
-        // Cr AP Trade Control for Net Payable Amount (= Gross - Withholding)
-        AddCr(apAcc, comp.NetPayableAmount, $"Cr AP Trade Control · {docRef}");
+        // Cr AP Trade Control for Net Payable Amount (= Gross - Withholding) at bill-date ACCOUNTING rate
+        var apFunc = isFx ? FxConversion.ConvertToFunctional(comp.NetPayableAmount, billAccountingRate, 4) : comp.NetPayableAmount;
+        AddCr(apAcc, apFunc, $"Cr AP Trade Control · {docRef}",
+            txAmt: isFx ? comp.NetPayableAmount : null, txRate: isFx ? billAccountingRate : null);
+
+        // Receipt-to-bill or BI-vs-KMK FX delta -> Realized FX Gain / Loss (OD-18)
+        if (isFx)
+        {
+            var drSum = glLines.Sum(l => l.DebitAmount);
+            var crSum = glLines.Sum(l => l.CreditAmount);
+            var fxDiff = decimal.Round(crSum - drSum, 4, MidpointRounding.AwayFromZero);
+            if (fxDiff > 0m)
+            {
+                var fxLossAcc = ResolvePurpose(GlMappingPurposes.FxRealizedLoss, "missing_fx_realized_loss_mapping");
+                AddDr(fxLossAcc, fxDiff, $"Dr Realized FX Loss (Receipt vs Bill/Tax Rate) · {docRef}");
+            }
+            else if (fxDiff < 0m)
+            {
+                var fxGainAcc = ResolvePurpose(GlMappingPurposes.FxRealizedGain, "missing_fx_realized_gain_mapping");
+                AddCr(fxGainAcc, Math.Abs(fxDiff), $"Cr Realized FX Gain (Receipt vs Bill/Tax Rate) · {docRef}");
+            }
+        }
 
         return new JournalPlanResult(glLines, suggestions, blocking);
     }

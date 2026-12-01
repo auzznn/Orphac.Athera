@@ -27,7 +27,8 @@ public sealed record UpsertBankAccountCommand(
     Guid? ClearingGlAccountId,
     string Status,
     Guid ActorUserId,
-    DateTimeOffset NowUtc);
+    DateTimeOffset NowUtc,
+    string? CurrencyCode = null);
 
 public sealed record BankAccountOutcome(
     bool Succeeded,
@@ -191,6 +192,14 @@ public static class SupplierSettlementCoordinator
             }
             AccountMappingValidator.ValidateAccountForPurpose(GlMappingPurposes.BankOutboundClearing, clearingGl, cmd.LegalEntityId);
 
+            var targetBankCurrency = string.IsNullOrWhiteSpace(cmd.CurrencyCode)
+                ? cmd.ExpectedFunctionalCurrencyCode
+                : GuardValidation.RequireExactIsoCode(cmd.CurrencyCode, cmd.ExpectedFunctionalCurrencyCode, 3, nameof(cmd.CurrencyCode));
+            if (!await CurrencyService.IsCurrencyActiveAsync(db, cmd.TenantId, targetBankCurrency, cmd.ExpectedFunctionalCurrencyCode, ct))
+            {
+                return BankAccountOutcome.Fail(400, "currency_not_active", $"Currency '{targetBankCurrency}' is not configured or inactive in tenant currency master.");
+            }
+
             var existing = await db.BankAccounts.SingleOrDefaultAsync(
                 b => b.TenantId == cmd.TenantId && b.LegalEntityId == cmd.LegalEntityId && b.AccountCode == code,
                 ct);
@@ -205,7 +214,7 @@ public static class SupplierSettlementCoordinator
                     cmd.BranchName,
                     cmd.AccountNumber,
                     cmd.AccountHolderName,
-                    cmd.ExpectedFunctionalCurrencyCode,
+                    targetBankCurrency,
                     bankGl.AccountId,
                     clearingGl.AccountId,
                     cmd.ActorUserId,
@@ -740,20 +749,44 @@ public static class SupplierSettlementCoordinator
                 return SupplierPaymentOutcome.Fail(404, "payable_not_found", "Linked payable item missing.");
             }
 
+            var funcCcy = GuardValidation.RequireExactIsoCode(cmd.ExpectedFunctionalCurrencyCode, "IDR", 3, nameof(cmd.ExpectedFunctionalCurrencyCode));
+            var isFxPayment = !string.Equals(payment.CurrencyCode, funcCcy, StringComparison.Ordinal);
+            decimal releaseRate = 1m;
+            if (isFxPayment)
+            {
+                var (resRate, rateErr) = await CurrencyService.ResolveApprovedRateAsync(
+                    db, cmd.TenantId, payment.CurrencyCode, funcCcy, ExchangeRateTypes.Accounting, cmd.PostingDate, ct);
+                if (rateErr is not null || resRate is null)
+                {
+                    await tx.RollbackToSavepointAsync(sp, ct);
+                    return SupplierPaymentOutcome.Fail(rateErr?.Status ?? 409, rateErr?.Code ?? "fx_rate_not_found",
+                        rateErr?.Message ?? $"No approved ACCOUNTING rate found for {payment.CurrencyCode}/{funcCcy}.");
+                }
+
+                releaseRate = resRate.Rate;
+            }
+
             var payableMap = lockedPayables.ToDictionary(p => p.PayableItemId);
+            decimal totalApHistoricalFunc = 0m;
             foreach (var alloc in allocations)
             {
                 var payable = payableMap[alloc.PayableItemId];
                 var openBefore = payable.RemainingOpenAmount;
-                payable.ApplyPaymentSettlement(alloc.AllocatedAmount, cmd.NowUtc);
-                alloc.RefreshSettlementSnapshots(openBefore, payable.RemainingOpenAmount);
+                var funcSettled = payable.ApplyPaymentSettlement(alloc.AllocatedAmount, cmd.NowUtc);
+                var allocReleaseFunc = isFxPayment
+                    ? FxConversion.ConvertToFunctional(alloc.AllocatedAmount, releaseRate, 4)
+                    : alloc.AllocatedAmount;
+                var allocFxDelta = decimal.Round(funcSettled - allocReleaseFunc, 4, MidpointRounding.AwayFromZero); // positive = gain (paid less IDR than booked)
+                alloc.RefreshSettlementSnapshots(openBefore, payable.RemainingOpenAmount, funcSettled, allocFxDelta);
+                totalApHistoricalFunc = decimal.Round(totalApHistoricalFunc + funcSettled, 4, MidpointRounding.AwayFromZero);
             }
 
             var bankAccount = await db.BankAccounts.AsNoTracking().SingleAsync(
                 b => b.TenantId == cmd.TenantId && b.LegalEntityId == cmd.LegalEntityId && b.BankAccountId == payment.BankAccountId, ct);
-            var apControlMap = await db.AccountMappings.AsNoTracking().SingleOrDefaultAsync(
-                m => m.TenantId == cmd.TenantId && m.LegalEntityId == cmd.LegalEntityId && m.PurposeCode == GlMappingPurposes.ApTradeControl, ct);
-            if (apControlMap is null)
+            var mappings = await db.AccountMappings.AsNoTracking()
+                .Where(m => m.TenantId == cmd.TenantId && m.LegalEntityId == cmd.LegalEntityId)
+                .ToDictionaryAsync(m => m.PurposeCode, m => m.AccountId, StringComparer.Ordinal, ct);
+            if (!mappings.TryGetValue(GlMappingPurposes.ApTradeControl, out var apControlAccId))
             {
                 await tx.RollbackToSavepointAsync(sp, ct);
                 return SupplierPaymentOutcome.Fail(409, "ap_control_mapping_missing", "Entity GL mapping AP_TRADE_CONTROL is required to release supplier payments.");
@@ -763,18 +796,54 @@ public static class SupplierSettlementCoordinator
                 db, "ap.payment_sequences", cmd.TenantId, cmd.LegalEntityId, cmd.PostingDate.Year, ct);
             var paymentNumber = $"PAY-{cmd.PostingDate.Year:D4}-{seq:D5}";
 
+            var paymentReleaseFunc = isFxPayment
+                ? FxConversion.ConvertToFunctional(payment.TotalAllocatedAmount, releaseRate, 4)
+                : payment.TotalAllocatedAmount;
+            var realizedFxGain = decimal.Round(totalApHistoricalFunc - paymentReleaseFunc, 4, MidpointRounding.AwayFromZero);
+
             var journalLines = new List<GlJournalLineInput>
             {
-                new(apControlMap.AccountId, $"Supplier payment release {paymentNumber} ({payment.SupplierCodeSnapshot}) Ref:{cleanReleaseRef}", DebitAmount: payment.TotalAllocatedAmount, CreditAmount: 0m, PartnerId: payment.SupplierPartnerId),
-                new(bankAccount.ClearingGlAccountId, $"Outbound clearing {paymentNumber} ({bankAccount.AccountCode}) Ref:{cleanReleaseRef}", DebitAmount: 0m, CreditAmount: payment.TotalAllocatedAmount, PartnerId: payment.SupplierPartnerId)
+                new(apControlAccId, $"Supplier payment release {paymentNumber} ({payment.SupplierCodeSnapshot}) Ref:{cleanReleaseRef}",
+                    DebitAmount: totalApHistoricalFunc, CreditAmount: 0m, PartnerId: payment.SupplierPartnerId,
+                    TransactionCurrencyCode: isFxPayment ? payment.CurrencyCode : null,
+                    ExchangeRate: isFxPayment ? decimal.Round(totalApHistoricalFunc / payment.TotalAllocatedAmount, 8, MidpointRounding.AwayFromZero) : null,
+                    TransactionDebitAmount: isFxPayment ? payment.TotalAllocatedAmount : null,
+                    TransactionCreditAmount: isFxPayment ? 0m : null),
+                new(bankAccount.ClearingGlAccountId, $"Outbound clearing {paymentNumber} ({bankAccount.AccountCode}) Ref:{cleanReleaseRef}",
+                    DebitAmount: 0m, CreditAmount: paymentReleaseFunc, PartnerId: payment.SupplierPartnerId,
+                    TransactionCurrencyCode: isFxPayment ? payment.CurrencyCode : null,
+                    ExchangeRate: isFxPayment ? releaseRate : null,
+                    TransactionDebitAmount: isFxPayment ? 0m : null,
+                    TransactionCreditAmount: isFxPayment ? payment.TotalAllocatedAmount : null)
             };
+
+            if (realizedFxGain > 0m)
+            {
+                if (!mappings.TryGetValue(GlMappingPurposes.FxRealizedGain, out var fxGainAccId))
+                {
+                    await tx.RollbackToSavepointAsync(sp, ct);
+                    return SupplierPaymentOutcome.Fail(409, "missing_fx_realized_gain_mapping", "Entity GL mapping FX_REALIZED_GAIN is required to post realized FX gains (OD-18).");
+                }
+
+                journalLines.Add(new GlJournalLineInput(fxGainAccId, $"Realized FX Gain on {paymentNumber}", 0m, realizedFxGain, PartnerId: payment.SupplierPartnerId));
+            }
+            else if (realizedFxGain < 0m)
+            {
+                if (!mappings.TryGetValue(GlMappingPurposes.FxRealizedLoss, out var fxLossAccId))
+                {
+                    await tx.RollbackToSavepointAsync(sp, ct);
+                    return SupplierPaymentOutcome.Fail(409, "missing_fx_realized_loss_mapping", "Entity GL mapping FX_REALIZED_LOSS is required to post realized FX losses (OD-18).");
+                }
+
+                journalLines.Add(new GlJournalLineInput(fxLossAccId, $"Realized FX Loss on {paymentNumber}", Math.Abs(realizedFxGain), 0m, PartnerId: payment.SupplierPartnerId));
+            }
 
             var jrnOutcome = await GlPostingKernel.PostJournalAsync(
                 db,
                 new GlPostJournalCommand(
                     cmd.TenantId,
                     cmd.LegalEntityId,
-                    cmd.ExpectedFunctionalCurrencyCode,
+                    funcCcy,
                     cmd.PostingDate,
                     payment.CurrencyCode,
                     $"Release supplier payment {paymentNumber} -> Outbound Clearing 1120 ({payment.SupplierLegalNameSnapshot})",
@@ -793,7 +862,8 @@ public static class SupplierSettlementCoordinator
                 return SupplierPaymentOutcome.Fail(jrnOutcome.FailureHttpStatus, jrnOutcome.ErrorCode ?? "gl_posting_failed", jrnOutcome.ErrorDetail ?? "GL release posting failed.");
             }
 
-            payment.ReleaseToClearing(paymentNumber, cleanReleaseRef, idempKey, jrnOutcome.Journal.JournalId, cmd.ActorUserId, cmd.NowUtc, cmd.BankConfirmationDocumentId);
+            payment.ReleaseToClearing(paymentNumber, cleanReleaseRef, idempKey, jrnOutcome.Journal.JournalId, cmd.ActorUserId, cmd.NowUtc,
+                cmd.BankConfirmationDocumentId, releaseRate, paymentReleaseFunc, realizedFxGain);
 
             var pendingApproval = await db.DocumentApprovals
                 .Where(a => a.TenantId == cmd.TenantId && a.LegalEntityId == cmd.LegalEntityId && a.SourceDocumentId == payment.SupplierPaymentId && a.Status == DocumentApprovalStatuses.Pending)
@@ -918,7 +988,7 @@ public static class SupplierSettlementCoordinator
 
             foreach (var alloc in allocations)
             {
-                payableMap[alloc.PayableItemId].ReversePaymentSettlement(alloc.AllocatedAmount, cmd.NowUtc);
+                payableMap[alloc.PayableItemId].ReversePaymentSettlement(alloc.AllocatedAmount, cmd.NowUtc, alloc.FunctionalAllocatedAmount > 0m ? alloc.FunctionalAllocatedAmount : null);
             }
 
             payment.MarkBankRejected(revOutcome.Journal.JournalId, cmd.Reason, cmd.ActorUserId, cmd.NowUtc);

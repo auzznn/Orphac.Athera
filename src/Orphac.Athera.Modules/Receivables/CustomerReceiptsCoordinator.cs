@@ -148,7 +148,28 @@ public static class CustomerReceiptsCoordinator
             return ReceivablesOutcome<ReceiptWithAllocations>.Fail(409, "ar_bank_gl_missing", "Missing Bank GL mapping", "Bank account must be linked to an operating Cash/Bank GL account.");
         }
 
+        var entityFunc = await db.LegalEntities.AsNoTracking()
+            .Where(e => e.TenantId == cmd.TenantId && e.LegalEntityId == cmd.LegalEntityId)
+            .Select(e => e.FunctionalCurrencyCode)
+            .SingleOrDefaultAsync(ct) ?? "IDR";
+        var receiptCcy = bankAccount.CurrencyCode;
+        var isFxReceipt = !string.Equals(receiptCcy, entityFunc, StringComparison.Ordinal);
+        decimal receiptRate = 1m;
+        if (isFxReceipt)
+        {
+            var (resRate, rateErr) = await CurrencyService.ResolveApprovedRateAsync(
+                db, cmd.TenantId, receiptCcy, entityFunc, ExchangeRateTypes.Accounting, cmd.ReceiptDate, ct);
+            if (rateErr is not null || resRate is null)
+            {
+                return ReceivablesOutcome<ReceiptWithAllocations>.Fail(rateErr?.Status ?? 409, rateErr?.Code ?? "fx_rate_not_found",
+                    "Missing approved exchange rate", rateErr?.Message ?? $"No approved ACCOUNTING rate found for {receiptCcy}/{entityFunc}.");
+            }
+
+            receiptRate = resRate.Rate;
+        }
+
         var receiptAmount = decimal.Round(stmtLine.UnmatchedAmount, 2, MidpointRounding.AwayFromZero);
+        var receiptFunc = isFxReceipt ? FxConversion.ConvertToFunctional(receiptAmount, receiptRate, 2) : receiptAmount;
         var seq = await InventoryValuationService.IncrementEntityYearSequenceAsync(
             db, "ar.receipt_sequences", cmd.TenantId, cmd.LegalEntityId, cmd.ReceiptDate.Year, ct);
         var receiptNumber = $"RCT-{cmd.ReceiptDate.Year}-{seq.ToString("D5", CultureInfo.InvariantCulture)}";
@@ -159,17 +180,21 @@ public static class CustomerReceiptsCoordinator
             new GlPostJournalCommand(
                 cmd.TenantId,
                 cmd.LegalEntityId,
-                "IDR",
+                entityFunc,
                 cmd.ReceiptDate,
-                "IDR",
+                receiptCcy,
                 $"Penerimaan Pelanggan {receiptNumber} · {customer.PartnerCode} (Ref Bank {stmtLine.BankReference})",
                 "RECEIVABLES",
                 "CUSTOMER_RECEIPT",
                 receiptNumber,
                 $"ar-rct-confirm:{receiptId:N}",
                 [
-                    new GlJournalLineInput(bankGlAccountId, $"Kas/Bank Masuk {receiptNumber} ({stmtLine.BankReference})", receiptAmount, 0m, customer.PartnerId, null, null),
-                    new GlJournalLineInput(arAccountId, $"Pelunasan/Uang Muka AR {receiptNumber} · {customer.PartnerCode}", 0m, receiptAmount, customer.PartnerId, null, null)
+                    new GlJournalLineInput(bankGlAccountId, $"Kas/Bank Masuk {receiptNumber} ({stmtLine.BankReference})", receiptFunc, 0m, customer.PartnerId, null, null,
+                        TransactionCurrencyCode: isFxReceipt ? receiptCcy : null, ExchangeRate: isFxReceipt ? receiptRate : null,
+                        TransactionDebitAmount: isFxReceipt ? receiptAmount : null, TransactionCreditAmount: isFxReceipt ? 0m : null),
+                    new GlJournalLineInput(arAccountId, $"Pelunasan/Uang Muka AR {receiptNumber} · {customer.PartnerCode}", 0m, receiptFunc, customer.PartnerId, null, null,
+                        TransactionCurrencyCode: isFxReceipt ? receiptCcy : null, ExchangeRate: isFxReceipt ? receiptRate : null,
+                        TransactionDebitAmount: isFxReceipt ? 0m : null, TransactionCreditAmount: isFxReceipt ? receiptAmount : null)
                 ],
                 cmd.ActorUserId,
                 cmd.NowUtc),
@@ -199,14 +224,16 @@ public static class CustomerReceiptsCoordinator
             customer.LegalName,
             cmd.ReceiptDate,
             stmtLine.BankReference,
-            "IDR",
+            receiptCcy,
             receiptAmount,
             journalOutcome.Journal.JournalId,
             journalOutcome.Journal.JournalNumber,
             idempKey,
             cmd.Notes,
             cmd.ActorUserId,
-            cmd.NowUtc);
+            cmd.NowUtc,
+            receiptRate,
+            receiptFunc);
 
         db.CustomerReceipts.Add(receipt);
 
@@ -368,12 +395,19 @@ public static class CustomerReceiptsCoordinator
             ? bankAccount.GlAccountId
             : mappings[GlMappingPurposes.BankMainOperating];
 
+        var entityFunc = await db.LegalEntities.AsNoTracking()
+            .Where(e => e.TenantId == cmd.TenantId && e.LegalEntityId == cmd.LegalEntityId)
+            .Select(e => e.FunctionalCurrencyCode)
+            .SingleOrDefaultAsync(ct) ?? "IDR";
+        var isFxRev = !string.Equals(receipt.CurrencyCode, entityFunc, StringComparison.Ordinal);
+        var revFuncAmt = receipt.FunctionalReceiptAmount > 0m ? receipt.FunctionalReceiptAmount : receipt.ReceiptAmount;
+
         var journalOutcome = await GlPostingKernel.PostJournalAsync(
             db,
             new GlPostJournalCommand(
                 cmd.TenantId,
                 cmd.LegalEntityId,
-                receipt.CurrencyCode,
+                entityFunc,
                 cmd.ReversalDate,
                 receipt.CurrencyCode,
                 $"Pembalikan Penerimaan Pelanggan {receipt.ReceiptNumber} · {cmd.Reason.Trim()}",
@@ -382,8 +416,12 @@ public static class CustomerReceiptsCoordinator
                 receipt.ReceiptNumber,
                 $"ar-rct-reverse:{receipt.ReceiptId:N}",
                 [
-                    new GlJournalLineInput(arAccountId, $"Pemulihan Piutang {receipt.ReceiptNumber}", receipt.ReceiptAmount, 0m, receipt.CustomerPartnerId, null, null),
-                    new GlJournalLineInput(bankGlAccountId, $"Pembalikan Kas/Bank {receipt.ReceiptNumber}", 0m, receipt.ReceiptAmount, receipt.CustomerPartnerId, null, null)
+                    new GlJournalLineInput(arAccountId, $"Pemulihan Piutang {receipt.ReceiptNumber}", revFuncAmt, 0m, receipt.CustomerPartnerId, null, null,
+                        TransactionCurrencyCode: isFxRev ? receipt.CurrencyCode : null, ExchangeRate: isFxRev ? receipt.ExchangeRate : null,
+                        TransactionDebitAmount: isFxRev ? receipt.ReceiptAmount : null, TransactionCreditAmount: isFxRev ? 0m : null),
+                    new GlJournalLineInput(bankGlAccountId, $"Pembalikan Kas/Bank {receipt.ReceiptNumber}", 0m, revFuncAmt, receipt.CustomerPartnerId, null, null,
+                        TransactionCurrencyCode: isFxRev ? receipt.CurrencyCode : null, ExchangeRate: isFxRev ? receipt.ExchangeRate : null,
+                        TransactionDebitAmount: isFxRev ? 0m : null, TransactionCreditAmount: isFxRev ? receipt.ReceiptAmount : null)
                 ],
                 cmd.ActorUserId,
                 cmd.NowUtc,
@@ -427,8 +465,28 @@ public static class CustomerReceiptsCoordinator
 
         foreach (var alloc in activeAllocs)
         {
-            recMap[alloc.ReceivableId].ReverseReceipt(alloc.AllocatedAmount, cmd.NowUtc);
-            alloc.MarkReversed(cmd.ActorUserId, cmd.NowUtc);
+            Guid? revFxJrnId = null;
+            if (alloc.SettlementFxJournalId is { } fxJrnId)
+            {
+                var fxRev = await GlPostingKernel.ReverseJournalAsync(
+                    db,
+                    new GlReverseJournalCommand(
+                        cmd.TenantId, cmd.LegalEntityId, entityFunc, fxJrnId, cmd.ReversalDate,
+                        $"Reversal of FX settlement on receipt {receipt.ReceiptNumber}: {cmd.Reason.Trim()}",
+                        cmd.ActorUserId, cmd.NowUtc, "RECEIVABLES"),
+                    ct);
+                if (!fxRev.Succeeded || fxRev.Journal is null)
+                {
+                    return ReceivablesOutcome<ReceiptWithAllocations>.Fail(
+                        fxRev.FailureHttpStatus, fxRev.ErrorCode ?? "fx_reversal_failed", "FX settlement reversal failed",
+                        fxRev.ErrorDetail ?? "Failed reversing linked realized FX settlement journal.");
+                }
+
+                revFxJrnId = fxRev.Journal.JournalId;
+            }
+
+            recMap[alloc.ReceivableId].ReverseReceipt(alloc.AllocatedAmount, cmd.NowUtc, alloc.FunctionalAllocatedAmount > 0m ? alloc.FunctionalAllocatedAmount : null);
+            alloc.MarkReversed(cmd.ActorUserId, cmd.NowUtc, revFxJrnId);
         }
 
         stmtLine.ReverseMatch(receipt.ReceiptAmount, cmd.NowUtc);
@@ -493,6 +551,11 @@ public static class CustomerReceiptsCoordinator
 
         var orderedIds = grouped.Keys.OrderBy(id => id).ToList();
         var created = new List<ReceiptAllocation>(orderedIds.Count);
+        var entityFunc = await db.LegalEntities.AsNoTracking()
+            .Where(e => e.TenantId == receipt.TenantId && e.LegalEntityId == receipt.LegalEntityId)
+            .Select(e => e.FunctionalCurrencyCode)
+            .SingleOrDefaultAsync(ct) ?? "IDR";
+        Dictionary<string, Guid>? glMappings = null;
 
         foreach (var rid in orderedIds)
         {
@@ -520,6 +583,13 @@ public static class CustomerReceiptsCoordinator
                     $"Receivable {rec.ReceivableNumber} belongs to a different customer than receipt {receipt.ReceiptNumber}.");
             }
 
+            if (!string.Equals(rec.CurrencyCode, receipt.CurrencyCode, StringComparison.Ordinal))
+            {
+                return ReceivablesOutcome<List<ReceiptAllocation>>.Fail(
+                    409, "currency_mismatch", "Currency mismatch",
+                    $"Receivable {rec.ReceivableNumber} currency ({rec.CurrencyCode}) does not match receipt {receipt.ReceiptNumber} currency ({receipt.CurrencyCode}).");
+            }
+
             var allocAmt = grouped[rid];
             if (allocAmt > rec.OpenAmount)
             {
@@ -528,11 +598,66 @@ public static class CustomerReceiptsCoordinator
                     $"Requested allocation ({allocAmt:0.00}) exceeds open AR balance ({rec.OpenAmount:0.00}) on {rec.InvoiceNumberSnapshot}.");
             }
 
-            rec.ApplyReceipt(allocAmt, nowUtc);
-            receipt.ApplyAllocation(allocAmt, nowUtc);
+            var recFuncSettled = rec.ApplyReceipt(allocAmt, nowUtc);
+            var rctFuncConsumed = receipt.ApplyAllocation(allocAmt, nowUtc);
+            var realizedFxGain = decimal.Round(rctFuncConsumed - recFuncSettled, 2, MidpointRounding.AwayFromZero); // positive = received more IDR than booked
+            Guid? settlementFxJrnId = null;
+
+            var allocId = Guid.NewGuid();
+            if (realizedFxGain != 0m)
+            {
+                glMappings ??= await db.AccountMappings.AsNoTracking()
+                    .Where(m => m.TenantId == receipt.TenantId && m.LegalEntityId == receipt.LegalEntityId)
+                    .ToDictionaryAsync(m => m.PurposeCode, m => m.AccountId, StringComparer.Ordinal, ct);
+
+                if (!glMappings.TryGetValue(GlMappingPurposes.ArTradeControl, out var arAcc))
+                    return ReceivablesOutcome<List<ReceiptAllocation>>.Fail(409, "ar_gl_mapping_missing", "Missing AR Control mapping", "Configure AR_TRADE_CONTROL mapping.");
+
+                var fxPurpose = realizedFxGain > 0m ? GlMappingPurposes.FxRealizedGain : GlMappingPurposes.FxRealizedLoss;
+                if (!glMappings.TryGetValue(fxPurpose, out var fxAcc))
+                    return ReceivablesOutcome<List<ReceiptAllocation>>.Fail(409, $"missing_{fxPurpose.ToLowerInvariant()}_mapping", "Missing FX Realized mapping", $"Configure {fxPurpose} GL mapping (OD-18).");
+
+                var fxLines = realizedFxGain > 0m
+                    ? new List<GlJournalLineInput>
+                    {
+                        new(arAcc, $"Realized FX settlement {receipt.ReceiptNumber} -> {rec.InvoiceNumberSnapshot}", realizedFxGain, 0m, receipt.CustomerPartnerId),
+                        new(fxAcc, $"Realized FX Gain {receipt.ReceiptNumber} -> {rec.InvoiceNumberSnapshot}", 0m, realizedFxGain, receipt.CustomerPartnerId)
+                    }
+                    : new List<GlJournalLineInput>
+                    {
+                        new(fxAcc, $"Realized FX Loss {receipt.ReceiptNumber} -> {rec.InvoiceNumberSnapshot}", Math.Abs(realizedFxGain), 0m, receipt.CustomerPartnerId),
+                        new(arAcc, $"Realized FX settlement {receipt.ReceiptNumber} -> {rec.InvoiceNumberSnapshot}", 0m, Math.Abs(realizedFxGain), receipt.CustomerPartnerId)
+                    };
+
+                var fxPost = await GlPostingKernel.PostJournalAsync(
+                    db,
+                    new GlPostJournalCommand(
+                        receipt.TenantId,
+                        receipt.LegalEntityId,
+                        entityFunc,
+                        receipt.ReceiptDate,
+                        entityFunc,
+                        $"Realized FX on AR allocation {receipt.ReceiptNumber} -> {rec.InvoiceNumberSnapshot}",
+                        "RECEIVABLES",
+                        "CUSTOMER_RECEIPT_FX",
+                        receipt.ReceiptNumber,
+                        $"ar-rct-fx:{allocId:N}",
+                        fxLines,
+                        actorUserId,
+                        nowUtc),
+                    ct);
+                if (!fxPost.Succeeded || fxPost.Journal is null)
+                {
+                    return ReceivablesOutcome<List<ReceiptAllocation>>.Fail(
+                        fxPost.FailureHttpStatus, fxPost.ErrorCode ?? "gl_posting_failed", "FX settlement posting failed",
+                        fxPost.ErrorDetail ?? "Failed posting realized FX settlement journal.");
+                }
+
+                settlementFxJrnId = fxPost.Journal.JournalId;
+            }
 
             var alloc = ReceiptAllocation.Create(
-                Guid.NewGuid(),
+                allocId,
                 receipt.TenantId,
                 receipt.LegalEntityId,
                 receipt.ReceiptId,
@@ -541,7 +666,10 @@ public static class CustomerReceiptsCoordinator
                 rec.InvoiceNumberSnapshot,
                 allocAmt,
                 actorUserId,
-                nowUtc);
+                nowUtc,
+                recFuncSettled,
+                realizedFxGain,
+                settlementFxJrnId);
 
             db.ReceiptAllocations.Add(alloc);
             created.Add(alloc);

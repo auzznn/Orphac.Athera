@@ -16,8 +16,9 @@ public static class PaymentMethods
     public const string BankTransferIdr = "BANK_TRANSFER_IDR";
     public const string ClearingRtgs = "CLEARING_RTGS";
     public const string BifastIdr = "BIFAST_IDR";
+    public const string WireSwiftFx = "WIRE_SWIFT_FX";
 
-    public static readonly IReadOnlyList<string> All = [BankTransferIdr, ClearingRtgs, BifastIdr];
+    public static readonly IReadOnlyList<string> All = [BankTransferIdr, ClearingRtgs, BifastIdr, WireSwiftFx];
 
     public static string Normalize(string? raw)
     {
