@@ -3236,6 +3236,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/currencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCurrenciesOverview"];
+        put?: never;
+        post: operations["UpsertCurrency"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/exchange-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreateExchangeRate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/exchange-rates/{rateId}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DecideExchangeRate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/exchange-rates/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ResolveExchangeRate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/functional-currency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateFunctionalCurrency"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/overview": {
         parameters: {
             query?: never;
@@ -4496,6 +4576,16 @@ export interface components {
             entityScope: null | string;
             isEligibleForCurrentEntity: null | boolean;
         };
+        CreateExchangeRateRequest: {
+            fromCurrencyCode: string;
+            toCurrencyCode: string;
+            rateType: string;
+            /** Format: date */
+            effectiveDate: string;
+            /** Format: double */
+            rate: number | string;
+            sourceReference: string;
+        };
         CreateFinancialPeriodRequest: {
             periodCode: string;
             /** Format: int32 */
@@ -4882,6 +4972,24 @@ export interface components {
             headerName: string;
             requestToken: string;
         };
+        CurrenciesOverviewResponse: {
+            functionalCurrencyCode: string;
+            functionalCurrencyLocked: boolean;
+            canManage: boolean;
+            canApproveRates: boolean;
+            currencies: components["schemas"]["CurrencyDto"][];
+            exchangeRates: components["schemas"]["ExchangeRateDto"][];
+        };
+        CurrencyDto: {
+            currencyCode: string;
+            name: string;
+            symbol: string;
+            /** Format: int32 */
+            decimalPlaces: number | string;
+            status: string;
+            /** Format: date-time */
+            updatedAtUtc: string;
+        };
         CurrentUserResponse: {
             /** Format: uuid */
             userId: string;
@@ -5104,6 +5212,10 @@ export interface components {
         DecideApprovalCaseRequest: {
             decision: string;
             reason: string;
+        };
+        DecideExchangeRateRequest: {
+            decision: string;
+            reason: null | string;
         };
         DecideJournalRequestRequest: {
             decision: string;
@@ -5500,6 +5612,28 @@ export interface components {
             isBlocked: boolean;
             blockedReason: null | string;
             governanceDisclaimer: string;
+        };
+        ExchangeRateDto: {
+            /** Format: uuid */
+            exchangeRateId: string;
+            fromCurrencyCode: string;
+            toCurrencyCode: string;
+            rateType: string;
+            /** Format: date */
+            effectiveDate: string;
+            /** Format: double */
+            rate: number | string;
+            sourceReference: string;
+            status: string;
+            /** Format: uuid */
+            createdByUserId: string;
+            /** Format: uuid */
+            approvedByUserId: null | string;
+            /** Format: date-time */
+            approvedAtUtc: null | string;
+            rejectionReason: null | string;
+            /** Format: date-time */
+            createdAtUtc: string;
         };
         ExecuteSupplierReturnRequest: {
             /** Format: date */
@@ -6433,6 +6567,13 @@ export interface components {
             branchId?: null | string;
             /** Format: uuid */
             projectId?: null | string;
+            transactionCurrencyCode?: null | string;
+            /** Format: double */
+            exchangeRate?: null | number | string;
+            /** Format: double */
+            transactionDebitAmount?: null | number | string;
+            /** Format: double */
+            transactionCreditAmount?: null | number | string;
         };
         JournalLineInputDto: {
             /** Format: uuid */
@@ -6454,6 +6595,13 @@ export interface components {
             branchId?: null | string;
             /** Format: uuid */
             projectId?: null | string;
+            transactionCurrencyCode?: null | string;
+            /** Format: double */
+            exchangeRate?: null | number | string;
+            /** Format: double */
+            transactionDebitAmount?: null | number | string;
+            /** Format: double */
+            transactionCreditAmount?: null | number | string;
         };
         JournalListItemDto: {
             /** Format: uuid */
@@ -8249,6 +8397,18 @@ export interface components {
             idempotencyKey: string;
             notes?: null | string;
         };
+        ResolvedExchangeRateDto: {
+            /** Format: uuid */
+            exchangeRateId: null | string;
+            fromCurrencyCode: string;
+            toCurrencyCode: string;
+            rateType: string;
+            /** Format: date */
+            effectiveDate: string;
+            /** Format: double */
+            rate: number | string;
+            sourceReference: string;
+        };
         ReturnLineInputRequest: {
             /** Format: uuid */
             goodsReceiptLineId: string;
@@ -9942,6 +10102,9 @@ export interface components {
             status: null | string;
             isEligibleForCurrentEntity: null | boolean;
         };
+        UpdateFunctionalCurrencyRequest: {
+            functionalCurrencyCode: string;
+        };
         UpdateGlAccountRequest: {
             name: string;
             accountCategory: string;
@@ -10087,6 +10250,17 @@ export interface components {
             /** Format: uuid */
             clearingGlAccountId: null | string;
             status: string;
+        };
+        UpsertCurrencyRequest: {
+            currencyCode: string;
+            name: string;
+            symbol: string;
+            /**
+             * Format: int32
+             * @default 2
+             */
+            decimalPlaces: number | string;
+            status?: null | string;
         };
         UpsertItemEntityPolicyRequest: {
             purchaseAllowed: boolean;
@@ -21911,6 +22085,164 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BudgetVsActualReport"];
                 };
+            };
+        };
+    };
+    GetCurrenciesOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrenciesOverviewResponse"];
+                };
+            };
+        };
+    };
+    UpsertCurrency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertCurrencyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencyDto"];
+                };
+            };
+        };
+    };
+    CreateExchangeRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateExchangeRateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRateDto"];
+                };
+            };
+        };
+    };
+    DecideExchangeRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                rateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideExchangeRateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRateDto"];
+                };
+            };
+        };
+    };
+    ResolveExchangeRate: {
+        parameters: {
+            query: {
+                fromCurrencyCode: string;
+                toCurrencyCode?: string;
+                rateType?: string;
+                asOfDate: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResolvedExchangeRateDto"];
+                };
+            };
+        };
+    };
+    UpdateFunctionalCurrency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFunctionalCurrencyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

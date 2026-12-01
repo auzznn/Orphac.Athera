@@ -36,6 +36,7 @@ public static class JournalRequestPayloadHash
         bool useAdjustmentPeriod = false)
     {
         var hasDimensions = lines.Any(l => l.DepartmentId.HasValue || l.BranchId.HasValue || l.ProjectId.HasValue);
+        var hasFx = lines.Any(l => !string.IsNullOrWhiteSpace(l.TransactionCurrencyCode) || l.ExchangeRate.HasValue || l.TransactionDebitAmount.HasValue || l.TransactionCreditAmount.HasValue);
         var sb = new StringBuilder()
             .Append(reference).Append('|')
             .Append(kind).Append('|')
@@ -45,7 +46,7 @@ public static class JournalRequestPayloadHash
             .Append(autoReverseOn?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty).Append('|')
             .Append(reversalOfJournalId?.ToString("D") ?? string.Empty)
             .Append(useAdjustmentPeriod ? "|adjustment" : string.Empty)
-            .Append(hasDimensions ? "|v2" : string.Empty);
+            .Append(hasFx ? "|v3" : hasDimensions ? "|v2" : string.Empty);
 
         foreach (var line in lines)
         {
@@ -57,12 +58,21 @@ public static class JournalRequestPayloadHash
                 .Append(line.PartnerId?.ToString("D") ?? string.Empty).Append('|')
                 .Append(line.ItemId?.ToString("D") ?? string.Empty).Append('|')
                 .Append(line.TaxCodeId?.ToString("D") ?? string.Empty);
-            if (hasDimensions)
+            if (hasDimensions || hasFx)
             {
                 sb.Append('|')
                     .Append(line.DepartmentId?.ToString("D") ?? string.Empty).Append('|')
                     .Append(line.BranchId?.ToString("D") ?? string.Empty).Append('|')
                     .Append(line.ProjectId?.ToString("D") ?? string.Empty);
+            }
+
+            if (hasFx)
+            {
+                sb.Append('|')
+                    .Append(line.TransactionCurrencyCode?.Trim().ToUpperInvariant() ?? string.Empty).Append('|')
+                    .Append(line.ExchangeRate?.ToString("F8", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty).Append('|')
+                    .Append(line.TransactionDebitAmount?.ToString("F4", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty).Append('|')
+                    .Append(line.TransactionCreditAmount?.ToString("F4", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
             }
         }
 
@@ -321,6 +331,10 @@ public sealed class JournalRequestLine
     public Guid? DepartmentId { get; private set; }
     public Guid? BranchId { get; private set; }
     public Guid? ProjectId { get; private set; }
+    public string? TransactionCurrencyCode { get; private set; }
+    public decimal? ExchangeRate { get; private set; }
+    public decimal? TransactionDebitAmount { get; private set; }
+    public decimal? TransactionCreditAmount { get; private set; }
 
     private JournalRequestLine()
     {
@@ -341,7 +355,11 @@ public sealed class JournalRequestLine
         Guid? taxCodeId,
         Guid? departmentId = null,
         Guid? branchId = null,
-        Guid? projectId = null)
+        Guid? projectId = null,
+        string? transactionCurrencyCode = null,
+        decimal? exchangeRate = null,
+        decimal? transactionDebitAmount = null,
+        decimal? transactionCreditAmount = null)
     {
         GuardValidation.RequireNonEmptyGuid(lineId, nameof(lineId));
         GuardValidation.RequireNonEmptyGuid(tenantId, nameof(tenantId));
@@ -367,6 +385,23 @@ public sealed class JournalRequestLine
             throw new ArgumentException("Each line must carry either a positive Debit or positive Credit.", nameof(debitAmount));
         }
 
+        string? txCcy = null;
+        decimal? txRate = null;
+        decimal? txDr = null;
+        decimal? txCr = null;
+        if (!string.IsNullOrWhiteSpace(transactionCurrencyCode) || exchangeRate.HasValue || transactionDebitAmount.HasValue || transactionCreditAmount.HasValue)
+        {
+            txCcy = GuardValidation.RequireExactIsoCode(transactionCurrencyCode, string.Empty, 3, nameof(transactionCurrencyCode));
+            if (!exchangeRate.HasValue || exchangeRate.Value <= 0m)
+            {
+                throw new ArgumentException("Foreign-currency line requires a strictly positive ExchangeRate.", nameof(exchangeRate));
+            }
+
+            txRate = decimal.Round(exchangeRate.Value, 8, MidpointRounding.AwayFromZero);
+            txDr = decimal.Round(transactionDebitAmount ?? 0m, 4, MidpointRounding.AwayFromZero);
+            txCr = decimal.Round(transactionCreditAmount ?? 0m, 4, MidpointRounding.AwayFromZero);
+        }
+
         return new JournalRequestLine
         {
             LineId = lineId,
@@ -383,7 +418,11 @@ public sealed class JournalRequestLine
             TaxCodeId = taxCodeId,
             DepartmentId = departmentId,
             BranchId = branchId,
-            ProjectId = projectId
+            ProjectId = projectId,
+            TransactionCurrencyCode = txCcy,
+            ExchangeRate = txRate,
+            TransactionDebitAmount = txDr,
+            TransactionCreditAmount = txCr
         };
     }
 }

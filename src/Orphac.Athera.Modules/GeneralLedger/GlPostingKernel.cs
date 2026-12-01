@@ -66,6 +66,7 @@ public static class GlSourceModules
     public const string Reversal = "GL_REVERSAL";
     public const string YearEnd = "GL_YEAR_END";
     public const string OpeningBalance = "OPENING_BALANCE";
+    public const string FxRevaluation = "FX_REVALUATION";
 }
 
 /// <summary>
@@ -85,7 +86,10 @@ public static class GlPostingKernel
             return GlPostingOutcome.Fail(400, "invalid_journal_lines", "At least 2 journal lines are required.");
         }
 
+        string expectedCurrency;
         string normalizedCurrency;
+        string? headerTxCurrency = null;
+        decimal? headerExchangeRate = null;
         string normalizedSourceModule;
         string normalizedSourceDocType;
         string normalizedSourceDocId;
@@ -95,17 +99,14 @@ public static class GlPostingKernel
 
         try
         {
-            var expectedCurrency = GuardValidation.RequireExactIsoCode(
+            expectedCurrency = GuardValidation.RequireExactIsoCode(
                 cmd.ExpectedFunctionalCurrencyCode, "IDR", 3, nameof(cmd.ExpectedFunctionalCurrencyCode));
-            normalizedCurrency = GuardValidation.RequireExactIsoCode(
+            var cmdCurrency = GuardValidation.RequireExactIsoCode(
                 cmd.CurrencyCode, expectedCurrency, 3, nameof(cmd.CurrencyCode));
-
-            if (!string.Equals(normalizedCurrency, expectedCurrency, StringComparison.Ordinal))
+            normalizedCurrency = expectedCurrency;
+            if (!string.Equals(cmdCurrency, expectedCurrency, StringComparison.Ordinal))
             {
-                return GlPostingOutcome.Fail(
-                    400,
-                    "unsupported_currency_mvp",
-                    $"S04 ledger MVP requires legal-entity functional currency '{expectedCurrency}'.");
+                headerTxCurrency = cmdCurrency;
             }
 
             decimal debitSum = 0m;
@@ -129,6 +130,46 @@ public static class GlPostingKernel
                 if (!validSide)
                 {
                     return GlPostingOutcome.Fail(400, "invalid_journal_lines", "Each line must carry either a positive Debit or positive Credit (never both or zero).");
+                }
+
+                var lineHasFx = !string.IsNullOrWhiteSpace(line.TransactionCurrencyCode)
+                    || line.ExchangeRate.HasValue
+                    || line.TransactionDebitAmount.HasValue
+                    || line.TransactionCreditAmount.HasValue;
+                if (lineHasFx)
+                {
+                    var txCcy = GuardValidation.RequireExactIsoCode(line.TransactionCurrencyCode, string.Empty, 3, nameof(line.TransactionCurrencyCode));
+                    if (!line.ExchangeRate.HasValue || line.ExchangeRate.Value <= 0m)
+                    {
+                        return GlPostingOutcome.Fail(400, "invalid_fx_line", "Foreign-currency journal lines require a strictly positive exchange rate.");
+                    }
+
+                    var txDr = line.TransactionDebitAmount ?? 0m;
+                    var txCr = line.TransactionCreditAmount ?? 0m;
+                    if (txDr < 0m || txCr < 0m || (txDr > 0m && txCr > 0m))
+                    {
+                        return GlPostingOutcome.Fail(400, "invalid_fx_line", "Transaction currency amounts must be non-negative and single-sided.");
+                    }
+
+                    if (!string.Equals(cmd.SourceModule, GlSourceModules.FxRevaluation, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if ((line.DebitAmount > 0m && (txDr <= 0m || txCr != 0m)) ||
+                            (line.CreditAmount > 0m && (txCr <= 0m || txDr != 0m)))
+                        {
+                            return GlPostingOutcome.Fail(400, "invalid_fx_line", "Transaction currency debit/credit side must match functional debit/credit side.");
+                        }
+
+                        var expectedFunctional = FxConversion.ConvertToFunctional(line.DebitAmount > 0m ? txDr : txCr, line.ExchangeRate.Value, 4);
+                        var actualFunctional = line.DebitAmount > 0m ? line.DebitAmount : line.CreditAmount;
+                        if (Math.Abs(expectedFunctional - actualFunctional) > 0.05m)
+                        {
+                            return GlPostingOutcome.Fail(400, "fx_conversion_mismatch",
+                                $"Functional amount ({actualFunctional:F4} {expectedCurrency}) does not match transaction amount ({(line.DebitAmount > 0m ? txDr : txCr):F4} {txCcy}) at rate {line.ExchangeRate.Value:F8} (expected {expectedFunctional:F4}).");
+                        }
+                    }
+
+                    headerTxCurrency ??= txCcy;
+                    headerExchangeRate ??= decimal.Round(line.ExchangeRate.Value, 8, MidpointRounding.AwayFromZero);
                 }
 
                 debitSum += line.DebitAmount;
@@ -440,6 +481,28 @@ public static class GlPostingKernel
             }
         }
 
+        // S28 currency validation: every foreign transaction currency referenced must exist and be ACTIVE in tenant currency master.
+        var foreignCurrencies = cmd.Lines
+            .Where(l => !string.IsNullOrWhiteSpace(l.TransactionCurrencyCode))
+            .Select(l => l.TransactionCurrencyCode!.Trim().ToUpperInvariant())
+            .Concat(headerTxCurrency is not null ? [headerTxCurrency] : [])
+            .Where(c => !string.Equals(c, expectedCurrency, StringComparison.Ordinal))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (foreignCurrencies.Count > 0 && normalizedSourceModule != GlSourceModules.Reversal)
+        {
+            var activeCurrencies = await db.Currencies.AsNoTracking()
+                .Where(c => c.TenantId == cmd.TenantId && foreignCurrencies.Contains(c.CurrencyCode) && c.Status == MasterStatuses.Active)
+                .Select(c => c.CurrencyCode)
+                .ToListAsync(ct);
+            var missing = foreignCurrencies.FirstOrDefault(c => !activeCurrencies.Contains(c, StringComparer.Ordinal));
+            if (missing is not null)
+            {
+                return GlPostingOutcome.Fail(400, "currency_not_active",
+                    $"Transaction currency '{missing}' is not configured or inactive in tenant currency master.");
+            }
+        }
+
         if (validateOnly)
         {
             return GlPostingOutcome.Validated(period.PeriodCode);
@@ -466,7 +529,9 @@ public static class GlPostingKernel
             cmd.ReversalOfJournalId,
             cmd.Lines,
             cmd.ActorUserId,
-            cmd.NowUtc);
+            cmd.NowUtc,
+            headerTxCurrency,
+            headerExchangeRate);
 
         db.JournalEntries.Add(entry);
         db.JournalLines.AddRange(lines);
@@ -578,7 +643,11 @@ public static class GlPostingKernel
                 TaxCodeId: l.TaxCodeId,
                 DepartmentId: l.DepartmentId,
                 BranchId: l.BranchId,
-                ProjectId: l.ProjectId))
+                ProjectId: l.ProjectId,
+                TransactionCurrencyCode: l.TransactionCurrencyCode,
+                ExchangeRate: l.ExchangeRate,
+                TransactionDebitAmount: l.TransactionCreditAmount,
+                TransactionCreditAmount: l.TransactionDebitAmount))
             .ToList();
 
         var reason = cmd.Reason.Trim();

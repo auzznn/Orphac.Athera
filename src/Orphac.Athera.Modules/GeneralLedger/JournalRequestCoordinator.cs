@@ -91,16 +91,48 @@ public static class JournalRequestCoordinator
                 return JournalRequestOutcome.Fail(400, "invalid_auto_reversal_date", "Auto-reversal date must be after the posting date.");
             }
 
+            var expectedFunc = GuardValidation.RequireExactIsoCode(cmd.ExpectedFunctionalCurrencyCode, "IDR", 3, nameof(cmd.ExpectedFunctionalCurrencyCode));
+            var requestCurrency = GuardValidation.RequireExactIsoCode(cmd.CurrencyCode, expectedFunc, 3, nameof(cmd.CurrencyCode));
+            var effectiveLines = cmd.Lines;
+            if (!string.Equals(requestCurrency, expectedFunc, StringComparison.Ordinal)
+                && cmd.Lines is { Count: > 0 }
+                && cmd.Lines.All(l => string.IsNullOrWhiteSpace(l.TransactionCurrencyCode)))
+            {
+                var (resolvedRate, rateErr) = await CurrencyService.ResolveApprovedRateAsync(
+                    db, cmd.TenantId, requestCurrency, expectedFunc, ExchangeRateTypes.Accounting, cmd.PostingDate, ct);
+                if (rateErr is not null || resolvedRate is null)
+                {
+                    return JournalRequestOutcome.Fail(rateErr?.Status ?? 409, rateErr?.Code ?? "fx_rate_not_found",
+                        rateErr?.Message ?? $"No approved ACCOUNTING rate found for {requestCurrency}/{expectedFunc}.");
+                }
+
+                effectiveLines = cmd.Lines.Select(l => new GlJournalLineInput(
+                    l.AccountId,
+                    l.Description,
+                    l.DebitAmount > 0m ? FxConversion.ConvertToFunctional(l.DebitAmount, resolvedRate.Rate, 4) : 0m,
+                    l.CreditAmount > 0m ? FxConversion.ConvertToFunctional(l.CreditAmount, resolvedRate.Rate, 4) : 0m,
+                    l.PartnerId,
+                    l.ItemId,
+                    l.TaxCodeId,
+                    l.DepartmentId,
+                    l.BranchId,
+                    l.ProjectId,
+                    requestCurrency,
+                    resolvedRate.Rate,
+                    l.DebitAmount,
+                    l.CreditAmount)).ToList();
+            }
+
             var validation = await ValidateManualJournalAsync(
                 db,
                 cmd.TenantId,
                 cmd.LegalEntityId,
-                cmd.ExpectedFunctionalCurrencyCode,
+                expectedFunc,
                 reference,
                 cmd.PostingDate,
-                cmd.CurrencyCode,
+                requestCurrency,
                 description,
-                cmd.Lines,
+                effectiveLines,
                 cmd.ActorUserId,
                 cmd.NowUtc,
                 cmd.UseAdjustmentPeriod,
@@ -110,16 +142,16 @@ public static class JournalRequestCoordinator
                 return JournalRequestOutcome.Fail(validation.FailureHttpStatus, validation.ErrorCode!, validation.ErrorDetail!);
             }
 
-            var totalDebit = cmd.Lines.Sum(l => l.DebitAmount);
+            var totalDebit = effectiveLines.Sum(l => l.DebitAmount);
             var payloadHash = JournalRequestPayloadHash.Compute(
                 reference,
                 JournalRequestKinds.Standard,
                 cmd.PostingDate,
-                cmd.CurrencyCode.Trim().ToUpperInvariant(),
+                requestCurrency,
                 description,
                 cmd.AutoReverseOn,
                 null,
-                cmd.Lines,
+                effectiveLines,
                 cmd.UseAdjustmentPeriod);
 
             var existing = await db.JournalRequests
@@ -151,7 +183,7 @@ public static class JournalRequestCoordinator
                 cmd.LegalEntityId,
                 reference,
                 cmd.PostingDate,
-                cmd.CurrencyCode,
+                requestCurrency,
                 description,
                 totalDebit,
                 cmd.AutoReverseOn,
@@ -159,7 +191,7 @@ public static class JournalRequestCoordinator
                 payloadHash,
                 cmd.ActorUserId,
                 cmd.NowUtc);
-            var lines = CreateLines(cmd.TenantId, cmd.LegalEntityId, requestId, cmd.Lines);
+            var lines = CreateLines(cmd.TenantId, cmd.LegalEntityId, requestId, effectiveLines);
 
             db.JournalRequests.Add(request);
             db.JournalRequestLines.AddRange(lines);
@@ -244,7 +276,11 @@ public static class JournalRequestCoordinator
                     l.TaxCodeId,
                     l.DepartmentId,
                     l.BranchId,
-                    l.ProjectId))
+                    l.ProjectId,
+                    l.TransactionCurrencyCode,
+                    l.ExchangeRate,
+                    l.TransactionCreditAmount,
+                    l.TransactionDebitAmount))
                 .ToList();
 
             var validation = await GlPostingKernel.PostJournalAsync(
@@ -569,7 +605,11 @@ public static class JournalRequestCoordinator
                 input.TaxCodeId,
                 input.DepartmentId,
                 input.BranchId,
-                input.ProjectId));
+                input.ProjectId,
+                input.TransactionCurrencyCode,
+                input.ExchangeRate,
+                input.TransactionDebitAmount,
+                input.TransactionCreditAmount));
         }
 
         return lines;
@@ -577,7 +617,8 @@ public static class JournalRequestCoordinator
 
     private static GlJournalLineInput ToLineInput(JournalRequestLine line) =>
         new(line.AccountId, line.Description, line.DebitAmount, line.CreditAmount, line.PartnerId, line.ItemId, line.TaxCodeId,
-            line.DepartmentId, line.BranchId, line.ProjectId);
+            line.DepartmentId, line.BranchId, line.ProjectId,
+            line.TransactionCurrencyCode, line.ExchangeRate, line.TransactionDebitAmount, line.TransactionCreditAmount);
 
     private static void AppendAudit(
         AtheraDbContext db,

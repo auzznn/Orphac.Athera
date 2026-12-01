@@ -129,6 +129,10 @@ public static class GlMappingPurposes
     public const string CustomerAdvances = "CUSTOMER_ADVANCES";
     public const string InvoiceRounding = "INVOICE_ROUNDING";
     public const string InventoryInTransit = "INVENTORY_IN_TRANSIT";
+    public const string FxRealizedGain = "FX_REALIZED_GAIN";
+    public const string FxRealizedLoss = "FX_REALIZED_LOSS";
+    public const string FxUnrealizedGain = "FX_UNREALIZED_GAIN";
+    public const string FxUnrealizedLoss = "FX_UNREALIZED_LOSS";
 
     private static readonly Dictionary<string, IReadOnlyList<string>> AllowedTypes = new(StringComparer.Ordinal)
     {
@@ -149,6 +153,10 @@ public static class GlMappingPurposes
         [CustomerAdvances] = [GlAccountTypes.Liability],
         [InvoiceRounding] = [GlAccountTypes.Expense],
         [InventoryInTransit] = [GlAccountTypes.Asset],
+        [FxRealizedGain] = [GlAccountTypes.Revenue, GlAccountTypes.Expense],
+        [FxRealizedLoss] = [GlAccountTypes.Expense],
+        [FxUnrealizedGain] = [GlAccountTypes.Revenue, GlAccountTypes.Expense],
+        [FxUnrealizedLoss] = [GlAccountTypes.Expense],
     };
 
     public static readonly IReadOnlyList<string> All = AllowedTypes.Keys.ToList();
@@ -216,6 +224,8 @@ public sealed class GlAccount
     public Guid? ParentAccountId { get; private set; }
     public bool AllowPosting { get; private set; } = true;
     public bool IsControlAccount { get; private set; }
+    public string? CurrencyCode { get; private set; }
+    public bool RevalueAtPeriodEnd { get; private set; }
     public string Status { get; private set; } = MasterStatuses.Active;
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset UpdatedAtUtc { get; private set; }
@@ -314,6 +324,36 @@ public sealed class GlAccount
         }
 
         Status = MasterStatuses.Active;
+        UpdatedAtUtc = nowUtc;
+        Version++;
+    }
+
+    public void ConfigureForeignCurrency(string? currencyCode, bool revalueAtPeriodEnd, DateTimeOffset nowUtc)
+    {
+        var normalized = string.IsNullOrWhiteSpace(currencyCode)
+            ? null
+            : GuardValidation.RequireExactIsoCode(currencyCode, string.Empty, 3, nameof(currencyCode));
+
+        if (revalueAtPeriodEnd)
+        {
+            if (normalized is null)
+            {
+                throw new ArgumentException("A foreign CurrencyCode is required when RevalueAtPeriodEnd is enabled.", nameof(currencyCode));
+            }
+
+            if (AccountType is not (GlAccountTypes.Asset or GlAccountTypes.Liability))
+            {
+                throw new InvalidOperationException("fx_revaluation_non_monetary_account: Only monetary Asset or Liability accounts may be flagged for period-end FX revaluation (OD-18).");
+            }
+
+            if (AccountCategory is GlAccountCategories.InventoryAsset or GlAccountCategories.HeaderGroup)
+            {
+                throw new InvalidOperationException("fx_revaluation_non_monetary_account: Inventory and header accounts are non-monetary and cannot be revalued (OD-18).");
+            }
+        }
+
+        CurrencyCode = normalized;
+        RevalueAtPeriodEnd = revalueAtPeriodEnd;
         UpdatedAtUtc = nowUtc;
         Version++;
     }
@@ -723,7 +763,11 @@ public sealed record GlJournalLineInput(
     Guid? TaxCodeId = null,
     Guid? DepartmentId = null,
     Guid? BranchId = null,
-    Guid? ProjectId = null);
+    Guid? ProjectId = null,
+    string? TransactionCurrencyCode = null,
+    decimal? ExchangeRate = null,
+    decimal? TransactionDebitAmount = null,
+    decimal? TransactionCreditAmount = null);
 
 public static class GlPostingHash
 {
@@ -738,6 +782,7 @@ public static class GlPostingHash
         var normalizedCurrency = GuardValidation.RequireExactIsoCode(currencyCode, "IDR", 3, nameof(currencyCode));
         var normalizedKind = JournalEntryKinds.Normalize(entryKind);
         var hasDimensions = lines.Any(l => l.DepartmentId.HasValue || l.BranchId.HasValue || l.ProjectId.HasValue);
+        var hasFx = lines.Any(l => !string.IsNullOrWhiteSpace(l.TransactionCurrencyCode) || l.ExchangeRate.HasValue || l.TransactionDebitAmount.HasValue || l.TransactionCreditAmount.HasValue);
 
         var sb = new StringBuilder();
         sb.Append(postingDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))
@@ -747,7 +792,11 @@ public static class GlPostingHash
             .Append(normalizedKind)
             .Append('|')
             .Append(reversalOfJournalId?.ToString("D") ?? string.Empty);
-        if (hasDimensions)
+        if (hasFx)
+        {
+            sb.Append("|v3");
+        }
+        else if (hasDimensions)
         {
             sb.Append("|v2");
         }
@@ -766,7 +815,7 @@ public static class GlPostingHash
                 .Append(line.ItemId?.ToString("D") ?? string.Empty)
                 .Append('|')
                 .Append(line.TaxCodeId?.ToString("D") ?? string.Empty);
-            if (hasDimensions)
+            if (hasDimensions || hasFx)
             {
                 sb.Append('|')
                     .Append(line.DepartmentId?.ToString("D") ?? string.Empty)
@@ -774,6 +823,18 @@ public static class GlPostingHash
                     .Append(line.BranchId?.ToString("D") ?? string.Empty)
                     .Append('|')
                     .Append(line.ProjectId?.ToString("D") ?? string.Empty);
+            }
+
+            if (hasFx)
+            {
+                sb.Append('|')
+                    .Append(line.TransactionCurrencyCode?.Trim().ToUpperInvariant() ?? string.Empty)
+                    .Append('|')
+                    .Append(line.ExchangeRate?.ToString("F8", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty)
+                    .Append('|')
+                    .Append(line.TransactionDebitAmount?.ToString("F4", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty)
+                    .Append('|')
+                    .Append(line.TransactionCreditAmount?.ToString("F4", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
             }
         }
 
@@ -795,6 +856,8 @@ public sealed class JournalEntry
     public string EntryKind { get; private set; } = JournalEntryKinds.Standard;
     public DateOnly PostingDate { get; private set; }
     public string CurrencyCode { get; private set; } = "IDR";
+    public string? TransactionCurrencyCode { get; private set; }
+    public decimal? ExchangeRate { get; private set; }
     public string Description { get; private set; } = string.Empty;
     public string SourceModule { get; private set; } = string.Empty;
     public string SourceDocumentType { get; private set; } = string.Empty;
@@ -829,7 +892,9 @@ public sealed class JournalEntry
         Guid? reversalOfJournalId,
         IReadOnlyList<GlJournalLineInput> lineInputs,
         Guid postedByUserId,
-        DateTimeOffset postedAtUtc)
+        DateTimeOffset postedAtUtc,
+        string? transactionCurrencyCode = null,
+        decimal? exchangeRate = null)
     {
         GuardValidation.RequireNonEmptyGuid(journalId, nameof(journalId));
         GuardValidation.RequireNonEmptyGuid(tenantId, nameof(tenantId));
@@ -855,6 +920,17 @@ public sealed class JournalEntry
         }
 
         var normalizedCurrency = GuardValidation.RequireExactIsoCode(currencyCode, "IDR", 3, nameof(currencyCode));
+        var normalizedHeaderTxCcy = string.IsNullOrWhiteSpace(transactionCurrencyCode)
+            ? null
+            : GuardValidation.RequireExactIsoCode(transactionCurrencyCode, normalizedCurrency, 3, nameof(transactionCurrencyCode));
+        decimal? normalizedHeaderRate = exchangeRate.HasValue
+            ? decimal.Round(exchangeRate.Value, 8, MidpointRounding.AwayFromZero)
+            : null;
+        if (normalizedHeaderRate.HasValue && normalizedHeaderRate.Value <= 0m)
+        {
+            throw new ArgumentOutOfRangeException(nameof(exchangeRate), "ExchangeRate must be strictly positive.");
+        }
+
         var lines = new List<JournalLine>(lineInputs.Count);
         decimal totalDebit = 0m;
         decimal totalCredit = 0m;
@@ -885,6 +961,31 @@ public sealed class JournalEntry
                     nameof(lineInputs));
             }
 
+            string? lineTxCcy = null;
+            decimal? lineRate = null;
+            decimal? lineTxDr = null;
+            decimal? lineTxCr = null;
+            var lineHasFx = !string.IsNullOrWhiteSpace(input.TransactionCurrencyCode)
+                || input.ExchangeRate.HasValue
+                || input.TransactionDebitAmount.HasValue
+                || input.TransactionCreditAmount.HasValue;
+            if (lineHasFx)
+            {
+                lineTxCcy = GuardValidation.RequireExactIsoCode(input.TransactionCurrencyCode, string.Empty, 3, nameof(input.TransactionCurrencyCode));
+                if (!input.ExchangeRate.HasValue || input.ExchangeRate.Value <= 0m)
+                {
+                    throw new ArgumentException($"Journal line #{i + 1} with TransactionCurrencyCode requires positive ExchangeRate.", nameof(lineInputs));
+                }
+
+                lineRate = decimal.Round(input.ExchangeRate.Value, 8, MidpointRounding.AwayFromZero);
+                lineTxDr = decimal.Round(input.TransactionDebitAmount ?? 0m, 4, MidpointRounding.AwayFromZero);
+                lineTxCr = decimal.Round(input.TransactionCreditAmount ?? 0m, 4, MidpointRounding.AwayFromZero);
+                if (lineTxDr < 0m || lineTxCr < 0m || (lineTxDr > 0m && lineTxCr > 0m))
+                {
+                    throw new ArgumentException($"Journal line #{i + 1} transaction currency amounts must be non-negative and single-sided.", nameof(lineInputs));
+                }
+            }
+
             totalDebit += debit;
             totalCredit += credit;
             lines.Add(JournalLine.Create(
@@ -902,7 +1003,11 @@ public sealed class JournalEntry
                 input.TaxCodeId,
                 input.DepartmentId,
                 input.BranchId,
-                input.ProjectId));
+                input.ProjectId,
+                lineTxCcy,
+                lineRate,
+                lineTxDr,
+                lineTxCr));
         }
 
         if (totalDebit <= 0m || totalDebit != totalCredit)
@@ -921,6 +1026,8 @@ public sealed class JournalEntry
             EntryKind = normalizedKind,
             PostingDate = postingDate,
             CurrencyCode = normalizedCurrency,
+            TransactionCurrencyCode = normalizedHeaderTxCcy,
+            ExchangeRate = normalizedHeaderRate,
             Description = GuardValidation.RequireName(description, nameof(description), 300),
             SourceModule = GuardValidation.RequireMasterCode(sourceModule, nameof(sourceModule), 2, 40),
             SourceDocumentType = GuardValidation.RequireMasterCode(sourceDocumentType, nameof(sourceDocumentType), 2, 48),
@@ -959,6 +1066,10 @@ public sealed class JournalLine
     public Guid? DepartmentId { get; private set; }
     public Guid? BranchId { get; private set; }
     public Guid? ProjectId { get; private set; }
+    public string? TransactionCurrencyCode { get; private set; }
+    public decimal? ExchangeRate { get; private set; }
+    public decimal? TransactionDebitAmount { get; private set; }
+    public decimal? TransactionCreditAmount { get; private set; }
 
     private JournalLine()
     {
@@ -979,7 +1090,11 @@ public sealed class JournalLine
         Guid? taxCodeId,
         Guid? departmentId = null,
         Guid? branchId = null,
-        Guid? projectId = null) =>
+        Guid? projectId = null,
+        string? transactionCurrencyCode = null,
+        decimal? exchangeRate = null,
+        decimal? transactionDebitAmount = null,
+        decimal? transactionCreditAmount = null) =>
         new()
         {
             LineId = lineId,
@@ -996,7 +1111,11 @@ public sealed class JournalLine
             TaxCodeId = taxCodeId,
             DepartmentId = departmentId,
             BranchId = branchId,
-            ProjectId = projectId
+            ProjectId = projectId,
+            TransactionCurrencyCode = transactionCurrencyCode,
+            ExchangeRate = exchangeRate,
+            TransactionDebitAmount = transactionDebitAmount,
+            TransactionCreditAmount = transactionCreditAmount
         };
 }
 

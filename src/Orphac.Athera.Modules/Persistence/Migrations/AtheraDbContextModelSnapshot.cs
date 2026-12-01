@@ -5283,6 +5283,67 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.CurrencyRecord", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("CurrencyCode")
+                        .HasColumnType("char(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<int>("DecimalPlaces")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(2)
+                        .HasColumnName("decimal_places");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Symbol")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("symbol");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("version");
+
+                    b.HasKey("TenantId", "CurrencyCode");
+
+                    b.ToTable("currencies", "gl", t =>
+                        {
+                            t.HasCheckConstraint("ck_gl_currencies_code", "currency_code ~ '^[A-Z]{3}$'");
+
+                            t.HasCheckConstraint("ck_gl_currencies_decimals", "decimal_places BETWEEN 0 AND 4");
+
+                            t.HasCheckConstraint("ck_gl_currencies_status", "status IN ('ACTIVE', 'INACTIVE')");
+                        });
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.DimensionEntityEligibility", b =>
                 {
                     b.Property<Guid>("EligibilityId")
@@ -5390,6 +5451,109 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                             t.HasCheckConstraint("ck_gl_dimension_values_status", "status IN ('ACTIVE', 'INACTIVE')");
 
                             t.HasCheckConstraint("ck_gl_dimension_values_type", "dimension_type IN ('DEPARTMENT', 'BRANCH', 'PROJECT')");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.ExchangeRate", b =>
+                {
+                    b.Property<Guid>("ExchangeRateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("exchange_rate_id");
+
+                    b.Property<DateTimeOffset?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at_utc");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateOnly>("EffectiveDate")
+                        .HasColumnType("date")
+                        .HasColumnName("effective_date");
+
+                    b.Property<string>("FromCurrencyCode")
+                        .IsRequired()
+                        .HasColumnType("char(3)")
+                        .HasColumnName("from_currency_code");
+
+                    b.Property<decimal>("Rate")
+                        .HasColumnType("numeric(18,8)")
+                        .HasColumnName("rate");
+
+                    b.Property<string>("RateType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("rate_type");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("rejection_reason");
+
+                    b.Property<string>("SourceReference")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("source_reference");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("ToCurrencyCode")
+                        .IsRequired()
+                        .HasColumnType("char(3)")
+                        .HasColumnName("to_currency_code");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("version");
+
+                    b.HasKey("ExchangeRateId");
+
+                    b.HasAlternateKey("TenantId", "ExchangeRateId");
+
+                    b.HasIndex("TenantId", "FromCurrencyCode", "ToCurrencyCode", "RateType", "EffectiveDate")
+                        .IsUnique()
+                        .HasDatabaseName("ux_gl_exchange_rates_approved_date")
+                        .HasFilter("status = 'APPROVED'");
+
+                    b.HasIndex("TenantId", "FromCurrencyCode", "ToCurrencyCode", "RateType", "Status", "EffectiveDate");
+
+                    b.ToTable("exchange_rates", "gl", t =>
+                        {
+                            t.HasCheckConstraint("ck_gl_exchange_rates_four_eyes", "status NOT IN ('APPROVED', 'REJECTED') OR (approved_by_user_id IS NOT NULL AND approved_by_user_id <> created_by_user_id)");
+
+                            t.HasCheckConstraint("ck_gl_exchange_rates_pair", "from_currency_code <> to_currency_code AND from_currency_code ~ '^[A-Z]{3}$' AND to_currency_code ~ '^[A-Z]{3}$'");
+
+                            t.HasCheckConstraint("ck_gl_exchange_rates_positive", "rate > 0");
+
+                            t.HasCheckConstraint("ck_gl_exchange_rates_status", "status IN ('DRAFT', 'APPROVED', 'REJECTED')");
+
+                            t.HasCheckConstraint("ck_gl_exchange_rates_type", "rate_type IN ('ACCOUNTING', 'TAX')");
                         });
                 });
 
@@ -5615,6 +5779,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<string>("CurrencyCode")
+                        .HasColumnType("char(3)")
+                        .HasColumnName("currency_code");
+
                     b.Property<bool>("IsControlAccount")
                         .HasColumnType("boolean")
                         .HasColumnName("is_control_account");
@@ -5638,6 +5806,12 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<Guid?>("ParentAccountId")
                         .HasColumnType("uuid")
                         .HasColumnName("parent_account_id");
+
+                    b.Property<bool>("RevalueAtPeriodEnd")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("revalue_at_period_end");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -5749,6 +5923,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("entry_kind");
 
+                    b.Property<decimal?>("ExchangeRate")
+                        .HasColumnType("numeric(18,8)")
+                        .HasColumnName("exchange_rate");
+
                     b.Property<string>("JournalNumber")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -5825,6 +6003,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("total_debit");
 
+                    b.Property<string>("TransactionCurrencyCode")
+                        .HasColumnType("char(3)")
+                        .HasColumnName("transaction_currency_code");
+
                     b.HasKey("JournalId");
 
                     b.HasIndex("TenantId", "LegalEntityId", "JournalNumber")
@@ -5886,6 +6068,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("character varying(240)")
                         .HasColumnName("description");
 
+                    b.Property<decimal?>("ExchangeRate")
+                        .HasColumnType("numeric(18,8)")
+                        .HasColumnName("exchange_rate");
+
                     b.Property<Guid?>("ItemId")
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
@@ -5918,6 +6104,18 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<decimal?>("TransactionCreditAmount")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("transaction_credit_amount");
+
+                    b.Property<string>("TransactionCurrencyCode")
+                        .HasColumnType("char(3)")
+                        .HasColumnName("transaction_currency_code");
+
+                    b.Property<decimal?>("TransactionDebitAmount")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("transaction_debit_amount");
+
                     b.HasKey("LineId");
 
                     b.HasIndex("TenantId", "ItemId");
@@ -5942,6 +6140,8 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.ToTable("journal_lines", "gl", t =>
                         {
+                            t.HasCheckConstraint("ck_gl_lines_fx", "(transaction_currency_code IS NULL AND exchange_rate IS NULL AND transaction_debit_amount IS NULL AND transaction_credit_amount IS NULL) OR (transaction_currency_code IS NOT NULL AND exchange_rate > 0 AND transaction_debit_amount >= 0 AND transaction_credit_amount >= 0 AND NOT (transaction_debit_amount > 0 AND transaction_credit_amount > 0))");
+
                             t.HasCheckConstraint("ck_gl_lines_nonnegative", "debit_amount >= 0 AND credit_amount >= 0");
 
                             t.HasCheckConstraint("ck_gl_lines_number", "line_number >= 1");
@@ -6126,6 +6326,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("character varying(240)")
                         .HasColumnName("description");
 
+                    b.Property<decimal?>("ExchangeRate")
+                        .HasColumnType("numeric(18,8)")
+                        .HasColumnName("exchange_rate");
+
                     b.Property<Guid?>("ItemId")
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
@@ -6158,6 +6362,18 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<decimal?>("TransactionCreditAmount")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("transaction_credit_amount");
+
+                    b.Property<string>("TransactionCurrencyCode")
+                        .HasColumnType("char(3)")
+                        .HasColumnName("transaction_currency_code");
+
+                    b.Property<decimal?>("TransactionDebitAmount")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("transaction_debit_amount");
+
                     b.HasKey("LineId");
 
                     b.HasIndex("TenantId", "ItemId");
@@ -6173,6 +6389,8 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.ToTable("journal_request_lines", "gl", t =>
                         {
+                            t.HasCheckConstraint("ck_gl_journal_request_lines_fx", "(transaction_currency_code IS NULL AND exchange_rate IS NULL AND transaction_debit_amount IS NULL AND transaction_credit_amount IS NULL) OR (transaction_currency_code IS NOT NULL AND exchange_rate > 0 AND transaction_debit_amount >= 0 AND transaction_credit_amount >= 0 AND NOT (transaction_debit_amount > 0 AND transaction_credit_amount > 0))");
+
                             t.HasCheckConstraint("ck_gl_journal_request_lines_nonnegative", "debit_amount >= 0 AND credit_amount >= 0");
 
                             t.HasCheckConstraint("ck_gl_journal_request_lines_number", "line_number >= 1");
@@ -14331,6 +14549,15 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.CurrencyRecord", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.DimensionEntityEligibility", b =>
                 {
                     b.HasOne("Orphac.Athera.Modules.GeneralLedger.DimensionValue", null)
@@ -14349,6 +14576,15 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.DimensionValue", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.ExchangeRate", b =>
                 {
                     b.HasOne("Orphac.Athera.Modules.Platform.Tenant", null)
                         .WithMany()

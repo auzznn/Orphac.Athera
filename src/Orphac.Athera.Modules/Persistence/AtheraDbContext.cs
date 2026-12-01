@@ -177,6 +177,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<DocumentSequence> DocumentSequences => Set<DocumentSequence>();
     public DbSet<BusinessDocument> BusinessDocuments => Set<BusinessDocument>();
     public DbSet<DocumentLink> DocumentLinks => Set<DocumentLink>();
+    public DbSet<CurrencyRecord> Currencies => Set<CurrencyRecord>();
+    public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
 
     private static readonly IServiceProvider IdentityStoreOptionsProvider = new ServiceCollection()
         .Configure<IdentityOptions>(o => o.Stores.SchemaVersion = IdentitySchemaVersions.Version3)
@@ -994,6 +996,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.ParentAccountId).HasColumnName("parent_account_id");
             entity.Property(x => x.AllowPosting).HasColumnName("allow_posting").IsRequired();
             entity.Property(x => x.IsControlAccount).HasColumnName("is_control_account").IsRequired();
+            entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasColumnType("char(3)");
+            entity.Property(x => x.RevalueAtPeriodEnd).HasColumnName("revalue_at_period_end").HasDefaultValue(false).IsRequired();
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
             entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
             entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
@@ -1039,6 +1043,71 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
             entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
             entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.FiscalYear, x.Code }).IsUnique();
+        });
+
+        builder.Entity<CurrencyRecord>(entity =>
+        {
+            entity.ToTable("currencies", "gl", t =>
+            {
+                t.HasCheckConstraint("ck_gl_currencies_code", "currency_code ~ '^[A-Z]{3}$'");
+                t.HasCheckConstraint("ck_gl_currencies_decimals", "decimal_places BETWEEN 0 AND 4");
+                t.HasCheckConstraint("ck_gl_currencies_status", "status IN ('ACTIVE', 'INACTIVE')");
+            });
+            entity.HasKey(x => new { x.TenantId, x.CurrencyCode });
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasColumnType("char(3)").IsRequired();
+            entity.Property(x => x.Name).HasColumnName("name").HasMaxLength(120).IsRequired();
+            entity.Property(x => x.Symbol).HasColumnName("symbol").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.DecimalPlaces).HasColumnName("decimal_places").HasDefaultValue(2).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+            entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
+            entity.HasOne<Tenant>()
+                .WithMany()
+                .HasForeignKey(x => x.TenantId)
+                .HasPrincipalKey(t => t.TenantId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<ExchangeRate>(entity =>
+        {
+            entity.ToTable("exchange_rates", "gl", t =>
+            {
+                t.HasCheckConstraint("ck_gl_exchange_rates_pair", "from_currency_code <> to_currency_code AND from_currency_code ~ '^[A-Z]{3}$' AND to_currency_code ~ '^[A-Z]{3}$'");
+                t.HasCheckConstraint("ck_gl_exchange_rates_type", "rate_type IN ('ACCOUNTING', 'TAX')");
+                t.HasCheckConstraint("ck_gl_exchange_rates_status", "status IN ('DRAFT', 'APPROVED', 'REJECTED')");
+                t.HasCheckConstraint("ck_gl_exchange_rates_positive", "rate > 0");
+                t.HasCheckConstraint("ck_gl_exchange_rates_four_eyes", "status NOT IN ('APPROVED', 'REJECTED') OR (approved_by_user_id IS NOT NULL AND approved_by_user_id <> created_by_user_id)");
+            });
+            entity.HasKey(x => x.ExchangeRateId);
+            entity.HasAlternateKey(x => new { x.TenantId, x.ExchangeRateId });
+            entity.Property(x => x.ExchangeRateId).HasColumnName("exchange_rate_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.FromCurrencyCode).HasColumnName("from_currency_code").HasColumnType("char(3)").IsRequired();
+            entity.Property(x => x.ToCurrencyCode).HasColumnName("to_currency_code").HasColumnType("char(3)").IsRequired();
+            entity.Property(x => x.RateType).HasColumnName("rate_type").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.EffectiveDate).HasColumnName("effective_date").IsRequired();
+            entity.Property(x => x.Rate).HasColumnName("rate").HasColumnType("numeric(18,8)").IsRequired();
+            entity.Property(x => x.SourceReference).HasColumnName("source_reference").HasMaxLength(160).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.CreatedByUserId).HasColumnName("created_by_user_id").IsRequired();
+            entity.Property(x => x.ApprovedByUserId).HasColumnName("approved_by_user_id");
+            entity.Property(x => x.ApprovedAtUtc).HasColumnName("approved_at_utc");
+            entity.Property(x => x.RejectionReason).HasColumnName("rejection_reason").HasMaxLength(300);
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+            entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.FromCurrencyCode, x.ToCurrencyCode, x.RateType, x.EffectiveDate })
+                .IsUnique()
+                .HasDatabaseName("ux_gl_exchange_rates_approved_date")
+                .HasFilter("status = 'APPROVED'");
+            entity.HasIndex(x => new { x.TenantId, x.FromCurrencyCode, x.ToCurrencyCode, x.RateType, x.Status, x.EffectiveDate });
+            entity.HasOne<Tenant>()
+                .WithMany()
+                .HasForeignKey(x => x.TenantId)
+                .HasPrincipalKey(t => t.TenantId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<BudgetLine>(entity =>
@@ -1604,6 +1673,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                 t.HasCheckConstraint("ck_gl_journal_request_lines_number", "line_number >= 1");
                 t.HasCheckConstraint("ck_gl_journal_request_lines_nonnegative", "debit_amount >= 0 AND credit_amount >= 0");
                 t.HasCheckConstraint("ck_gl_journal_request_lines_single_sided", "(debit_amount > 0 AND credit_amount = 0) OR (credit_amount > 0 AND debit_amount = 0)");
+                t.HasCheckConstraint("ck_gl_journal_request_lines_fx", "(transaction_currency_code IS NULL AND exchange_rate IS NULL AND transaction_debit_amount IS NULL AND transaction_credit_amount IS NULL) OR (transaction_currency_code IS NOT NULL AND exchange_rate > 0 AND transaction_debit_amount >= 0 AND transaction_credit_amount >= 0 AND NOT (transaction_debit_amount > 0 AND transaction_credit_amount > 0))");
             });
 
             entity.HasKey(x => x.LineId);
@@ -1623,6 +1693,10 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.DepartmentId).HasColumnName("department_id");
             entity.Property(x => x.BranchId).HasColumnName("branch_id");
             entity.Property(x => x.ProjectId).HasColumnName("project_id");
+            entity.Property(x => x.TransactionCurrencyCode).HasColumnName("transaction_currency_code").HasColumnType("char(3)");
+            entity.Property(x => x.ExchangeRate).HasColumnName("exchange_rate").HasColumnType("numeric(18,8)");
+            entity.Property(x => x.TransactionDebitAmount).HasColumnName("transaction_debit_amount").HasColumnType("numeric(18,4)");
+            entity.Property(x => x.TransactionCreditAmount).HasColumnName("transaction_credit_amount").HasColumnType("numeric(18,4)");
 
             entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.JournalRequestId, x.LineNumber }).IsUnique();
 
@@ -1701,6 +1775,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.EntryKind).HasColumnName("entry_kind").HasMaxLength(16).IsRequired();
             entity.Property(x => x.PostingDate).HasColumnName("posting_date").IsRequired();
             entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasColumnType("char(3)").IsRequired();
+            entity.Property(x => x.TransactionCurrencyCode).HasColumnName("transaction_currency_code").HasColumnType("char(3)");
+            entity.Property(x => x.ExchangeRate).HasColumnName("exchange_rate").HasColumnType("numeric(18,8)");
             entity.Property(x => x.Description).HasColumnName("description").HasMaxLength(300).IsRequired();
             entity.Property(x => x.SourceModule).HasColumnName("source_module").HasMaxLength(40).IsRequired();
             entity.Property(x => x.SourceDocumentType).HasColumnName("source_document_type").HasMaxLength(48).IsRequired();
@@ -1801,6 +1877,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                 t.HasCheckConstraint("ck_gl_lines_number", "line_number >= 1");
                 t.HasCheckConstraint("ck_gl_lines_nonnegative", "debit_amount >= 0 AND credit_amount >= 0");
                 t.HasCheckConstraint("ck_gl_lines_single_sided", "(debit_amount > 0 AND credit_amount = 0) OR (credit_amount > 0 AND debit_amount = 0)");
+                t.HasCheckConstraint("ck_gl_lines_fx", "(transaction_currency_code IS NULL AND exchange_rate IS NULL AND transaction_debit_amount IS NULL AND transaction_credit_amount IS NULL) OR (transaction_currency_code IS NOT NULL AND exchange_rate > 0 AND transaction_debit_amount >= 0 AND transaction_credit_amount >= 0 AND NOT (transaction_debit_amount > 0 AND transaction_credit_amount > 0))");
             });
 
             entity.HasKey(x => x.LineId);
@@ -1820,6 +1897,10 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.DepartmentId).HasColumnName("department_id");
             entity.Property(x => x.BranchId).HasColumnName("branch_id");
             entity.Property(x => x.ProjectId).HasColumnName("project_id");
+            entity.Property(x => x.TransactionCurrencyCode).HasColumnName("transaction_currency_code").HasColumnType("char(3)");
+            entity.Property(x => x.ExchangeRate).HasColumnName("exchange_rate").HasColumnType("numeric(18,8)");
+            entity.Property(x => x.TransactionDebitAmount).HasColumnName("transaction_debit_amount").HasColumnType("numeric(18,4)");
+            entity.Property(x => x.TransactionCreditAmount).HasColumnName("transaction_credit_amount").HasColumnType("numeric(18,4)");
 
             entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.JournalId, x.LineNumber }).IsUnique();
             entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.DepartmentId }).HasFilter("department_id IS NOT NULL");

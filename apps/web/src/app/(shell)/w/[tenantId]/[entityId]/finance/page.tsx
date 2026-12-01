@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CurrencyRatesPanel } from "@/components/CurrencyRatesPanel";
 import { DimensionsPanel } from "@/components/DimensionsPanel";
 import { OpeningBalances } from "@/components/OpeningBalances";
 import { RecurringAllocationsPanel } from "@/components/RecurringAllocationsPanel";
@@ -2228,6 +2229,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             </div>
           </section>
           <DimensionsPanel tenantId={tenantId} entityId={entityId} />
+          <CurrencyRatesPanel tenantId={tenantId} entityId={entityId} />
         </div>
       ) : null}
 

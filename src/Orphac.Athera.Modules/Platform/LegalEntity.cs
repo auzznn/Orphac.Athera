@@ -102,6 +102,13 @@ public sealed class LegalEntity
         Version++;
     }
 
+    public void SetFunctionalCurrency(string currencyCode, DateTimeOffset atUtc)
+    {
+        FunctionalCurrencyCode = GuardValidation.RequireExactIsoCode(currencyCode, string.Empty, 3, nameof(currencyCode));
+        UpdatedAtUtc = atUtc;
+        Version++;
+    }
+
     public void Activate(DateTimeOffset atUtc) => Transition(LegalEntityStatuses.Active, atUtc);
     public void Suspend(DateTimeOffset atUtc) => Transition(LegalEntityStatuses.Suspended, atUtc);
     public void Archive(DateTimeOffset atUtc) => Transition(LegalEntityStatuses.Archived, atUtc);
