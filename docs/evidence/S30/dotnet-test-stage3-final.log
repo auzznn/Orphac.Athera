@@ -1,0 +1,20 @@
+Test run for /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.UnitTests/bin/Debug/net10.0/Orphac.Athera.UnitTests.dll (.NETCoreApp,Version=v10.0)
+Test run for /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.IntegrationTests/bin/Debug/net10.0/Orphac.Athera.IntegrationTests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   121, Skipped:     0, Total:   121, Duration: 111 ms - Orphac.Athera.UnitTests.dll (net10.0)
+[xUnit.net 00:10:01.62]     Orphac.Athera.IntegrationTests.S14BillingPostgresTests.S21_API_06_DispatchedUninvoicedChecklistNeedsCurrentAcknowledgement [FAIL]
+  Failed Orphac.Athera.IntegrationTests.S14BillingPostgresTests.S21_API_06_DispatchedUninvoicedChecklistNeedsCurrentAcknowledgement [56 s]
+  Error Message:
+   Assert.Equal() Failure: Collections differ
+                                                               ↓ (pos 4)
+Expected: [···, "AP_LOCKED", "DISPATCHED_UNINVOICED_REVIEWED", "BALANCE_PROJECTION", "TRIAL_BALANCE", "CONTROL_RECONCILIATIONS"]
+Actual:   [···, "AP_LOCKED", "DISPATCHED_UNINVOICED_REVIEWED", "FX_REVALUATION", "BALANCE_PROJECTION", "TRIAL_BALANCE", ···]
+                                                               ↑ (pos 4)
+  Stack Trace:
+     at Orphac.Athera.IntegrationTests.S14BillingPostgresTests.S21_API_06_DispatchedUninvoicedChecklistNeedsCurrentAcknowledgement() in /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.IntegrationTests/S14BillingPostgresTests.cs:line 486
+   at Orphac.Athera.IntegrationTests.S14BillingPostgresTests.S21_API_06_DispatchedUninvoicedChecklistNeedsCurrentAcknowledgement() in /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.IntegrationTests/S14BillingPostgresTests.cs:line 519
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     1, Passed:   191, Skipped:     0, Total:   192, Duration: 19 m 46 s - Orphac.Athera.IntegrationTests.dll (net10.0)

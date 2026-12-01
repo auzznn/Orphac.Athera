@@ -483,7 +483,7 @@ public sealed class S14BillingPostgresTests
         Assert.Equal(0m, line.InvoicedQuantity);
         Assert.Equal("PENDING", checklist.Items.Single(i => i.Code == "DISPATCHED_UNINVOICED_REVIEWED").Status);
         Assert.False(checklist.CanClose);
-        Assert.Equal(["PRIOR_PERIODS_CLOSED", "AR_LOCKED", "AP_LOCKED", "DISPATCHED_UNINVOICED_REVIEWED", "BALANCE_PROJECTION", "TRIAL_BALANCE", "CONTROL_RECONCILIATIONS"],
+        Assert.Equal(["PRIOR_PERIODS_CLOSED", "AR_LOCKED", "AP_LOCKED", "DISPATCHED_UNINVOICED_REVIEWED", "FX_REVALUATION", "BALANCE_PROJECTION", "TRIAL_BALANCE", "CONTROL_RECONCILIATIONS"],
             checklist.Items.Select(i => i.Code).ToList());
 
         var unacknowledged = await financeClient.PostAsJsonAsync($"{reports}/periods/{novId:D}/close", new ClosePeriodRequest("Nov"));

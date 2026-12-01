@@ -104,6 +104,7 @@ public static class PeriodReopenService
             }
 
             reopened.Add(target.PeriodCode);
+            var reopenedPeriodIds = new List<Guid> { target.PeriodId };
             foreach (var next in later.Where(p => p.Status == FinancialPeriodStatuses.Closed).OrderBy(p => p.OrderKey))
             {
                 var cascade = await AccountingReportsService.ReopenPeriodAsync(db, tenantId, legalEntityId, next.PeriodId,
@@ -111,6 +112,16 @@ public static class PeriodReopenService
                 if (!cascade.Succeeded)
                     return PeriodReopenOutcome.Fail(cascade.StatusCode, cascade.ErrorCode!, cascade.Detail!);
                 reopened.Add(next.PeriodCode);
+                reopenedPeriodIds.Add(next.PeriodId);
+            }
+
+            // S30: supersede active FX revaluation runs on reopened & cascaded periods so fresh revaluation is required before re-close (OD-18).
+            foreach (var rPid in reopenedPeriodIds)
+            {
+                var undoErr = await FxRevaluationService.SupersedeActiveRunForPeriodAsync(
+                    db, tenantId, legalEntityId, functionalCurrency, rPid, Truncate($"Period reopened: {why}"), actorUserId, nowUtc, ct);
+                if (undoErr is not null)
+                    return PeriodReopenOutcome.Fail(undoErr.StatusCode, undoErr.ErrorCode!, undoErr.ErrorDetail!);
             }
         }
 

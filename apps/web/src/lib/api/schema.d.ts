@@ -3316,6 +3316,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fx-revaluation/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PreviewFxRevaluation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fx-revaluation/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RunFxRevaluation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fx-revaluation/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFxRevaluationRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/overview": {
         parameters: {
             query?: never;
@@ -5780,6 +5828,85 @@ export interface components {
             shipments: components["schemas"]["SalesShipmentDto"][];
             od10Notice: string;
             od09Notice: string;
+        };
+        FxRevaluationPreview: {
+            /** Format: uuid */
+            periodId: string;
+            periodCode: string;
+            /** Format: date */
+            revaluationDate: string;
+            /** Format: date */
+            reversalDate: string;
+            functionalCurrencyCode: string;
+            snapshotHash: string;
+            /** Format: double */
+            totalUnrealizedGain: number | string;
+            /** Format: double */
+            totalUnrealizedLoss: number | string;
+            /** Format: double */
+            netUnrealizedAmount: number | string;
+            canRun: boolean;
+            blockers: string[];
+            lines: components["schemas"]["FxRevaluationPreviewLine"][];
+        };
+        FxRevaluationPreviewLine: {
+            itemCategory: string;
+            /** Format: uuid */
+            accountId: string;
+            accountCode: string;
+            accountName: string;
+            /** Format: uuid */
+            sourceDocumentId: null | string;
+            sourceReference: string;
+            /** Format: uuid */
+            partnerId: null | string;
+            currencyCode: string;
+            /** Format: double */
+            foreignOpenAmount: number | string;
+            /** Format: double */
+            historicalFunctionalAmount: number | string;
+            /** Format: double */
+            closingRate: null | number | string;
+            /** Format: double */
+            revaluedFunctionalAmount: number | string;
+            /** Format: double */
+            unrealizedGainLoss: number | string;
+        };
+        FxRevaluationRunDto: {
+            /** Format: uuid */
+            runId: string;
+            /** Format: uuid */
+            periodId: string;
+            /** Format: int32 */
+            closeCycle: number | string;
+            /** Format: date */
+            revaluationDate: string;
+            /** Format: date */
+            reversalDate: string;
+            status: string;
+            snapshotHash: string;
+            /** Format: uuid */
+            revaluationJournalId: null | string;
+            /** Format: uuid */
+            reversalJournalId: null | string;
+            /** Format: uuid */
+            undoRevaluationJournalId: null | string;
+            /** Format: uuid */
+            undoReversalJournalId: null | string;
+            /** Format: double */
+            totalUnrealizedGain: number | string;
+            /** Format: double */
+            totalUnrealizedLoss: number | string;
+            /** Format: double */
+            netUnrealizedAmount: number | string;
+            /** Format: uuid */
+            createdByUserId: string;
+            /** Format: date-time */
+            createdAtUtc: string;
+            /** Format: date-time */
+            supersededAtUtc: null | string;
+            supersededReason: null | string;
+            idempotentReplay: boolean;
         };
         GlAccountDto: {
             /** Format: uuid */
@@ -8502,6 +8629,11 @@ export interface components {
             periodId: string;
             /** Format: date */
             postingDate: string;
+        };
+        RunFxRevaluationRequest: {
+            /** Format: uuid */
+            periodId: string;
+            idempotencyKey?: null | string;
         };
         SalesCustomerOptionDto: {
             /** Format: uuid */
@@ -22261,6 +22393,92 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    PreviewFxRevaluation: {
+        parameters: {
+            query: {
+                periodId: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxRevaluationPreview"];
+                };
+            };
+        };
+    };
+    RunFxRevaluation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunFxRevaluationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxRevaluationRunDto"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxRevaluationRunDto"];
+                };
+            };
+        };
+    };
+    ListFxRevaluationRuns: {
+        parameters: {
+            query?: {
+                periodId?: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxRevaluationRunDto"][];
+                };
             };
         };
     };

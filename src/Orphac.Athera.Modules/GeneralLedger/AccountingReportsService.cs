@@ -309,12 +309,13 @@ public static class AccountingReportsService
 
         var cashFlow = BuildCashFlow(accounts, activityNetExclClosingByAccountId, endingNetByAccountId, netIncome);
 
-        // 5-Control Reconciliations (as of current authoritative state across all posted journals)
+        // 5-Control Reconciliations (historical GL carrying balances excluding period-end FX revaluation adjustments which auto-reverse on Day 1 per OD-18)
         var allGlTotals = await (
             from jl in db.JournalLines.AsNoTracking()
             join je in db.JournalEntries.AsNoTracking()
                 on new { jl.TenantId, jl.LegalEntityId, jl.JournalId } equals new { je.TenantId, je.LegalEntityId, je.JournalId }
             where jl.TenantId == tenantId && jl.LegalEntityId == legalEntityId
+                && je.SourceModule != GlSourceModules.FxRevaluation
             group jl by jl.AccountId into g
             select new { AccountId = g.Key, NetDebit = g.Sum(x => x.DebitAmount - x.CreditAmount) })
             .ToDictionaryAsync(x => x.AccountId, x => decimal.Round(x.NetDebit, 2, MidpointRounding.AwayFromZero), ct);
@@ -653,6 +654,23 @@ public static class AccountingReportsService
             {
                 return PeriodCloseOutcome.Fail(409, "dispatched_uninvoiced_unacknowledged", "Dispatched-uninvoiced lines not acknowledged",
                     $"{dispatched.Count} dispatched line(s) are not invoiced by {period.EndDate:yyyy-MM-dd}; acknowledge the current list in the close checklist.");
+            }
+        }
+
+        // S30 period-end FX revaluation close gate (OD-18): required whenever open FX monetary balances exist.
+        if (period.PeriodNumber <= 12)
+        {
+            var fxPrev = await FxRevaluationService.PreviewAsync(db, tenantId, legalEntityId, periodId, ct);
+            if (fxPrev is { Lines.Count: > 0 })
+            {
+                var postedRun = await db.FxRevaluationRuns.AsNoTracking()
+                    .SingleOrDefaultAsync(r => r.TenantId == tenantId && r.LegalEntityId == legalEntityId
+                        && r.PeriodId == periodId && r.CloseCycle == period.ReopenCount && r.Status == FxRevaluationRunStatuses.Posted, ct);
+                if (postedRun is null || !string.Equals(postedRun.SnapshotHash, fxPrev.SnapshotHash, StringComparison.Ordinal))
+                {
+                    return PeriodCloseOutcome.Fail(409, "fx_revaluation_required", "Period-end FX revaluation required",
+                        $"Period '{period.PeriodCode}' has {fxPrev.Lines.Count} open foreign-currency monetary position(s); run period-end FX revaluation before closing (OD-18).");
+                }
             }
         }
 

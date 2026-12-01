@@ -179,6 +179,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<DocumentLink> DocumentLinks => Set<DocumentLink>();
     public DbSet<CurrencyRecord> Currencies => Set<CurrencyRecord>();
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
+    public DbSet<FxRevaluationRun> FxRevaluationRuns => Set<FxRevaluationRun>();
+    public DbSet<FxRevaluationLine> FxRevaluationLines => Set<FxRevaluationLine>();
 
     private static readonly IServiceProvider IdentityStoreOptionsProvider = new ServiceCollection()
         .Configure<IdentityOptions>(o => o.Stores.SchemaVersion = IdentitySchemaVersions.Version3)
@@ -1108,6 +1110,80 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                 .HasForeignKey(x => x.TenantId)
                 .HasPrincipalKey(t => t.TenantId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<FxRevaluationRun>(entity =>
+        {
+            entity.ToTable("fx_revaluation_runs", "gl", t =>
+            {
+                t.HasCheckConstraint("ck_gl_fx_reval_runs_status", "status IN ('POSTED', 'SUPERSEDED')");
+                t.HasCheckConstraint("ck_gl_fx_reval_runs_dates", "reversal_date > revaluation_date");
+                t.HasCheckConstraint("ck_gl_fx_reval_runs_amounts", "total_unrealized_gain >= 0 AND total_unrealized_loss >= 0");
+            });
+            entity.HasKey(x => x.RunId);
+            entity.HasAlternateKey(x => new { x.TenantId, x.LegalEntityId, x.RunId });
+            entity.Property(x => x.RunId).HasColumnName("run_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.PeriodId).HasColumnName("period_id").IsRequired();
+            entity.Property(x => x.CloseCycle).HasColumnName("close_cycle").IsRequired();
+            entity.Property(x => x.RevaluationDate).HasColumnName("revaluation_date").IsRequired();
+            entity.Property(x => x.ReversalDate).HasColumnName("reversal_date").IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.SnapshotHash).HasColumnName("snapshot_hash").HasMaxLength(64).IsRequired();
+            entity.Property(x => x.RevaluationJournalId).HasColumnName("revaluation_journal_id");
+            entity.Property(x => x.ReversalJournalId).HasColumnName("reversal_journal_id");
+            entity.Property(x => x.UndoRevaluationJournalId).HasColumnName("undo_revaluation_journal_id");
+            entity.Property(x => x.UndoReversalJournalId).HasColumnName("undo_reversal_journal_id");
+            entity.Property(x => x.TotalUnrealizedGain).HasColumnName("total_unrealized_gain").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.TotalUnrealizedLoss).HasColumnName("total_unrealized_loss").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.NetUnrealizedAmount).HasColumnName("net_unrealized_amount").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(120).IsRequired();
+            entity.Property(x => x.CreatedByUserId).HasColumnName("created_by_user_id").IsRequired();
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.SupersededByUserId).HasColumnName("superseded_by_user_id");
+            entity.Property(x => x.SupersededAtUtc).HasColumnName("superseded_at_utc");
+            entity.Property(x => x.SupersededReason).HasColumnName("superseded_reason").HasMaxLength(300);
+
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.PeriodId, x.CloseCycle })
+                .IsUnique()
+                .HasDatabaseName("ux_gl_fx_reval_runs_period_cycle")
+                .HasFilter("status = 'POSTED'");
+            entity.HasOne<FinancialPeriod>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.PeriodId })
+                .HasPrincipalKey(p => new { p.TenantId, p.LegalEntityId, p.PeriodId })
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<FxRevaluationLine>(entity =>
+        {
+            entity.ToTable("fx_revaluation_lines", "gl", t =>
+            {
+                t.HasCheckConstraint("ck_gl_fx_reval_lines_category", "item_category IN ('AR_RECEIVABLE', 'AP_PAYABLE', 'MONETARY_ACCOUNT')");
+                t.HasCheckConstraint("ck_gl_fx_reval_lines_rate", "closing_rate > 0");
+            });
+            entity.HasKey(x => x.LineId);
+            entity.Property(x => x.LineId).HasColumnName("line_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.RunId).HasColumnName("run_id").IsRequired();
+            entity.Property(x => x.ItemCategory).HasColumnName("item_category").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.AccountId).HasColumnName("account_id").IsRequired();
+            entity.Property(x => x.SourceDocumentId).HasColumnName("source_document_id");
+            entity.Property(x => x.PartnerId).HasColumnName("partner_id");
+            entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasColumnType("char(3)").IsRequired();
+            entity.Property(x => x.ForeignOpenAmount).HasColumnName("foreign_open_amount").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.HistoricalFunctionalAmount).HasColumnName("historical_functional_amount").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.ClosingRate).HasColumnName("closing_rate").HasColumnType("numeric(18,8)").IsRequired();
+            entity.Property(x => x.RevaluedFunctionalAmount).HasColumnName("revalued_functional_amount").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.UnrealizedDeltaAmount).HasColumnName("unrealized_delta_amount").HasColumnType("numeric(18,4)").IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.RunId });
+            entity.HasOne<FxRevaluationRun>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.RunId })
+                .HasPrincipalKey(r => new { r.TenantId, r.LegalEntityId, r.RunId })
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<BudgetLine>(entity =>

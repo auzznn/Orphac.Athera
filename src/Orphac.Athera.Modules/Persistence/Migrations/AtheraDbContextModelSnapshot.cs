@@ -5893,6 +5893,193 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.FxRevaluationLine", b =>
+                {
+                    b.Property<Guid>("LineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("line_id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<decimal>("ClosingRate")
+                        .HasColumnType("numeric(18,8)")
+                        .HasColumnName("closing_rate");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasColumnType("char(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<decimal>("ForeignOpenAmount")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("foreign_open_amount");
+
+                    b.Property<decimal>("HistoricalFunctionalAmount")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("historical_functional_amount");
+
+                    b.Property<string>("ItemCategory")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("item_category");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid?>("PartnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("partner_id");
+
+                    b.Property<decimal>("RevaluedFunctionalAmount")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("revalued_functional_amount");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<Guid?>("SourceDocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_document_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("UnrealizedDeltaAmount")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("unrealized_delta_amount");
+
+                    b.HasKey("LineId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "RunId");
+
+                    b.ToTable("fx_revaluation_lines", "gl", t =>
+                        {
+                            t.HasCheckConstraint("ck_gl_fx_reval_lines_category", "item_category IN ('AR_RECEIVABLE', 'AP_PAYABLE', 'MONETARY_ACCOUNT')");
+
+                            t.HasCheckConstraint("ck_gl_fx_reval_lines_rate", "closing_rate > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.FxRevaluationRun", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<int>("CloseCycle")
+                        .HasColumnType("integer")
+                        .HasColumnName("close_cycle");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<decimal>("NetUnrealizedAmount")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("net_unrealized_amount");
+
+                    b.Property<Guid>("PeriodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("period_id");
+
+                    b.Property<DateOnly>("RevaluationDate")
+                        .HasColumnType("date")
+                        .HasColumnName("revaluation_date");
+
+                    b.Property<Guid?>("RevaluationJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revaluation_journal_id");
+
+                    b.Property<DateOnly>("ReversalDate")
+                        .HasColumnType("date")
+                        .HasColumnName("reversal_date");
+
+                    b.Property<Guid?>("ReversalJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reversal_journal_id");
+
+                    b.Property<string>("SnapshotHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("snapshot_hash");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("SupersededAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("superseded_at_utc");
+
+                    b.Property<Guid?>("SupersededByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("superseded_by_user_id");
+
+                    b.Property<string>("SupersededReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("superseded_reason");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("TotalUnrealizedGain")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("total_unrealized_gain");
+
+                    b.Property<decimal>("TotalUnrealizedLoss")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("total_unrealized_loss");
+
+                    b.Property<Guid?>("UndoRevaluationJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("undo_revaluation_journal_id");
+
+                    b.Property<Guid?>("UndoReversalJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("undo_reversal_journal_id");
+
+                    b.HasKey("RunId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "PeriodId", "CloseCycle")
+                        .IsUnique()
+                        .HasDatabaseName("ux_gl_fx_reval_runs_period_cycle")
+                        .HasFilter("status = 'POSTED'");
+
+                    b.ToTable("fx_revaluation_runs", "gl", t =>
+                        {
+                            t.HasCheckConstraint("ck_gl_fx_reval_runs_amounts", "total_unrealized_gain >= 0 AND total_unrealized_loss >= 0");
+
+                            t.HasCheckConstraint("ck_gl_fx_reval_runs_dates", "reversal_date > revaluation_date");
+
+                            t.HasCheckConstraint("ck_gl_fx_reval_runs_status", "status IN ('POSTED', 'SUPERSEDED')");
+                        });
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.GlAccount", b =>
                 {
                     b.Property<Guid>("AccountId")
@@ -14837,6 +15024,26 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasForeignKey("TenantId", "LegalEntityId", "ClosingJournalId")
                         .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.FxRevaluationLine", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.FxRevaluationRun", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "RunId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.FxRevaluationRun", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.FinancialPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "PeriodId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "PeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.GlAccount", b =>

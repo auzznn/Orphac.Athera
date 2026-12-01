@@ -1,0 +1,24 @@
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261201160419_27682
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (10ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test --project=chromium e2e/s21-close-management.spec.ts
+
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/s21-close-management.spec.ts:26:3 › S21 Close management: soft locks, checklist, four-eyes reopen › S21-E2E-01 soft-lock toggles persist and permanent lock is only offered for closed periods (5.2s)
+  ✓  2 [chromium] › e2e/s21-close-management.spec.ts:73:3 › S21 Close management: soft locks, checklist, four-eyes reopen › S21-E2E-02 close drawer shows the ordered checklist and reopen requests are visible to the controller (2.7s)
+
+  2 passed (14.3s)

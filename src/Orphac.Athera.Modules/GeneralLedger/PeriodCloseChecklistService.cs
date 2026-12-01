@@ -26,6 +26,7 @@ public static class CloseChecklistItemCodes
     public const string ArLocked = "AR_LOCKED";
     public const string ApLocked = "AP_LOCKED";
     public const string DispatchedUninvoiced = PeriodCloseTaskCodes.DispatchedUninvoicedReviewed;
+    public const string FxRevaluation = "FX_REVALUATION";
     public const string BalanceProjection = "BALANCE_PROJECTION";
     public const string TrialBalance = "TRIAL_BALANCE";
     public const string ControlReconciliations = "CONTROL_RECONCILIATIONS";
@@ -148,6 +149,32 @@ public static class PeriodCloseChecklistService
         var snap = await AccountingReportsService.BuildSnapshotAsync(db, tenantId, legalEntityId, periodId, period.EndDate, ct);
         var variances = snap.Reconciliations.Count(r => r.Status != "RECONCILED");
 
+        // S30 period-end FX revaluation checklist task (OD-18): NOT_APPLICABLE when no open FX monetary items exist.
+        CloseChecklistItem fxRevalItem;
+        if (period.PeriodNumber > 12)
+        {
+            fxRevalItem = new(CloseChecklistItemCodes.FxRevaluation, true, CloseChecklistStatuses.NotApplicable, string.Empty, null, null);
+        }
+        else
+        {
+            var fxPrev = await FxRevaluationService.PreviewAsync(db, tenantId, legalEntityId, periodId, ct);
+            if (fxPrev is null || fxPrev.Lines.Count == 0)
+            {
+                fxRevalItem = new(CloseChecklistItemCodes.FxRevaluation, true, CloseChecklistStatuses.NotApplicable, string.Empty, null, null);
+            }
+            else
+            {
+                var postedRun = await db.FxRevaluationRuns.AsNoTracking()
+                    .SingleOrDefaultAsync(r => r.TenantId == tenantId && r.LegalEntityId == legalEntityId
+                        && r.PeriodId == periodId && r.CloseCycle == period.ReopenCount && r.Status == FxRevaluationRunStatuses.Posted, ct);
+                fxRevalItem = postedRun is not null && string.Equals(postedRun.SnapshotHash, fxPrev.SnapshotHash, StringComparison.Ordinal)
+                    ? new(CloseChecklistItemCodes.FxRevaluation, true, CloseChecklistStatuses.Done,
+                        $"Net unrealized FX {postedRun.NetUnrealizedAmount:N2}", postedRun.CreatedByUserId, postedRun.CreatedAtUtc)
+                    : new(CloseChecklistItemCodes.FxRevaluation, true, CloseChecklistStatuses.Pending,
+                        postedRun is null ? "fx_revaluation_required" : "changed_since_revaluation", null, null);
+            }
+        }
+
         string Gate(bool ok) => ok ? CloseChecklistStatuses.Done : CloseChecklistStatuses.Blocked;
         var items = new List<CloseChecklistItem>
         {
@@ -161,6 +188,7 @@ public static class PeriodCloseChecklistService
                     ? new(CloseChecklistItemCodes.DispatchedUninvoiced, true, CloseChecklistStatuses.Done, ack.Note, ack.CompletedByUserId, ack.CompletedAtUtc)
                     : new(CloseChecklistItemCodes.DispatchedUninvoiced, true, CloseChecklistStatuses.Pending,
                         ack is null ? string.Empty : "changed_since_acknowledgement", null, null),
+            fxRevalItem,
             new(CloseChecklistItemCodes.BalanceProjection, true, Gate(projectionOk), string.Empty, null, null),
             new(CloseChecklistItemCodes.TrialBalance, true, Gate(snap.TrialBalance.IsBalanced), string.Empty, null, null),
             new(CloseChecklistItemCodes.ControlReconciliations, true, Gate(variances == 0),

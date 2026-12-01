@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { BudgetVsActualPanel } from "@/components/BudgetVsActualPanel";
+import { FxRevaluationPanel } from "@/components/FxRevaluationPanel";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -1716,6 +1717,14 @@ export default function AccountingReportsPage() {
       )}
       {tenantId && entityId && (
         <BudgetVsActualPanel tenantId={tenantId} entityId={entityId} departmentId={selectedDepartmentId || undefined} />
+      )}
+      {tenantId && entityId && (
+        <FxRevaluationPanel
+          tenantId={tenantId}
+          entityId={entityId}
+          periodId={selectedPeriodId || overview?.trialBalance.periodId || undefined}
+          canRun={Boolean(overview?.canClosePeriod)}
+        />
       )}
     </div>
   );
