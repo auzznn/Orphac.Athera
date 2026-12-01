@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { InventoryOperationsPanel } from "@/components/InventoryOperationsPanel";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -1487,6 +1488,7 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
           )}
         </section>
       ) : null}
+      {tenantId && entityId ? <InventoryOperationsPanel tenantId={tenantId} entityId={entityId} /> : null}
     </div>
   );
 }

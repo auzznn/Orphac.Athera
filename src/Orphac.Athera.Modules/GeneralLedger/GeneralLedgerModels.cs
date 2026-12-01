@@ -128,6 +128,7 @@ public static class GlMappingPurposes
     public const string SupplierAdvances = "SUPPLIER_ADVANCES";
     public const string CustomerAdvances = "CUSTOMER_ADVANCES";
     public const string InvoiceRounding = "INVOICE_ROUNDING";
+    public const string InventoryInTransit = "INVENTORY_IN_TRANSIT";
 
     private static readonly Dictionary<string, IReadOnlyList<string>> AllowedTypes = new(StringComparer.Ordinal)
     {
@@ -147,6 +148,7 @@ public static class GlMappingPurposes
         [SupplierAdvances] = [GlAccountTypes.Asset],
         [CustomerAdvances] = [GlAccountTypes.Liability],
         [InvoiceRounding] = [GlAccountTypes.Expense],
+        [InventoryInTransit] = [GlAccountTypes.Asset],
     };
 
     public static readonly IReadOnlyList<string> All = AllowedTypes.Keys.ToList();
@@ -160,7 +162,8 @@ public static class GlMappingPurposes
         BankOutboundClearing,
         RetainedEarnings,
         SupplierAdvances,
-        CustomerAdvances
+        CustomerAdvances,
+        InventoryInTransit
     ];
 
     public static string Normalize(string? raw)

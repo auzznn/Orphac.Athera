@@ -91,6 +91,9 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<MovementSequence> MovementSequences => Set<MovementSequence>();
     public DbSet<StockPosition> StockPositions => Set<StockPosition>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+    public DbSet<InventoryAdjustment> InventoryAdjustments => Set<InventoryAdjustment>();
+    public DbSet<StockCount> StockCounts => Set<StockCount>();
+    public DbSet<InventoryTransferOrder> InventoryTransferOrders => Set<InventoryTransferOrder>();
     public DbSet<MovementLine> MovementLines => Set<MovementLine>();
     public DbSet<ValuationPool> ValuationPools => Set<ValuationPool>();
     public DbSet<ValuationEntry> ValuationEntries => Set<ValuationEntry>();
@@ -2525,11 +2528,118 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
+        builder.Entity<InventoryAdjustment>(entity =>
+        {
+            entity.ToTable("inventory_adjustments", "inventory", t =>
+            {
+                t.HasCheckConstraint("ck_inv_adj_kind", "adjustment_kind IN ('QTY_INCREASE', 'QTY_DECREASE', 'VALUE_ADJUSTMENT', 'BONUS_GOODS')");
+                t.HasCheckConstraint("ck_inv_adj_status", "status IN ('SUBMITTED', 'POSTED')");
+            });
+            entity.HasKey(x => x.AdjustmentId);
+            entity.Property(x => x.AdjustmentId).HasColumnName("adjustment_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.AdjustmentNumber).HasColumnName("adjustment_number").HasMaxLength(40).IsRequired();
+            entity.Property(x => x.AdjustmentKind).HasColumnName("adjustment_kind").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.ItemId).HasColumnName("item_id").IsRequired();
+            entity.Property(x => x.WarehouseId).HasColumnName("warehouse_id").IsRequired();
+            entity.Property(x => x.LocationId).HasColumnName("location_id").IsRequired();
+            entity.Property(x => x.QuantityDelta).HasColumnName("quantity_delta").HasColumnType("numeric(18,6)").IsRequired();
+            entity.Property(x => x.UnitCostOverride).HasColumnName("unit_cost_override").HasColumnType("numeric(18,6)");
+            entity.Property(x => x.ValueDelta).HasColumnName("value_delta").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.OffsetAccountId).HasColumnName("offset_account_id");
+            entity.Property(x => x.DepartmentId).HasColumnName("department_id");
+            entity.Property(x => x.PostingDate).HasColumnName("posting_date").IsRequired();
+            entity.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(300).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.PostedMovementId).HasColumnName("posted_movement_id");
+            entity.Property(x => x.PostedValuationEntryId).HasColumnName("posted_valuation_entry_id");
+            entity.Property(x => x.PostedJournalId).HasColumnName("posted_journal_id");
+            entity.Property(x => x.PreparedByUserId).HasColumnName("prepared_by_user_id").IsRequired();
+            entity.Property(x => x.ApprovedByUserId).HasColumnName("approved_by_user_id");
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.ApprovedAtUtc).HasColumnName("approved_at_utc");
+            entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.AdjustmentNumber }).IsUnique();
+        });
+
+        builder.Entity<StockCount>(entity =>
+        {
+            entity.ToTable("stock_counts", "inventory", t =>
+            {
+                t.HasCheckConstraint("ck_stock_counts_status", "status IN ('SUBMITTED', 'POSTED')");
+                t.HasCheckConstraint("ck_stock_counts_nonneg", "counted_quantity >= 0");
+            });
+            entity.HasKey(x => x.StockCountId);
+            entity.Property(x => x.StockCountId).HasColumnName("stock_count_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.CountNumber).HasColumnName("count_number").HasMaxLength(40).IsRequired();
+            entity.Property(x => x.ItemId).HasColumnName("item_id").IsRequired();
+            entity.Property(x => x.WarehouseId).HasColumnName("warehouse_id").IsRequired();
+            entity.Property(x => x.LocationId).HasColumnName("location_id").IsRequired();
+            entity.Property(x => x.SystemQuantitySnapshot).HasColumnName("system_quantity_snapshot").HasColumnType("numeric(18,6)").IsRequired();
+            entity.Property(x => x.CountedQuantity).HasColumnName("counted_quantity").HasColumnType("numeric(18,6)").IsRequired();
+            entity.Property(x => x.VarianceQuantity).HasColumnName("variance_quantity").HasColumnType("numeric(18,6)").IsRequired();
+            entity.Property(x => x.UnitCostOverride).HasColumnName("unit_cost_override").HasColumnType("numeric(18,6)");
+            entity.Property(x => x.PostedVarianceValue).HasColumnName("posted_variance_value").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.OffsetAccountId).HasColumnName("offset_account_id").IsRequired();
+            entity.Property(x => x.DepartmentId).HasColumnName("department_id");
+            entity.Property(x => x.CountDate).HasColumnName("count_date").IsRequired();
+            entity.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(300).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.PostedMovementId).HasColumnName("posted_movement_id");
+            entity.Property(x => x.PostedValuationEntryId).HasColumnName("posted_valuation_entry_id");
+            entity.Property(x => x.PostedJournalId).HasColumnName("posted_journal_id");
+            entity.Property(x => x.PreparedByUserId).HasColumnName("prepared_by_user_id").IsRequired();
+            entity.Property(x => x.ApprovedByUserId).HasColumnName("approved_by_user_id");
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.ApprovedAtUtc).HasColumnName("approved_at_utc");
+            entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.CountNumber }).IsUnique();
+        });
+
+        builder.Entity<InventoryTransferOrder>(entity =>
+        {
+            entity.ToTable("inventory_transfer_orders", "inventory", t =>
+            {
+                t.HasCheckConstraint("ck_inv_transfers_status", "status IN ('SUBMITTED', 'DISPATCHED', 'RECEIVED')");
+                t.HasCheckConstraint("ck_inv_transfers_qty", "quantity > 0 AND dispatched_carrying_amount >= 0 AND from_warehouse_id <> to_warehouse_id");
+            });
+            entity.HasKey(x => x.TransferOrderId);
+            entity.Property(x => x.TransferOrderId).HasColumnName("transfer_order_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.TransferNumber).HasColumnName("transfer_number").HasMaxLength(40).IsRequired();
+            entity.Property(x => x.ItemId).HasColumnName("item_id").IsRequired();
+            entity.Property(x => x.FromWarehouseId).HasColumnName("from_warehouse_id").IsRequired();
+            entity.Property(x => x.FromLocationId).HasColumnName("from_location_id").IsRequired();
+            entity.Property(x => x.ToWarehouseId).HasColumnName("to_warehouse_id").IsRequired();
+            entity.Property(x => x.ToLocationId).HasColumnName("to_location_id").IsRequired();
+            entity.Property(x => x.Quantity).HasColumnName("quantity").HasColumnType("numeric(18,6)").IsRequired();
+            entity.Property(x => x.DispatchedCarryingAmount).HasColumnName("dispatched_carrying_amount").HasColumnType("numeric(18,4)").IsRequired();
+            entity.Property(x => x.TransferDate).HasColumnName("transfer_date").IsRequired();
+            entity.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(300).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.DispatchMovementId).HasColumnName("dispatch_movement_id");
+            entity.Property(x => x.DispatchJournalId).HasColumnName("dispatch_journal_id");
+            entity.Property(x => x.ReceiptMovementId).HasColumnName("receipt_movement_id");
+            entity.Property(x => x.ReceiptJournalId).HasColumnName("receipt_journal_id");
+            entity.Property(x => x.CreatedByUserId).HasColumnName("created_by_user_id").IsRequired();
+            entity.Property(x => x.DispatchedByUserId).HasColumnName("dispatched_by_user_id");
+            entity.Property(x => x.ReceivedByUserId).HasColumnName("received_by_user_id");
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.DispatchedAtUtc).HasColumnName("dispatched_at_utc");
+            entity.Property(x => x.ReceivedAtUtc).HasColumnName("received_at_utc");
+            entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.TransferNumber }).IsUnique();
+        });
+
         builder.Entity<StockMovement>(entity =>
         {
             entity.ToTable("stock_movements", "inventory", t =>
             {
-                t.HasCheckConstraint("ck_stock_movements_type", "movement_type IN ('OPENING_BALANCE', 'PURCHASE_RECEIPT_ACCEPTANCE', 'LOCATION_TRANSFER', 'QUALITY_STATUS_CHANGE', 'OPERATIONAL_ISSUE', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND')");
+                t.HasCheckConstraint("ck_stock_movements_type", "movement_type IN ('OPENING_BALANCE', 'PURCHASE_RECEIPT_ACCEPTANCE', 'LOCATION_TRANSFER', 'QUALITY_STATUS_CHANGE', 'OPERATIONAL_ISSUE', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND', 'INVENTORY_ADJUSTMENT', 'STOCK_COUNT_VARIANCE', 'BONUS_GOODS_RECEIPT', 'TRANSFER_DISPATCH', 'TRANSFER_RECEIPT')");
             });
 
             entity.HasKey(x => x.StockMovementId);
@@ -2652,10 +2762,10 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
         {
             entity.ToTable("valuation_entries", "inventory", t =>
             {
-                t.HasCheckConstraint("ck_valuation_entries_type", "entry_type IN ('OPENING_BALANCE', 'RECEIPT_ACCEPTANCE', 'OPERATIONAL_ISSUE', 'INVOICE_PRICE_ADJUSTMENT', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND')");
+                t.HasCheckConstraint("ck_valuation_entries_type", "entry_type IN ('OPENING_BALANCE', 'RECEIPT_ACCEPTANCE', 'OPERATIONAL_ISSUE', 'INVOICE_PRICE_ADJUSTMENT', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND', 'INVENTORY_ADJUSTMENT', 'STOCK_COUNT_VARIANCE', 'BONUS_GOODS_RECEIPT', 'TRANSFER_DISPATCH', 'TRANSFER_RECEIPT')");
                 t.HasCheckConstraint("ck_valuation_entries_currency", "currency_code = 'IDR'");
                 t.HasCheckConstraint("ck_valuation_entries_seq", "pool_sequence_number >= 1");
-                t.HasCheckConstraint("ck_valuation_entries_values", "previous_pool_base_quantity >= 0 AND previous_pool_carrying_value >= 0 AND previous_moving_average_cost >= 0 AND new_pool_base_quantity >= 0 AND new_pool_carrying_value >= 0 AND new_moving_average_cost >= 0 AND ((entry_type IN ('OPENING_BALANCE', 'RECEIPT_ACCEPTANCE') AND quantity_delta > 0 AND value_delta > 0 AND unit_cost_applied > 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type IN ('OPERATIONAL_ISSUE', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND') AND quantity_delta < 0 AND value_delta < 0 AND unit_cost_applied > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type = 'INVOICE_PRICE_ADJUSTMENT' AND quantity_delta = 0 AND value_delta <> 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND gl_journal_id IS NOT NULL))");
+                t.HasCheckConstraint("ck_valuation_entries_values", "previous_pool_base_quantity >= 0 AND previous_pool_carrying_value >= 0 AND previous_moving_average_cost >= 0 AND new_pool_base_quantity >= 0 AND new_pool_carrying_value >= 0 AND new_moving_average_cost >= 0 AND ((entry_type IN ('OPENING_BALANCE', 'RECEIPT_ACCEPTANCE', 'TRANSFER_RECEIPT') AND quantity_delta > 0 AND value_delta > 0 AND unit_cost_applied > 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type IN ('OPERATIONAL_ISSUE', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND', 'TRANSFER_DISPATCH') AND quantity_delta < 0 AND value_delta < 0 AND unit_cost_applied > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type = 'INVOICE_PRICE_ADJUSTMENT' AND quantity_delta = 0 AND value_delta <> 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND gl_journal_id IS NOT NULL) OR (entry_type = 'BONUS_GOODS_RECEIPT' AND quantity_delta > 0 AND value_delta = 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (entry_type IN ('INVENTORY_ADJUSTMENT', 'STOCK_COUNT_VARIANCE') AND gl_journal_id IS NOT NULL AND ((quantity_delta > 0 AND value_delta > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (quantity_delta < 0 AND value_delta < 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (quantity_delta = 0 AND value_delta <> 0 AND new_pool_carrying_value > 0))))");
             });
 
             entity.HasKey(x => x.ValuationEntryId);

@@ -35,8 +35,18 @@ public static class StockMovementTypes
     public const string OperationalIssue = "OPERATIONAL_ISSUE";
     public const string PurchaseReturnOutbound = "PURCHASE_RETURN_OUTBOUND";
     public const string SalesDispatchOutbound = "SALES_DISPATCH_OUTBOUND";
+    public const string InventoryAdjustment = "INVENTORY_ADJUSTMENT";
+    public const string StockCountVariance = "STOCK_COUNT_VARIANCE";
+    public const string BonusGoodsReceipt = "BONUS_GOODS_RECEIPT";
+    public const string TransferDispatch = "TRANSFER_DISPATCH";
+    public const string TransferReceipt = "TRANSFER_RECEIPT";
 
-    public static readonly IReadOnlyList<string> All = [OpeningBalance, PurchaseReceiptAcceptance, LocationTransfer, QualityStatusChange, OperationalIssue, PurchaseReturnOutbound, SalesDispatchOutbound];
+    public static readonly IReadOnlyList<string> All =
+    [
+        OpeningBalance, PurchaseReceiptAcceptance, LocationTransfer, QualityStatusChange, OperationalIssue,
+        PurchaseReturnOutbound, SalesDispatchOutbound, InventoryAdjustment, StockCountVariance, BonusGoodsReceipt,
+        TransferDispatch, TransferReceipt
+    ];
 }
 
 public static class LocationZoneTypes
@@ -116,8 +126,17 @@ public static class ValuationEntryTypes
     public const string InvoicePriceAdjustment = "INVOICE_PRICE_ADJUSTMENT";
     public const string PurchaseReturnOutbound = "PURCHASE_RETURN_OUTBOUND";
     public const string SalesDispatchOutbound = "SALES_DISPATCH_OUTBOUND";
+    public const string InventoryAdjustment = "INVENTORY_ADJUSTMENT";
+    public const string StockCountVariance = "STOCK_COUNT_VARIANCE";
+    public const string BonusGoodsReceipt = "BONUS_GOODS_RECEIPT";
+    public const string TransferDispatch = "TRANSFER_DISPATCH";
+    public const string TransferReceipt = "TRANSFER_RECEIPT";
 
-    public static readonly IReadOnlyList<string> All = [OpeningBalance, ReceiptAcceptance, OperationalIssue, InvoicePriceAdjustment, PurchaseReturnOutbound, SalesDispatchOutbound];
+    public static readonly IReadOnlyList<string> All =
+    [
+        OpeningBalance, ReceiptAcceptance, OperationalIssue, InvoicePriceAdjustment, PurchaseReturnOutbound,
+        SalesDispatchOutbound, InventoryAdjustment, StockCountVariance, BonusGoodsReceipt, TransferDispatch, TransferReceipt
+    ];
 }
 
 public static class InventoryValuationDefaults
@@ -560,6 +579,56 @@ public sealed class ValuationPool
         Version++;
 
         return result;
+    }
+
+    /// <summary>OD-04: Approved zero-cost bonus-goods receipt increases quantity while diluting moving-average unit cost.</summary>
+    public ValuationStepResult ApplyBonusGoodsReceipt(decimal bonusQty, DateTimeOffset nowUtc)
+    {
+        if (Status != ValuationPoolStatuses.Active)
+            throw new InvalidOperationException("od04_anomalous_valuation_pool_blocked: Valuation pool is blocked.");
+        var qty = decimal.Round(bonusQty, 6, MidpointRounding.AwayFromZero);
+        if (qty <= 0m) throw new ArgumentOutOfRangeException(nameof(bonusQty), "bonus_qty_must_be_positive: Bonus quantity must be positive.");
+        if (ValuedBaseQuantity < 0m || CarryingValueAmount < 0m)
+            throw new InvalidOperationException("od04_anomalous_valuation_pool_blocked: Pool has negative quantity or value.");
+
+        var prevQty = ValuedBaseQuantity;
+        var prevVal = CarryingValueAmount;
+        var prevCost = MovingAverageUnitCost;
+        var newQty = decimal.Round(prevQty + qty, 6, MidpointRounding.AwayFromZero);
+        var newCost = prevVal == 0m ? 0m : decimal.Round(prevVal / newQty, 6, MidpointRounding.AwayFromZero);
+
+        ValuedBaseQuantity = newQty;
+        MovingAverageUnitCost = newCost;
+        LastEntrySequence++;
+        UpdatedAtUtc = nowUtc;
+        Version++;
+        return new ValuationStepResult(prevQty, prevVal, prevCost, newQty, prevVal, newCost, LastEntrySequence);
+    }
+
+    /// <summary>S25: Value-only inventory adjustment keeping strictly positive carrying value on positive on-hand stock.</summary>
+    public ValuationStepResult ApplyValueAdjustment(decimal valueDelta, DateTimeOffset nowUtc)
+    {
+        if (Status != ValuationPoolStatuses.Active)
+            throw new InvalidOperationException("od04_anomalous_valuation_pool_blocked: Valuation pool is blocked.");
+        if (ValuedBaseQuantity <= 0m)
+            throw new InvalidOperationException("od04_empty_pool_value_adjustment_blocked: Cannot adjust carrying value when on-hand quantity is zero.");
+        var delta = decimal.Round(valueDelta, 4, MidpointRounding.AwayFromZero);
+        if (delta == 0m) throw new ArgumentOutOfRangeException(nameof(valueDelta), "Value adjustment delta must be non-zero.");
+        var nextVal = decimal.Round(CarryingValueAmount + delta, 4, MidpointRounding.AwayFromZero);
+        if (nextVal <= 0m)
+            throw new InvalidOperationException($"od04_negative_carrying_value_blocked: Value adjustment ({delta:F2}) would leave non-positive carrying value ({nextVal:F2}).");
+
+        var prevQty = ValuedBaseQuantity;
+        var prevVal = CarryingValueAmount;
+        var prevCost = MovingAverageUnitCost;
+        var newCost = decimal.Round(nextVal / prevQty, 6, MidpointRounding.AwayFromZero);
+
+        CarryingValueAmount = nextVal;
+        MovingAverageUnitCost = newCost;
+        LastEntrySequence++;
+        UpdatedAtUtc = nowUtc;
+        Version++;
+        return new ValuationStepResult(prevQty, prevVal, prevCost, prevQty, nextVal, newCost, LastEntrySequence);
     }
 
     public static OperationalIssueStepResult SimulateOperationalIssue(
@@ -1298,6 +1367,40 @@ public sealed class ValuationEntry
             CreatedAtUtc = nowUtc
         };
     }
+
+    public static ValuationEntry RecordValueAdjustment(
+        Guid valuationEntryId, Guid tenantId, Guid legalEntityId, Guid valuationPoolId, Guid itemId,
+        DateOnly postingDate, string currencyCode, Guid adjustmentId, string adjustmentNumber,
+        decimal valueDelta, ValuationStepResult step, Guid glJournalId, Guid createdByUserId, DateTimeOffset nowUtc) =>
+        new()
+        {
+            ValuationEntryId = GuardValidation.RequireNonEmptyGuid(valuationEntryId, nameof(valuationEntryId)),
+            TenantId = GuardValidation.RequireNonEmptyGuid(tenantId, nameof(tenantId)),
+            LegalEntityId = GuardValidation.RequireNonEmptyGuid(legalEntityId, nameof(legalEntityId)),
+            ValuationPoolId = GuardValidation.RequireNonEmptyGuid(valuationPoolId, nameof(valuationPoolId)),
+            ItemId = GuardValidation.RequireNonEmptyGuid(itemId, nameof(itemId)),
+            PoolSequenceNumber = step.EntrySequence,
+            EntryType = ValuationEntryTypes.InventoryAdjustment,
+            PostingDate = postingDate,
+            CurrencyCode = GuardValidation.RequireExactIsoCode(currencyCode, "IDR", 3, nameof(currencyCode)),
+            StockMovementId = null,
+            MovementLineId = null,
+            SourceDocumentType = "INVENTORY_ADJUSTMENT",
+            SourceDocumentId = GuardValidation.RequireNonEmptyGuid(adjustmentId, nameof(adjustmentId)),
+            SourceDocumentNumber = GuardValidation.RequireCode(adjustmentNumber, nameof(adjustmentNumber), 40),
+            QuantityDelta = 0m,
+            ValueDelta = decimal.Round(valueDelta, 4, MidpointRounding.AwayFromZero),
+            UnitCostApplied = step.NewMovingAverageCost,
+            PreviousPoolBaseQuantity = step.PreviousBaseQuantity,
+            PreviousPoolCarryingValue = step.PreviousCarryingValue,
+            PreviousMovingAverageCost = step.PreviousMovingAverageCost,
+            NewPoolBaseQuantity = step.NewBaseQuantity,
+            NewPoolCarryingValue = step.NewCarryingValue,
+            NewMovingAverageCost = step.NewMovingAverageCost,
+            GlJournalId = GuardValidation.RequireNonEmptyGuid(glJournalId, nameof(glJournalId)),
+            CreatedByUserId = GuardValidation.RequireNonEmptyGuid(createdByUserId, nameof(createdByUserId)),
+            CreatedAtUtc = nowUtc
+        };
 }
 
 /// <summary>

@@ -406,6 +406,16 @@ public static class AccountingReportsService
                 "seimbang dengan saldo uang muka pelanggan yang belum diaplikasikan."));
         }
 
+        if (mappings.ContainsKey(GlMappingPurposes.InventoryInTransit))
+        {
+            var openTransit = await db.InventoryTransferOrders.AsNoTracking()
+                .Where(t => t.TenantId == tenantId && t.LegalEntityId == legalEntityId && t.Status == Inventory.InventoryOperationStatuses.Dispatched)
+                .Select(t => t.DispatchedCarryingAmount).ToListAsync(ct);
+            reconciliations.Add(BuildRecon(GlMappingPurposes.InventoryInTransit, "Persediaan Dalam Perjalanan (In-Transit)", false,
+                decimal.Round(openTransit.Sum(), 2, MidpointRounding.AwayFromZero), openTransit.Count,
+                "seimbang dengan transfer antar-gudang yang sedang dalam perjalanan."));
+        }
+
         var apAging = ComputeAging(openApRows.Select(x => (x.DueDate, x.RemainingOpenAmount)), asOfDate);
         var arAging = ComputeAging(openArRows.Select(x => (x.DueDate, x.OpenAmount)), asOfDate);
 

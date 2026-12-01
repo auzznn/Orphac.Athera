@@ -2964,6 +2964,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListInventoryAdjustments"];
+        put?: never;
+        post: operations["CreateInventoryAdjustment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/adjustments/{adjustmentId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApproveInventoryAdjustment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListStockCounts"];
+        put?: never;
+        post: operations["CreateStockCount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/counts/{stockCountId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApproveStockCount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/transfer-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListInventoryTransferOrders"];
+        put?: never;
+        post: operations["CreateInventoryTransferOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/transfer-orders/{transferOrderId}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DispatchInventoryTransferOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/transfer-orders/{transferOrderId}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReceiveInventoryTransferOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/overview": {
         parameters: {
             query?: never;
@@ -4094,6 +4206,45 @@ export interface components {
             allowPosting: boolean;
             isControlAccount: boolean;
         };
+        CreateInventoryAdjustmentRequest: {
+            adjustmentKind: string;
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            warehouseId: string;
+            /** Format: uuid */
+            locationId: string;
+            /** Format: double */
+            quantityDelta: number | string;
+            /** Format: double */
+            unitCostOverride: null | number | string;
+            /** Format: double */
+            valueDelta: number | string;
+            /** Format: uuid */
+            offsetAccountId: null | string;
+            /** Format: uuid */
+            departmentId: null | string;
+            /** Format: date */
+            postingDate: string;
+            reason: string;
+        };
+        CreateInventoryTransferRequest: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            fromWarehouseId: string;
+            /** Format: uuid */
+            fromLocationId: string;
+            /** Format: uuid */
+            toWarehouseId: string;
+            /** Format: uuid */
+            toLocationId: string;
+            /** Format: double */
+            quantity: number | string;
+            /** Format: date */
+            transferDate: string;
+            reason: string;
+        };
         CreateInvitationRequest: {
             email: string;
             roleTemplateCode: string;
@@ -4240,6 +4391,25 @@ export interface components {
         };
         CreateSoAmendmentRequest: {
             changeReason: string;
+        };
+        CreateStockCountRequest: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            warehouseId: string;
+            /** Format: uuid */
+            locationId: string;
+            /** Format: double */
+            countedQuantity: number | string;
+            /** Format: double */
+            unitCostOverride: null | number | string;
+            /** Format: uuid */
+            offsetAccountId: string;
+            /** Format: uuid */
+            departmentId: null | string;
+            /** Format: date */
+            countDate: string;
+            reason: string;
         };
         CreateStockReservationRequest: {
             /** Format: uuid */
@@ -5451,6 +5621,52 @@ export interface components {
             movementNumber: string;
             wasIdempotentReplay: boolean;
         };
+        InventoryAdjustment: {
+            /** Format: uuid */
+            adjustmentId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            adjustmentNumber?: string;
+            adjustmentKind?: string;
+            /** Format: uuid */
+            itemId?: string;
+            /** Format: uuid */
+            warehouseId?: string;
+            /** Format: uuid */
+            locationId?: string;
+            /** Format: double */
+            quantityDelta?: number | string;
+            /** Format: double */
+            unitCostOverride?: null | number | string;
+            /** Format: double */
+            valueDelta?: number | string;
+            /** Format: uuid */
+            offsetAccountId?: null | string;
+            /** Format: uuid */
+            departmentId?: null | string;
+            /** Format: date */
+            postingDate?: string;
+            reason?: string;
+            status?: string;
+            /** Format: uuid */
+            postedMovementId?: null | string;
+            /** Format: uuid */
+            postedValuationEntryId?: null | string;
+            /** Format: uuid */
+            postedJournalId?: null | string;
+            /** Format: uuid */
+            preparedByUserId?: string;
+            /** Format: uuid */
+            approvedByUserId?: null | string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+            /** Format: date-time */
+            approvedAtUtc?: null | string;
+            /** Format: int64 */
+            version?: number | string;
+        };
         InventoryMovementResultDto: {
             /** Format: uuid */
             stockMovementId: string;
@@ -5476,6 +5692,55 @@ export interface components {
             restrictedStockItemCount: number | string;
             od04Notice: string;
             od10Notice: string;
+        };
+        InventoryTransferOrder: {
+            /** Format: uuid */
+            transferOrderId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            transferNumber?: string;
+            /** Format: uuid */
+            itemId?: string;
+            /** Format: uuid */
+            fromWarehouseId?: string;
+            /** Format: uuid */
+            fromLocationId?: string;
+            /** Format: uuid */
+            toWarehouseId?: string;
+            /** Format: uuid */
+            toLocationId?: string;
+            /** Format: double */
+            quantity?: number | string;
+            /** Format: double */
+            dispatchedCarryingAmount?: number | string;
+            /** Format: date */
+            transferDate?: string;
+            reason?: string;
+            status?: string;
+            /** Format: uuid */
+            dispatchMovementId?: null | string;
+            /** Format: uuid */
+            dispatchJournalId?: null | string;
+            /** Format: uuid */
+            receiptMovementId?: null | string;
+            /** Format: uuid */
+            receiptJournalId?: null | string;
+            /** Format: uuid */
+            createdByUserId?: string;
+            /** Format: uuid */
+            dispatchedByUserId?: null | string;
+            /** Format: uuid */
+            receivedByUserId?: null | string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+            /** Format: date-time */
+            dispatchedAtUtc?: null | string;
+            /** Format: date-time */
+            receivedAtUtc?: null | string;
+            /** Format: int64 */
+            version?: number | string;
         };
         InvitationDto: {
             /** Format: uuid */
@@ -7346,6 +7611,10 @@ export interface components {
             /** Format: int64 */
             version?: number | string;
         };
+        ReceiveInventoryTransferRequest: {
+            /** Format: date */
+            receiptDate: string;
+        };
         ReceiveReplacementRequest: {
             /** Format: uuid */
             receivedUomId: string;
@@ -8139,6 +8408,55 @@ export interface components {
             elevated: boolean;
             /** Format: date-time */
             sudoUntilUtc: string;
+        };
+        StockCount: {
+            /** Format: uuid */
+            stockCountId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            countNumber?: string;
+            /** Format: uuid */
+            itemId?: string;
+            /** Format: uuid */
+            warehouseId?: string;
+            /** Format: uuid */
+            locationId?: string;
+            /** Format: double */
+            systemQuantitySnapshot?: number | string;
+            /** Format: double */
+            countedQuantity?: number | string;
+            /** Format: double */
+            varianceQuantity?: number | string;
+            /** Format: double */
+            unitCostOverride?: null | number | string;
+            /** Format: double */
+            postedVarianceValue?: number | string;
+            /** Format: uuid */
+            offsetAccountId?: string;
+            /** Format: uuid */
+            departmentId?: null | string;
+            /** Format: date */
+            countDate?: string;
+            reason?: string;
+            status?: string;
+            /** Format: uuid */
+            postedMovementId?: null | string;
+            /** Format: uuid */
+            postedValuationEntryId?: null | string;
+            /** Format: uuid */
+            postedJournalId?: null | string;
+            /** Format: uuid */
+            preparedByUserId?: string;
+            /** Format: uuid */
+            approvedByUserId?: null | string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+            /** Format: date-time */
+            approvedAtUtc?: null | string;
+            /** Format: int64 */
+            version?: number | string;
         };
         StockLocationBalanceDto: {
             /** Format: uuid */
@@ -20459,6 +20777,256 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerCreditExposure"];
+                };
+            };
+        };
+    };
+    ListInventoryAdjustments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryAdjustment"][];
+                };
+            };
+        };
+    };
+    CreateInventoryAdjustment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInventoryAdjustmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryAdjustment"];
+                };
+            };
+        };
+    };
+    ApproveInventoryAdjustment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                adjustmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryAdjustment"];
+                };
+            };
+        };
+    };
+    ListStockCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCount"][];
+                };
+            };
+        };
+    };
+    CreateStockCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStockCountRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCount"];
+                };
+            };
+        };
+    };
+    ApproveStockCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                stockCountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCount"];
+                };
+            };
+        };
+    };
+    ListInventoryTransferOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryTransferOrder"][];
+                };
+            };
+        };
+    };
+    CreateInventoryTransferOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInventoryTransferRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryTransferOrder"];
+                };
+            };
+        };
+    };
+    DispatchInventoryTransferOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                transferOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryTransferOrder"];
+                };
+            };
+        };
+    };
+    ReceiveInventoryTransferOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                transferOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiveInventoryTransferRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryTransferOrder"];
                 };
             };
         };
