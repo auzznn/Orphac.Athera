@@ -102,7 +102,8 @@ public sealed record ReleasePaymentCommand(
     string IdempotencyKey,
     Guid ActorUserId,
     DateTimeOffset NowUtc,
-    Func<Task>? OnAfterGlPostedBeforeCommitAsync = null);
+    Func<Task>? OnAfterGlPostedBeforeCommitAsync = null,
+    Guid? BankConfirmationDocumentId = null);
 
 public sealed record RejectReleasedPaymentCommand(
     Guid TenantId,
@@ -679,6 +680,18 @@ public static class SupplierSettlementCoordinator
             var idempKey = GuardValidation.RequireName(cmd.IdempotencyKey, nameof(cmd.IdempotencyKey), 80);
             var cleanReleaseRef = GuardValidation.RequireName(cmd.ReleaseReference, nameof(cmd.ReleaseReference), 120);
 
+            if (cmd.BankConfirmationDocumentId.HasValue)
+            {
+                var docExists = await db.BusinessDocuments.AsNoTracking().AnyAsync(
+                    d => d.TenantId == cmd.TenantId && d.LegalEntityId == cmd.LegalEntityId && d.DocumentId == cmd.BankConfirmationDocumentId.Value, ct);
+                if (!docExists)
+                {
+                    await tx.RollbackToSavepointAsync(sp, ct);
+                    return SupplierPaymentOutcome.Fail(404, "bank_confirmation_document_not_found",
+                        "Referenced bank confirmation document was not found in this legal entity.");
+                }
+            }
+
             var payment = await CashCoordinatorHelpers.LockPaymentForUpdateAsync(db, cmd.TenantId, cmd.LegalEntityId, cmd.SupplierPaymentId, ct);
             if (payment is null)
             {
@@ -780,7 +793,7 @@ public static class SupplierSettlementCoordinator
                 return SupplierPaymentOutcome.Fail(jrnOutcome.FailureHttpStatus, jrnOutcome.ErrorCode ?? "gl_posting_failed", jrnOutcome.ErrorDetail ?? "GL release posting failed.");
             }
 
-            payment.ReleaseToClearing(paymentNumber, cleanReleaseRef, idempKey, jrnOutcome.Journal.JournalId, cmd.ActorUserId, cmd.NowUtc);
+            payment.ReleaseToClearing(paymentNumber, cleanReleaseRef, idempKey, jrnOutcome.Journal.JournalId, cmd.ActorUserId, cmd.NowUtc, cmd.BankConfirmationDocumentId);
 
             var pendingApproval = await db.DocumentApprovals
                 .Where(a => a.TenantId == cmd.TenantId && a.LegalEntityId == cmd.LegalEntityId && a.SourceDocumentId == payment.SupplierPaymentId && a.Status == DocumentApprovalStatuses.Pending)

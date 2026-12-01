@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { ApCompletenessPanel } from "@/components/ApArCompletenessPanels";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -1559,6 +1560,7 @@ export default function PayablesPage() {
           </div>
         </div>
       ) : null}
+      {tenantId && entityId ? <ApCompletenessPanel tenantId={tenantId} entityId={entityId} /> : null}
     </div>
   );
 }

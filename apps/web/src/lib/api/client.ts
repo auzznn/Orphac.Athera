@@ -4199,3 +4199,34 @@ export function dimensionsApi(tenantId: string, entityId: string) {
       result(rawClient.PUT(`${base}/policy`, { params: { path }, headers: await headers(), body: { requireDepartmentOnPnl } })),
   };
 }
+
+export function apArCompletenessApi(tenantId: string, entityId: string) {
+  const path = { tenantId, entityId };
+  const ap = "/api/workspaces/{tenantId}/entities/{entityId}/payables" as const;
+  const ar = "/api/workspaces/{tenantId}/entities/{entityId}/receivables" as const;
+  const headers = async () => ({ "X-CSRF-Token": await ensureCsrfToken() });
+  async function result<T>(request: Promise<{ response: Response; error?: unknown; data?: T }>) {
+    const response = await request;
+    if (!response.response.ok) {
+      handleCsrfFailure(response.response.status);
+      throw extractProblemError(response.error, response.response.status);
+    }
+    return response.data!;
+  }
+  return {
+    listSupplierAdvances: () => result(rawClient.GET(`${ap}/advances`, { params: { path }, cache: "no-store" })),
+    createSupplierAdvance: async (body: components["schemas"]["CreateAdvanceRequest"]) =>
+      result(rawClient.POST(`${ap}/advances`, { params: { path }, headers: await headers(), body })),
+    approveSupplierAdvance: async (advanceId: string) =>
+      result(rawClient.POST(`${ap}/advances/{advanceId}/approve`, { params: { path: { ...path, advanceId } }, headers: await headers() })),
+    listRefundReceivables: () => result(rawClient.GET(`${ap}/refund-receivables`, { params: { path }, cache: "no-store" })),
+    listCustomerAdvances: () => result(rawClient.GET(`${ar}/advances`, { params: { path }, cache: "no-store" })),
+    createCustomerAdvance: async (body: components["schemas"]["CreateAdvanceRequest"]) =>
+      result(rawClient.POST(`${ar}/advances`, { params: { path }, headers: await headers(), body })),
+    approveCustomerAdvance: async (advanceId: string) =>
+      result(rawClient.POST(`${ar}/advances/{advanceId}/approve`, { params: { path: { ...path, advanceId } }, headers: await headers() })),
+    listWriteOffs: () => result(rawClient.GET(`${ar}/write-offs`, { params: { path }, cache: "no-store" })),
+    approveWriteOff: async (writeOffId: string) =>
+      result(rawClient.POST(`${ar}/write-offs/{writeOffId}/approve`, { params: { path: { ...path, writeOffId } }, headers: await headers() })),
+  };
+}

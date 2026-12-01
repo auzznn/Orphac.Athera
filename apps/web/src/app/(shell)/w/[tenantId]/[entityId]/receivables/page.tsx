@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { ArCompletenessPanel } from "@/components/ApArCompletenessPanels";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -1266,6 +1267,7 @@ export default function ReceivablesPage() {
           </section>
         </div>
       ) : null}
+      {tenantId && entityId ? <ArCompletenessPanel tenantId={tenantId} entityId={entityId} /> : null}
     </div>
   );
 }

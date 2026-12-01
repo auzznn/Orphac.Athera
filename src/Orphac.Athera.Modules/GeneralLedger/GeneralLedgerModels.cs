@@ -125,6 +125,9 @@ public static class GlMappingPurposes
     public const string SalesRevenueDefault = "SALES_REVENUE_DEFAULT";
     public const string CogsDefault = "COGS_DEFAULT";
     public const string RetainedEarnings = "RETAINED_EARNINGS";
+    public const string SupplierAdvances = "SUPPLIER_ADVANCES";
+    public const string CustomerAdvances = "CUSTOMER_ADVANCES";
+    public const string InvoiceRounding = "INVOICE_ROUNDING";
 
     private static readonly Dictionary<string, IReadOnlyList<string>> AllowedTypes = new(StringComparer.Ordinal)
     {
@@ -141,6 +144,9 @@ public static class GlMappingPurposes
         [SalesRevenueDefault] = [GlAccountTypes.Revenue],
         [CogsDefault] = [GlAccountTypes.Expense],
         [RetainedEarnings] = [GlAccountTypes.Equity],
+        [SupplierAdvances] = [GlAccountTypes.Asset],
+        [CustomerAdvances] = [GlAccountTypes.Liability],
+        [InvoiceRounding] = [GlAccountTypes.Expense],
     };
 
     public static readonly IReadOnlyList<string> All = AllowedTypes.Keys.ToList();
@@ -152,7 +158,9 @@ public static class GlMappingPurposes
         ApTradeControl,
         ArTradeControl,
         BankOutboundClearing,
-        RetainedEarnings
+        RetainedEarnings,
+        SupplierAdvances,
+        CustomerAdvances
     ];
 
     public static string Normalize(string? raw)

@@ -191,6 +191,172 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.ToTable("credit_sequences", "ap");
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.AccountsPayable.CustomerAdvance", b =>
+                {
+                    b.Property<Guid>("AdvanceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("advance_id");
+
+                    b.Property<DateOnly>("AdvanceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("advance_date");
+
+                    b.Property<string>("AdvanceNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("advance_number");
+
+                    b.Property<decimal>("AppliedAmount")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("applied_amount");
+
+                    b.Property<DateTimeOffset?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at_utc");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CustomerPartnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_partner_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<decimal>("OriginalAmount")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("original_amount");
+
+                    b.Property<Guid?>("PostingJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("posting_journal_id");
+
+                    b.Property<Guid>("PreparedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("prepared_by_user_id");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reference");
+
+                    b.Property<decimal>("RefundedAmount")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("refunded_amount");
+
+                    b.Property<decimal>("RemainingAmount")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("remaining_amount");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("version");
+
+                    b.HasKey("AdvanceId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "AdvanceNumber")
+                        .IsUnique();
+
+                    b.ToTable("customer_advances", "ar", t =>
+                        {
+                            t.HasCheckConstraint("ck_customer_advances_amounts", "original_amount > 0 AND applied_amount >= 0 AND refunded_amount >= 0 AND remaining_amount >= 0 AND original_amount = applied_amount + refunded_amount + remaining_amount");
+
+                            t.HasCheckConstraint("ck_customer_advances_status", "status IN ('SUBMITTED', 'OPEN', 'PARTIALLY_APPLIED', 'APPLIED', 'REFUNDED')");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.AccountsPayable.CustomerAdvanceApplication", b =>
+                {
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("application_id");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_user_id");
+
+                    b.Property<Guid>("AdvanceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("advance_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("ApplicationKind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("application_kind");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("GlJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("gl_journal_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<DateOnly>("PostingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("posting_date");
+
+                    b.Property<Guid?>("ReceivableId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receivable_id");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("reference");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("ApplicationId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "AdvanceId");
+
+                    b.ToTable("customer_advance_applications", "ar", t =>
+                        {
+                            t.HasCheckConstraint("ck_customer_adv_apps_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_customer_adv_apps_kind", "application_kind IN ('APPLY', 'REFUND')");
+                        });
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.AccountsPayable.InvoiceMatchEvaluation", b =>
                 {
                     b.Property<Guid>("EvaluationId")
@@ -670,6 +836,268 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.ToTable("payment_sequences", "ap");
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.AccountsPayable.ReceivableWriteOff", b =>
+                {
+                    b.Property<Guid>("WriteOffId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("write_off_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at_utc");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CustomerPartnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_partner_id");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
+                    b.Property<Guid>("ExpenseAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("expense_account_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<DateOnly>("PostingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("posting_date");
+
+                    b.Property<Guid?>("PostingJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("posting_journal_id");
+
+                    b.Property<Guid>("PreparedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("prepared_by_user_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("ReceivableId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receivable_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("version");
+
+                    b.Property<string>("WriteOffNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("write_off_number");
+
+                    b.HasKey("WriteOffId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "WriteOffNumber")
+                        .IsUnique();
+
+                    b.ToTable("receivable_write_offs", "ar", t =>
+                        {
+                            t.HasCheckConstraint("ck_receivable_write_offs_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_receivable_write_offs_status", "status IN ('SUBMITTED', 'POSTED')");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.AccountsPayable.SupplierAdvance", b =>
+                {
+                    b.Property<Guid>("AdvanceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("advance_id");
+
+                    b.Property<DateOnly>("AdvanceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("advance_date");
+
+                    b.Property<string>("AdvanceNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("advance_number");
+
+                    b.Property<decimal>("AppliedAmount")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("applied_amount");
+
+                    b.Property<DateTimeOffset?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at_utc");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<decimal>("OriginalAmount")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("original_amount");
+
+                    b.Property<Guid?>("PostingJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("posting_journal_id");
+
+                    b.Property<Guid>("PreparedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("prepared_by_user_id");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reference");
+
+                    b.Property<decimal>("RefundedAmount")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("refunded_amount");
+
+                    b.Property<decimal>("RemainingAmount")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("remaining_amount");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("SupplierPartnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_partner_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("version");
+
+                    b.HasKey("AdvanceId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "AdvanceNumber")
+                        .IsUnique();
+
+                    b.ToTable("supplier_advances", "ap", t =>
+                        {
+                            t.HasCheckConstraint("ck_supplier_advances_amounts", "original_amount > 0 AND applied_amount >= 0 AND refunded_amount >= 0 AND remaining_amount >= 0 AND original_amount = applied_amount + refunded_amount + remaining_amount");
+
+                            t.HasCheckConstraint("ck_supplier_advances_status", "status IN ('SUBMITTED', 'OPEN', 'PARTIALLY_APPLIED', 'APPLIED', 'REFUNDED')");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.AccountsPayable.SupplierAdvanceApplication", b =>
+                {
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("application_id");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_user_id");
+
+                    b.Property<Guid>("AdvanceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("advance_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("ApplicationKind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("application_kind");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("GlJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("gl_journal_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid?>("PayableItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payable_item_id");
+
+                    b.Property<DateOnly>("PostingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("posting_date");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("reference");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("ApplicationId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "AdvanceId");
+
+                    b.ToTable("supplier_advance_applications", "ap", t =>
+                        {
+                            t.HasCheckConstraint("ck_supplier_adv_apps_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_supplier_adv_apps_kind", "application_kind IN ('APPLY', 'REFUND')");
+                        });
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.AccountsPayable.SupplierBill", b =>
                 {
                     b.Property<Guid>("SupplierBillId")
@@ -701,6 +1129,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("bill_type");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
                     b.Property<decimal>("ComputedGrossTotal")
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("computed_gross_total");
@@ -723,6 +1155,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("declared_gross_amount");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
                     b.Property<string>("DraftCode")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -732,6 +1168,20 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<DateOnly>("DueDate")
                         .HasColumnType("date")
                         .HasColumnName("due_date");
+
+                    b.Property<Guid?>("EvidenceDocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("evidence_document_id");
+
+                    b.Property<Guid?>("ExpenseAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("expense_account_id");
+
+                    b.Property<decimal>("HeaderRoundingAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(18,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("header_rounding_amount");
 
                     b.Property<DateOnly>("InvoiceDate")
                         .HasColumnType("date")
@@ -811,6 +1261,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<decimal>("PpnTaxTotal")
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("ppn_tax_total");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
 
                     b.Property<Guid?>("PurchaseOrderId")
                         .HasColumnType("uuid")
@@ -960,7 +1414,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_supplier_bills_status", "status IN ('DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'POSTED', 'CANCELLED')");
 
-                            t.HasCheckConstraint("ck_supplier_bills_type", "(bill_type IN ('PO_THREE_WAY_MATCH') AND opening_run_line_id IS NULL AND purchase_order_id IS NOT NULL AND purchase_order_revision_id IS NOT NULL) OR (bill_type = 'OPENING' AND status = 'POSTED' AND opening_run_line_id IS NOT NULL AND purchase_order_id IS NULL AND purchase_order_revision_id IS NULL)");
+                            t.HasCheckConstraint("ck_supplier_bills_type", "(bill_type IN ('PO_THREE_WAY_MATCH') AND opening_run_line_id IS NULL AND purchase_order_id IS NOT NULL AND purchase_order_revision_id IS NOT NULL) OR (bill_type = 'OPENING' AND status = 'POSTED' AND opening_run_line_id IS NOT NULL AND purchase_order_id IS NULL AND purchase_order_revision_id IS NULL) OR (bill_type = 'NON_PO_EXPENSE' AND opening_run_line_id IS NULL AND purchase_order_id IS NULL AND expense_account_id IS NOT NULL AND evidence_document_id IS NOT NULL AND ABS(header_rounding_amount) <= 1000)");
                         });
                 });
 
@@ -1491,6 +1945,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("bank_account_id");
 
+                    b.Property<Guid?>("BankConfirmationDocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_confirmation_document_id");
+
                     b.Property<string>("BankNameSnapshot")
                         .IsRequired()
                         .HasMaxLength(160)
@@ -1706,6 +2164,111 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                             t.HasCheckConstraint("ck_supplier_payments_method", "payment_method IN ('BANK_TRANSFER_IDR', 'CLEARING_RTGS', 'BIFAST_IDR')");
 
                             t.HasCheckConstraint("ck_supplier_payments_status", "status IN ('DRAFT', 'PENDING_RELEASE', 'RELEASED', 'PARTIALLY_RECONCILED', 'RECONCILED', 'BANK_REJECTED', 'CANCELLED')");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.AccountsPayable.SupplierRefundReceivable", b =>
+                {
+                    b.Property<Guid>("RefundReceivableId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("refund_receivable_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid?>("ApprovalJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approval_journal_id");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreditAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("credit_account_id");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("PayableItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payable_item_id");
+
+                    b.Property<Guid>("PreparedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("prepared_by_user_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("ReferenceNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("reference_number");
+
+                    b.Property<DateOnly>("RequestDate")
+                        .HasColumnType("date")
+                        .HasColumnName("request_date");
+
+                    b.Property<string>("SettlementBankReference")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("settlement_bank_reference");
+
+                    b.Property<Guid?>("SettlementJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("settlement_journal_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("SupplierPartnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_partner_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("version");
+
+                    b.HasKey("RefundReceivableId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ReferenceNumber")
+                        .IsUnique();
+
+                    b.ToTable("supplier_refund_receivables", "ap", t =>
+                        {
+                            t.HasCheckConstraint("ck_supplier_refund_rec_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_supplier_refund_rec_status", "status IN ('SUBMITTED', 'OPEN', 'SETTLED')");
                         });
                 });
 
@@ -8051,6 +8614,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("profile_id");
 
+                    b.Property<decimal?>("CreditLimitIdr")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("credit_limit_idr");
+
                     b.Property<bool>("CustomerEligible")
                         .HasColumnType("boolean")
                         .HasColumnName("customer_eligible");
@@ -11807,6 +12374,16 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.AccountsPayable.CustomerAdvanceApplication", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.AccountsPayable.CustomerAdvance", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "AdvanceId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AdvanceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.AccountsPayable.InvoiceMatchEvaluation", b =>
                 {
                     b.HasOne("Orphac.Athera.Modules.Identity.TenantMembership", null)
@@ -11911,6 +12488,16 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId")
                         .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.AccountsPayable.SupplierAdvanceApplication", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.AccountsPayable.SupplierAdvance", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "AdvanceId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AdvanceId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

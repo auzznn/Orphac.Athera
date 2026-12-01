@@ -383,6 +383,29 @@ public static class AccountingReportsService
             BuildRecon(GlMappingPurposes.ApTradeControl, "Kontrol Hutang Usaha (AP)", true, subAp, openApRows.Count, "seimbang dengan total saldo terbuka kartu Hutang Usaha (AP).")
         };
 
+        if (mappings.ContainsKey(GlMappingPurposes.SupplierAdvances))
+        {
+            var openSupAdv = await db.SupplierAdvances.AsNoTracking()
+                .Where(a => a.TenantId == tenantId && a.LegalEntityId == legalEntityId && (a.Status == AdvanceStatuses.Open || a.Status == AdvanceStatuses.PartiallyApplied) && a.RemainingAmount > 0m)
+                .Select(a => a.RemainingAmount).ToListAsync(ct);
+            var openSupRef = await db.SupplierRefundReceivables.AsNoTracking()
+                .Where(r => r.TenantId == tenantId && r.LegalEntityId == legalEntityId && r.Status == RefundReceivableStatuses.Open)
+                .Select(r => r.Amount).ToListAsync(ct);
+            reconciliations.Add(BuildRecon(GlMappingPurposes.SupplierAdvances, "Uang Muka & Piutang Pengembalian Pemasok", false,
+                decimal.Round(openSupAdv.Sum() + openSupRef.Sum(), 2, MidpointRounding.AwayFromZero), openSupAdv.Count + openSupRef.Count,
+                "seimbang dengan uang muka pemasok dan piutang pengembalian terbuka."));
+        }
+
+        if (mappings.ContainsKey(GlMappingPurposes.CustomerAdvances))
+        {
+            var openCustAdv = await db.CustomerAdvances.AsNoTracking()
+                .Where(a => a.TenantId == tenantId && a.LegalEntityId == legalEntityId && (a.Status == AdvanceStatuses.Open || a.Status == AdvanceStatuses.PartiallyApplied) && a.RemainingAmount > 0m)
+                .Select(a => a.RemainingAmount).ToListAsync(ct);
+            reconciliations.Add(BuildRecon(GlMappingPurposes.CustomerAdvances, "Uang Muka Pelanggan", true,
+                decimal.Round(openCustAdv.Sum(), 2, MidpointRounding.AwayFromZero), openCustAdv.Count,
+                "seimbang dengan saldo uang muka pelanggan yang belum diaplikasikan."));
+        }
+
         var apAging = ComputeAging(openApRows.Select(x => (x.DueDate, x.RemainingOpenAmount)), asOfDate);
         var arAging = ComputeAging(openArRows.Select(x => (x.DueDate, x.OpenAmount)), asOfDate);
 

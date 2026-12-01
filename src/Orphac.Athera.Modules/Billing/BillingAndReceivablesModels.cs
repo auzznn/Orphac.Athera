@@ -109,7 +109,7 @@ public sealed class CustomerInvoice
 
     private CustomerInvoice() { }
 
-    internal static CustomerInvoice CreateOpening(Guid id, OpeningRun run, OpeningRunLine line, Partner customer, DateTimeOffset nowUtc) =>
+    public static CustomerInvoice CreateOpening(Guid id, OpeningRun run, OpeningRunLine line, Partner customer, DateTimeOffset nowUtc) =>
         new()
         {
             InvoiceId = id, TenantId = run.TenantId, LegalEntityId = run.LegalEntityId,

@@ -449,7 +449,8 @@ internal static class PaymentsAndBankingEndpoints
                             request.ReleaseReference,
                             request.IdempotencyKey,
                             actorId,
-                            DateTimeOffset.UtcNow),
+                            DateTimeOffset.UtcNow,
+                            BankConfirmationDocumentId: request.BankConfirmationDocumentId),
                         innerCt);
 
                     if (!outcome.Succeeded || outcome.Payment is null)

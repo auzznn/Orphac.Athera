@@ -112,6 +112,12 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<PayableSequence> PayableSequences => Set<PayableSequence>();
     public DbSet<InvoiceMatchPolicy> InvoiceMatchPolicies => Set<InvoiceMatchPolicy>();
     public DbSet<SupplierBill> SupplierBills => Set<SupplierBill>();
+    public DbSet<SupplierAdvance> SupplierAdvances => Set<SupplierAdvance>();
+    public DbSet<SupplierAdvanceApplication> SupplierAdvanceApplications => Set<SupplierAdvanceApplication>();
+    public DbSet<SupplierRefundReceivable> SupplierRefundReceivables => Set<SupplierRefundReceivable>();
+    public DbSet<CustomerAdvance> CustomerAdvances => Set<CustomerAdvance>();
+    public DbSet<CustomerAdvanceApplication> CustomerAdvanceApplications => Set<CustomerAdvanceApplication>();
+    public DbSet<ReceivableWriteOff> ReceivableWriteOffs => Set<ReceivableWriteOff>();
     public DbSet<SupplierBillLine> SupplierBillLines => Set<SupplierBillLine>();
     public DbSet<InvoiceMatchEvaluation> InvoiceMatchEvaluations => Set<InvoiceMatchEvaluation>();
     public DbSet<SupplierBillReceiptMatch> SupplierBillReceiptMatches => Set<SupplierBillReceiptMatch>();
@@ -781,6 +787,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.SupplierEligible).HasColumnName("supplier_eligible").IsRequired();
             entity.Property(x => x.CustomerEligible).HasColumnName("customer_eligible").IsRequired();
             entity.Property(x => x.DefaultPaymentTermsDays).HasColumnName("default_payment_terms_days").HasDefaultValue(0).IsRequired();
+            entity.Property(x => x.CreditLimitIdr).HasColumnName("credit_limit_idr").HasColumnType("numeric(18,2)");
             entity.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(300);
             entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
             entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
@@ -3397,11 +3404,184 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.HasOne<GlAccount>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.BdWriteOffAccountId }).HasPrincipalKey(a => new { a.TenantId, a.LegalEntityId, a.AccountId }).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
         });
 
+        builder.Entity<SupplierAdvance>(entity =>
+        {
+            entity.ToTable("supplier_advances", "ap", t =>
+            {
+                t.HasCheckConstraint("ck_supplier_advances_status", "status IN ('SUBMITTED', 'OPEN', 'PARTIALLY_APPLIED', 'APPLIED', 'REFUNDED')");
+                t.HasCheckConstraint("ck_supplier_advances_amounts", "original_amount > 0 AND applied_amount >= 0 AND refunded_amount >= 0 AND remaining_amount >= 0 AND original_amount = applied_amount + refunded_amount + remaining_amount");
+            });
+            entity.HasKey(x => x.AdvanceId);
+            entity.HasAlternateKey(x => new { x.TenantId, x.LegalEntityId, x.AdvanceId });
+            entity.Property(x => x.AdvanceId).HasColumnName("advance_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.AdvanceNumber).HasColumnName("advance_number").HasMaxLength(40).IsRequired();
+            entity.Property(x => x.SupplierPartnerId).HasColumnName("supplier_partner_id").IsRequired();
+            entity.Property(x => x.AdvanceDate).HasColumnName("advance_date").IsRequired();
+            entity.Property(x => x.Reference).HasColumnName("reference").HasMaxLength(100).IsRequired();
+            entity.Property(x => x.OriginalAmount).HasColumnName("original_amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.AppliedAmount).HasColumnName("applied_amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.RefundedAmount).HasColumnName("refunded_amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.RemainingAmount).HasColumnName("remaining_amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.PostingJournalId).HasColumnName("posting_journal_id");
+            entity.Property(x => x.PreparedByUserId).HasColumnName("prepared_by_user_id").IsRequired();
+            entity.Property(x => x.ApprovedByUserId).HasColumnName("approved_by_user_id");
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.ApprovedAtUtc).HasColumnName("approved_at_utc");
+            entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+            entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.AdvanceNumber }).IsUnique();
+        });
+
+        builder.Entity<SupplierAdvanceApplication>(entity =>
+        {
+            entity.ToTable("supplier_advance_applications", "ap", t =>
+            {
+                t.HasCheckConstraint("ck_supplier_adv_apps_kind", "application_kind IN ('APPLY', 'REFUND')");
+                t.HasCheckConstraint("ck_supplier_adv_apps_amount", "amount > 0");
+            });
+            entity.HasKey(x => x.ApplicationId);
+            entity.Property(x => x.ApplicationId).HasColumnName("application_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.AdvanceId).HasColumnName("advance_id").IsRequired();
+            entity.Property(x => x.ApplicationKind).HasColumnName("application_kind").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.PayableItemId).HasColumnName("payable_item_id");
+            entity.Property(x => x.Amount).HasColumnName("amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.PostingDate).HasColumnName("posting_date").IsRequired();
+            entity.Property(x => x.Reference).HasColumnName("reference").HasMaxLength(120).IsRequired();
+            entity.Property(x => x.GlJournalId).HasColumnName("gl_journal_id").IsRequired();
+            entity.Property(x => x.ActorUserId).HasColumnName("actor_user_id").IsRequired();
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.HasOne<SupplierAdvance>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.AdvanceId })
+                .HasPrincipalKey(a => new { a.TenantId, a.LegalEntityId, a.AdvanceId }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<SupplierRefundReceivable>(entity =>
+        {
+            entity.ToTable("supplier_refund_receivables", "ap", t =>
+            {
+                t.HasCheckConstraint("ck_supplier_refund_rec_status", "status IN ('SUBMITTED', 'OPEN', 'SETTLED')");
+                t.HasCheckConstraint("ck_supplier_refund_rec_amount", "amount > 0");
+            });
+            entity.HasKey(x => x.RefundReceivableId);
+            entity.Property(x => x.RefundReceivableId).HasColumnName("refund_receivable_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.ReferenceNumber).HasColumnName("reference_number").HasMaxLength(40).IsRequired();
+            entity.Property(x => x.PayableItemId).HasColumnName("payable_item_id").IsRequired();
+            entity.Property(x => x.SupplierPartnerId).HasColumnName("supplier_partner_id").IsRequired();
+            entity.Property(x => x.CreditAccountId).HasColumnName("credit_account_id").IsRequired();
+            entity.Property(x => x.DepartmentId).HasColumnName("department_id");
+            entity.Property(x => x.Amount).HasColumnName("amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.RequestDate).HasColumnName("request_date").IsRequired();
+            entity.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(300).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.ApprovalJournalId).HasColumnName("approval_journal_id");
+            entity.Property(x => x.SettlementJournalId).HasColumnName("settlement_journal_id");
+            entity.Property(x => x.SettlementBankReference).HasColumnName("settlement_bank_reference").HasMaxLength(120);
+            entity.Property(x => x.PreparedByUserId).HasColumnName("prepared_by_user_id").IsRequired();
+            entity.Property(x => x.ApprovedByUserId).HasColumnName("approved_by_user_id");
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+            entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.ReferenceNumber }).IsUnique();
+        });
+
+        builder.Entity<CustomerAdvance>(entity =>
+        {
+            entity.ToTable("customer_advances", "ar", t =>
+            {
+                t.HasCheckConstraint("ck_customer_advances_status", "status IN ('SUBMITTED', 'OPEN', 'PARTIALLY_APPLIED', 'APPLIED', 'REFUNDED')");
+                t.HasCheckConstraint("ck_customer_advances_amounts", "original_amount > 0 AND applied_amount >= 0 AND refunded_amount >= 0 AND remaining_amount >= 0 AND original_amount = applied_amount + refunded_amount + remaining_amount");
+            });
+            entity.HasKey(x => x.AdvanceId);
+            entity.HasAlternateKey(x => new { x.TenantId, x.LegalEntityId, x.AdvanceId });
+            entity.Property(x => x.AdvanceId).HasColumnName("advance_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.AdvanceNumber).HasColumnName("advance_number").HasMaxLength(40).IsRequired();
+            entity.Property(x => x.CustomerPartnerId).HasColumnName("customer_partner_id").IsRequired();
+            entity.Property(x => x.AdvanceDate).HasColumnName("advance_date").IsRequired();
+            entity.Property(x => x.Reference).HasColumnName("reference").HasMaxLength(100).IsRequired();
+            entity.Property(x => x.OriginalAmount).HasColumnName("original_amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.AppliedAmount).HasColumnName("applied_amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.RefundedAmount).HasColumnName("refunded_amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.RemainingAmount).HasColumnName("remaining_amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.PostingJournalId).HasColumnName("posting_journal_id");
+            entity.Property(x => x.PreparedByUserId).HasColumnName("prepared_by_user_id").IsRequired();
+            entity.Property(x => x.ApprovedByUserId).HasColumnName("approved_by_user_id");
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.ApprovedAtUtc).HasColumnName("approved_at_utc");
+            entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+            entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.AdvanceNumber }).IsUnique();
+        });
+
+        builder.Entity<CustomerAdvanceApplication>(entity =>
+        {
+            entity.ToTable("customer_advance_applications", "ar", t =>
+            {
+                t.HasCheckConstraint("ck_customer_adv_apps_kind", "application_kind IN ('APPLY', 'REFUND')");
+                t.HasCheckConstraint("ck_customer_adv_apps_amount", "amount > 0");
+            });
+            entity.HasKey(x => x.ApplicationId);
+            entity.Property(x => x.ApplicationId).HasColumnName("application_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.AdvanceId).HasColumnName("advance_id").IsRequired();
+            entity.Property(x => x.ApplicationKind).HasColumnName("application_kind").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.ReceivableId).HasColumnName("receivable_id");
+            entity.Property(x => x.Amount).HasColumnName("amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.PostingDate).HasColumnName("posting_date").IsRequired();
+            entity.Property(x => x.Reference).HasColumnName("reference").HasMaxLength(120).IsRequired();
+            entity.Property(x => x.GlJournalId).HasColumnName("gl_journal_id").IsRequired();
+            entity.Property(x => x.ActorUserId).HasColumnName("actor_user_id").IsRequired();
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.HasOne<CustomerAdvance>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.AdvanceId })
+                .HasPrincipalKey(a => new { a.TenantId, a.LegalEntityId, a.AdvanceId }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<ReceivableWriteOff>(entity =>
+        {
+            entity.ToTable("receivable_write_offs", "ar", t =>
+            {
+                t.HasCheckConstraint("ck_receivable_write_offs_status", "status IN ('SUBMITTED', 'POSTED')");
+                t.HasCheckConstraint("ck_receivable_write_offs_amount", "amount > 0");
+            });
+            entity.HasKey(x => x.WriteOffId);
+            entity.Property(x => x.WriteOffId).HasColumnName("write_off_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.WriteOffNumber).HasColumnName("write_off_number").HasMaxLength(40).IsRequired();
+            entity.Property(x => x.ReceivableId).HasColumnName("receivable_id").IsRequired();
+            entity.Property(x => x.CustomerPartnerId).HasColumnName("customer_partner_id").IsRequired();
+            entity.Property(x => x.ExpenseAccountId).HasColumnName("expense_account_id").IsRequired();
+            entity.Property(x => x.DepartmentId).HasColumnName("department_id");
+            entity.Property(x => x.Amount).HasColumnName("amount").HasColumnType("numeric(18,2)").IsRequired();
+            entity.Property(x => x.PostingDate).HasColumnName("posting_date").IsRequired();
+            entity.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(300).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.PostingJournalId).HasColumnName("posting_journal_id");
+            entity.Property(x => x.PreparedByUserId).HasColumnName("prepared_by_user_id").IsRequired();
+            entity.Property(x => x.ApprovedByUserId).HasColumnName("approved_by_user_id");
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.ApprovedAtUtc).HasColumnName("approved_at_utc");
+            entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.WriteOffNumber }).IsUnique();
+        });
+
         builder.Entity<SupplierBill>(entity =>
         {
             entity.ToTable("supplier_bills", "ap", t =>
             {
-                t.HasCheckConstraint("ck_supplier_bills_type", "(bill_type IN ('PO_THREE_WAY_MATCH') AND opening_run_line_id IS NULL AND purchase_order_id IS NOT NULL AND purchase_order_revision_id IS NOT NULL) OR (bill_type = 'OPENING' AND status = 'POSTED' AND opening_run_line_id IS NOT NULL AND purchase_order_id IS NULL AND purchase_order_revision_id IS NULL)");
+                t.HasCheckConstraint("ck_supplier_bills_type",
+                    "(bill_type IN ('PO_THREE_WAY_MATCH') AND opening_run_line_id IS NULL AND purchase_order_id IS NOT NULL AND purchase_order_revision_id IS NOT NULL) " +
+                    "OR (bill_type = 'OPENING' AND status = 'POSTED' AND opening_run_line_id IS NOT NULL AND purchase_order_id IS NULL AND purchase_order_revision_id IS NULL) " +
+                    "OR (bill_type = 'NON_PO_EXPENSE' AND opening_run_line_id IS NULL AND purchase_order_id IS NULL AND expense_account_id IS NOT NULL AND evidence_document_id IS NOT NULL AND ABS(header_rounding_amount) <= 1000)");
                 t.HasCheckConstraint("ck_supplier_bills_status", "status IN ('DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'POSTED', 'CANCELLED')");
                 t.HasCheckConstraint("ck_supplier_bills_match_status", "(match_status = 'OPENING' AND bill_type = 'OPENING') OR match_status IN ('MATCHED', 'WITHIN_TOLERANCE', 'APPROVAL_REQUIRED', 'POSTING_BLOCKED')");
                 t.HasCheckConstraint("ck_supplier_bills_pay_block", "payment_block_status IN ('NONE', 'PAYMENT_BLOCKED', 'RELEASED')");
@@ -3410,6 +3590,12 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             });
 
             entity.Property(x => x.OpeningRunLineId).HasColumnName("opening_run_line_id");
+            entity.Property(x => x.ExpenseAccountId).HasColumnName("expense_account_id");
+            entity.Property(x => x.DepartmentId).HasColumnName("department_id");
+            entity.Property(x => x.BranchId).HasColumnName("branch_id");
+            entity.Property(x => x.ProjectId).HasColumnName("project_id");
+            entity.Property(x => x.EvidenceDocumentId).HasColumnName("evidence_document_id");
+            entity.Property(x => x.HeaderRoundingAmount).HasColumnName("header_rounding_amount").HasColumnType("numeric(18,4)").HasDefaultValue(0m).IsRequired();
             entity.HasIndex(x => x.OpeningRunLineId).IsUnique();
             entity.HasOne<OpeningRunLine>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.OpeningRunLineId })
                 .HasPrincipalKey(x => new { x.TenantId, x.LegalEntityId, x.LineId }).OnDelete(DeleteBehavior.Restrict);
@@ -4197,6 +4383,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.LatestInstructionId).HasColumnName("latest_instruction_id");
             entity.Property(x => x.LatestInstructionCode).HasColumnName("latest_instruction_code").HasMaxLength(40);
             entity.Property(x => x.ReleaseReference).HasColumnName("release_reference").HasMaxLength(120);
+            entity.Property(x => x.BankConfirmationDocumentId).HasColumnName("bank_confirmation_document_id");
             entity.Property(x => x.ReleaseIdempotencyKey).HasColumnName("release_idempotency_key").HasMaxLength(80);
             entity.Property(x => x.ReleaseJournalId).HasColumnName("release_journal_id");
             entity.Property(x => x.RejectionReversalJournalId).HasColumnName("rejection_reversal_journal_id");

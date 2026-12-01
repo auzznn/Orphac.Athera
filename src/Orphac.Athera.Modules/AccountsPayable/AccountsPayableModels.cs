@@ -274,6 +274,12 @@ public sealed class SupplierBill
 {
     public Guid SupplierBillId { get; private set; }
     public Guid? OpeningRunLineId { get; private set; }
+    public Guid? ExpenseAccountId { get; private set; }
+    public Guid? DepartmentId { get; private set; }
+    public Guid? BranchId { get; private set; }
+    public Guid? ProjectId { get; private set; }
+    public Guid? EvidenceDocumentId { get; private set; }
+    public decimal HeaderRoundingAmount { get; private set; }
     public Guid TenantId { get; private set; }
     public Guid LegalEntityId { get; private set; }
     public string DraftCode { get; private set; } = string.Empty;
@@ -343,6 +349,108 @@ public sealed class SupplierBill
             CreatedByUserId = run.CreatedByUserId, CreatedAtUtc = run.CreatedAtUtc, SubmittedByUserId = run.SubmittedByUserId,
             SubmittedAtUtc = run.SubmittedAtUtc, ApprovedByUserId = approver, ApprovedAtUtc = nowUtc, UpdatedAtUtc = nowUtc, Version = 1
         };
+
+    public const decimal MaxHeaderRoundingIdr = 1_000m;
+
+    public static SupplierBill CreateNonPoExpense(
+        Guid billId,
+        Guid tenantId,
+        Guid legalEntityId,
+        string draftCode,
+        Partner supplier,
+        string supplierInvoiceNumber,
+        DateOnly invoiceDate,
+        DateOnly dueDate,
+        Guid expenseAccountId,
+        Guid departmentId,
+        Guid? branchId,
+        Guid? projectId,
+        Guid evidenceDocumentId,
+        decimal expenseSubtotal,
+        decimal headerRoundingAmount,
+        string? notes,
+        Guid actorUserId,
+        DateTimeOffset nowUtc)
+    {
+        GuardValidation.RequireNonEmptyGuid(billId, nameof(billId));
+        GuardValidation.RequireNonEmptyGuid(tenantId, nameof(tenantId));
+        GuardValidation.RequireNonEmptyGuid(legalEntityId, nameof(legalEntityId));
+        GuardValidation.RequireNonEmptyGuid(expenseAccountId, nameof(expenseAccountId));
+        GuardValidation.RequireNonEmptyGuid(departmentId, nameof(departmentId));
+        GuardValidation.RequireNonEmptyGuid(evidenceDocumentId, nameof(evidenceDocumentId));
+        GuardValidation.RequireNonEmptyGuid(actorUserId, nameof(actorUserId));
+        ArgumentNullException.ThrowIfNull(supplier);
+        if (dueDate < invoiceDate) throw new ArgumentException("DueDate cannot precede InvoiceDate.", nameof(dueDate));
+
+        var sub = decimal.Round(expenseSubtotal, 2, MidpointRounding.AwayFromZero);
+        var rounding = decimal.Round(headerRoundingAmount, 2, MidpointRounding.AwayFromZero);
+        if (sub <= 0m) throw new ArgumentOutOfRangeException(nameof(expenseSubtotal), "Expense subtotal must be positive.");
+        if (Math.Abs(rounding) > MaxHeaderRoundingIdr)
+        {
+            throw new InvalidOperationException($"rounding_exceeds_policy_limit: Header rounding ({rounding:F2} IDR) exceeds the Rp 1,000 policy limit (OD-03).");
+        }
+
+        var gross = decimal.Round(sub + rounding, 2, MidpointRounding.AwayFromZero);
+        if (gross <= 0m) throw new ArgumentOutOfRangeException(nameof(headerRoundingAmount), "Resulting gross total must be positive.");
+
+        return new SupplierBill
+        {
+            SupplierBillId = billId,
+            TenantId = tenantId,
+            LegalEntityId = legalEntityId,
+            BillType = SupplierBillTypes.NonPoExpense,
+            DraftCode = GuardValidation.RequireCode(draftCode, nameof(draftCode), 40),
+            SupplierPartnerId = supplier.PartnerId,
+            SupplierCodeSnapshot = supplier.PartnerCode,
+            SupplierLegalNameSnapshot = supplier.LegalName,
+            SupplierNpwpSnapshot = supplier.TaxRegistrationNpwp,
+            SupplierInvoiceNumber = GuardValidation.RequireName(supplierInvoiceNumber, nameof(supplierInvoiceNumber), 64),
+            InvoiceDate = invoiceDate,
+            DueDate = dueDate,
+            CurrencyCode = "IDR",
+            ExpenseAccountId = expenseAccountId,
+            DepartmentId = departmentId,
+            BranchId = branchId,
+            ProjectId = projectId,
+            EvidenceDocumentId = evidenceDocumentId,
+            HeaderRoundingAmount = rounding,
+            LinesNetSubtotal = sub,
+            DeclaredGrossAmount = gross,
+            ComputedGrossTotal = gross,
+            NetPayableAmount = gross,
+            Status = SupplierBillStatuses.PendingApproval,
+            MatchStatus = InvoiceMatchStatuses.ApprovalRequired,
+            ApprovalPolicyCode = ApPolicyDefaults.SupplierBillApprovalPolicyCode,
+            Notes = GuardValidation.NormalizeOptional(notes, 400, nameof(notes)),
+            CreatedByUserId = actorUserId,
+            CreatedAtUtc = nowUtc,
+            SubmittedByUserId = actorUserId,
+            SubmittedAtUtc = nowUtc,
+            UpdatedAtUtc = nowUtc,
+            Version = 1L
+        };
+    }
+
+    public void ApproveAndMarkNonPoPosted(string billNumber, string idempotencyKey, Guid journalId, Guid approverUserId, DateTimeOffset nowUtc)
+    {
+        if (BillType != SupplierBillTypes.NonPoExpense)
+            throw new InvalidOperationException("bill_not_non_po_expense: Only NON_PO_EXPENSE bills use this posting path.");
+        if (Status != SupplierBillStatuses.PendingApproval)
+            throw new InvalidOperationException($"bill_not_pending_approval: Bill is '{Status}'.");
+        if (approverUserId == CreatedByUserId || approverUserId == SubmittedByUserId)
+            throw new InvalidOperationException("four_eyes_violation: Approver must differ from preparer (OD-02/OD-08).");
+
+        BillNumber = GuardValidation.RequireCode(billNumber, nameof(billNumber), 40);
+        PostIdempotencyKey = GuardValidation.RequireName(idempotencyKey, nameof(idempotencyKey), 80);
+        PostedJournalId = GuardValidation.RequireNonEmptyGuid(journalId, nameof(journalId));
+        ApprovedByUserId = approverUserId;
+        ApprovedAtUtc = nowUtc;
+        PostedByUserId = approverUserId;
+        PostedAtUtc = nowUtc;
+        Status = SupplierBillStatuses.Posted;
+        UpdatedAtUtc = nowUtc;
+        Version++;
+    }
 
     public static SupplierBill CreateDraft(
         Guid supplierBillId,

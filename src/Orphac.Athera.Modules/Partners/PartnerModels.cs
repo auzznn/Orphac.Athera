@@ -230,9 +230,25 @@ public sealed class PartnerEntityProfile
     public bool SupplierEligible { get; private set; }
     public bool CustomerEligible { get; private set; }
     public int DefaultPaymentTermsDays { get; private set; }
+    public decimal? CreditLimitIdr { get; private set; }
     public string? Notes { get; private set; }
     public DateTimeOffset UpdatedAtUtc { get; private set; }
     public long Version { get; private set; }
+
+    public void SetCreditLimit(decimal? creditLimitIdr, DateTimeOffset nowUtc)
+    {
+        if (creditLimitIdr.HasValue)
+        {
+            if (creditLimitIdr.Value < 0m || decimal.Round(creditLimitIdr.Value, 2, MidpointRounding.AwayFromZero) != creditLimitIdr.Value)
+            {
+                throw new ArgumentOutOfRangeException(nameof(creditLimitIdr), "credit_limit_invalid: Credit limit must be non-negative with at most 2 decimals.");
+            }
+        }
+
+        CreditLimitIdr = creditLimitIdr;
+        UpdatedAtUtc = nowUtc;
+        Version++;
+    }
 
     private PartnerEntityProfile()
     {

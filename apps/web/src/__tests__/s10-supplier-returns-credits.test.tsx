@@ -512,6 +512,7 @@ vi.mock("@/components/AppShell", () => ({
 }));
 
 vi.mock("@/lib/api/client", () => ({
+  apArCompletenessApi: () => ({ listSupplierAdvances: async () => [], listRefundReceivables: async () => [], listCustomerAdvances: async () => [], listWriteOffs: async () => [] }),
   fetchEntityWorkspaceDetail: async (): Promise<EntityWorkspaceDetailResponse> => ({
     tenant: { tenantId: TENANT_ID, code: "NUSA", name: "PT Nusantara Niaga Utama", status: "ACTIVE" },
     entity: {

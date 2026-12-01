@@ -48,6 +48,7 @@ public sealed class SupplierPayment
     public Guid? LatestInstructionId { get; private set; }
     public string? LatestInstructionCode { get; private set; }
     public string? ReleaseReference { get; private set; }
+    public Guid? BankConfirmationDocumentId { get; private set; }
     public string? ReleaseIdempotencyKey { get; private set; }
     public Guid? ReleaseJournalId { get; private set; }
     public Guid? RejectionReversalJournalId { get; private set; }
@@ -205,7 +206,8 @@ public sealed class SupplierPayment
         string releaseIdempotencyKey,
         Guid releaseJournalId,
         Guid actorUserId,
-        DateTimeOffset nowUtc)
+        DateTimeOffset nowUtc,
+        Guid? bankConfirmationDocumentId = null)
     {
         GuardValidation.RequireNonEmptyGuid(actorUserId, nameof(actorUserId));
         GuardValidation.RequireNonEmptyGuid(releaseJournalId, nameof(releaseJournalId));
@@ -222,6 +224,7 @@ public sealed class SupplierPayment
 
         PaymentNumber = GuardValidation.RequireCode(paymentNumber, nameof(paymentNumber), 40);
         ReleaseReference = GuardValidation.RequireName(releaseReference, nameof(releaseReference), 120);
+        BankConfirmationDocumentId = bankConfirmationDocumentId;
         ReleaseIdempotencyKey = GuardValidation.RequireName(releaseIdempotencyKey, nameof(releaseIdempotencyKey), 80);
         ReleaseJournalId = releaseJournalId;
         ReleasedByUserId = actorUserId;

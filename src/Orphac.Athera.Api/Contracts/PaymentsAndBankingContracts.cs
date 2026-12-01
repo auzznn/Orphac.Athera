@@ -42,7 +42,8 @@ public sealed record SimulatePaymentInstructionRequest(
 public sealed record ReleaseSupplierPaymentRequest(
     DateOnly PostingDate,
     string ReleaseReference,
-    string IdempotencyKey);
+    string IdempotencyKey,
+    Guid? BankConfirmationDocumentId = null);
 
 public sealed record RejectReleasedPaymentRequest(
     DateOnly ReversalPostingDate,

@@ -2692,6 +2692,278 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payables/expense-bills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreateNonPoExpenseBill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payables/expense-bills/{billId}/approve-post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApproveAndPostNonPoExpenseBill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payables/advances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListSupplierAdvances"];
+        put?: never;
+        post: operations["CreateSupplierAdvance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payables/advances/{advanceId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApproveSupplierAdvance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payables/advances/{advanceId}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApplySupplierAdvance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payables/advances/{advanceId}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RefundSupplierAdvance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payables/refund-receivables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListSupplierRefundReceivables"];
+        put?: never;
+        post: operations["CreateSupplierRefundReceivable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payables/refund-receivables/{refundId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApproveSupplierRefundReceivable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payables/refund-receivables/{refundId}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SettleSupplierRefundReceivable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/receivables/advances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListCustomerAdvances"];
+        put?: never;
+        post: operations["CreateCustomerAdvance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/receivables/advances/{advanceId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApproveCustomerAdvance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/receivables/advances/{advanceId}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApplyCustomerAdvance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/receivables/advances/{advanceId}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RefundCustomerAdvance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/receivables/write-offs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListReceivableWriteOffs"];
+        put?: never;
+        post: operations["CreateReceivableWriteOff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/receivables/write-offs/{writeOffId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApproveReceivableWriteOff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/receivables/customers/{partnerId}/credit-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetCustomerCreditLimit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/receivables/customers/{partnerId}/credit-exposure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCustomerCreditExposure"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/overview": {
         parameters: {
             query?: never;
@@ -3164,6 +3436,15 @@ export interface components {
         AllocateCustomerReceiptRequest: {
             allocations: components["schemas"]["ReceiptAllocationLineRequest"][];
         };
+        ApplyAdvanceRequest: {
+            /** Format: uuid */
+            targetId: string;
+            /** Format: double */
+            amount: number | string;
+            /** Format: date */
+            postingDate: string;
+            reference: string;
+        };
         ApprovalCaseDto: {
             /** Format: uuid */
             caseId: string;
@@ -3207,6 +3488,10 @@ export interface components {
             requiresFourEyes: boolean;
             requiresApproverMfa: boolean;
             isActive: boolean;
+        };
+        ApproveNonPoExpenseBillRequest: {
+            /** Format: date */
+            postingDate: string;
         };
         ArAgingCustomerRowDto: {
             /** Format: uuid */
@@ -3713,6 +3998,15 @@ export interface components {
             /** Format: date-time */
             capturedAtUtc: string;
         };
+        CreateAdvanceRequest: {
+            /** Format: uuid */
+            partnerId: string;
+            /** Format: date */
+            advanceDate: string;
+            reference: string;
+            /** Format: double */
+            amount: number | string;
+        };
         CreateApprovalCaseRequest: {
             policyCode: string;
             targetPermissionCode: string;
@@ -3832,6 +4126,30 @@ export interface components {
             entityScopeMode: string;
             lotTrackingPolicy?: null | string;
         };
+        CreateNonPoExpenseBillRequest: {
+            /** Format: uuid */
+            supplierPartnerId: string;
+            supplierInvoiceNumber: string;
+            /** Format: date */
+            invoiceDate: string;
+            /** Format: date */
+            dueDate: string;
+            /** Format: uuid */
+            expenseAccountId: string;
+            /** Format: uuid */
+            departmentId: string;
+            /** Format: uuid */
+            branchId: null | string;
+            /** Format: uuid */
+            projectId: null | string;
+            /** Format: uuid */
+            evidenceDocumentId: string;
+            /** Format: double */
+            expenseSubtotal: number | string;
+            /** Format: double */
+            headerRoundingAmount: number | string;
+            notes: null | string;
+        };
         CreateOperationalIssueRequest: {
             /** Format: uuid */
             itemId: string;
@@ -3890,6 +4208,19 @@ export interface components {
             tolerancePolicyId: null | string;
             notes: null | string;
             lines: components["schemas"]["PoLineInputDto"][];
+        };
+        CreateReceivableWriteOffRequest: {
+            /** Format: uuid */
+            receivableId: string;
+            /** Format: uuid */
+            expenseAccountId: string;
+            /** Format: uuid */
+            departmentId: null | string;
+            /** Format: double */
+            amount: number | string;
+            /** Format: date */
+            postingDate: string;
+            reason: string;
         };
         CreateSalesOrderRequest: {
             /** Format: uuid */
@@ -3960,6 +4291,19 @@ export interface components {
             paymentDate: string;
             notes: null | string;
             allocations: components["schemas"]["PaymentAllocationInputRequest"][];
+        };
+        CreateSupplierRefundReceivableRequest: {
+            /** Format: uuid */
+            payableItemId: string;
+            /** Format: uuid */
+            creditAccountId: string;
+            /** Format: uuid */
+            departmentId: null | string;
+            /** Format: double */
+            amount: number | string;
+            /** Format: date */
+            requestDate: string;
+            reason: string;
         };
         CreateSupplierReturnRequest: {
             returnCaseType: string;
@@ -4035,6 +4379,56 @@ export interface components {
             authorizedWorkspaceCount: number | string;
             mfaEnabled: boolean;
             canUseDevConsole?: null | boolean;
+        };
+        CustomerAdvance: {
+            /** Format: uuid */
+            advanceId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            advanceNumber?: string;
+            /** Format: uuid */
+            customerPartnerId?: string;
+            /** Format: date */
+            advanceDate?: string;
+            reference?: string;
+            /** Format: double */
+            originalAmount?: number | string;
+            /** Format: double */
+            appliedAmount?: number | string;
+            /** Format: double */
+            refundedAmount?: number | string;
+            /** Format: double */
+            remainingAmount?: number | string;
+            status?: string;
+            /** Format: uuid */
+            postingJournalId?: null | string;
+            /** Format: uuid */
+            preparedByUserId?: string;
+            /** Format: uuid */
+            approvedByUserId?: null | string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+            /** Format: date-time */
+            approvedAtUtc?: null | string;
+            /** Format: date-time */
+            updatedAtUtc?: string;
+            /** Format: int64 */
+            version?: number | string;
+        };
+        CustomerCreditExposure: {
+            /** Format: uuid */
+            partnerId: string;
+            /** Format: double */
+            creditLimitIdr: null | number | string;
+            /** Format: double */
+            openReceivablesIdr: number | string;
+            /** Format: double */
+            openSalesOrdersIdr: number | string;
+            /** Format: double */
+            totalExposureIdr: number | string;
+            exceedsLimit: boolean;
         };
         CustomerInvoiceDto: {
             /** Format: uuid */
@@ -5669,6 +6063,10 @@ export interface components {
             permitted: boolean;
             requiredPermission: null | string;
         };
+        NonPoExpenseBillResponse: {
+            bill: components["schemas"]["SupplierBill"];
+            payable: null | components["schemas"]["PayableItem"];
+        };
         OpeningChoice: {
             /** Format: uuid */
             id: string;
@@ -5992,6 +6390,52 @@ export interface components {
         PasswordChangeRequest: {
             currentPassword: string;
             newPassword: string;
+        };
+        PayableItem: {
+            /** Format: uuid */
+            payableItemId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            payableNumber?: string;
+            /** Format: uuid */
+            supplierBillId?: string;
+            /** Format: uuid */
+            supplierPartnerId?: string;
+            supplierCodeSnapshot?: string;
+            supplierLegalNameSnapshot?: string;
+            supplierInvoiceNumber?: string;
+            /** Format: uuid */
+            glJournalId?: string;
+            currencyCode?: string;
+            /** Format: date */
+            postingDate?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: double */
+            grossBillAmount?: number | string;
+            /** Format: double */
+            withholdingTaxAmount?: number | string;
+            /** Format: double */
+            netPayableAmount?: number | string;
+            /** Format: double */
+            paidAmount?: number | string;
+            /** Format: double */
+            creditedAmount?: number | string;
+            /** Format: double */
+            remainingOpenAmount?: number | string;
+            status?: string;
+            paymentBlockStatus?: string;
+            paymentBlockReason?: null | string;
+            /** Format: uuid */
+            createdByUserId?: string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+            /** Format: date-time */
+            updatedAtUtc?: string;
+            /** Format: int64 */
+            version?: number | string;
         };
         PayableItemDto: {
             /** Format: uuid */
@@ -6867,6 +7311,41 @@ export interface components {
             openReceivables: components["schemas"]["CustomerReceivableDto"][];
             receipts: components["schemas"]["CustomerReceiptDto"][];
         };
+        ReceivableWriteOff: {
+            /** Format: uuid */
+            writeOffId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            writeOffNumber?: string;
+            /** Format: uuid */
+            receivableId?: string;
+            /** Format: uuid */
+            customerPartnerId?: string;
+            /** Format: uuid */
+            expenseAccountId?: string;
+            /** Format: uuid */
+            departmentId?: null | string;
+            /** Format: double */
+            amount?: number | string;
+            /** Format: date */
+            postingDate?: string;
+            reason?: string;
+            status?: string;
+            /** Format: uuid */
+            postingJournalId?: null | string;
+            /** Format: uuid */
+            preparedByUserId?: string;
+            /** Format: uuid */
+            approvedByUserId?: null | string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+            /** Format: date-time */
+            approvedAtUtc?: null | string;
+            /** Format: int64 */
+            version?: number | string;
+        };
         ReceiveReplacementRequest: {
             /** Format: uuid */
             receivedUomId: string;
@@ -6942,6 +7421,13 @@ export interface components {
         RecoveryCodesResponse: {
             codes: string[];
         };
+        RefundAdvanceRequest: {
+            /** Format: double */
+            amount: number | string;
+            /** Format: date */
+            postingDate: string;
+            reference: string;
+        };
         RejectReleasedPaymentRequest: {
             /** Format: date */
             reversalPostingDate: string;
@@ -6960,6 +7446,8 @@ export interface components {
             postingDate: string;
             releaseReference: string;
             idempotencyKey: string;
+            /** Format: uuid */
+            bankConfirmationDocumentId?: null | string;
         };
         ReopenFiscalYearRequest: {
             reason: null | string;
@@ -7549,10 +8037,19 @@ export interface components {
         SecurityEventListResponse: {
             events: components["schemas"]["SecurityEventItemResponse"][];
         };
+        SetCustomerCreditLimitRequest: {
+            /** Format: double */
+            creditLimitIdr: null | number | string;
+        };
         SetPeriodSoftLocksRequest: {
             apLocked: boolean;
             arLocked: boolean;
             allLocked: boolean;
+        };
+        SettleRefundReceivableRequest: {
+            /** Format: date */
+            postingDate: string;
+            bankReference: string;
         };
         SimulatePaymentInstructionRequest: {
             formatCode: null | string;
@@ -7827,6 +8324,140 @@ export interface components {
         };
         SubmitPoRevisionRequest: {
             poNumberOverride: null | string;
+        };
+        SupplierAdvance: {
+            /** Format: uuid */
+            advanceId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            advanceNumber?: string;
+            /** Format: uuid */
+            supplierPartnerId?: string;
+            /** Format: date */
+            advanceDate?: string;
+            reference?: string;
+            /** Format: double */
+            originalAmount?: number | string;
+            /** Format: double */
+            appliedAmount?: number | string;
+            /** Format: double */
+            refundedAmount?: number | string;
+            /** Format: double */
+            remainingAmount?: number | string;
+            status?: string;
+            /** Format: uuid */
+            postingJournalId?: null | string;
+            /** Format: uuid */
+            preparedByUserId?: string;
+            /** Format: uuid */
+            approvedByUserId?: null | string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+            /** Format: date-time */
+            approvedAtUtc?: null | string;
+            /** Format: date-time */
+            updatedAtUtc?: string;
+            /** Format: int64 */
+            version?: number | string;
+        };
+        SupplierBill: {
+            /** Format: uuid */
+            supplierBillId?: string;
+            /** Format: uuid */
+            openingRunLineId?: null | string;
+            /** Format: uuid */
+            expenseAccountId?: null | string;
+            /** Format: uuid */
+            departmentId?: null | string;
+            /** Format: uuid */
+            branchId?: null | string;
+            /** Format: uuid */
+            projectId?: null | string;
+            /** Format: uuid */
+            evidenceDocumentId?: null | string;
+            /** Format: double */
+            headerRoundingAmount?: number | string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            draftCode?: string;
+            billNumber?: null | string;
+            billType?: string;
+            /** Format: uuid */
+            purchaseOrderId?: null | string;
+            /** Format: uuid */
+            purchaseOrderRevisionId?: null | string;
+            poNumberSnapshot?: string;
+            /** Format: uuid */
+            supplierPartnerId?: string;
+            supplierCodeSnapshot?: string;
+            supplierLegalNameSnapshot?: string;
+            supplierNpwpSnapshot?: null | string;
+            supplierInvoiceNumber?: string;
+            taxInvoiceNumber?: null | string;
+            withholdingSlipReference?: null | string;
+            /** Format: date */
+            invoiceDate?: string;
+            /** Format: date */
+            dueDate?: string;
+            currencyCode?: string;
+            /** Format: double */
+            declaredGrossAmount?: number | string;
+            /** Format: double */
+            linesNetSubtotal?: number | string;
+            /** Format: double */
+            totalGrniClearAmount?: number | string;
+            /** Format: double */
+            totalPriceVarianceAmount?: number | string;
+            /** Format: double */
+            totalInventoryAdjAmount?: number | string;
+            /** Format: double */
+            totalPnlVarianceAmount?: number | string;
+            /** Format: double */
+            totalBdWriteOffAmount?: number | string;
+            /** Format: double */
+            ppnTaxTotal?: number | string;
+            /** Format: double */
+            withholdingTaxTotal?: number | string;
+            /** Format: double */
+            computedGrossTotal?: number | string;
+            /** Format: double */
+            netPayableAmount?: number | string;
+            status?: string;
+            matchStatus?: string;
+            paymentBlockStatus?: string;
+            paymentBlockReason?: null | string;
+            approvalPolicyCode?: string;
+            lastApprovalDecision?: null | string;
+            lastRejectionReason?: null | string;
+            /** Format: uuid */
+            submittedByUserId?: null | string;
+            /** Format: date-time */
+            submittedAtUtc?: null | string;
+            /** Format: uuid */
+            approvedByUserId?: null | string;
+            /** Format: date-time */
+            approvedAtUtc?: null | string;
+            varianceApproved?: boolean;
+            /** Format: uuid */
+            postedByUserId?: null | string;
+            /** Format: date-time */
+            postedAtUtc?: null | string;
+            /** Format: uuid */
+            postedJournalId?: null | string;
+            postIdempotencyKey?: null | string;
+            notes?: null | string;
+            /** Format: uuid */
+            createdByUserId?: string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+            /** Format: date-time */
+            updatedAtUtc?: string;
+            /** Format: int64 */
+            version?: number | string;
         };
         SupplierBillDetailResponse: {
             bill: components["schemas"]["SupplierBillSummaryDto"];
@@ -8103,6 +8734,44 @@ export interface components {
             createdAtUtc: string;
             /** Format: date-time */
             updatedAtUtc: string;
+        };
+        SupplierRefundReceivable: {
+            /** Format: uuid */
+            refundReceivableId?: string;
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            legalEntityId?: string;
+            referenceNumber?: string;
+            /** Format: uuid */
+            payableItemId?: string;
+            /** Format: uuid */
+            supplierPartnerId?: string;
+            /** Format: uuid */
+            creditAccountId?: string;
+            /** Format: uuid */
+            departmentId?: null | string;
+            /** Format: double */
+            amount?: number | string;
+            /** Format: date */
+            requestDate?: string;
+            reason?: string;
+            status?: string;
+            /** Format: uuid */
+            approvalJournalId?: null | string;
+            /** Format: uuid */
+            settlementJournalId?: null | string;
+            settlementBankReference?: null | string;
+            /** Format: uuid */
+            preparedByUserId?: string;
+            /** Format: uuid */
+            approvedByUserId?: null | string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+            /** Format: date-time */
+            updatedAtUtc?: string;
+            /** Format: int64 */
+            version?: number | string;
         };
         SupplierReturnDetailResponse: {
             returnHeader: components["schemas"]["SupplierReturnSummaryDto"];
@@ -19244,6 +19913,553 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    CreateNonPoExpenseBill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateNonPoExpenseBillRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NonPoExpenseBillResponse"];
+                };
+            };
+        };
+    };
+    ApproveAndPostNonPoExpenseBill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                billId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveNonPoExpenseBillRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NonPoExpenseBillResponse"];
+                };
+            };
+        };
+    };
+    ListSupplierAdvances: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierAdvance"][];
+                };
+            };
+        };
+    };
+    CreateSupplierAdvance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAdvanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierAdvance"];
+                };
+            };
+        };
+    };
+    ApproveSupplierAdvance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                advanceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierAdvance"];
+                };
+            };
+        };
+    };
+    ApplySupplierAdvance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                advanceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyAdvanceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierAdvance"];
+                };
+            };
+        };
+    };
+    RefundSupplierAdvance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                advanceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundAdvanceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierAdvance"];
+                };
+            };
+        };
+    };
+    ListSupplierRefundReceivables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierRefundReceivable"][];
+                };
+            };
+        };
+    };
+    CreateSupplierRefundReceivable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSupplierRefundReceivableRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierRefundReceivable"];
+                };
+            };
+        };
+    };
+    ApproveSupplierRefundReceivable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveNonPoExpenseBillRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierRefundReceivable"];
+                };
+            };
+        };
+    };
+    SettleSupplierRefundReceivable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettleRefundReceivableRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierRefundReceivable"];
+                };
+            };
+        };
+    };
+    ListCustomerAdvances: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAdvance"][];
+                };
+            };
+        };
+    };
+    CreateCustomerAdvance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAdvanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAdvance"];
+                };
+            };
+        };
+    };
+    ApproveCustomerAdvance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                advanceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAdvance"];
+                };
+            };
+        };
+    };
+    ApplyCustomerAdvance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                advanceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyAdvanceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAdvance"];
+                };
+            };
+        };
+    };
+    RefundCustomerAdvance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                advanceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundAdvanceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAdvance"];
+                };
+            };
+        };
+    };
+    ListReceivableWriteOffs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivableWriteOff"][];
+                };
+            };
+        };
+    };
+    CreateReceivableWriteOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReceivableWriteOffRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivableWriteOff"];
+                };
+            };
+        };
+    };
+    ApproveReceivableWriteOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                writeOffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivableWriteOff"];
+                };
+            };
+        };
+    };
+    SetCustomerCreditLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                partnerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCustomerCreditLimitRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerCreditExposure"];
+                };
+            };
+        };
+    };
+    GetCustomerCreditExposure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                partnerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerCreditExposure"];
+                };
             };
         };
     };
