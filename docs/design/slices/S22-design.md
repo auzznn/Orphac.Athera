@@ -105,4 +105,11 @@ NOT DONE (in rough dependency order):
 7. Demo seed: a second demo entity in CUTOVER mid-opening for UAT (`operationalStatus: EntityOperationalStatuses.Cutover` in `LegalEntity.Create`).
 8. Backend tests (PG): lifecycle, four-eyes, GL area happy path, cutover kernel refusal, go-live blocked/pass, attestation, RLS negatives, M26 round trip.
 9. Web UI tab + vitest + e2e.
-10. Evidence, state, commit. Nothing is committed yet; tree has only S22 files.
+10. Evidence, state, commit. Backbone committed as wip `4c909c3`.
+
+### Key implementation pointers (researched, do not re-read blindly)
+
+- Invoice posting: `BillingAndReceivablesCoordinator` line ~279 `CustomerInvoice.CreateDraft(...)` — 28 positional args incl. invoice number, doc type, SO lineage, customer snapshots, totals, tax snapshot, idempotency key. Posting at line ~529 posts journal then line ~559 `CustomerReceivable.Create(...)` with the journal id. Opening AR: reuse `CreateDraft` with a sentinel empty-line shape, or better add a dedicated `CustomerInvoice.CreateOpening` factory + relax `sales_order_id` nullability in M27 and skip line rows entirely (posting totals come from header amounts, verify before assuming). Posting must bypass revenue/tax lines: write a dedicated opening posting path (Dr AR-control per mapping / Cr 3300), not the normal billing poster. Receivable number comes from `ReceivableSequence` — reuse the same sequence helper.
+- Supplier bills mirror invoices in `AccountsPayable/SupplierBillCoordinator.cs`; opening bills shortcut straight to POSTED because the run approval IS the four-eyes — check what payables record payment release consumes (1:1 with bill?).
+- Inventory: `InventoryValuationService.PostAcceptedStockAndValuationAsync` (line ~363) is the valued-acceptance path that creates pool+stock+journal atomically — read it before writing opening inventory; opening needs the same pool/stock rows but journal Dr Inventory/Cr 3300 instead of GRNI. `EnsureAndLockItemTargetsAsync` (line ~272) creates/locks per-item-per-warehouse targets.
+- GRNI subledger: no dedicated open-GRNI table found in models by quick grep — check how close-reconciliation computes GRNI subledger balance (`BuildSnapshotAsync` in AccountingReportsService line ~326 area) to learn what "open GRNI" records actually are before designing synthetic receipts.
