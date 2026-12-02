@@ -128,3 +128,9 @@ Delegated rulings under the Product Owner's CFO and Senior System Engineer autho
 - **Book scope:** Retain the existing commercial ledger as the default book and add user-created adjustment-only books for fiscal corrections. Each adjustment book belongs to one tenant/legal entity, uses the entity chart of accounts and currency, and permits only balanced manual journals and linked manual reversals. Full parallel operational books, alternate charts, tax books, and separate subledgers are outside S37 and are not implied by this ruling.
 - **Book periods and close:** Every adjustment book has independently controlled OPEN/CLOSED status for each entity financial period. The commercial period supplies calendar dates only: an open adjustment-book period can receive fiscal corrections after commercial close, without reopening the commercial period or changing its ledger or reports. Closing or reopening a book period never changes the commercial period or another book. Close blocks later postings atomically; both transitions require a reason, recent authentication and the existing independent approval permission.
 - **Audit and correction:** Book identity is part of the immutable journal/request snapshot, idempotency payload and displayed audit record. Existing journals remain commercial-book records. Posted adjustment journals are immutable and corrected with linked reversals in the same book; tax and statutory treatment is not inferred.
+
+## 13. S38 statutory control
+
+Delegated under the Product Owner's CFO and Senior System Engineer authorization; not an Owner or advisor signature.
+
+- **Control accounts:** Protect GL accounts assigned to a tax-purpose mapping or used by a configured tax code against new standard manual journals in all books. A historical journal can still be corrected with its exact linked reversal. Tax activity belongs in the source workflows so the statutory register can trace it; S40 owns the separate bank restriction.

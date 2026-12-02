@@ -206,6 +206,8 @@ public static class GlMappingPurposes
         IntercompanyDueTo
     ];
 
+    public static readonly IReadOnlyList<string> TaxControl = [PpnInputTax, PpnOutputTax, PphWithholdingPayable];
+
     public static string Normalize(string? raw)
     {
         var value = raw?.Trim().ToUpperInvariant() ?? string.Empty;

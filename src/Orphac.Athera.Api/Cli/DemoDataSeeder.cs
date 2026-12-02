@@ -1143,7 +1143,7 @@ public static partial class DemoDataSeeder
                 tenantId,
                 entityId,
                 code,
-                name,
+                $"{name} (sample — not tax advice)",
                 family,
                 direction,
                 treatment,
@@ -1156,7 +1156,7 @@ public static partial class DemoDataSeeder
                 effectiveFrom,
                 null,
                 TaxReviewStatuses.UnreviewedConfigurable,
-                note,
+                $"Sample — not tax advice. {note}",
                 nowUtc));
             await db.SaveChangesAsync(ct);
         }
