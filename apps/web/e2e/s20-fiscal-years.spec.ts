@@ -109,6 +109,9 @@ test.describe("S20 Fiscal years, period balances and statements", () => {
     await page.locator("#fiscal-year-note").fill("Restore closed source periods for consolidation");
     await detail.getByRole("button", { name: /Tutup tahun buku|Close fiscal year/ }).click();
     await expect(panel.getByRole("row", { name: /^2025/ })).toContainText(/Ditutup|Closed/);
+    const october = page.getByRole("row", { name: /^2026-10\b/ });
+    await october.getByRole("button", { name: /^Tutup Periode$|^Close Period$/ }).click();
+    await expect(october).toContainText(/Ditutup|Closed/);
   });
 
   test("S20-E2E-02 reports run a year-to-date range with balance-sheet earnings and a reconciled cash flow", async ({ page }) => {
