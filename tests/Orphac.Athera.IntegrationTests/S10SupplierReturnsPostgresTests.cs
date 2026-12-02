@@ -48,6 +48,45 @@ public sealed class S10SupplierReturnsPostgresTests
         string Password);
 
     [Fact]
+    public async Task S38_PG_ZeroVatSupplierCreditOffsetsRegisterBase()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx);
+        using var factory = fx.CreateApiFactory();
+        using var buyer = await CreateSignedInClientAsync(factory, world.BuyerEmail, world.Password);
+        using var clerk = await CreateSignedInClientAsync(factory, world.ApClerkEmail, world.Password);
+        using var checker = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        var date = new DateOnly(2026, 11, 9);
+        var (accrual, billId, lineId) = await AcceptAndPostBillAsync(buyer, clerk, checker, world.TenantAId, world.EntityA1Id,
+            world.SupplierPkpId, world.ItemSealId, world.PcsUomId, 1m, 3m, world.PpnInputId, null, date,
+            "SJ-S38-CREDIT", "INV-S38-CREDIT", "s38-credit");
+        var root = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}";
+        using var created = await clerk.PostAsJsonAsync($"{root}/returns", new CreateSupplierReturnRequest(
+            SupplierReturnCaseTypes.ValuedBilledReturn, ReturnResolutionModes.ApCreditNote, accrual.PurchaseOrderId,
+            accrual.GoodsReceiptId, accrual.ReceiptAccrualId, billId, date,
+            SupplierReturnReasonCodes.DamagedOrDefective, null, null, "Return full quantity",
+            [new ReturnLineInputRequest(accrual.GoodsReceiptLineId, accrual.ValuedAcceptanceLineId, accrual.ReceiptAccrualLineId, lineId, 1m)]));
+        Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync());
+        var draft = (await created.Content.ReadFromJsonAsync<SupplierReturnDetailResponse>(JsonOptions))!;
+        var path = $"{root}/returns/{draft.ReturnHeader.SupplierReturnId}";
+        Assert.Equal(HttpStatusCode.OK, (await clerk.PostAsJsonAsync($"{path}/submit", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await checker.PostAsJsonAsync($"{path}/decision",
+            new DecideSupplierReturnRequest(ApprovalDecisions.Approved, "Approved full credit"))).StatusCode);
+        using var executed = await checker.PostAsJsonAsync($"{path}/execute", new ExecuteSupplierReturnRequest(date, "s38-credit-execute"));
+        Assert.True(executed.IsSuccessStatusCode, await executed.Content.ReadAsStringAsync());
+        var credit = (await executed.Content.ReadFromJsonAsync<SupplierReturnDetailResponse>(JsonOptions))!.SupplierCredit!;
+        var report = $"{root}/finance/tax-registers/PPN_INPUT";
+        const string dates = "From=2026-11-09&To=2026-11-09";
+        var page = (await checker.GetFromJsonAsync<TaxRegisterPage>($"{report}?{dates}", JsonOptions))!;
+        var reversal = Assert.Single(page.Items, row => row.SourceId == credit.SupplierCreditId);
+        Assert.Equal(billId, reversal.OriginalSourceId);
+        Assert.Equal(-3m, decimal.Parse(reversal.BaseAmount, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(0m, decimal.Parse(reversal.TaxAmount, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Contains(credit.SupplierCreditId.ToString("D"), await checker.GetStringAsync($"{report}/export.csv?{dates}"));
+    }
+
+    [Fact]
     public async Task S10_PG_01_ForcedRlsMissingContextAndAppendOnlyImmutability()
     {
         await using var fx = new PostgresTestDatabaseFixture();

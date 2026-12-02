@@ -1398,10 +1398,10 @@ public static class SupplierReturnCoordinator
                             ItemId: retLine.ItemId));
                     }
 
+                    var ppnCode = binding.PpnTaxCode
+                        ?? throw new InvalidOperationException("ppn_tax_code_missing: Bill line PPN tax code was not found for Nota Retur reversal.");
                     if (evalLine.PpnReversalAmount > 0m)
                     {
-                        var ppnCode = binding.PpnTaxCode
-                            ?? throw new InvalidOperationException("ppn_tax_code_missing: Bill line PPN tax code was not found for Nota Retur reversal.");
                         var ppnAccId = ppnCode.TaxAccountId ?? defaultPpnAccId;
                         glLines.Add(new GlJournalLineInput(
                             ppnAccId,
@@ -1410,85 +1410,68 @@ public static class SupplierReturnCoordinator
                             CreditAmount: evalLine.PpnReversalAmount,
                             ItemId: retLine.ItemId,
                             TaxCodeId: ppnCode.TaxCodeId));
-
-                        var dppAmount = ppnCode.TaxableBaseRatioDenominator > 0
-                            ? decimal.Round(evalLine.CreditSubtotalAmount * ppnCode.TaxableBaseRatioNumerator / ppnCode.TaxableBaseRatioDenominator, 4, MidpointRounding.AwayFromZero)
-                            : evalLine.CreditSubtotalAmount;
-                        var effRate = evalLine.CreditSubtotalAmount > 0m
-                            ? decimal.Round(evalLine.PpnReversalAmount * 100m / evalLine.CreditSubtotalAmount, 4, MidpointRounding.AwayFromZero)
-                            : ppnCode.NominalRatePercent;
-
-                        var revEnv = new TaxDeterminationEnvelope(
-                            ppnCode.TaxCodeId,
-                            ppnCode.Code,
-                            ppnCode.TaxFamily,
-                            ppnCode.Direction,
-                            ppnCode.TreatmentClass,
-                            evalLine.CreditSubtotalAmount,
-                            dppAmount,
-                            ppnCode.NominalRatePercent,
-                            effRate,
-                            evalLine.PpnReversalAmount,
-                            ppnCode.ReviewStatus,
-                            TaxEvidenceStatuses.EvidenceProvided,
-                            IsBlocked: false,
-                            BlockedReason: null,
-                            TaxDeterminationEvaluator.Od07Disclaimer,
-                            ppnCode.EvidenceDocumentType);
-
-                        var creditLineId = Guid.NewGuid();
-                        creditLines.Add(SupplierCreditLine.Record(
-                            creditLineId,
-                            cmd.TenantId,
-                            cmd.LegalEntityId,
-                            creditId,
-                            i + 1,
-                            retLine.SupplierReturnLineId,
-                            billLine.SupplierBillLineId,
-                            retLine.ItemId,
-                            evalLine.ReturnedBaseQuantity,
-                            billLine.InvoiceUnitPriceBase,
-                            evalLine.CreditSubtotalAmount,
-                            evalLine.PpnReversalAmount,
-                            evalLine.TotalCreditAmount,
-                            step.IssuedCarryingAmount,
-                            ppvDelta));
-
-                        createdTaxDets.Add(TaxDetermination.FromEnvelope(
-                            Guid.NewGuid(),
-                            cmd.TenantId,
-                            cmd.LegalEntityId,
-                            "ACCOUNTS_PAYABLE",
-                            "SUPPLIER_CREDIT",
-                            creditId,
-                            creditLineId,
-                            TaxDeterminationRoles.PpnInputReversal,
-                            revEnv,
-                            header.TaxReturnNoteNumber,
-                            header.SupplierNpwpSnapshot,
-                            cmd.PostingDate,
-                            cmd.ActorUserId,
-                            cmd.NowUtc));
                     }
-                    else
-                    {
-                        creditLines.Add(SupplierCreditLine.Record(
-                            Guid.NewGuid(),
-                            cmd.TenantId,
-                            cmd.LegalEntityId,
-                            creditId,
-                            i + 1,
-                            retLine.SupplierReturnLineId,
-                            billLine.SupplierBillLineId,
-                            retLine.ItemId,
-                            evalLine.ReturnedBaseQuantity,
-                            billLine.InvoiceUnitPriceBase,
-                            evalLine.CreditSubtotalAmount,
-                            evalLine.PpnReversalAmount,
-                            evalLine.TotalCreditAmount,
-                            step.IssuedCarryingAmount,
-                            ppvDelta));
-                    }
+
+                    var dppAmount = ppnCode.TaxableBaseRatioDenominator > 0
+                        ? decimal.Round(evalLine.CreditSubtotalAmount * ppnCode.TaxableBaseRatioNumerator / ppnCode.TaxableBaseRatioDenominator, 4, MidpointRounding.AwayFromZero)
+                        : evalLine.CreditSubtotalAmount;
+                    var effRate = evalLine.CreditSubtotalAmount > 0m
+                        ? decimal.Round(evalLine.PpnReversalAmount * 100m / evalLine.CreditSubtotalAmount, 4, MidpointRounding.AwayFromZero)
+                        : ppnCode.NominalRatePercent;
+
+                    var revEnv = new TaxDeterminationEnvelope(
+                        ppnCode.TaxCodeId,
+                        ppnCode.Code,
+                        ppnCode.TaxFamily,
+                        ppnCode.Direction,
+                        ppnCode.TreatmentClass,
+                        evalLine.CreditSubtotalAmount,
+                        dppAmount,
+                        ppnCode.NominalRatePercent,
+                        effRate,
+                        evalLine.PpnReversalAmount,
+                        ppnCode.ReviewStatus,
+                        !string.IsNullOrWhiteSpace(header.TaxReturnNoteNumber) ? TaxEvidenceStatuses.EvidenceProvided
+                            : ppnCode.RequiresDocumentaryEvidence ? TaxEvidenceStatuses.EvidencePendingReview
+                            : TaxEvidenceStatuses.NotRequired,
+                        IsBlocked: false,
+                        BlockedReason: null,
+                        TaxDeterminationEvaluator.Od07Disclaimer,
+                        ppnCode.EvidenceDocumentType);
+
+                    var creditLineId = Guid.NewGuid();
+                    creditLines.Add(SupplierCreditLine.Record(
+                        creditLineId,
+                        cmd.TenantId,
+                        cmd.LegalEntityId,
+                        creditId,
+                        i + 1,
+                        retLine.SupplierReturnLineId,
+                        billLine.SupplierBillLineId,
+                        retLine.ItemId,
+                        evalLine.ReturnedBaseQuantity,
+                        billLine.InvoiceUnitPriceBase,
+                        evalLine.CreditSubtotalAmount,
+                        evalLine.PpnReversalAmount,
+                        evalLine.TotalCreditAmount,
+                        step.IssuedCarryingAmount,
+                        ppvDelta));
+
+                    createdTaxDets.Add(TaxDetermination.FromEnvelope(
+                        Guid.NewGuid(),
+                        cmd.TenantId,
+                        cmd.LegalEntityId,
+                        "ACCOUNTS_PAYABLE",
+                        "SUPPLIER_CREDIT",
+                        creditId,
+                        creditLineId,
+                        TaxDeterminationRoles.PpnInputReversal,
+                        revEnv,
+                        header.TaxReturnNoteNumber,
+                        header.SupplierNpwpSnapshot,
+                        cmd.PostingDate,
+                        cmd.ActorUserId,
+                        cmd.NowUtc));
 
                     if (ppvDelta > 0m)
                     {
