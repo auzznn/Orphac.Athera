@@ -103,7 +103,8 @@ public sealed record ImportInboundBankStatementRequest(
     DateOnly StatementDate,
     decimal OpeningBalance,
     decimal ClosingBalance,
-    string CsvContent);
+    string CsvContent,
+    Orphac.Athera.Modules.Cash.BankCsvProfile? CsvProfile = null);
 
 public sealed record ImportInboundBankStatementResponse(
     Guid BankStatementId,

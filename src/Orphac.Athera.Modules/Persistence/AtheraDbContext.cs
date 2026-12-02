@@ -4961,6 +4961,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).IsRequired();
             entity.Property(x => x.GlAccountId).HasColumnName("gl_account_id").IsRequired();
             entity.Property(x => x.ClearingGlAccountId).HasColumnName("clearing_gl_account_id").IsRequired();
+            entity.Property(x => x.CsvProfileJson).HasColumnName("csv_profile").HasColumnType("jsonb");
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
             entity.Property(x => x.CreatedByUserId).HasColumnName("created_by_user_id").IsRequired();
             entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();

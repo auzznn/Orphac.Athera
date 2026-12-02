@@ -1,4 +1,8 @@
+using Orphac.Athera.Modules.Cash;
+
 namespace Orphac.Athera.Api.Contracts;
+
+public sealed record BankCsvProfileDto(BankCsvProfile? Profile);
 
 public sealed record UpsertBankAccountRequest(
     string AccountCode,
@@ -65,7 +69,8 @@ public sealed record ImportBankStatementRequest(
     decimal OpeningBalance,
     decimal ClosingBalance,
     string? CsvContent,
-    IReadOnlyList<BankStatementLineImportRequest>? Lines);
+    IReadOnlyList<BankStatementLineImportRequest>? Lines,
+    BankCsvProfile? CsvProfile = null);
 
 public sealed record ReconcileBankStatementLineRequest(
     Guid BankStatementLineId,

@@ -1876,6 +1876,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-accounts/{bankAccountId}/csv-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetBankCsvProfile"];
+        put: operations["SetBankCsvProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/payments/overview": {
         parameters: {
             query?: never;
@@ -4867,6 +4883,22 @@ export interface components {
             clearingGlAccountName: string;
             status: string;
         };
+        BankCsvProfile: {
+            delimiter: string;
+            dateFormat: string;
+            decimalSeparator: string;
+            dateColumn: string;
+            directionColumn: string;
+            amountColumn: string;
+            referenceColumn: string;
+            debitValue: string;
+            creditValue: string;
+            counterpartyColumn?: null | string;
+            descriptionColumn?: null | string;
+        };
+        BankCsvProfileDto: {
+            profile: null | components["schemas"]["BankCsvProfile"];
+        };
         BankPaymentMatchDto: {
             /** Format: uuid */
             bankPaymentMatchId: string;
@@ -7358,6 +7390,7 @@ export interface components {
             closingBalance: number | string;
             csvContent: null | string;
             lines: null | components["schemas"]["BankStatementLineImportRequest"][];
+            csvProfile?: null | components["schemas"]["BankCsvProfile"];
         };
         ImportInboundBankStatementRequest: {
             /** Format: uuid */
@@ -7370,6 +7403,7 @@ export interface components {
             /** Format: double */
             closingBalance: number | string;
             csvContent: string;
+            csvProfile?: null | components["schemas"]["BankCsvProfile"];
         };
         ImportInboundBankStatementResponse: {
             /** Format: uuid */
@@ -19914,6 +19948,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetBankCsvProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                bankAccountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankCsvProfileDto"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SetBankCsvProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                bankAccountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankCsvProfileDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankCsvProfileDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

@@ -35,6 +35,7 @@ import {
 } from "@/lib/api/client";
 import { useSessionUser } from "@/components/AppShell";
 import { PaymentStatusBadge, SupplierPaymentDetailSheet, todayJakartaDate } from "@/components/payments/SupplierPaymentDetailSheet";
+import { BankCsvProfileForm } from "@/components/payments/BankCsvProfileForm";
 import { formatIdr, formatJakartaDateTime } from "@/lib/i18n/messages";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
@@ -324,8 +325,8 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
         bankAccountId: stmtBankId,
         statementReference: stmtRef.trim(),
         statementDate: stmtDate,
-        openingBalance: Number(stmtOpenBal || 0),
-        closingBalance: Number(stmtCloseBal || 0),
+        openingBalance: stmtOpenBal,
+        closingBalance: stmtCloseBal,
         csvContent: stmtCsv,
         lines: null,
       });
@@ -1124,6 +1125,8 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                       <input
                         id="pay-import-open"
                         type="number"
+                        step="0.0001"
+                        required
                         value={stmtOpenBal}
                         placeholder="500000000"
                         onChange={(e) => setStmtOpenBal(e.target.value)}
@@ -1137,6 +1140,8 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                       <input
                         id="pay-import-close"
                         type="number"
+                        step="0.0001"
+                        required
                         value={stmtCloseBal}
                         placeholder="498890000"
                         onChange={(e) => setStmtCloseBal(e.target.value)}
@@ -1504,6 +1509,8 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         />
                       </div>
                     </div>
+                    {canConfigureBank ? <BankCsvProfileForm tenantId={tenantId} entityId={entityId}
+                      bankAccountId={b.bankAccountId} indonesian={locale === "id-ID"} /> : null}
                   </div>
                 ))}
               </div>

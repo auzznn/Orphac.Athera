@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Identity;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Orphac.Athera.Api.Contracts;
 using Orphac.Athera.Api.Security;
 using Orphac.Athera.Modules.AccountsPayable;
+using Orphac.Athera.Modules.Audit;
 using Orphac.Athera.Modules.Cash;
 using Orphac.Athera.Modules.GeneralLedger;
 using Orphac.Athera.Modules.Identity;
@@ -52,6 +54,40 @@ internal static class PaymentsAndBankingEndpoints
 
     public static IEndpointRouteBuilder MapPaymentsAndBankingEndpoints(this IEndpointRouteBuilder app)
     {
+        const string profilePath = "/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/payments/bank-accounts/{bankAccountId:guid}/csv-profile";
+        app.MapGet(profilePath, (Guid tenantId, Guid entityId, Guid bankAccountId, UserManager<ApplicationUser> users,
+            TenantScopeExecutor executor, AtheraDbContext db, HttpContext http, CancellationToken ct) =>
+            ExecuteReadScopeAsync(tenantId, entityId, ReadPermissions, "You do not have permission to read bank configuration.",
+                users, executor, http, async (_, _, inner) =>
+                {
+                    var bank = await FindBankAsync(db, tenantId, entityId, bankAccountId, inner);
+                    return bank is null ? EndpointSupport.NotFound(http, "bank_account_not_found", "Bank account was not found.")
+                        : Results.Ok(new BankCsvProfileDto(bank.GetCsvProfile()));
+                }, ct)).RequireAuthorization().WithName("GetBankCsvProfile").Produces<BankCsvProfileDto>()
+            .ProducesProblem(403).ProducesProblem(404);
+
+        app.MapPut(profilePath, (Guid tenantId, Guid entityId, Guid bankAccountId, BankCsvProfileDto request,
+            UserManager<ApplicationUser> users, TenantScopeExecutor executor, ITenantOutboxSignal signal,
+            AtheraDbContext db, HttpContext http, CancellationToken ct) =>
+            ExecuteMutatingScopeAsync(tenantId, entityId, [PermissionCodes.FinanceConfigManage], "You do not have permission to change bank configuration.",
+                users, executor, signal, http, async (_, actor, inner) =>
+                {
+                    await BankReconciliationCoordinator.LockStatementAccountAsync(db, bankAccountId, inner);
+                    var bank = await FindBankAsync(db, tenantId, entityId, bankAccountId, inner);
+                    if (bank is null)
+                        return (EndpointSupport.NotFound(http, "bank_account_not_found", "Bank account was not found."), false);
+                    var previous = bank.GetCsvProfile();
+                    var now = DateTimeOffset.UtcNow;
+                    try { bank.SetCsvProfile(request.Profile, now); }
+                    catch (ArgumentException ex) { return (EndpointSupport.BadRequest(http, "invalid_bank_csv_profile", ex.Message), false); }
+                    db.AuditEvents.Add(AuditEvent.Append(Guid.NewGuid(), tenantId, entityId, actor,
+                        "CASH_BANK_CSV_PROFILE_CHANGED", "BANK_ACCOUNT", bankAccountId.ToString("D"),
+                        "Changed bank statement CSV profile", JsonSerializer.Serialize(new { Previous = previous, Current = request.Profile }), now));
+                    await db.SaveChangesAsync(inner);
+                    return (Results.Ok(request), false);
+                }, ct)).RequireAuthorization().WithName("SetBankCsvProfile").Produces<BankCsvProfileDto>()
+            .ProducesProblem(400).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409);
+
         app.MapGet("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/payments/overview", async (
             Guid tenantId,
             Guid entityId,
@@ -564,7 +600,8 @@ internal static class PaymentsAndBankingEndpoints
                             request.CsvContent,
                             request.Lines?.Select(l => new BankStatementLineInput(l.ValueDate, l.Direction, l.Amount, l.BankReference, l.CounterpartyName, l.Description)).ToList(),
                             actorId,
-                            DateTimeOffset.UtcNow),
+                            DateTimeOffset.UtcNow,
+                            request.CsvProfile),
                         innerCt);
 
                     if (!outcome.Succeeded || outcome.Statement is null)
@@ -572,8 +609,8 @@ internal static class PaymentsAndBankingEndpoints
                         throw new AbortedPaymentEndpointException(outcome.FailureHttpStatus, outcome.ErrorCode!, outcome.ErrorDetail!);
                     }
 
-                    var overview = await BuildOverviewAsync(db, tenantId, entityId, innerCt);
-                    var dto = overview.BankStatements.Single(s => s.BankStatementId == outcome.Statement.BankStatementId);
+                    var email = await db.Users.Where(u => u.Id == actorId).Select(u => u.Email).SingleAsync(innerCt);
+                    var dto = ToBankStatementDto(outcome.Statement, email);
                     return (Results.Created($"/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statements/{dto.BankStatementId}", dto), false);
                 },
                 ct);
@@ -837,22 +874,7 @@ internal static class PaymentsAndBankingEndpoints
         var stmtLineRefMap = statementLinesRaw.ToDictionary(l => l.BankStatementLineId, l => l.BankReference);
         var payNumMap = paymentsRaw.ToDictionary(p => p.SupplierPaymentId, p => p.PaymentNumber ?? p.DraftCode);
 
-        var stmtDtos = statementsRaw.Select(s => new BankStatementDto(
-            s.BankStatementId,
-            s.StatementNumber,
-            s.BankAccountId,
-            s.BankAccountCodeSnapshot,
-            s.StatementReference,
-            s.StatementDate,
-            s.CurrencyCode,
-            s.OpeningBalance,
-            s.ClosingBalance,
-            s.TotalDebitAmount,
-            s.TotalCreditAmount,
-            s.LineCount,
-            s.SourceFormat,
-            emails.GetValueOrDefault(s.ImportedByUserId),
-            s.ImportedAtUtc)).ToList();
+        var stmtDtos = statementsRaw.Select(s => ToBankStatementDto(s, emails.GetValueOrDefault(s.ImportedByUserId))).ToList();
 
         var stmtLineDtos = statementLinesRaw.Select(l => new BankStatementLineDto(
             l.BankStatementLineId,
@@ -1217,6 +1239,15 @@ internal static class PaymentsAndBankingEndpoints
             };
         }
     }
+
+    private static BankStatementDto ToBankStatementDto(BankStatement statement, string? email) =>
+        new(statement.BankStatementId, statement.StatementNumber, statement.BankAccountId, statement.BankAccountCodeSnapshot,
+            statement.StatementReference, statement.StatementDate, statement.CurrencyCode, statement.OpeningBalance,
+            statement.ClosingBalance, statement.TotalDebitAmount, statement.TotalCreditAmount, statement.LineCount,
+            statement.SourceFormat, email, statement.ImportedAtUtc);
+
+    private static Task<BankAccount?> FindBankAsync(AtheraDbContext db, Guid tenantId, Guid entityId, Guid bankAccountId, CancellationToken ct) =>
+        db.BankAccounts.SingleOrDefaultAsync(b => b.TenantId == tenantId && b.LegalEntityId == entityId && b.BankAccountId == bankAccountId, ct);
 
     private sealed class AbortedPaymentEndpointException(int statusCode, string errorCode, string errorDetail) : Exception(errorDetail)
     {

@@ -241,7 +241,7 @@ public sealed class S29ForeignCurrencySubledgersPostgresTests
 
             // USD Bank Statement Import + Match on 2026-09-20
             var stmtOut = await BankReconciliationCoordinator.ImportBankStatementAsync(db, new ImportBankStatementCommand(
-                w.TenantAId, w.EntityA1Id, bankUsdOut.BankAccount.BankAccountId, "STMT-USD-01", new DateOnly(2026, 9, 20), 5_000m, 4_000m, null,
+                w.TenantAId, w.EntityA1Id, bankUsdOut.BankAccount.BankAccountId, "STMT-USD-01", new DateOnly(2026, 9, 20), 5_000m, 5_110m, null,
                 [
                     new(new DateOnly(2026, 9, 20), BankStatementLineDirections.Debit, 1_000m, "SWIFT-USD-001", "Overseas Foundry", "AP Wire"),
                     new(new DateOnly(2026, 9, 10), BankStatementLineDirections.Credit, 1_110m, "WIRE-IN-USD-01", "Export Buyer", "AR Receipt")

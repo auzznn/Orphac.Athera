@@ -236,6 +236,7 @@ export type ImportBankStatementRequest = components["schemas"]["ImportBankStatem
 export type ReconcileBankStatementLineRequest = components["schemas"]["ReconcileBankStatementLineRequest"];
 export type ReverseBankMatchRequest = components["schemas"]["ReverseBankMatchRequest"];
 export type BankAccountDto = components["schemas"]["BankAccountDto"];
+export type BankCsvProfile = components["schemas"]["BankCsvProfile"];
 export type PaymentAllocationDto = components["schemas"]["PaymentAllocationDto"];
 export type PaymentInstructionDto = components["schemas"]["PaymentInstructionDto"];
 export type SupplierPaymentSummaryDto = components["schemas"]["SupplierPaymentSummaryDto"];
@@ -2754,6 +2755,30 @@ export async function fetchSupplierPaymentDetail(
     throw extractProblemError(error, (response as Response).status);
   }
   return data;
+}
+
+const bankCsvProfilePath = "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-accounts/{bankAccountId}/csv-profile";
+
+export async function fetchBankCsvProfile(tenantId: string, entityId: string, bankAccountId: string) {
+  const { data, error, response } = await rawClient.GET(bankCsvProfilePath, {
+    params: { path: { tenantId, entityId, bankAccountId } }, cache: "no-store",
+  });
+  if (!data || error) throw extractProblemError(error, response.status);
+  return data.profile ?? null;
+}
+
+export async function saveBankCsvProfile(tenantId: string, entityId: string, bankAccountId: string, profile: BankCsvProfile | null) {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.PUT(bankCsvProfilePath, {
+    params: { path: { tenantId, entityId, bankAccountId } },
+    headers: { "X-CSRF-Token": csrf },
+    body: { profile },
+  });
+  if (!data || error) {
+    handleCsrfFailure(response.status);
+    throw extractProblemError(error, response.status);
+  }
+  return data.profile ?? null;
 }
 
 export async function upsertBankAccount(

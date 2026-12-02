@@ -3445,6 +3445,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by_user_id");
 
+                    b.Property<string>("CsvProfileJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("csv_profile");
+
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
                         .HasMaxLength(3)

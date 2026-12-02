@@ -55,6 +55,14 @@ test.describe("S15 Customer Receipts, Allocation & AR Aging", () => {
     await page.locator("#ar-open-import-btn").click();
     await expect(page.locator("#ar-import-drawer")).toBeVisible();
     await page.locator("#ar-import-ref").fill(stmtRef);
+    await page.locator("#ar-import-date").fill("2026-11-19");
+    const bankAccountId = await page.locator("#ar-import-bank").inputValue();
+    const payments = await page.request.get(`/api/workspaces/${TENANT_NUSA_ID}/entities/${ENTITY_NUSA_JKT_ID}/payments/overview`);
+    expect(payments.ok()).toBeTruthy();
+    const { bankStatements } = await payments.json() as { bankStatements: { bankAccountId: string; closingBalance: number }[] };
+    const opening = bankStatements.find((statement) => statement.bankAccountId === bankAccountId)?.closingBalance ?? 0;
+    await page.locator("#ar-import-open").fill(String(opening));
+    await page.locator("#ar-import-close").fill(String(opening + 120000));
     await page.locator("#ar-import-csv").fill(
       `ValueDate,Direction,Amount,BankReference,Counterparty,Description\n2026-11-19,CREDIT,120000,${bankRef},PT Graha Ritel Nusantara,Pembayaran pelanggan S15`,
     );

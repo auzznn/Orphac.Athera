@@ -48,6 +48,57 @@ public sealed class S11SupplierSettlementPostgresTests
         string Password);
 
     [Fact]
+    public async Task S40_PG_MappedStatementImportSerializesBalanceChainAndRejectsDuplicates()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx);
+        using var factory = fx.CreateApiFactory();
+        using var controller = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        using var second = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        using var clerk = await CreateSignedInClientAsync(factory, world.ApClerkEmail, world.Password);
+        var path = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}/payments";
+        var profilePath = $"{path}/bank-accounts/{world.JktBankAccountId:D}/csv-profile";
+        var profile = new BankCsvProfile(";", "dd/MM/yyyy", ",", "Tanggal", "Arah", "Nilai", "ID", "D", "K", null, "Memo");
+        Assert.Equal(HttpStatusCode.Forbidden, (await clerk.PutAsJsonAsync(profilePath, new BankCsvProfileDto(profile))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await controller.GetAsync($"{path}/bank-accounts/{world.SbyBankAccountId:D}/csv-profile")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await controller.PutAsJsonAsync(profilePath, new BankCsvProfileDto(profile))).StatusCode);
+        Assert.Equal(profile, (await controller.GetFromJsonAsync<BankCsvProfileDto>(profilePath, JsonOptions))!.Profile);
+
+        const string csv = "ID;Nilai;Arah;Tanggal;Memo\nFIRST;10,2345;K;19/11/2026;\"interest; November\"";
+        var first = new ImportBankStatementRequest(world.JktBankAccountId, "FIRST", new DateOnly(2026, 11, 19),
+            100m, 110.2345m, csv, null);
+        async Task<HttpResponseMessage> Import(HttpClient client, ImportBankStatementRequest body) =>
+            await client.PostAsJsonAsync($"{path}/bank-statements", body);
+        using var imported = await Import(controller, first);
+        Assert.True(imported.StatusCode == HttpStatusCode.Created, await imported.Content.ReadAsStringAsync());
+
+        using var samePayload = await Import(controller, first with { StatementReference = "DUP" });
+        Assert.Equal(HttpStatusCode.Conflict, samePayload.StatusCode);
+        Assert.Contains("duplicate_bank_statement_payload", await samePayload.Content.ReadAsStringAsync());
+        using var sameLine = await Import(controller, first with { StatementReference = "DUP", CsvContent = csv.Replace("November", "renamed") });
+        Assert.Equal(HttpStatusCode.Conflict, sameLine.StatusCode);
+        Assert.Contains("duplicate_bank_statement_line", await sameLine.Content.ReadAsStringAsync());
+
+        var next = first with { StatementReference = "SECOND", StatementDate = first.StatementDate.AddDays(1),
+            OpeningBalance = 110.2345m, ClosingBalance = 120.4690m, CsvContent = csv.Replace("FIRST", "SECOND").Replace("19/", "20/") };
+        using var badTie = await Import(controller, next with { ClosingBalance = 120m });
+        Assert.Equal(HttpStatusCode.BadRequest, badTie.StatusCode);
+        using var wrongOpening = await Import(controller, next with { OpeningBalance = 0m, ClosingBalance = 10.2345m });
+        Assert.Equal(HttpStatusCode.Conflict, wrongOpening.StatusCode);
+        Assert.Contains("bank_statement_discontinuity", await wrongOpening.Content.ReadAsStringAsync());
+        var both = await Task.WhenAll(Import(controller, next),
+            Import(second, next with { StatementReference = "THIRD", CsvContent = next.CsvContent!.Replace("SECOND", "THIRD") }));
+        Assert.Single(both, response => response.StatusCode == HttpStatusCode.Created);
+        var rejected = Assert.Single(both, response => response.StatusCode == HttpStatusCode.Conflict);
+        Assert.Contains("bank_statement_discontinuity", await rejected.Content.ReadAsStringAsync());
+
+        await using var probe = fx.CreateMigratorDbContext();
+        Assert.Equal(2, await probe.BankStatements.CountAsync());
+        Assert.Equal("interest; November", (await probe.BankStatementLines.SingleAsync(l => l.BankReference == "FIRST")).Description);
+    }
+
+    [Fact]
     public async Task S11_PG_01_ForcedRlsMissingContextAppendOnlyAndImmutabilityTriggers()
     {
         await using var fx = new PostgresTestDatabaseFixture();
