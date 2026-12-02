@@ -382,6 +382,10 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         setTaxData(taxRes);
         setJournalsData(jrnRes);
         if (reqRes) {
+          if (journalBook) {
+            const lastPage = Math.max(1, Math.ceil(Number(reqRes.totalCount) / 40));
+            if (requestPage > lastPage) setRequestPage(lastPage);
+          }
           setJournalRequestsData(reqRes);
           setJournalRequestsError(null);
         }

@@ -329,6 +329,7 @@ const fetchFiscalYearsMock = vi.hoisted(() => vi.fn());
 const closeFiscalYearMock = vi.hoisted(() => vi.fn());
 const setSoftLocksMock = vi.hoisted(() => vi.fn());
 const listJournalRequestsMock = vi.hoisted(() => vi.fn());
+const decideJournalRequestMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -356,6 +357,7 @@ vi.mock("@/lib/api/client", async () => {
     fetchJournals: fetchJournalsMock,
     fetchJournalDetail: async () => journalDetailPayload,
     listJournalRequests: listJournalRequestsMock,
+    decideJournalRequest: decideJournalRequestMock,
     accountingBookApi: () => ({
       list: async () => ({ items: [{ bookId: "fiscal", code: "FISCAL", name: "Fiscal" }] }),
       periods: async () => ({ items: [] }),
@@ -432,6 +434,31 @@ describe("S04 Finance & GL UI", () => {
     await openFiscalBook();
     await screen.findByRole("heading", { name: /FISCAL/ });
     expect(amount()).not.toHaveValue(314159);
+  });
+
+  it("returns to the last valid page when approving the last pending request on a book page", async () => {
+    currentPermissions = ["workspace.view", "finance.journal.approve"];
+    const decidable = { ...journalRequestDetailPayload, requestedByUserId: "another-actor", canDecide: true };
+    getJournalRequestMock.mockResolvedValue(decidable);
+    let approved = false;
+    decideJournalRequestMock.mockImplementation(async () => {
+      approved = true;
+      return { ...decidable, status: "APPROVED", canDecide: false };
+    });
+    listJournalRequestsMock.mockImplementation(async (_tenant, _entity, { page, bookId }) => ({
+      ...journalRequestsPayload,
+      page,
+      totalCount: bookId ? (approved ? 40 : 41) : 1,
+      items: approved && page === 2 ? [] : journalRequestsPayload.items,
+    }));
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    await openFiscalBook();
+    fireEvent.click(await screen.findByRole("button", { name: /^Selanjutnya$|^Next$/ }));
+    await screen.findByText("2 / 2");
+    fireEvent.click(await screen.findByRole("button", { name: decidable.reference }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Setujui$|^Approve$/ }));
+    await waitFor(() => expect(listJournalRequestsMock).toHaveBeenLastCalledWith(TENANT_ID, ENTITY_ID,
+      expect.objectContaining({ bookId: "fiscal", page: 1 })));
   });
 
   it("tracks live balanced/unbalanced variance cleanly and supports CoA & Tax tabs", async () => {
