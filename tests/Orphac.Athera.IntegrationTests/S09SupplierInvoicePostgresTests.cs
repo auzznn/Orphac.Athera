@@ -347,8 +347,10 @@ public sealed partial class S09SupplierInvoicePostgresTests
         await transaction.CommitAsync();
     }
 
-    [Fact]
-    public async Task S38_PG_ApprovedBillCannotPostWithSuccessorWithholding()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task S38_PG_ApprovedBillCannotPostWithSuccessorWithholding(bool rejectOnce)
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
@@ -406,6 +408,19 @@ public sealed partial class S09SupplierInvoicePostgresTests
         Assert.True(await probe.AuditEvents.AnyAsync(a => a.EventType == "AP_BILL_WITHHOLDING_REAPPROVAL_REQUESTED"));
         Assert.Equal(HttpStatusCode.Conflict, (await checker.PostAsJsonAsync($"{billPath}/post",
             new PostSupplierBillRequest(date, "s38-wh-post"))).StatusCode);
+        if (rejectOnce)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await checker.PostAsJsonAsync($"{billPath}/decision",
+                new DecideSupplierBillRequest(ApprovalDecisions.Rejected, "Review revised proposal again", false, false, null))).StatusCode);
+            using var resubmitted = await maker.PostAsJsonAsync($"{billPath}/submit", new { });
+            Assert.True(resubmitted.IsSuccessStatusCode, await resubmitted.Content.ReadAsStringAsync());
+            var newRevision = await probe.DocumentApprovals.AsNoTracking()
+                .SingleAsync(a => a.SourceDocumentId == bill.SupplierBillId && a.RevisionNumber == 3);
+            Assert.Equal(DocumentApprovalStatuses.Pending, newRevision.Status);
+            Assert.Equal(world.ApClerkId, newRevision.RequestedByUserId);
+            Assert.Equal(3, await probe.DocumentApprovals.Where(a => a.SourceDocumentId == bill.SupplierBillId)
+                .Select(a => a.SourceRevisionId).Distinct().CountAsync());
+        }
         Assert.Equal(HttpStatusCode.OK, (await checker.PostAsJsonAsync($"{billPath}/decision",
             new DecideSupplierBillRequest(ApprovalDecisions.Approved, "Approved recomputed payable", false, false, null))).StatusCode);
         using var posted = await checker.PostAsJsonAsync($"{billPath}/post", new PostSupplierBillRequest(date, "s38-wh-post"));
