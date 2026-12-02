@@ -1,23 +1,16 @@
 ▲ Next.js 16.4.6 (webpack)
-✓ Running next.config.ts took 179ms
+✓ Running next.config.ts took 99ms
 
   Creating an optimized production build ...
-✓ Compiled successfully in 40s
+✓ Compiled successfully in 8.0s
   Running TypeScript ...
-
-  We detected TypeScript in your project and reconfigured your tsconfig.json file for you.
-  The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:
-
-    - include was updated to add '.next/devconsole-e2e/types/**/*.ts'
-    - include was updated to add '.next/devconsole-e2e/dev/types/**/*.ts'
-
-  Finished TypeScript in 26.5s ...
+  Finished TypeScript in 6.4s ...
   Collecting page data using 4 workers ...
   Generating static pages using 4 workers (0/5) ...
   Generating static pages using 4 workers (1/5)
   Generating static pages using 4 workers (2/5)
   Generating static pages using 4 workers (3/5)
-✓ Generating static pages using 4 workers (5/5) in 904ms
+✓ Generating static pages using 4 workers (5/5) in 695ms
   Finalizing page optimization ...
   Collecting build traces ...
 
