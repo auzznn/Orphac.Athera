@@ -906,6 +906,17 @@ public static class BillingAndReceivablesCoordinator
             totalTax = decimal.Round(totalTax + lineTax, 2, MidpointRounding.AwayFromZero);
         }
 
+        var registerDocs = TaxRegister.PostedOutputDocuments(db, cmd.TenantId, cmd.LegalEntityId);
+        var originalBase = originalInvoice.TaxableBaseAmountSnapshot ?? await registerDocs
+            .Where(d => d.Invoice.InvoiceId == originalInvoice.InvoiceId).Select(d => d.TaxableBase).SingleAsync(ct);
+        var reversedBase = await registerDocs
+            .Where(d => d.Invoice.OriginalInvoiceId == originalInvoice.InvoiceId && d.Invoice.DocumentType == InvoiceDocumentTypes.CreditNote)
+            .SumAsync(d => d.TaxableBase, ct);
+        var remainingBase = Math.Max(0m, originalBase - reversedBase);
+        var fullyCredited = origLines.Values.All(line => line.BilledBaseQuantity ==
+            creditedByOrigLine.GetValueOrDefault(line.InvoiceLineId) + reqByOrigLine.GetValueOrDefault(line.InvoiceLineId));
+        totalTaxableBase = fullyCredited ? remainingBase : Math.Min(totalTaxableBase, remainingBase);
+
         var grandCredit = decimal.Round(totalSub + totalTax, 2, MidpointRounding.AwayFromZero);
         if (grandCredit > receivable.OpenAmount)
         {
