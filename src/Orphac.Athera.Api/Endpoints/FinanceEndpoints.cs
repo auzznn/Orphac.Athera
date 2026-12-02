@@ -23,6 +23,7 @@ public static partial class FinanceEndpoints
         MapTaxRoutes(app);
         MapAccountingBookRoutes(app);
         MapTaxPeriodRoutes(app);
+        MapTaxRegisterRoutes(app);
         MapJournalRoutes(app);
         return app;
     }

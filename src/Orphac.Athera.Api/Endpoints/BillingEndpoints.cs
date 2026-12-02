@@ -333,6 +333,25 @@ public static class BillingEndpoints
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound);
 
+        group.MapGet("/invoices/{invoiceId:guid}", async (Guid tenantId, Guid entityId, Guid invoiceId,
+            UserManager<ApplicationUser> users, TenantScopeExecutor executor, AtheraDbContext db, HttpContext http, CancellationToken ct) =>
+        {
+            HealthAndAuthEndpoints.SetNoStoreHeaders(http);
+            if (!EndpointSupport.TryGetActorUserId(users, http, out var actor)) return EndpointSupport.Unauthenticated(http);
+            var result = await executor.ExecuteInEntityAsync(actor, tenantId, entityId, requiredPermission: null, async (scope, inner) =>
+            {
+                if (!scope.EffectivePermissions.Any(ReadPermissions.Contains))
+                    return EndpointSupport.Forbidden(http, "billing_read_denied", "Billing read permission is required.");
+                var invoice = await db.CustomerInvoices.AsNoTracking().SingleOrDefaultAsync(i => i.TenantId == tenantId
+                    && i.LegalEntityId == entityId && i.InvoiceId == invoiceId, inner);
+                if (invoice is null) return EndpointSupport.NotFound(http, "billing_invoice_not_found", "Customer invoice not found.");
+                var lines = await db.CustomerInvoiceLines.AsNoTracking().Where(l => l.TenantId == tenantId
+                    && l.LegalEntityId == entityId && l.InvoiceId == invoiceId).OrderBy(l => l.LineNumber).ToListAsync(inner);
+                return Results.Ok(MapInvoiceDto(invoice, lines));
+            }, ct);
+            return result.IsAllowed ? result.Value! : EndpointSupport.MapScopeDenial(http, result.DenialReason, result.ErrorCode);
+        }).WithName("GetCustomerInvoice").Produces<CustomerInvoiceDto>().ProducesProblem(403).ProducesProblem(404);
+
         group.MapPost("/invoices", async (
             Guid tenantId,
             Guid entityId,

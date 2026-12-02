@@ -669,6 +669,24 @@ public sealed class S14BillingPostgresTests
         Assert.Equal(166_500m, cnDto.GrandTotalAmount);
         Assert.NotNull(cnDto.GlJournalNumber);
 
+        var register = baseUrl.Replace("/billing", "/finance/tax-registers/PPN_OUTPUT", StringComparison.Ordinal);
+        const string dates = "From=2026-11-19&To=2026-11-19";
+        var firstPage = (await financeClient.GetFromJsonAsync<TaxRegisterPage>($"{register}?{dates}&pageSize=1", JsonOptions))!;
+        var secondPage = (await financeClient.GetFromJsonAsync<TaxRegisterPage>($"{register}?{dates}&pageSize=1&page=2", JsonOptions))!;
+        Assert.Equal(2, firstPage.TotalCount);
+        var creditRow = Assert.Single(firstPage.Items.Concat(secondPage.Items), r => r.SourceId == cnDto.InvoiceId);
+        Assert.Equal(inv.InvoiceId, creditRow.OriginalSourceId);
+        Assert.Equal(cnDto.GlJournalId, creditRow.JournalId);
+        Assert.Equal(cnDto.TaxCodeId, creditRow.TaxVersionId);
+        Assert.Equal(-16_500m, decimal.Parse(creditRow.TaxAmount, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("SUPPLIED", creditRow.EvidenceStatus);
+        Assert.Equal("NR-2026-0001", creditRow.EvidenceReference);
+        var csv = await financeClient.GetStringAsync($"{register}/export.csv?{dates}&pageSize=1");
+        Assert.Contains(inv.InvoiceId.ToString("D"), csv);
+        Assert.Contains(cnDto.InvoiceId.ToString("D"), csv);
+        Assert.Equal(HttpStatusCode.Forbidden, (await procClient.GetAsync($"{register}/export.csv?{dates}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await foreignClient.GetAsync($"{register}?{dates}")).StatusCode);
+
         // 5. Over-crediting (requesting 4 more PCS when only 3 remain) is rejected (409)
         var cnOver = await financeClient.PostAsJsonAsync($"{baseUrl}/credit-notes", new CreateCreditNoteRequest(
             inv.InvoiceId, new DateOnly(2026, 11, 19), "NR-2026-0002", "cn-over-1", "Over credit",

@@ -548,6 +548,12 @@ public sealed class S10SupplierReturnsPostgresTests
         var revTax = Assert.Single(m3Exec.TaxDeterminations);
         Assert.Equal(TaxDeterminationRoles.PpnInputReversal, revTax.TaxRole);
         Assert.Equal(33_000m, revTax.TaxAmount);
+        var register = (await controller.GetFromJsonAsync<TaxRegisterPage>(
+            $"{glBase}/tax-registers/PPN_INPUT?From=2026-11-10&To=2026-11-10", JsonOptions))!;
+        var reversed = Assert.Single(register.Items, row => row.SourceId == m3Exec.SupplierCredit.SupplierCreditId);
+        Assert.Equal(bill3Id, reversed.OriginalSourceId);
+        Assert.Equal(m3Exec.SupplierCredit.GlJournalId, reversed.JournalId);
+        Assert.Equal(-33_000m, decimal.Parse(reversed.TaxAmount, System.Globalization.CultureInfo.InvariantCulture));
 
         var m3Jrn = (await (await controller.GetAsync($"{glBase}/journals/{m3Exec.SupplierCredit.GlJournalId:D}"))
             .Content.ReadFromJsonAsync<JournalDetailDto>(JsonOptions))!;

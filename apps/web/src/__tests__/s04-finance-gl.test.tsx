@@ -333,6 +333,7 @@ const decideJournalRequestMock = vi.hoisted(() => vi.fn());
 const fetchTaxCodesMock = vi.hoisted(() => vi.fn());
 const decideTaxCodeMock = vi.hoisted(() => vi.fn());
 const taxPeriodMocks = vi.hoisted(() => ({ list: vi.fn(), decide: vi.fn() }));
+const listTaxRegisterMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -359,6 +360,7 @@ vi.mock("@/lib/api/client", async () => {
     fetchTaxCodes: fetchTaxCodesMock,
     decideTaxCode: decideTaxCodeMock,
     taxPeriodApi: () => taxPeriodMocks,
+    listTaxRegister: listTaxRegisterMock,
     fetchJournals: fetchJournalsMock,
     fetchJournalDetail: async () => journalDetailPayload,
     listJournalRequests: listJournalRequestsMock,
@@ -402,6 +404,7 @@ describe("S04 Finance & GL UI", () => {
     decideTaxCodeMock.mockReset();
     taxPeriodMocks.list.mockReset().mockResolvedValue({ items: [] });
     taxPeriodMocks.decide.mockReset();
+    listTaxRegisterMock.mockReset();
   });
 
   it("denies the Finance page to an entity member without a finance grant", async () => {
@@ -460,6 +463,28 @@ describe("S04 Finance & GL UI", () => {
     await waitFor(() => expect(taxPeriodMocks.decide).toHaveBeenCalledWith("tax-nov", { approve: true, version: 3, note: "Reviewed" }));
     expect(await screen.findByText("Reviewed")).toBeInTheDocument();
     expect(screen.getByText("TAX-NOV").closest("li")).toHaveTextContent("TAX-NOV · Terkunci");
+  });
+
+  it("runs an evidence report and exports the applied filters without rounding displayed amounts", async () => {
+    currentPermissions = ["workspace.view", "finance.read"];
+    listTaxRegisterMock.mockResolvedValue({ items: [{ rowId: "r", register: "PPN_INPUT", sourceType: "SUPPLIER_BILL",
+      sourceNumber: "TEST-AP", taxDate: "2026-11-19", evidenceStatus: "REQUIRED_MISSING", evidenceDocumentType: "Faktur test",
+      taxCode: "SAMPLE", treatment: "STANDARD", currency: "IDR", baseAmount: "90071992547409.1234", taxAmount: "0.0001" }],
+      page: 1, pageSize: 50, totalCount: 51 });
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: /Periode Fiskal & Pajak/ }));
+    const report = within(await screen.findByRole("region", { name: "Register pajak" }));
+    fireEvent.change(report.getByLabelText("Register"), { target: { value: "EVIDENCE" } });
+    fireEvent.change(report.getByLabelText("Dari tanggal pajak"), { target: { value: "2026-11-01" } });
+    fireEvent.change(report.getByLabelText("Sampai tanggal pajak"), { target: { value: "2026-11-30" } });
+    fireEvent.change(report.getByLabelText("Status bukti"), { target: { value: "REQUIRED_MISSING" } });
+    fireEvent.click(report.getByRole("button", { name: "Jalankan laporan" }));
+    expect(await report.findByText("Wajib, belum ada")).toBeInTheDocument();
+    expect(report.getByText(/90071992547409\.1234/)).toBeInTheDocument();
+    expect(report.getByRole("link", { name: "Ekspor semua CSV" }).getAttribute("href")).toContain("evidenceStatus=REQUIRED_MISSING");
+    fireEvent.click(report.getByRole("button", { name: "Berikutnya" }));
+    expect(listTaxRegisterMock).toHaveBeenLastCalledWith(TENANT_ID, ENTITY_ID, "EVIDENCE",
+      { from: "2026-11-01", to: "2026-11-30", evidenceStatus: "REQUIRED_MISSING" }, 2, expect.any(AbortSignal));
   });
 
   it("does not link posted journal detail for an approver without journal-read permission", async () => {

@@ -65,3 +65,18 @@ test("S38 independently publishes, locks and reopens a tax period", async ({ pag
     await checker.close();
   }
 });
+
+test("S38 filters and downloads all matching tax register rows", async ({ page }) => {
+  await signIn(page, "budi.santoso@demo.athera.local");
+  const report = page.getByRole("region", { name: /Tax registers|Register pajak/ });
+  await report.getByRole("combobox", { name: "Register", exact: true }).selectOption("PPN_OUTPUT");
+  await report.getByLabel(/From tax date|Dari tanggal pajak/).fill("2026-01-01");
+  await report.getByLabel(/Through tax date|Sampai tanggal pajak/).fill("2026-12-31");
+  await report.getByRole("button", { name: /Run report|Jalankan laporan/ }).click();
+  await expect(report.getByRole("heading", { name: /PPN output|PPN keluaran/ })).toBeVisible();
+  const downloadEvent = page.waitForEvent("download");
+  await report.getByRole("link", { name: /Export all CSV|Ekspor semua CSV/ }).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe("tax-ppn_output.csv");
+  expect(await download.failure()).toBeNull();
+});

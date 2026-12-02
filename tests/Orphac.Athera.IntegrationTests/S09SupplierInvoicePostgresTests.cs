@@ -623,6 +623,13 @@ public sealed partial class S09SupplierInvoicePostgresTests
         var withholding = Assert.Single(postedBill.TaxDeterminations, t => t.TaxRole == TaxDeterminationRoles.PphWithholding);
         Assert.Equal("Bukti Potong test", withholding.EvidenceDocumentType);
         Assert.Equal("BUPOT-001", withholding.DocumentaryEvidenceRef);
+        var evidence = (await controller.GetFromJsonAsync<TaxRegisterPage>(
+            $"{glBase}/tax-registers/EVIDENCE?From=2026-11-10&To=2026-11-10&EvidenceStatus=SUPPLIED", JsonOptions))!;
+        var reported = evidence.Items.Where(r => r.SourceId == postedBill.Bill.SupplierBillId).ToList();
+        Assert.Equal(2, reported.Count);
+        Assert.Contains(reported, r => r.Register == "PPN_INPUT" && r.EvidenceDocumentType == "Faktur test"
+            && r.JournalId == postedBill.Bill.PostedJournalId);
+        Assert.Contains(reported, r => r.Register == "PPH_WITHHOLDING" && r.EvidenceDocumentType == "Bukti Potong test");
         Assert.Equal(SupplierBillStatuses.Posted, postedBill.Bill.Status);
         Assert.NotNull(postedBill.Bill.PostedJournalId);
         Assert.NotNull(postedBill.PayableItem);

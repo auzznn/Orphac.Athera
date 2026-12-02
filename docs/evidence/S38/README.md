@@ -34,4 +34,10 @@
 - Finance component suite: `Test Files 1 passed (1); Tests 20 passed (20)`. Typecheck and generated API consistency exited 0. EF reported `No changes have been made to the model since the last migration.`
 - Fresh Chromium on isolated ports 5257/3257: `1 passed (18.4s)`, covering maker proposal, independent recent-auth approval, lock and reopen. The initial run picked up an older web build; rebuilding into the supported isolated Next output directory resolved it. Formal visual review remains due in part (e).
 
-Still outstanding: statutory registers and evidence completeness consuming the new snapshots, exports, final visual checks, and the full per-slice gate. An upgrade from a database that already has overlapping dates is deliberately rejected and needs audited remediation before rollout. An M46 downgrade after version rollover would likewise require audited remediation of effective intervals before reintroducing the older exclusion constraint. Filing remains manual; nothing is marked filed. OD-07 advisor verification, full self-review and Product Owner acceptance remain pending.
+### Part (d) — statutory registers, evidence and export
+
+- Focused .NET: `Failed: 0, Passed: 1, Skipped: 0` unit and `Failed: 0, Passed: 4, Skipped: 0` PostgreSQL. These checks exercise exact spreadsheet-safe CSV text, output-credit and input-reversal signs, AP evidence snapshots, source/journal IDs, paging, complete export, and access denial.
+- Finance components: `Test Files 1 passed (1); Tests 21 passed (21)`. Typecheck and generated API consistency exited 0.
+- Fresh Chromium report and download: `1 passed (12.0s)` after changing the test to locate the register by its combobox role and accessible name. The calendar scenario passed in the preceding run.
+
+Still outstanding: final visual checks and the full per-slice gate. An upgrade from a database that already has overlapping dates is deliberately rejected and needs audited remediation before rollout. An M46 downgrade after version rollover would likewise require audited remediation of effective intervals before reintroducing the older exclusion constraint. Filing remains manual; nothing is marked filed. OD-07 advisor verification, full self-review and Product Owner acceptance remain pending.

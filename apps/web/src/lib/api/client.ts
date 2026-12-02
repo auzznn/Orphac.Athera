@@ -1424,6 +1424,26 @@ export function taxPeriodApi(tenantId: string, entityId: string) {
   };
 }
 
+export type TaxRegisterPage = components["schemas"]["TaxRegisterPage"];
+export type TaxRegisterFilter = { periodId?: string; from?: string; to?: string; evidenceStatus?: string };
+
+export async function listTaxRegister(tenantId: string, entityId: string, register: string, filters: TaxRegisterFilter,
+  page: number, signal: AbortSignal): Promise<TaxRegisterPage> {
+  const result = await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-registers/{register}", {
+    params: { path: { tenantId, entityId, register }, query: {
+      PeriodId: filters.periodId, From: filters.from, To: filters.to, EvidenceStatus: filters.evidenceStatus, page,
+    } }, signal, cache: "no-store",
+  });
+  if (!result.data) throw extractProblemError(result.error, result.response.status);
+  return result.data;
+}
+
+export function taxRegisterCsvUrl(tenantId: string, entityId: string, register: string, filters: TaxRegisterFilter): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);
+  return `/api/workspaces/${encodeURIComponent(tenantId)}/entities/${encodeURIComponent(entityId)}/finance/tax-registers/${encodeURIComponent(register)}/export.csv?${query}`;
+}
+
 export async function evaluateTaxPreview(
   tenantId: string,
   entityId: string,
