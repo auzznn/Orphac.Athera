@@ -197,7 +197,12 @@ public sealed record SubmitJournalRequestRequest(
     string Description,
     IReadOnlyList<JournalLineInputDto> Lines,
     DateOnly? AutoReverseOn,
-    bool UseAdjustmentPeriod = false);
+    bool UseAdjustmentPeriod = false,
+    Guid? AccountingBookId = null);
+
+public sealed record CreateAccountingBookRequest(string Code, string Name);
+public sealed record CloseAccountingBookPeriodRequest(string Reason);
+public sealed record AccountingBookPeriodTransitionDto(Guid BookId, Guid PeriodId, string Status, long Version);
 
 public sealed record SubmitJournalReversalRequest(
     DateOnly ReversalPostingDate,
@@ -225,7 +230,8 @@ public sealed record JournalRequestListItemDto(
     string? DecidedByDisplayName,
     DateTimeOffset? DecidedAtUtc,
     Guid? PostedJournalId,
-    Guid? AutoReversalJournalId);
+    Guid? AutoReversalJournalId,
+    Guid? AccountingBookId = null);
 
 public sealed record PagedJournalRequestsResponse(
     IReadOnlyList<JournalRequestListItemDto> Items,
@@ -263,7 +269,8 @@ public sealed record JournalRequestDetailDto(
     bool CanDecide,
     bool CanCancel,
     IReadOnlyList<JournalLineDto> Lines,
-    bool UseAdjustmentPeriod);
+    bool UseAdjustmentPeriod,
+    Guid? AccountingBookId = null);
 
 public sealed record JournalListItemDto(
     Guid JournalId,
@@ -285,7 +292,8 @@ public sealed record JournalListItemDto(
     decimal TotalCredit,
     int LineCount,
     Guid PostedByUserId,
-    DateTimeOffset PostedAtUtc);
+    DateTimeOffset PostedAtUtc,
+    Guid? AccountingBookId = null);
 
 public sealed record PagedJournalsResponse(
     IReadOnlyList<JournalListItemDto> Items,
@@ -337,4 +345,5 @@ public sealed record JournalDetailDto(
     DateTimeOffset PostedAtUtc,
     bool IdempotentReplay,
     IReadOnlyList<JournalLineDto> Lines,
-    int? AuditNumber);
+    int? AuditNumber,
+    Guid? AccountingBookId = null);

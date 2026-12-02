@@ -221,7 +221,7 @@ public static class FxRevaluationService
             var targetIds = monetaryTargets.Keys.Concat(multiCurrencyTargets).Distinct().ToList();
             var monLines = await (
                 from jl in db.JournalLines.AsNoTracking()
-                join je in db.JournalEntries.AsNoTracking()
+                join je in db.JournalEntries.AsNoTracking().Where(j => j.AccountingBookId == null)
                     on new { jl.TenantId, jl.LegalEntityId, jl.JournalId } equals new { je.TenantId, je.LegalEntityId, je.JournalId }
                 where jl.TenantId == tenantId && jl.LegalEntityId == legalEntityId
                     && targetIds.Contains(jl.AccountId)

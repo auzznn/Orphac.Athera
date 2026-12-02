@@ -62,6 +62,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<AccountMapping> AccountMappings => Set<AccountMapping>();
     public DbSet<JournalSequence> JournalSequences => Set<JournalSequence>();
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
+    public DbSet<AccountingBook> AccountingBooks => Set<AccountingBook>();
+    public DbSet<AccountingBookPeriod> AccountingBookPeriods => Set<AccountingBookPeriod>();
     public DbSet<OpeningRun> OpeningRuns => Set<OpeningRun>();
     public DbSet<OpeningRunLine> OpeningRunLines => Set<OpeningRunLine>();
     public DbSet<TaxCodeAttestation> TaxCodeAttestations => Set<TaxCodeAttestation>();
@@ -1724,6 +1726,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.TotalDebit).HasColumnName("total_debit").HasColumnType("numeric(18,4)").IsRequired();
             entity.Property(x => x.AutoReverseOn).HasColumnName("auto_reverse_on");
             entity.Property(x => x.UseAdjustmentPeriod).HasColumnName("use_adjustment_period").HasDefaultValue(false).IsRequired();
+            entity.Property(x => x.AccountingBookId).HasColumnName("accounting_book_id");
             entity.Property(x => x.ReversalOfJournalId).HasColumnName("reversal_of_journal_id");
             entity.Property(x => x.PayloadHash).HasColumnName("payload_hash").HasMaxLength(64).IsRequired();
             entity.Property(x => x.RequestedByUserId).HasColumnName("requested_by_user_id").IsRequired();
@@ -1769,6 +1772,12 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                 .WithMany()
                 .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.AutoReversalJournalId })
                 .HasPrincipalKey(j => new { j.TenantId, j.LegalEntityId, j.JournalId })
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<AccountingBook>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.AccountingBookId })
+                .HasPrincipalKey(x => new { x.TenantId, x.LegalEntityId, x.BookId })
                 .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
         });
@@ -1877,6 +1886,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.JournalId).HasColumnName("journal_id").ValueGeneratedNever();
             entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
             entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.AccountingBookId).HasColumnName("accounting_book_id");
             entity.Property(x => x.PeriodId).HasColumnName("period_id").IsRequired();
             entity.Property(x => x.JournalNumber).HasColumnName("journal_number").HasMaxLength(40).IsRequired();
             entity.Property(x => x.EntryKind).HasColumnName("entry_kind").HasMaxLength(16).IsRequired();
@@ -1913,12 +1923,68 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                 .HasPrincipalKey(p => new { p.TenantId, p.LegalEntityId, p.PeriodId })
                 .OnDelete(DeleteBehavior.Restrict);
 
+            entity.HasOne<AccountingBook>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.AccountingBookId })
+                .HasPrincipalKey(x => new { x.TenantId, x.LegalEntityId, x.BookId })
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+
             entity.HasOne<JournalEntry>()
                 .WithMany()
                 .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.ReversalOfJournalId })
                 .HasPrincipalKey(j => new { j.TenantId, j.LegalEntityId, j.JournalId })
                 .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<AccountingBook>(entity =>
+        {
+            entity.ToTable("accounting_books", "gl", t =>
+            {
+                t.HasCheckConstraint("ck_gl_accounting_books_kind", "kind = 'ADJUSTMENT'");
+                t.HasCheckConstraint("ck_gl_accounting_books_status", "status = 'ACTIVE'");
+            });
+            entity.HasKey(x => x.BookId);
+            entity.HasAlternateKey(x => new { x.TenantId, x.LegalEntityId, x.BookId });
+            entity.Property(x => x.BookId).HasColumnName("book_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.Code).HasColumnName("code").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.Name).HasColumnName("name").HasMaxLength(120).IsRequired();
+            entity.Property(x => x.Kind).HasColumnName("kind").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.CreatedByUserId).HasColumnName("created_by_user_id").IsRequired();
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.Version).HasColumnName("version").IsConcurrencyToken().IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.Code }).IsUnique();
+            entity.HasOne<LegalEntity>().WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId })
+                .HasPrincipalKey(x => new { x.TenantId, x.LegalEntityId }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<AccountingBookPeriod>(entity =>
+        {
+            entity.ToTable("accounting_book_periods", "gl", t =>
+            {
+                t.HasCheckConstraint("ck_gl_accounting_book_periods_status", "status IN ('OPEN', 'CLOSED')");
+            });
+            entity.HasKey(x => new { x.TenantId, x.LegalEntityId, x.BookId, x.PeriodId });
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.BookId).HasColumnName("book_id").IsRequired();
+            entity.Property(x => x.PeriodId).HasColumnName("period_id").IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.ClosedByUserId).HasColumnName("closed_by_user_id");
+            entity.Property(x => x.ClosedAtUtc).HasColumnName("closed_at_utc");
+            entity.Property(x => x.CloseNote).HasColumnName("close_note").HasMaxLength(300);
+            entity.Property(x => x.Version).HasColumnName("version").IsConcurrencyToken().IsRequired();
+            entity.HasOne<AccountingBook>().WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.BookId })
+                .HasPrincipalKey(x => new { x.TenantId, x.LegalEntityId, x.BookId }).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<FinancialPeriod>().WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.PeriodId })
+                .HasPrincipalKey(x => new { x.TenantId, x.LegalEntityId, x.PeriodId }).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<TaxCode>(entity =>

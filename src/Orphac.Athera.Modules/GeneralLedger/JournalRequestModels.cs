@@ -33,7 +33,8 @@ public static class JournalRequestPayloadHash
         DateOnly? autoReverseOn,
         Guid? reversalOfJournalId,
         IReadOnlyList<GlJournalLineInput> lines,
-        bool useAdjustmentPeriod = false)
+        bool useAdjustmentPeriod = false,
+        Guid? accountingBookId = null)
     {
         var hasDimensions = lines.Any(l => l.DepartmentId.HasValue || l.BranchId.HasValue || l.ProjectId.HasValue);
         var hasFx = lines.Any(l => !string.IsNullOrWhiteSpace(l.TransactionCurrencyCode) || l.ExchangeRate.HasValue || l.TransactionDebitAmount.HasValue || l.TransactionCreditAmount.HasValue);
@@ -45,6 +46,7 @@ public static class JournalRequestPayloadHash
             .Append(description).Append('|')
             .Append(autoReverseOn?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty).Append('|')
             .Append(reversalOfJournalId?.ToString("D") ?? string.Empty)
+            .Append(accountingBookId is { } bookId ? $"|book:{bookId:D}" : string.Empty)
             .Append(useAdjustmentPeriod ? "|adjustment" : string.Empty)
             .Append(hasFx ? "|v3" : hasDimensions ? "|v2" : string.Empty);
 
@@ -89,6 +91,7 @@ public sealed class JournalRequest
     public Guid JournalRequestId { get; private set; }
     public Guid TenantId { get; private set; }
     public Guid LegalEntityId { get; private set; }
+    public Guid? AccountingBookId { get; private set; }
     public string Reference { get; private set; } = string.Empty;
     public string Kind { get; private set; } = JournalRequestKinds.Standard;
     public string Status { get; private set; } = JournalRequestStatuses.Pending;
@@ -125,8 +128,9 @@ public sealed class JournalRequest
         DateOnly? autoReverseOn,
         string payloadHash,
         Guid requestedByUserId,
-        DateTimeOffset requestedAtUtc) =>
-        CreateStandard(journalRequestId, tenantId, legalEntityId, reference, postingDate, currencyCode, description, totalDebit, autoReverseOn, false, payloadHash, requestedByUserId, requestedAtUtc);
+        DateTimeOffset requestedAtUtc,
+        Guid? accountingBookId = null) =>
+        CreateStandard(journalRequestId, tenantId, legalEntityId, reference, postingDate, currencyCode, description, totalDebit, autoReverseOn, false, payloadHash, requestedByUserId, requestedAtUtc, accountingBookId);
 
     public static JournalRequest CreateStandard(
         Guid journalRequestId,
@@ -141,7 +145,8 @@ public sealed class JournalRequest
         bool useAdjustmentPeriod,
         string payloadHash,
         Guid requestedByUserId,
-        DateTimeOffset requestedAtUtc) =>
+        DateTimeOffset requestedAtUtc,
+        Guid? accountingBookId = null) =>
         Create(
             journalRequestId,
             tenantId,
@@ -157,7 +162,8 @@ public sealed class JournalRequest
             useAdjustmentPeriod,
             payloadHash,
             requestedByUserId,
-            requestedAtUtc);
+            requestedAtUtc,
+            accountingBookId);
 
     public static JournalRequest CreateReversal(
         Guid journalRequestId,
@@ -171,7 +177,8 @@ public sealed class JournalRequest
         Guid reversalOfJournalId,
         string payloadHash,
         Guid requestedByUserId,
-        DateTimeOffset requestedAtUtc) =>
+        DateTimeOffset requestedAtUtc,
+        Guid? accountingBookId = null) =>
         Create(
             journalRequestId,
             tenantId,
@@ -187,7 +194,8 @@ public sealed class JournalRequest
             false,
             payloadHash,
             requestedByUserId,
-            requestedAtUtc);
+            requestedAtUtc,
+            accountingBookId);
 
     private static JournalRequest Create(
         Guid journalRequestId,
@@ -204,7 +212,8 @@ public sealed class JournalRequest
         bool useAdjustmentPeriod,
         string payloadHash,
         Guid requestedByUserId,
-        DateTimeOffset requestedAtUtc)
+        DateTimeOffset requestedAtUtc,
+        Guid? accountingBookId = null)
     {
         GuardValidation.RequireNonEmptyGuid(journalRequestId, nameof(journalRequestId));
         GuardValidation.RequireNonEmptyGuid(tenantId, nameof(tenantId));
@@ -241,6 +250,7 @@ public sealed class JournalRequest
             JournalRequestId = journalRequestId,
             TenantId = tenantId,
             LegalEntityId = legalEntityId,
+            AccountingBookId = accountingBookId,
             Reference = GuardValidation.RequireName(reference, nameof(reference), 100),
             Kind = kind,
             Status = JournalRequestStatuses.Pending,

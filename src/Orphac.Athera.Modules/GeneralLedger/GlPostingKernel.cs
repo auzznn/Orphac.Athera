@@ -30,7 +30,8 @@ public sealed record GlPostJournalCommand(
     DateTimeOffset NowUtc,
     string EntryKind = JournalEntryKinds.Standard,
     Guid? ReversalOfJournalId = null,
-    bool UseAdjustmentPeriod = false);
+    bool UseAdjustmentPeriod = false,
+    Guid? AccountingBookId = null);
 
 public sealed record GlReverseJournalCommand(
     Guid TenantId,
@@ -313,12 +314,29 @@ public static class GlPostingKernel
             return GlPostingOutcome.Fail(409, "intercompany_period_misaligned",
                 "The entity's posting period must match the common calendar month.");
 
-        if (!period.IsOpenForPosting(cmd.PostingDate))
+        if (cmd.AccountingBookId is null && !period.IsOpenForPosting(cmd.PostingDate))
         {
             return GlPostingOutcome.Fail(
                 409,
                 "period_closed",
                 $"Fiscal period '{period.PeriodCode}' is '{period.Status}' and refuses postings.");
+        }
+
+        if (cmd.AccountingBookId is { } bookId)
+        {
+            if (normalizedSourceModule is not (GlSourceModules.Manual or GlSourceModules.Reversal))
+                return GlPostingOutcome.Fail(409, "accounting_book_source_blocked",
+                    "Adjustment books accept only manual journals and linked manual reversals.");
+            var book = await db.AccountingBooks.AsNoTracking().SingleOrDefaultAsync(b =>
+                b.TenantId == cmd.TenantId && b.LegalEntityId == cmd.LegalEntityId && b.BookId == bookId
+                && b.Kind == AccountingBookKinds.Adjustment && b.Status == AccountingBookStatuses.Active, ct);
+            if (book is null)
+                return GlPostingOutcome.Fail(404, "accounting_book_not_found", "The adjustment book was not found in this legal entity.");
+            var bookPeriod = await AccountingBookPeriod.LockAsync(db, cmd.TenantId, cmd.LegalEntityId, bookId, period.PeriodId, ct);
+            if (bookPeriod is null)
+                return GlPostingOutcome.Fail(409, "accounting_book_period_not_configured", "The adjustment book has no period status for this financial period.");
+            if (bookPeriod.Status != AccountingBookPeriodStatuses.Open)
+                return GlPostingOutcome.Fail(409, "accounting_book_period_closed", "The selected adjustment-book period is closed.");
         }
 
 
@@ -333,7 +351,8 @@ public static class GlPostingKernel
 
         if (existing is not null)
         {
-            if (!string.Equals(existing.PayloadHash, payloadHash, StringComparison.Ordinal))
+            if (existing.AccountingBookId != cmd.AccountingBookId
+                || !string.Equals(existing.PayloadHash, payloadHash, StringComparison.Ordinal))
             {
                 return GlPostingOutcome.Fail(
                     409,
@@ -363,7 +382,9 @@ public static class GlPostingKernel
                     .Select(j => j.SourceModule)
                     .SingleOrDefaultAsync(ct) ?? normalizedSourceModule
                 : normalizedSourceModule);
-        var blockingLock = PeriodLockAreas.BlockingLock(period, normalizedSourceModule, lockArea);
+        var blockingLock = cmd.AccountingBookId is null
+            ? PeriodLockAreas.BlockingLock(period, normalizedSourceModule, lockArea)
+            : null;
         var softLockOverridden = false;
         if (blockingLock is not null)
         {
@@ -611,7 +632,8 @@ public static class GlPostingKernel
             cmd.ActorUserId,
             cmd.NowUtc,
             headerTxCurrency,
-            headerExchangeRate);
+            headerExchangeRate,
+            cmd.AccountingBookId);
 
         db.JournalEntries.Add(entry);
         db.JournalLines.AddRange(lines);
@@ -755,7 +777,8 @@ public static class GlPostingKernel
             EntryKind: JournalEntryKinds.Reversal,
             ReversalOfJournalId: original.JournalId,
             UseAdjustmentPeriod: cmd.ReversalPostingDate == original.PostingDate && await db.FinancialPeriods.AsNoTracking()
-                .AnyAsync(p => p.TenantId == cmd.TenantId && p.LegalEntityId == cmd.LegalEntityId && p.PeriodId == original.PeriodId && p.PeriodNumber == 13, ct));
+                .AnyAsync(p => p.TenantId == cmd.TenantId && p.LegalEntityId == cmd.LegalEntityId && p.PeriodId == original.PeriodId && p.PeriodNumber == 13, ct),
+            AccountingBookId: original.AccountingBookId);
 
         return await PostJournalAsync(db, reverseCmd, ct);
     }
