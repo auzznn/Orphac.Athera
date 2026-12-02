@@ -67,3 +67,11 @@ M48A stores the taxable base on newly posted output documents. Pre-M48A document
 - The reported zero-tax evidence omission already has a PostgreSQL regression at the reviewed revision: no reference is rejected, and the zero-tax credit with a reference is included in the SUPPLIED filter.
 
 Focused review checks: 17 unit tests passed; 33 of 34 PostgreSQL tests passed initially. The sole failing PostgreSQL case was the withholding reapproval revision, which passed its isolated rerun after the source-revision ID fix. No full gate or browser check was repeated for this review.
+
+Independent PostgreSQL rerun at `3687fa0` (S09/S10/S14/S38): `Passed!  - Failed:     0, Passed:    34, Skipped:     0, Total:    34`.
+
+### PR #8 review follow-up (round 3)
+
+- Rejection of a withholding reapproval no longer blocks resubmission: each bill submission gets its own source revision ID. PostgreSQL coverage follows rejection through resubmission, independent approval, and posting.
+- The register always uses a posted output base when present. New split credits reserve the still-unreversed base, and the final credit posts the remainder. For a legacy invoice without a snapshot, posting and the register share the legacy fallback. At the tested half-cent boundary, the legacy invoice reports 0.51 and the two posted credits reverse 0.05 and 0.46. This does not rewrite historical snapshots or change posted VAT.
+- Focused solution run (S09/S14/S38): `Passed!  - Failed:     0, Passed:    10` unit; `Passed!  - Failed:     0, Passed:    31` PostgreSQL.
