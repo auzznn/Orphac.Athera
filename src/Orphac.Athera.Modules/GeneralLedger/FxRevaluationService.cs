@@ -22,7 +22,10 @@ public sealed record FxRevaluationPreviewLine(
     decimal HistoricalFunctionalAmount,
     decimal? ClosingRate,
     decimal RevaluedFunctionalAmount,
-    decimal UnrealizedGainLoss);
+    decimal UnrealizedGainLoss)
+{
+    internal Guid? DepartmentId { get; init; }
+}
 
 public sealed record FxRevaluationPreview(
     Guid PeriodId,
@@ -86,7 +89,8 @@ public static class FxRevaluationService
             .OrderBy(x => x.ItemCategory, StringComparer.Ordinal)
             .ThenBy(x => x.AccountId)
             .ThenBy(x => x.SourceDocumentId ?? Guid.Empty)
-            .ThenBy(x => x.CurrencyCode, StringComparer.Ordinal))
+            .ThenBy(x => x.CurrencyCode, StringComparer.Ordinal)
+            .ThenBy(x => x.DepartmentId))
         {
             sb.Append('\n')
                 .Append(l.ItemCategory).Append('|')
@@ -96,6 +100,8 @@ public static class FxRevaluationService
                 .Append(l.ForeignOpenAmount.ToString("F4", CultureInfo.InvariantCulture)).Append('|')
                 .Append(l.HistoricalFunctionalAmount.ToString("F4", CultureInfo.InvariantCulture)).Append('|')
                 .Append(l.ClosingRate?.ToString("F8", CultureInfo.InvariantCulture) ?? "MISSING");
+            if (l.DepartmentId is { } departmentId)
+                sb.Append('|').Append(departmentId.ToString("D"));
         }
 
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString())));
@@ -112,10 +118,11 @@ public static class FxRevaluationService
             .SingleOrDefaultAsync(p => p.TenantId == tenantId && p.LegalEntityId == legalEntityId && p.PeriodId == periodId, ct);
         if (period is null) return null;
 
-        var funcCcy = await db.LegalEntities.AsNoTracking()
+        var entity = await db.LegalEntities.AsNoTracking()
             .Where(e => e.TenantId == tenantId && e.LegalEntityId == legalEntityId)
-            .Select(e => e.FunctionalCurrencyCode)
+            .Select(e => new { e.FunctionalCurrencyCode, e.RequireDepartmentOnPnl })
             .SingleAsync(ct);
+        var funcCcy = entity.FunctionalCurrencyCode;
 
         var revalDate = period.EndDate;
         var reversalDate = revalDate.AddDays(1);
@@ -133,7 +140,8 @@ public static class FxRevaluationService
             .Where(a => a.TenantId == tenantId && a.LegalEntityId == legalEntityId)
             .ToDictionaryAsync(a => a.AccountId, ct);
 
-        var rawItems = new List<(string Category, Guid AccountId, Guid? DocId, string Ref, Guid? PartnerId, string Ccy, decimal ForeignAmt, decimal HistFunc)>();
+        var rawItems = new List<(string Category, Guid AccountId, Guid? DocId, string Ref, Guid? PartnerId, string Ccy,
+            decimal ForeignAmt, decimal HistFunc, Guid? DepartmentId)>();
 
         // 1. Open FX AR Receivables (as of period end)
         if (mappings.TryGetValue(GlMappingPurposes.ArTradeControl, out var arAccId))
@@ -147,7 +155,7 @@ public static class FxRevaluationService
                 var histFunc = r.FunctionalOpenAmount > 0m
                     ? r.FunctionalOpenAmount
                     : FxConversion.ConvertToFunctional(r.OpenAmount, r.ExchangeRate > 0m ? r.ExchangeRate : 1m, 2);
-                rawItems.Add((FxRevaluationItemCategories.ArReceivable, arAccId, r.ReceivableId, r.ReceivableNumber, r.CustomerPartnerId, r.CurrencyCode, r.OpenAmount, histFunc));
+                rawItems.Add((FxRevaluationItemCategories.ArReceivable, arAccId, r.ReceivableId, r.ReceivableNumber, r.CustomerPartnerId, r.CurrencyCode, r.OpenAmount, histFunc, null));
             }
         }
 
@@ -163,7 +171,7 @@ public static class FxRevaluationService
                 var histFunc = p.FunctionalRemainingOpenAmount > 0m
                     ? p.FunctionalRemainingOpenAmount
                     : FxConversion.ConvertToFunctional(p.RemainingOpenAmount, p.ExchangeRate > 0m ? p.ExchangeRate : 1m, 2);
-                rawItems.Add((FxRevaluationItemCategories.ApPayable, apAccId, p.PayableItemId, p.PayableNumber, p.SupplierPartnerId, p.CurrencyCode, p.RemainingOpenAmount, histFunc));
+                rawItems.Add((FxRevaluationItemCategories.ApPayable, apAccId, p.PayableItemId, p.PayableNumber, p.SupplierPartnerId, p.CurrencyCode, p.RemainingOpenAmount, histFunc, null));
             }
         }
 
@@ -179,9 +187,11 @@ public static class FxRevaluationService
             .ToListAsync(ct);
 
         var monetaryTargets = new Dictionary<Guid, string>();
-        var multiCurrencyTargets = accountsById.Values.Where(x => x.AccountCategory == GlAccountCategories.UnbilledReceivable
-                || GlAccountCategories.IsIntercompanyControl(x.AccountCategory))
+        var intercompanyTargets = accountsById.Values.Where(x => GlAccountCategories.IsIntercompanyControl(x.AccountCategory))
             .Select(x => x.AccountId).ToHashSet();
+        var multiCurrencyTargets = accountsById.Values.Where(x => x.AccountCategory == GlAccountCategories.UnbilledReceivable)
+            .Select(x => x.AccountId).ToHashSet();
+        multiCurrencyTargets.UnionWith(intercompanyTargets);
         foreach (var b in fxBankAccountMap)
         {
             if (!excludedAccountIds.Contains(b.GlAccountId))
@@ -221,7 +231,12 @@ public static class FxRevaluationService
                     jl.CreditAmount,
                     jl.TransactionCurrencyCode,
                     jl.TransactionDebitAmount,
-                    jl.TransactionCreditAmount
+                    jl.TransactionCreditAmount,
+                    DepartmentId = je.SourceModule == GlSourceModules.Intercompany && intercompanyTargets.Contains(jl.AccountId)
+                        ? db.JournalLines.Where(offset => offset.TenantId == jl.TenantId && offset.LegalEntityId == jl.LegalEntityId
+                            && offset.JournalId == jl.JournalId && offset.AccountId != jl.AccountId)
+                            .OrderBy(offset => offset.LineNumber).Select(offset => offset.DepartmentId).FirstOrDefault()
+                        : null
                 })
                 .ToListAsync(ct);
 
@@ -234,17 +249,17 @@ public static class FxRevaluationService
                 var funcNetDr = accLines.Sum(l => l.DebitAmount - l.CreditAmount);
                 if (txNetDr == 0m && funcNetDr == 0m) continue;
                 var acc = accountsById.GetValueOrDefault(accId);
-                rawItems.Add((FxRevaluationItemCategories.MonetaryAccount, accId, null, acc?.AccountCode ?? accId.ToString("D"), null, ccy, txNetDr, funcNetDr));
+                rawItems.Add((FxRevaluationItemCategories.MonetaryAccount, accId, null, acc?.AccountCode ?? accId.ToString("D"), null, ccy, txNetDr, funcNetDr, null));
             }
             foreach (var lines in monLines.Where(x => multiCurrencyTargets.Contains(x.AccountId) &&
                          x.TransactionCurrencyCode != null && x.TransactionCurrencyCode != funcCcy)
-                     .GroupBy(x => (x.AccountId, Currency: x.TransactionCurrencyCode!)))
+                     .GroupBy(x => (x.AccountId, Currency: x.TransactionCurrencyCode!, x.DepartmentId)))
             {
                 var foreign = lines.Sum(x => (x.TransactionDebitAmount ?? 0m) - (x.TransactionCreditAmount ?? 0m));
                 var functional = lines.Sum(x => x.DebitAmount - x.CreditAmount);
                 if (foreign != 0m || functional != 0m)
                     rawItems.Add((FxRevaluationItemCategories.MonetaryAccount, lines.Key.AccountId, null,
-                        accountsById[lines.Key.AccountId].AccountCode, null, lines.Key.Currency, foreign, functional));
+                        accountsById[lines.Key.AccountId].AccountCode, null, lines.Key.Currency, foreign, functional, lines.Key.DepartmentId));
             }
         }
 
@@ -291,7 +306,7 @@ public static class FxRevaluationService
                 decimal.Round(item.HistFunc, scale, MidpointRounding.AwayFromZero),
                 rate,
                 revalued,
-                delta));
+                delta) { DepartmentId = item.DepartmentId });
         }
 
         var totalGain = previewLines.Where(l => l.UnrealizedGainLoss > 0m).Sum(l => l.UnrealizedGainLoss);
@@ -300,6 +315,10 @@ public static class FxRevaluationService
 
         if (previewLines.Any(l => l.UnrealizedGainLoss != 0m))
         {
+            if (entity.RequireDepartmentOnPnl && previewLines.Any(l => l.UnrealizedGainLoss != 0m
+                && intercompanyTargets.Contains(l.AccountId) && !l.DepartmentId.HasValue))
+                blockers.Add("fx_intercompany_department_missing: Correct and repost the affected intercompany balance with its originating department before revaluation.");
+
             if (totalGain > 0m && !mappings.ContainsKey(GlMappingPurposes.FxUnrealizedGain))
                 blockers.Add("fx_unrealized_mapping_missing: Configure FX_UNREALIZED_GAIN GL account mapping (OD-18).");
             if (totalLoss > 0m && !mappings.ContainsKey(GlMappingPurposes.FxUnrealizedLoss))
@@ -403,7 +422,7 @@ public static class FxRevaluationService
                 .ToDictionaryAsync(m => m.PurposeCode, m => m.AccountId, StringComparer.Ordinal, ct);
 
             var glLines = new List<GlJournalLineInput>();
-            foreach (var grp in nonZeroLines.GroupBy(l => new { l.AccountId, l.ItemCategory, l.CurrencyCode, l.ClosingRate }))
+            foreach (var grp in nonZeroLines.GroupBy(l => new { l.AccountId, l.ItemCategory, l.CurrencyCode, l.ClosingRate, l.DepartmentId }))
             {
                 var sumGainLoss = grp.Sum(x => x.UnrealizedGainLoss);
                 if (sumGainLoss == 0m) continue;
@@ -425,12 +444,14 @@ public static class FxRevaluationService
                 if (sumGainLoss > 0m)
                 {
                     var gainAcc = mappings[GlMappingPurposes.FxUnrealizedGain];
-                    glLines.Add(new GlJournalLineInput(gainAcc, $"Unrealized FX Gain {period.PeriodCode} ({grp.Key.CurrencyCode})", 0m, absAmt));
+                    glLines.Add(new GlJournalLineInput(gainAcc, $"Unrealized FX Gain {period.PeriodCode} ({grp.Key.CurrencyCode})", 0m, absAmt,
+                        DepartmentId: grp.Key.DepartmentId));
                 }
                 else
                 {
                     var lossAcc = mappings[GlMappingPurposes.FxUnrealizedLoss];
-                    glLines.Add(new GlJournalLineInput(lossAcc, $"Unrealized FX Loss {period.PeriodCode} ({grp.Key.CurrencyCode})", absAmt, 0m));
+                    glLines.Add(new GlJournalLineInput(lossAcc, $"Unrealized FX Loss {period.PeriodCode} ({grp.Key.CurrencyCode})", absAmt, 0m,
+                        DepartmentId: grp.Key.DepartmentId));
                 }
             }
 
