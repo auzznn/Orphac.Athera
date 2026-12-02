@@ -1,5 +1,11 @@
 # S38 — Tax periods and statutory reports
 
+### PR #8 follow-up
+
+Real PostgreSQL regressions cover the approved withholding cutover, zero-VAT supplier credit rows and exact posted base reversals, output VAT rounding at a half-cent boundary, remaining creditable invoice quantity, and evidence filtering on a zero-tax credit of a taxable invoice. The focused S09/S10/S14/S38 solution run reported 17 unit and 32 PostgreSQL tests passed, zero failures; EF reported no model drift.
+
+M48A stores the taxable base on newly posted output documents. Pre-M48A documents remain immutable and continue to use the legacy report calculation where no snapshot exists.
+
 **Engineering gate passed. Product Owner acceptance and release remain pending.** `7c2cc6a` added the tax-account manual-journal restriction and sample-only demo labels. `9ca463b` adds the immutable tax configuration snapshot, maker-checker decision API, and PostgreSQL exclusion constraint for explicitly dated versions. The Finance form now collects the end date and a user-defined evidence document type; checkers can review and decide other makers' proposals.
 
 ### Manual journal control checkpoint (`7c2cc6a`)
