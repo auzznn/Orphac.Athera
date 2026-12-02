@@ -58,3 +58,12 @@ M48A stores the taxable base on newly posted output documents. Pre-M48A document
 | Focused PostgreSQL | [Version race, both lock orders](version-race.log) · [calendar M48 round trip and runtime RLS](calendar-roundtrip.log) · [register reconciliation and CSV](register-tests.log). |
 
 [Product Owner acceptance script](UAT.md). An upgrade from a database that already has overlapping dates is deliberately rejected and needs audited remediation before rollout. An M46 downgrade after version rollover likewise requires audited remediation before reintroducing the older exclusion constraint. Filing remains manual; nothing is marked filed. OD-07 advisor verification and Product Owner acceptance remain separate from engineering verification.
+
+### PR #8 review follow-up (round 2)
+
+- A withholding cutover returns the same bill to pending independently approved revision, rather than reserving an invoice number on a bill that can never post. The focused PostgreSQL rerun passed after giving the new approval its own source-revision ID.
+- A final supplier credit deducts the input base actually reversed by prior credits. The regression seeds a legacy partial reversal of 1.65 on a posted base of 3.00; the final reversal is 1.35.
+- The PPN output register uses its legacy calculation for both an invoice without a base snapshot and its linked credits. The migration round-trip fixture exercises a full credit at a half-cent boundary without rewriting a posted invoice.
+- The reported zero-tax evidence omission already has a PostgreSQL regression at the reviewed revision: no reference is rejected, and the zero-tax credit with a reference is included in the SUPPLIED filter.
+
+Focused review checks: 17 unit tests passed; 33 of 34 PostgreSQL tests passed initially. The sole failing PostgreSQL case was the withholding reapproval revision, which passed its isolated rerun after the source-revision ID fix. No full gate or browser check was repeated for this review.
