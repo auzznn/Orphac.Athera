@@ -51,6 +51,8 @@ public static class GlAccountCategories
     public const string UnbilledReceivable = "UNBILLED_RECEIVABLE";
     public const string DeferredRevenue = "DEFERRED_REVENUE";
     public const string PrepaidExpense = "PREPAID_EXPENSE";
+    public const string IntercompanyDueFrom = "INTERCOMPANY_DUE_FROM";
+    public const string IntercompanyDueTo = "INTERCOMPANY_DUE_TO";
     public const string TaxReceivable = "TAX_RECEIVABLE";
     public const string GrniAccrual = "GRNI_ACCRUAL";
     public const string AccountsPayable = "ACCOUNTS_PAYABLE";
@@ -75,6 +77,8 @@ public static class GlAccountCategories
         UnbilledReceivable,
         DeferredRevenue,
         PrepaidExpense,
+        IntercompanyDueFrom,
+        IntercompanyDueTo,
         TaxReceivable,
         GrniAccrual,
         AccountsPayable,
@@ -91,6 +95,8 @@ public static class GlAccountCategories
     public static bool IsFixedAssetControl(string category) => category is FixedAssetControl or FixedAssetContra;
 
     public static bool IsRecognitionControl(string category) => category is UnbilledReceivable or DeferredRevenue or PrepaidExpense;
+
+    public static bool IsIntercompanyControl(string category) => category is IntercompanyDueFrom or IntercompanyDueTo;
 
     public static string Normalize(string? raw)
     {
@@ -150,6 +156,8 @@ public static class GlMappingPurposes
     public const string UnbilledReceivable = GlAccountCategories.UnbilledReceivable;
     public const string DeferredRevenue = GlAccountCategories.DeferredRevenue;
     public const string PrepaidExpense = GlAccountCategories.PrepaidExpense;
+    public const string IntercompanyDueFrom = GlAccountCategories.IntercompanyDueFrom;
+    public const string IntercompanyDueTo = GlAccountCategories.IntercompanyDueTo;
 
     private static readonly Dictionary<string, IReadOnlyList<string>> AllowedTypes = new(StringComparer.Ordinal)
     {
@@ -177,6 +185,8 @@ public static class GlMappingPurposes
         [UnbilledReceivable] = [GlAccountTypes.Asset],
         [DeferredRevenue] = [GlAccountTypes.Liability],
         [PrepaidExpense] = [GlAccountTypes.Asset],
+        [IntercompanyDueFrom] = [GlAccountTypes.Asset],
+        [IntercompanyDueTo] = [GlAccountTypes.Liability],
     };
 
     public static readonly IReadOnlyList<string> All = AllowedTypes.Keys.ToList();
@@ -191,7 +201,9 @@ public static class GlMappingPurposes
         RetainedEarnings,
         SupplierAdvances,
         CustomerAdvances,
-        InventoryInTransit
+        InventoryInTransit,
+        IntercompanyDueFrom,
+        IntercompanyDueTo
     ];
 
     public static string Normalize(string? raw)
@@ -281,8 +293,11 @@ public sealed class GlAccount
         var normalizedCategory = GlAccountCategories.Normalize(accountCategory);
         var fixedAsset = GlAccountCategories.IsFixedAssetControl(normalizedCategory);
         var recognition = GlAccountCategories.IsRecognitionControl(normalizedCategory);
+        var intercompany = GlAccountCategories.IsIntercompanyControl(normalizedCategory);
         if (recognition && !GlMappingPurposes.GetAllowedAccountTypes(normalizedCategory).Contains(normalizedType))
             throw new ArgumentException("Recognition control account type must match its category.", nameof(accountType));
+        if (intercompany && !GlMappingPurposes.GetAllowedAccountTypes(normalizedCategory).Contains(normalizedType))
+            throw new ArgumentException("Intercompany control account type must match its category.", nameof(accountType));
         if (fixedAsset && normalizedType != GlAccountTypes.Asset)
             throw new ArgumentException("Fixed asset control and contra accounts must be asset accounts.", nameof(accountType));
         var effectiveAllowPosting = normalizedCategory != GlAccountCategories.HeaderGroup && allowPosting;
@@ -300,7 +315,7 @@ public sealed class GlAccount
                 ? GlNormalBalances.Credit : GlAccountTypes.DeriveNormalBalance(normalizedType),
             ParentAccountId = parentAccountId,
             AllowPosting = effectiveAllowPosting,
-            IsControlAccount = fixedAsset || recognition || isControlAccount,
+            IsControlAccount = fixedAsset || recognition || intercompany || isControlAccount,
             Status = MasterStatuses.Active,
             CreatedAtUtc = nowUtc,
             UpdatedAtUtc = nowUtc,
@@ -324,6 +339,9 @@ public sealed class GlAccount
         var normalizedCategory = GlAccountCategories.Normalize(accountCategory);
         var fixedAsset = GlAccountCategories.IsFixedAssetControl(AccountCategory);
         var recognition = GlAccountCategories.IsRecognitionControl(AccountCategory);
+        var intercompany = GlAccountCategories.IsIntercompanyControl(AccountCategory);
+        if (normalizedCategory != AccountCategory && (intercompany || GlAccountCategories.IsIntercompanyControl(normalizedCategory)))
+            throw new ArgumentException("Create a dedicated account to use an intercompany control category.", nameof(accountCategory));
         if (normalizedCategory != AccountCategory && (recognition || GlAccountCategories.IsRecognitionControl(normalizedCategory)))
             throw new ArgumentException("Create a dedicated account to use a recognition control category.", nameof(accountCategory));
         if (normalizedCategory != AccountCategory && (fixedAsset || GlAccountCategories.IsFixedAssetControl(normalizedCategory)))
@@ -332,7 +350,7 @@ public sealed class GlAccount
         AccountCategory = normalizedCategory;
         ParentAccountId = parentAccountId;
         AllowPosting = normalizedCategory != GlAccountCategories.HeaderGroup && allowPosting;
-        IsControlAccount = fixedAsset || recognition || isControlAccount;
+        IsControlAccount = fixedAsset || recognition || intercompany || isControlAccount;
         UpdatedAtUtc = nowUtc;
         Version++;
     }
@@ -699,6 +717,10 @@ public static class AccountMappingValidator
         if ((GlAccountCategories.IsRecognitionControl(account.AccountCategory) || GlAccountCategories.IsRecognitionControl(normalizedPurpose))
             && account.AccountCategory != normalizedPurpose)
             throw new InvalidOperationException("recognition_account_reserved: Recognition mappings require the matching reserved account category.");
+
+        if ((GlAccountCategories.IsIntercompanyControl(account.AccountCategory) || GlAccountCategories.IsIntercompanyControl(normalizedPurpose))
+            && account.AccountCategory != normalizedPurpose)
+            throw new InvalidOperationException("intercompany_account_reserved: Intercompany mappings require the matching reserved account category.");
 
         var allowed = GlMappingPurposes.GetAllowedAccountTypes(normalizedPurpose);
         if (!allowed.Contains(account.AccountType, StringComparer.Ordinal))

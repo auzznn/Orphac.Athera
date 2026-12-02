@@ -70,6 +70,7 @@ public static class GlSourceModules
     public const string YearEnd = "GL_YEAR_END";
     public const string OpeningBalance = "OPENING_BALANCE";
     public const string FxRevaluation = "FX_REVALUATION";
+    public const string Intercompany = "INTERCOMPANY";
 }
 
 /// <summary>
@@ -259,6 +260,11 @@ public static class GlPostingKernel
         if (cmd.ReversalOfJournalId is { } originalId && normalizedSourceModule != FixedAssetService.SourceModule)
         {
             await FixedAssetService.LockSourceJournalAsync(db, originalId, ct);
+            if (normalizedSourceModule != GlSourceModules.Intercompany && await db.JournalEntries.AnyAsync(j =>
+                    j.TenantId == cmd.TenantId && j.LegalEntityId == cmd.LegalEntityId
+                    && j.JournalId == originalId && j.SourceModule == GlSourceModules.Intercompany, ct))
+                return GlPostingOutcome.Fail(409, "intercompany_pair_reversal_required",
+                    "Reverse both sides through an approved intercompany correction.");
             if (await db.Set<FixedAsset>().AnyAsync(asset => asset.TenantId == cmd.TenantId &&
                 asset.LegalEntityId == cmd.LegalEntityId && asset.SourceJournalId == originalId &&
                 asset.Status == FixedAssetStatuses.Posted, ct))
@@ -302,6 +308,10 @@ public static class GlPostingKernel
                 "period_not_found_for_date",
                 $"No fiscal period is configured covering posting date {cmd.PostingDate:yyyy-MM-dd}.");
         }
+
+        if (normalizedSourceModule == GlSourceModules.Intercompany && !TenantCalendarMonth.ForDate(cmd.PostingDate).Matches(period))
+            return GlPostingOutcome.Fail(409, "intercompany_period_misaligned",
+                "The entity's posting period must match the common calendar month.");
 
         if (!period.IsOpenForPosting(cmd.PostingDate))
         {
@@ -358,7 +368,8 @@ public static class GlPostingKernel
         if (blockingLock is not null)
         {
             var permissions = db.ActiveEntityScope?.EffectivePermissions ?? [];
-            if (!permissions.Contains(PermissionCodes.FinancePeriodLockOverride, StringComparer.Ordinal))
+            if (normalizedSourceModule == GlSourceModules.Intercompany ||
+                !permissions.Contains(PermissionCodes.FinancePeriodLockOverride, StringComparer.Ordinal))
             {
                 return GlPostingOutcome.Fail(
                     409,
@@ -414,6 +425,11 @@ public static class GlPostingKernel
                 !(normalizedSourceModule == GlSourceModules.FxRevaluation && acc.AccountCategory == GlAccountCategories.UnbilledReceivable))
                 return GlPostingOutcome.Fail(409, "recognition_control_posting_blocked",
                     $"GL account '{acc.AccountCode}' accepts postings from the recognition subledger.");
+
+            if (GlAccountCategories.IsIntercompanyControl(acc.AccountCategory)
+                && normalizedSourceModule is not (GlSourceModules.Intercompany or GlSourceModules.FxRevaluation))
+                return GlPostingOutcome.Fail(409, "intercompany_control_posting_blocked",
+                    $"GL account '{acc.AccountCode}' accepts postings from the intercompany workflow.");
 
             if (acc.AccountCode == OpeningBalanceService.OpeningEquityAccountCode && normalizedSourceModule != GlSourceModules.OpeningBalance &&
                 !(normalizedSourceModule == GlSourceModules.Reversal && cmd.ReversalOfJournalId.HasValue &&

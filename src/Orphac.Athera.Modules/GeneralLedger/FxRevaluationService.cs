@@ -179,7 +179,8 @@ public static class FxRevaluationService
             .ToListAsync(ct);
 
         var monetaryTargets = new Dictionary<Guid, string>();
-        var unbilledTargets = accountsById.Values.Where(x => x.AccountCategory == GlAccountCategories.UnbilledReceivable)
+        var multiCurrencyTargets = accountsById.Values.Where(x => x.AccountCategory == GlAccountCategories.UnbilledReceivable
+                || GlAccountCategories.IsIntercompanyControl(x.AccountCategory))
             .Select(x => x.AccountId).ToHashSet();
         foreach (var b in fxBankAccountMap)
         {
@@ -202,9 +203,9 @@ public static class FxRevaluationService
             }
         }
 
-        if (monetaryTargets.Count > 0 || unbilledTargets.Count > 0)
+        if (monetaryTargets.Count > 0 || multiCurrencyTargets.Count > 0)
         {
-            var targetIds = monetaryTargets.Keys.Concat(unbilledTargets).Distinct().ToList();
+            var targetIds = monetaryTargets.Keys.Concat(multiCurrencyTargets).Distinct().ToList();
             var monLines = await (
                 from jl in db.JournalLines.AsNoTracking()
                 join je in db.JournalEntries.AsNoTracking()
@@ -224,7 +225,7 @@ public static class FxRevaluationService
                 })
                 .ToListAsync(ct);
 
-            foreach (var (accId, ccy) in monetaryTargets.Where(x => !unbilledTargets.Contains(x.Key)).OrderBy(kv => kv.Key))
+            foreach (var (accId, ccy) in monetaryTargets.Where(x => !multiCurrencyTargets.Contains(x.Key)).OrderBy(kv => kv.Key))
             {
                 var accLines = monLines.Where(l => l.AccountId == accId).ToList();
                 var txNetDr = accLines
@@ -235,7 +236,7 @@ public static class FxRevaluationService
                 var acc = accountsById.GetValueOrDefault(accId);
                 rawItems.Add((FxRevaluationItemCategories.MonetaryAccount, accId, null, acc?.AccountCode ?? accId.ToString("D"), null, ccy, txNetDr, funcNetDr));
             }
-            foreach (var lines in monLines.Where(x => unbilledTargets.Contains(x.AccountId) &&
+            foreach (var lines in monLines.Where(x => multiCurrencyTargets.Contains(x.AccountId) &&
                          x.TransactionCurrencyCode != null && x.TransactionCurrencyCode != funcCcy)
                      .GroupBy(x => (x.AccountId, Currency: x.TransactionCurrencyCode!)))
             {

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RecognitionPanel } from "@/components/recognition/RecognitionPanel";
+import { IntercompanyPanel } from "@/components/IntercompanyPanel";
 import { FixedAssetsPanel } from "@/components/fixed-assets/FixedAssetsPanel";
 import { CurrencyRatesPanel } from "@/components/CurrencyRatesPanel";
 import { StandardCostPanel } from "@/components/inventory/StandardCostPanel";
@@ -74,7 +75,7 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { useSessionUser } from "@/components/AppShell";
 import { formatIdr, formatJakartaDateTime } from "@/lib/i18n/messages";
 
-type FinanceTab = "journals" | "coa" | "tax" | "opening" | "costing" | "fixed-assets" | "recognition";
+type FinanceTab = "journals" | "coa" | "tax" | "opening" | "costing" | "fixed-assets" | "recognition" | "intercompany";
 
 interface DraftLine {
   key: string;
@@ -95,6 +96,8 @@ const ACCOUNT_CATEGORIES = [
   "UNBILLED_RECEIVABLE",
   "DEFERRED_REVENUE",
   "PREPAID_EXPENSE",
+  "INTERCOMPANY_DUE_FROM",
+  "INTERCOMPANY_DUE_TO",
   "TAX_RECEIVABLE",
   "GRNI_ACCRUAL",
   "ACCOUNTS_PAYABLE",
@@ -180,7 +183,10 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const [reversalRequestNotice, setReversalRequestNotice] = useState(false);
 
   const query = useSearchParams();
-  const [activeTab, setActiveTab] = useState<FinanceTab>(query.get("tab") === "recognition" ? "recognition" : "journals");
+  const requestedTab = query.get("tab");
+  const [activeTab, setActiveTab] = useState<FinanceTab>(
+    requestedTab === "recognition" || requestedTab === "intercompany" ? requestedTab : "journals",
+  );
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<ApiProblemError | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -844,7 +850,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   }
 
   function handleTabKeyDown(e: React.KeyboardEvent, current: FinanceTab) {
-    const order: FinanceTab[] = ["journals", "coa", "tax", "opening", "costing", "fixed-assets", "recognition"];
+    const order: FinanceTab[] = ["journals", "coa", "tax", "opening", "costing", "fixed-assets", "recognition", "intercompany"];
     const idx = order.indexOf(current);
     let nextTab: FinanceTab | null = null;
     if (e.key === "ArrowRight") {
@@ -1079,7 +1085,21 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             ? "border-b-2 border-cobalt text-ink" : "border-b-2 border-transparent text-pebble hover:text-ink"}`}>
           {locale === "id-ID" ? "Pengakuan" : "Recognition"}
         </button>
+        <button id="tab-btn-intercompany" type="button" role="tab" aria-selected={activeTab === "intercompany"}
+          aria-controls="panel-intercompany" onClick={() => setActiveTab("intercompany")}
+          onKeyDown={(event) => handleTabKeyDown(event, "intercompany")}
+          className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${activeTab === "intercompany"
+            ? "border-b-2 border-cobalt text-ink" : "border-b-2 border-transparent text-pebble hover:text-ink"}`}>
+          {locale === "id-ID" ? "Antar Entitas" : "Intercompany"}
+        </button>
       </div>
+
+      {activeTab === "intercompany" && (
+        <div id="panel-intercompany" role="tabpanel" aria-labelledby="tab-btn-intercompany">
+          <IntercompanyPanel key={entityId} tenantId={tenantId} entityId={entityId} actor={user.userId}
+            currency={detail.entity.functionalCurrencyCode} />
+        </div>
+      )}
 
       {activeTab === "recognition" && (
         <div id="panel-recognition" role="tabpanel" aria-labelledby="tab-btn-recognition">
