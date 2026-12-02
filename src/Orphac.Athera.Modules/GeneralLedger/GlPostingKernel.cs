@@ -654,6 +654,7 @@ public static class GlPostingKernel
             entry.JournalId,
             entry.JournalNumber,
             entry.EntryKind,
+            entry.AccountingBookId,
             entry.ReversalOfJournalId,
             PostingDate = entry.PostingDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             entry.CurrencyCode,

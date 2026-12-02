@@ -656,6 +656,7 @@ public static class JournalRequestCoordinator
                 request.JournalRequestId,
                 request.Reference,
                 request.Kind,
+                request.AccountingBookId,
                 request.Status,
                 request.TotalDebit,
                 request.PostedJournalId,

@@ -69,6 +69,12 @@ public sealed class S37MultiBookPostgresTests
             Assert.Equal(new[] { "ACCOUNTING_BOOK_PERIOD_CLOSED", "ACCOUNTING_BOOK_PERIOD_REOPENED" }, audit.Select(a => a.EventType));
             Assert.Contains("Fiscal review complete", audit[0].PayloadJson);
             Assert.Contains("Reverse fiscal correction", audit[1].PayloadJson);
+            var journalSubjects = new[] { adjustment.JournalId, reversal.JournalId, reversalRequest.JournalRequestId }
+                .Select(id => id.ToString("D")).ToArray();
+            var journalAudit = await db.AuditEvents.Where(a => a.TenantId == w.TenantAId && journalSubjects.Contains(a.SubjectId)).ToListAsync();
+            Assert.Equal(new[] { "GL_JOURNAL_POSTED", "GL_JOURNAL_REQUEST_APPROVED", "GL_JOURNAL_REQUEST_SUBMITTED", "GL_JOURNAL_REVERSED" },
+                journalAudit.Select(a => a.EventType).OrderBy(action => action, StringComparer.Ordinal));
+            Assert.All(journalAudit, a => Assert.Contains($"\"AccountingBookId\":\"{book.BookId:D}\"", a.PayloadJson));
         }
 
         async Task AssertCommercialUnchanged()
