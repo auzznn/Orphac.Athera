@@ -65,6 +65,9 @@ public sealed record FxRevaluationOutcome(
 /// </summary>
 public static class FxRevaluationService
 {
+    internal const string UndoDocumentType = "FX_REVALUATION_UNDO";
+    internal const string UndoDayOneDocumentType = "FX_REVALUATION_UNDO_REV";
+
     private static readonly HashSet<string> NonMonetaryExcludedPurposes = new(StringComparer.Ordinal)
     {
         GlMappingPurposes.InventoryAsset,
@@ -576,7 +579,7 @@ public static class FxRevaluationService
                 new GlPostJournalCommand(
                     run.TenantId, run.LegalEntityId, functionalCurrencyCode, run.RevaluationDate, functionalCurrencyCode,
                     $"Undo superseded FX revaluation ({reason})",
-                    GlSourceModules.FxRevaluation, "FX_REVALUATION_UNDO", run.RunId.ToString("D"),
+                    GlSourceModules.FxRevaluation, UndoDocumentType, run.RunId.ToString("D"),
                     $"fx-reval-undo:{run.RunId:D}:p", invLines, actorUserId, nowUtc),
                 ct);
             if (!undo1.Succeeded || undo1.Journal is null)
@@ -603,7 +606,7 @@ public static class FxRevaluationService
                 new GlPostJournalCommand(
                     run.TenantId, run.LegalEntityId, functionalCurrencyCode, run.ReversalDate, functionalCurrencyCode,
                     $"Undo Day 1 auto-reversal of superseded FX revaluation ({reason})",
-                    GlSourceModules.FxRevaluation, "FX_REVALUATION_UNDO_REV", run.RunId.ToString("D"),
+                    GlSourceModules.FxRevaluation, UndoDayOneDocumentType, run.RunId.ToString("D"),
                     $"fx-reval-undo:{run.RunId:D}:r", invRevLines, actorUserId, nowUtc),
                 ct);
             if (!undo2.Succeeded || undo2.Journal is null)

@@ -81,6 +81,27 @@ public sealed class S30FxRevaluationPostgresTests
             && (l.JournalId == result.Run!.RevaluationJournalId || l.JournalId == result.Run.ReversalJournalId)).ToArrayAsync();
         Assert.Equal(2, adjustments.Length);
         Assert.All(adjustments, line => Assert.Equal(departmentId, line.DepartmentId));
+
+        var close = await AccountingReportsService.ClosePeriodAsync(db, w.TenantAId, w.EntityA1Id, periodId,
+            "Close January", w.ControllerId, now, default);
+        Assert.True(close.Succeeded, close.Detail);
+        var department = await db.DimensionValues.SingleAsync(d => d.DimensionValueId == departmentId);
+        department.Update(department.Name, null, "INACTIVE", now);
+        await db.SaveChangesAsync();
+
+        var request = await PeriodReopenService.SubmitPeriodAsync(db, w.TenantAId, w.EntityA1Id, periodId,
+            "Correct January", w.ControllerId, now, default);
+        Assert.True(request.Succeeded, request.ErrorDetail);
+        var reopened = await PeriodReopenService.DecideAsync(db, w.TenantAId, w.EntityA1Id, "IDR",
+            request.Request!.ApprovalId, ApprovalDecisions.Approved, "Approved", approver.Id, now, default);
+        Assert.True(reopened.Succeeded, reopened.ErrorDetail);
+
+        var superseded = await db.FxRevaluationRuns.AsNoTracking().SingleAsync(r => r.RunId == result.Run!.RunId);
+        Assert.Equal(FxRevaluationRunStatuses.Superseded, superseded.Status);
+        var undo = await db.JournalLines.Where(l => l.AccountId == gainId
+            && (l.JournalId == superseded.UndoRevaluationJournalId || l.JournalId == superseded.UndoReversalJournalId)).ToArrayAsync();
+        Assert.Equal(2, undo.Length);
+        Assert.All(undo, line => Assert.Equal(departmentId, line.DepartmentId));
     }
 
     [Fact]
