@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Orphac.Athera.Api.Contracts;
 
 public sealed record GlAccountDto(
@@ -220,7 +222,7 @@ public sealed record JournalRequestListItemDto(
     DateOnly PostingDate,
     string CurrencyCode,
     string Description,
-    decimal TotalDebit,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal TotalDebit,
     DateOnly? AutoReverseOn,
     Guid? ReversalOfJournalId,
     Guid RequestedByUserId,
@@ -249,7 +251,7 @@ public sealed record JournalRequestDetailDto(
     DateOnly PostingDate,
     string CurrencyCode,
     string Description,
-    decimal TotalDebit,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal TotalDebit,
     DateOnly? AutoReverseOn,
     Guid? ReversalOfJournalId,
     string PayloadHash,
@@ -288,8 +290,8 @@ public sealed record JournalListItemDto(
     Guid? ReversalOfJournalId,
     bool IsReversed,
     Guid? ReversedByJournalId,
-    decimal TotalDebit,
-    decimal TotalCredit,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal TotalDebit,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal TotalCredit,
     int LineCount,
     Guid PostedByUserId,
     DateTimeOffset PostedAtUtc,
@@ -308,8 +310,8 @@ public sealed record JournalLineDto(
     string AccountCode,
     string AccountName,
     string? Description,
-    decimal DebitAmount,
-    decimal CreditAmount,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal DebitAmount,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal CreditAmount,
     Guid? PartnerId,
     Guid? ItemId,
     Guid? TaxCodeId,
@@ -338,8 +340,8 @@ public sealed record JournalDetailDto(
     Guid? ReversalOfJournalId,
     bool IsReversed,
     Guid? ReversedByJournalId,
-    decimal TotalDebit,
-    decimal TotalCredit,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal TotalDebit,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal TotalCredit,
     int LineCount,
     Guid PostedByUserId,
     DateTimeOffset PostedAtUtc,

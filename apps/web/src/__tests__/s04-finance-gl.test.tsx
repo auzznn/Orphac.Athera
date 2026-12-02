@@ -461,6 +461,21 @@ describe("S04 Finance & GL UI", () => {
       expect.objectContaining({ bookId: "fiscal", page: 1 })));
   });
 
+  it("shows the exact four-decimal book amount instead of its rounded JSON number", async () => {
+    currentPermissions = ["workspace.view", "finance.journal.approve"];
+    const item = {
+      ...journalRequestsPayload.items[0],
+      totalDebit: "12345678901234.1234",
+    };
+    const line = { ...journalDetailPayload.lines[0], debitAmount: item.totalDebit };
+    listJournalRequestsMock.mockResolvedValue({ ...journalRequestsPayload, items: [item] });
+    getJournalRequestMock.mockResolvedValue({ ...journalRequestDetailPayload, lines: [line] });
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    await openFiscalBook();
+    fireEvent.click(await screen.findByRole("button", { name: journalRequestDetailPayload.reference }));
+    await waitFor(() => expect(screen.getAllByText(/12\.345\.678\.901\.234,1234|12,345,678,901,234\.1234/)).toHaveLength(2));
+  });
+
   it("tracks live balanced/unbalanced variance cleanly and supports CoA & Tax tabs", async () => {
     currentPermissions = ["workspace.view", "finance.read", "finance.config.manage", "finance.journal.post"];
 

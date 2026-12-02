@@ -951,11 +951,12 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const draftCreditMinor = draftLines.reduce((sum, l) => sum + parseMinorTenThousandths(l.credit), 0n);
   const draftDeltaMinor = draftDebitMinor > draftCreditMinor ? draftDebitMinor - draftCreditMinor : draftCreditMinor - draftDebitMinor;
   const isDraftBalanced = draftDebitMinor > 0n && draftDeltaMinor === 0n;
-  const amount = (value: string | number) => {
-    if (!journalBook) return formatIdr(Number(value));
-    const minor = parseMinorTenThousandths(String(value));
-    return formatMinor(minor);
-  };
+  function amount(value: string | number, hideZero = false) {
+    if (!journalBook) return hideZero && Number(value) <= 0 ? "—" : formatIdr(value);
+    if (typeof value !== "string") return "—";
+    const minor = parseMinorTenThousandths(value);
+    return hideZero && minor === 0n ? "—" : formatMinor(minor);
+  }
   function formatMinor(minor: bigint) {
     if (!journalBook) return formatIdr(Number(minor) / 10_000);
     const decimal = locale === "id-ID" ? "," : ".";
@@ -1682,8 +1683,8 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           <tr key={line.lineId} className="border-b border-hairline last:border-b-0">
                             <td className="px-3 py-2"><span className="font-code font-semibold">{line.accountCode}</span> {line.accountName}</td>
                             <td className="px-3 py-2 text-pebble">{line.description ?? "—"}</td>
-                            <td className="font-code px-3 py-2 text-right tabular-nums">{Number(line.debitAmount) > 0 ? amount(line.debitAmount) : "—"}</td>
-                            <td className="font-code px-3 py-2 text-right tabular-nums">{Number(line.creditAmount) > 0 ? amount(line.creditAmount) : "—"}</td>
+                            <td className="font-code px-3 py-2 text-right tabular-nums">{amount(line.debitAmount, true)}</td>
+                            <td className="font-code px-3 py-2 text-right tabular-nums">{amount(line.creditAmount, true)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1993,7 +1994,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                               {t.finance.colLineDebit}:
                             </span>
                             <span className="font-code tabular-nums whitespace-nowrap text-ink">
-                              {Number(line.debitAmount) > 0 ? amount(line.debitAmount) : "—"}
+                              {amount(line.debitAmount, true)}
                             </span>
                           </td>
                           <td className="block sm:table-cell sm:px-3 sm:py-2 sm:text-right">
@@ -2001,7 +2002,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                               {t.finance.colLineCredit}:
                             </span>
                             <span className="font-code tabular-nums whitespace-nowrap text-ink">
-                              {Number(line.creditAmount) > 0 ? amount(line.creditAmount) : "—"}
+                              {amount(line.creditAmount, true)}
                             </span>
                           </td>
                         </tr>

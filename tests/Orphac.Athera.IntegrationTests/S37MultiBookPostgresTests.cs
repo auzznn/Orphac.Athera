@@ -61,6 +61,10 @@ public sealed class S37MultiBookPostgresTests
         await AssertCommercialUnchanged();
         var bookRegister = await maker.GetFromJsonAsync<PagedJournalsResponse>($"{finance}/journals?bookId={book.BookId:D}", TestAuthFlow.JsonOptions);
         Assert.Equal(2, bookRegister!.Items.Count);
+        using var detailJson = System.Text.Json.JsonDocument.Parse(await maker.GetStringAsync($"{finance}/journals/{adjustment.JournalId:D}"));
+        Assert.Equal(10m, decimal.Parse(detailJson.RootElement.GetProperty("totalDebit").GetString()!, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.All(detailJson.RootElement.GetProperty("lines").EnumerateArray(),
+            line => Assert.Equal(System.Text.Json.JsonValueKind.String, line.GetProperty("debitAmount").ValueKind));
         await using (var db = fx.CreateMigratorDbContext())
         {
             var subject = $"{book.BookId:D}/{periodId:D}";
