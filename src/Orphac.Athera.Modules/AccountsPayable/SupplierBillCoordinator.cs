@@ -599,6 +599,8 @@ public static class SupplierBillCoordinator
                 db, "ap.bill_sequences", cmd.TenantId, cmd.LegalEntityId, bill.InvoiceDate.Year, ct);
             var assignedBillNumber = bill.BillNumber ?? $"BILL-{bill.InvoiceDate.Year}-{seq.ToString("D5", CultureInfo.InvariantCulture)}";
 
+            for (var i = 0; i < billLines.Count; i++)
+                billLines[i].PinTaxVersions(eval.SourceInputs[i]);
             bill.MarkSubmitted(assignedBillNumber, cmd.ActorUserId, cmd.NowUtc);
 
             var approvalPolicy = await db.ApprovalPolicies.AsNoTracking()
@@ -886,6 +888,14 @@ public static class SupplierBillCoordinator
                 ct,
                 lockedAccrualLines,
                 lockedInv.PoolsByItem);
+
+            if (bill.WithholdingTaxTotal != eval.Computation.WithholdingTaxTotal ||
+                billLines.Where((line, i) => line.WithholdingTaxCodeId != eval.SourceInputs[i].WithholdingTaxCodeId).Any())
+            {
+                await tx.RollbackToSavepointAsync(savepointName, ct);
+                return BillCommandOutcome.Fail(409, "bill_withholding_version_changed",
+                    "The withholding version or amount differs from the approved bill. Recreate the bill for independent approval before posting.");
+            }
 
             var isFxBill = !string.Equals(bill.CurrencyCode, expectedCurrency, StringComparison.Ordinal);
             decimal billAccountingRate = 1m;

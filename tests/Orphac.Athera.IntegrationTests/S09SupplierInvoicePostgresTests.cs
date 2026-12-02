@@ -347,6 +347,58 @@ public sealed partial class S09SupplierInvoicePostgresTests
         await transaction.CommitAsync();
     }
 
+    [Fact]
+    public async Task S38_PG_ApprovedBillCannotPostWithSuccessorWithholding()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx, seedPostedBill: false);
+        await using (var db = fx.CreateMigratorDbContext())
+        {
+            var now = DateTimeOffset.UtcNow;
+            db.EntityAccessGrants.AddRange(
+                EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, world.ApClerkId, PermissionCodes.FinanceConfigManage, now, null, now),
+                EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, world.ControllerId, PermissionCodes.FinancePeriodApprove, now, null, now));
+            await db.SaveChangesAsync();
+        }
+        using var factory = fx.CreateApiFactory();
+        using var buyer = await CreateSignedInClientAsync(factory, world.ProcurementOnlyEmail, world.Password);
+        using var maker = await CreateSignedInClientAsync(factory, world.ApClerkEmail, world.Password);
+        using var checker = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(checker, world.Password);
+        var (po, _, accrual) = await AcceptPoStockAsync(buyer, checker, world.TenantAId, world.EntityA1Id,
+            world.SupplierPkpId, world.ItemValveId, world.PcsUomId, 10m, 50_000m,
+            new DateOnly(2026, 11, 8), "SJ-S38-WH", "s38-wh-receipt");
+        var root = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}";
+        var date = new DateOnly(2026, 11, 10);
+        using var created = await maker.PostAsJsonAsync($"{root}/payables/bills", new CreateSupplierBillRequest(
+            SupplierBillTypes.PoThreeWayMatch, po.PurchaseOrderId, "WH-S38", "SAMPLE-FAKTUR", "SAMPLE-WITHHOLDING",
+            date, date.AddDays(30), "IDR", 555_000m, null,
+            [new BillLineInputRequest(accrual.ReceiptAccrualLineId, 10m, 50_000m, world.PpnInputId, world.Pph23Id, null)]));
+        Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync());
+        var bill = (await created.Content.ReadFromJsonAsync<SupplierBillDetailResponse>(JsonOptions))!.Bill;
+        var billPath = $"{root}/payables/bills/{bill.SupplierBillId}";
+        Assert.Equal(HttpStatusCode.OK, (await maker.PostAsJsonAsync($"{billPath}/submit", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await checker.PostAsJsonAsync($"{billPath}/decision",
+            new DecideSupplierBillRequest(ApprovalDecisions.Approved, "Approved original payable", false, false, null))).StatusCode);
+
+        using var proposed = await maker.PostAsJsonAsync($"{root}/finance/tax-codes",
+            new CreateTaxCodeRequest("PPH23-SVC-2", "Synthetic successor", TaxFamilies.Pph, TaxDirections.Withholding,
+                TaxTreatmentClasses.WithholdingDeduction, 4m, 1, 1, true, true, null, date, null, null, "Bukti Potong test"));
+        Assert.True(proposed.IsSuccessStatusCode, await proposed.Content.ReadAsStringAsync());
+        var successor = (await proposed.Content.ReadFromJsonAsync<TaxCodeDto>(JsonOptions))!;
+        using var decision = await checker.PostAsJsonAsync($"{root}/finance/tax-codes/{successor.TaxCodeId}/decision",
+            new DecideTaxCodeRequest(true, "Synthetic cutover"));
+        Assert.True(decision.IsSuccessStatusCode, await decision.Content.ReadAsStringAsync());
+        using var blocked = await checker.PostAsJsonAsync($"{billPath}/post", new PostSupplierBillRequest(date, "s38-wh-post"));
+        Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode);
+        Assert.Contains("bill_withholding_version_changed", await blocked.Content.ReadAsStringAsync());
+        await using var probe = fx.CreateMigratorDbContext();
+        var unchanged = await probe.SupplierBills.SingleAsync(b => b.SupplierBillId == bill.SupplierBillId);
+        Assert.Equal(10_000m, unchanged.WithholdingTaxTotal);
+        Assert.False(await probe.PayableItems.AnyAsync(p => p.SupplierBillId == bill.SupplierBillId));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
