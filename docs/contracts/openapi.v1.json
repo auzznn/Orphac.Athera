@@ -11864,6 +11864,18 @@
               ],
               "format": "int32"
             }
+          },
+          {
+            "name": "matchPage",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
           }
         ],
         "responses": {
@@ -41444,7 +41456,8 @@
           "clearingProof",
           "serverTimestampUtc",
           "hasMoreStatements",
-          "hasMoreStatementLines"
+          "hasMoreStatementLines",
+          "hasMoreMatches"
         ],
         "type": "object",
         "properties": {
@@ -41504,6 +41517,9 @@
             "type": "boolean"
           },
           "hasMoreStatementLines": {
+            "type": "boolean"
+          },
+          "hasMoreMatches": {
             "type": "boolean"
           }
         }

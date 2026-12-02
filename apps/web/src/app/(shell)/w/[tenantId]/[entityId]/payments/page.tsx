@@ -46,7 +46,7 @@ import { formatIdr, formatJakartaDateTime } from "@/lib/i18n/messages";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 type PaymentsTab = "payments" | "reconciliation" | "accounts";
-const firstBankPages = { statementPage: 0, linePage: 0 };
+const firstBankPages = { statementPage: 0, linePage: 0, matchPage: 0 };
 
 function BankPageNavigation({ page, more, disabled, indonesian, label, onPage }: {
   page: number; more: boolean; disabled: boolean; indonesian: boolean; label: string; onPage: (page: number) => void;
@@ -1519,6 +1519,9 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                 </table>
               </div>
             )}
+            <BankPageNavigation page={bankPages.matchPage} more={overview.hasMoreMatches} disabled={refreshing || reversingId !== null}
+              indonesian={locale === "id-ID"} label={locale === "id-ID" ? "Halaman pencocokan bank" : "Bank match pages"}
+              onPage={(matchPage) => void loadData(true, { ...bankPages, matchPage })} />
           </section>
         </div>
       ) : null}

@@ -253,7 +253,8 @@ public sealed record PaymentsOverviewResponse(
     ClearingReconciliationProofDto ClearingProof,
     DateTimeOffset ServerTimestampUtc,
     bool HasMoreStatements,
-    bool HasMoreStatementLines);
+    bool HasMoreStatementLines,
+    bool HasMoreMatches);
 
 public sealed record SupplierPaymentDetailResponse(
     SupplierPaymentSummaryDto Payment,

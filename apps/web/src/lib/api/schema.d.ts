@@ -9206,6 +9206,7 @@ export interface components {
             serverTimestampUtc: string;
             hasMoreStatements: boolean;
             hasMoreStatementLines: boolean;
+            hasMoreMatches: boolean;
         };
         PeriodCloseReviewDto: {
             /** Format: uuid */
@@ -20627,6 +20628,7 @@ export interface operations {
             query?: {
                 statementPage?: number | string;
                 linePage?: number | string;
+                matchPage?: number | string;
             };
             header?: never;
             path: {

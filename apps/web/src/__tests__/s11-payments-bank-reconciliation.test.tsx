@@ -41,6 +41,7 @@ const createProposalMock = vi.fn();
 const simulateFileMock = vi.fn();
 const releaseMock = vi.fn();
 const reconcileMock = vi.fn();
+const reverseMatchMock = vi.fn();
 const eligiblePaymentsMock = vi.fn();
 const saveCsvProfileMock = vi.fn();
 const loadRulesMock = vi.fn();
@@ -220,6 +221,7 @@ const overviewFixture: PaymentsOverviewResponse = {
   serverTimestampUtc: "2026-11-15T04:00:00Z",
   hasMoreStatements: false,
   hasMoreStatementLines: false,
+  hasMoreMatches: false,
 };
 
 const pendingDetailFixture: SupplierPaymentDetailResponse = {
@@ -310,7 +312,7 @@ vi.mock("@/lib/api/client", async () => {
     rejectReleasedSupplierPayment: vi.fn(),
     importBankStatement: vi.fn(),
     reconcileBankStatementLine: (...args: unknown[]) => reconcileMock(...args),
-    reverseBankPaymentMatch: vi.fn(),
+    reverseBankPaymentMatch: (...args: unknown[]) => reverseMatchMock(...args),
     upsertBankAccount: vi.fn(),
     bankMatchingRulesApi: () => ({ load: loadRulesMock, propose: proposeRulesMock }),
     bankEntriesApi: () => ({ load: loadEntriesMock }),
@@ -425,7 +427,7 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rekonsiliasi dan bekukan" }));
     await waitFor(() => {
       expect(closeStatementMock).toHaveBeenCalledWith(TENANT_ID, ENTITY_ID, "old-stmt", "Reviewed older statement");
-      expect(overviewMock).toHaveBeenLastCalledWith(TENANT_ID, ENTITY_ID, { statementPage: 1, linePage: 1 });
+      expect(overviewMock).toHaveBeenLastCalledWith(TENANT_ID, ENTITY_ID, { statementPage: 1, linePage: 1, matchPage: 0 });
     });
     await waitFor(() => expect(within(lineNav).getByRole("button", { name: "Sebelumnya" })).toBeEnabled());
     fireEvent.click(within(lineNav).getByRole("button", { name: "Sebelumnya" }));
@@ -568,6 +570,40 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
     fireEvent.click(screen.getByRole("button", { name: /Konfirmasi & Posting Dr 1120 \/ Cr 1110/ }));
     await waitFor(() => expect(reconcileMock).toHaveBeenCalledWith(TENANT_ID, ENTITY_ID,
       expect.objectContaining({ supplierPaymentId: "older-payment" })));
+  });
+
+  it("finds and reverses a backdated match outside the first 100 without leaving its page", async () => {
+    activePermissions.push("finance.journal.post");
+    const oldMatch = {
+      bankPaymentMatchId: "old-match", matchNumber: "BMK-OLD", bankAccountId: "bank-1", bankAccountCode: "BCA-IDR-001",
+      bankStatementId: "stmt-1", statementNumber: "BST-2026-00001", bankStatementLineId: "line-1", bankReference: "TRF-OLD",
+      supplierPaymentId: "pay-old", paymentDisplayNumber: "PAY-OLD", postingDate: "2026-11-14", matchedAmount: 500000,
+      status: "POSTED", clearingGlJournalId: "old-journal", clearingGlJournalNumber: "JRN-OLD", matchedAtUtc: "2026-11-15T05:00:00Z",
+      statementFrozen: false,
+    };
+    const recent = Array.from({ length: 100 }, (_, index) => ({
+      ...oldMatch, bankPaymentMatchId: `later-${index}`, matchNumber: `BMK-LATER-${index}`, postingDate: "2026-11-15", status: "REVERSED",
+    }));
+    let reversed = false;
+    reverseMatchMock.mockImplementationOnce(async () => { reversed = true; });
+    overviewMock.mockImplementation(async (_tenant, _entity, { matchPage }) => ({
+      ...overviewFixture, hasMoreMatches: !matchPage,
+      matches: matchPage ? [{ ...oldMatch, status: reversed ? "REVERSED" : "POSTED" }] : recent,
+    }));
+    render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: /rekonsiliasi/i }));
+    expect(screen.queryByText("BMK-OLD")).not.toBeInTheDocument();
+    const navigation = screen.getByRole("navigation", { name: "Halaman pencocokan bank" });
+    fireEvent.click(within(navigation).getByRole("button", { name: "Berikutnya" }));
+    expect(await screen.findByText("BMK-OLD")).toBeVisible();
+    const reverse = document.getElementById("pay-reverse-match-BMK-OLD")!;
+    fireEvent.click(reverse);
+    await waitFor(() => expect(reverse).not.toBeInTheDocument());
+    expect(reverseMatchMock).toHaveBeenCalledWith(TENANT_ID, ENTITY_ID, "old-match",
+      expect.objectContaining({ reversalPostingDate: expect.any(String), reason: expect.any(String) }));
+    expect(overviewMock).toHaveBeenLastCalledWith(TENANT_ID, ENTITY_ID, { statementPage: 0, linePage: 0, matchPage: 1 });
+    expect(within(navigation).getByText("Halaman 2")).toBeVisible();
+    expect(screen.getByText("BMK-OLD")).toBeVisible();
   });
 
   it("shows read-only banner and hides mutating actions when actor holds only ap.read", async () => {

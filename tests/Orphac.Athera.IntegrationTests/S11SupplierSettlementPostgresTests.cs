@@ -691,6 +691,7 @@ public sealed class S11SupplierSettlementPostgresTests
 
         var ovAfterRec1 = (await (await controller.GetAsync($"{payBase}/overview")).Content.ReadFromJsonAsync<PaymentsOverviewResponse>(JsonOptions))!;
         Assert.Equal(100, ovAfterRec1.Matches.Count);
+        Assert.True(ovAfterRec1.HasMoreMatches);
         Assert.DoesNotContain(ovAfterRec1.Matches, m => m.BankPaymentMatchId == match1.BankPaymentMatchId);
         Assert.Equal("TRF-PART-01", match1.BankReference);
         Assert.Equal(610_000m, ovAfterRec1.ClearingProof.GlOutboundClearingCreditNetBalance);
@@ -715,8 +716,15 @@ public sealed class S11SupplierSettlementPostgresTests
         Assert.Equal(HttpStatusCode.Conflict, dupSettle.StatusCode);
 
         // Reverse both bank matches -> cannot reject payment until ALL matches are reversed
-        Assert.Equal(HttpStatusCode.OK, (await controller.PostAsJsonAsync($"{payBase}/matches/{match1.BankPaymentMatchId:D}/reverse",
+        var olderMatches = (await controller.GetFromJsonAsync<PaymentsOverviewResponse>($"{payBase}/overview?matchPage=1", JsonOptions))!;
+        Assert.False(olderMatches.HasMoreMatches);
+        var oldMatch = Assert.Single(olderMatches.Matches, m => m.BankPaymentMatchId == match1.BankPaymentMatchId);
+        Assert.Equal(released.Payment.PaymentNumber, oldMatch.PaymentDisplayNumber);
+        Assert.False(oldMatch.StatementFrozen);
+        Assert.Equal(HttpStatusCode.OK, (await controller.PostAsJsonAsync($"{payBase}/matches/{oldMatch.BankPaymentMatchId:D}/reverse",
             new ReverseBankMatchRequest(new DateOnly(2026, 11, 15), "Correction 1"))).StatusCode);
+        var afterReverse = (await controller.GetFromJsonAsync<PaymentsOverviewResponse>($"{payBase}/overview?matchPage=1", JsonOptions))!;
+        Assert.Equal("REVERSED", Assert.Single(afterReverse.Matches, m => m.BankPaymentMatchId == oldMatch.BankPaymentMatchId).Status);
 
         // Reject while still partially reconciled fails closed (409 payment_already_reconciled_reverse_match_first)
         var badReject = await controller.PostAsJsonAsync($"{payBase}/{released.Payment.SupplierPaymentId:D}/reject-released",

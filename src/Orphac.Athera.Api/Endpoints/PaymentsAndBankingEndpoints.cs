@@ -97,6 +97,7 @@ internal static partial class PaymentsAndBankingEndpoints
             Guid entityId,
             int? statementPage,
             int? linePage,
+            int? matchPage,
             UserManager<ApplicationUser> userManager,
             TenantScopeExecutor scopeExecutor,
             AtheraDbContext db,
@@ -115,10 +116,12 @@ internal static partial class PaymentsAndBankingEndpoints
                 {
                     var statements = statementPage ?? 0;
                     var lines = linePage ?? 0;
+                    var matches = matchPage ?? 0;
                     if (statements < 0 || statements > int.MaxValue / StatementPageSize ||
-                        lines < 0 || lines > int.MaxValue / StatementLinePageSize)
-                        return EndpointSupport.BadRequest(httpContext, "invalid_bank_page", "The bank statement or line page is out of range.");
-                    var overview = await BuildOverviewAsync(db, tenantId, entityId, innerCt, statements, lines);
+                        lines < 0 || lines > int.MaxValue / StatementLinePageSize ||
+                        matches < 0 || matches > int.MaxValue / MatchPageSize)
+                        return EndpointSupport.BadRequest(httpContext, "invalid_bank_page", "The bank statement, line or match page is out of range.");
+                    var overview = await BuildOverviewAsync(db, tenantId, entityId, innerCt, statements, lines, matches);
                     return Results.Ok(overview);
                 },
                 ct);
@@ -776,6 +779,7 @@ internal static partial class PaymentsAndBankingEndpoints
 
     private const int StatementPageSize = 50;
     private const int StatementLinePageSize = 150;
+    private const int MatchPageSize = 100;
 
     private static async Task<PaymentsOverviewResponse> BuildOverviewAsync(
         AtheraDbContext db,
@@ -783,7 +787,8 @@ internal static partial class PaymentsAndBankingEndpoints
         Guid entityId,
         CancellationToken ct,
         int statementPage = 0,
-        int linePage = 0)
+        int linePage = 0,
+        int matchPage = 0)
     {
         var accountsRaw = await db.GlAccounts.AsNoTracking()
             .Where(a => a.TenantId == tenantId && a.LegalEntityId == entityId && a.Status == MasterStatuses.Active && a.AllowPosting)
@@ -865,8 +870,12 @@ internal static partial class PaymentsAndBankingEndpoints
             .Where(m => m.TenantId == tenantId && m.LegalEntityId == entityId)
             .OrderByDescending(m => m.PostingDate)
             .ThenByDescending(m => m.MatchedAtUtc)
-            .Take(100)
+            .ThenBy(m => m.BankPaymentMatchId)
+            .Skip(matchPage * MatchPageSize)
+            .Take(MatchPageSize + 1)
             .ToListAsync(ct);
+        var hasMoreMatches = matchesRaw.Count > MatchPageSize;
+        if (hasMoreMatches) matchesRaw.RemoveAt(MatchPageSize);
 
         var jrnIds = payablesRaw.Select(p => p.GlJournalId)
             .Concat(paymentsRaw.Where(p => p.ReleaseJournalId.HasValue).Select(p => p.ReleaseJournalId!.Value))
@@ -940,6 +949,14 @@ internal static partial class PaymentsAndBankingEndpoints
             foreach (var l in otherLines) stmtLineRefMap.Add(l.BankStatementLineId, l.BankReference);
         }
         var payNumMap = paymentsRaw.ToDictionary(p => p.SupplierPaymentId, p => p.PaymentNumber ?? p.DraftCode);
+        var otherPaymentIds = matchesRaw.Select(m => m.SupplierPaymentId).Except(payNumMap.Keys).ToList();
+        if (otherPaymentIds.Count > 0)
+        {
+            var otherPayments = await db.SupplierPayments.AsNoTracking()
+                .Where(p => p.TenantId == tenantId && p.LegalEntityId == entityId && otherPaymentIds.Contains(p.SupplierPaymentId))
+                .Select(p => new { p.SupplierPaymentId, Number = p.PaymentNumber ?? p.DraftCode }).ToListAsync(ct);
+            foreach (var p in otherPayments) payNumMap.Add(p.SupplierPaymentId, p.Number);
+        }
 
         var statementIds = statementsRaw.Select(s => s.BankStatementId).Union(matchesRaw.Select(m => m.BankStatementId)).ToList();
         var closes = await db.BankStatementCloses.AsNoTracking()
@@ -1044,7 +1061,8 @@ internal static partial class PaymentsAndBankingEndpoints
                 decimal.Round(glCashNet, 4, MidpointRounding.AwayFromZero)),
             DateTimeOffset.UtcNow,
             hasMoreStatements,
-            hasMoreStatementLines);
+            hasMoreStatementLines,
+            hasMoreMatches);
     }
 
     private static async Task<SupplierPaymentDetailResponse?> BuildPaymentDetailAsync(

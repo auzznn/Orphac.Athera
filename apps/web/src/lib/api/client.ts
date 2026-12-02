@@ -2727,7 +2727,7 @@ export async function receiveLinkedReplacement(
 export async function fetchPaymentsOverview(
   tenantId: string,
   entityId: string,
-  pages?: { statementPage: number; linePage: number },
+  pages?: { statementPage: number; linePage: number; matchPage: number },
 ): Promise<PaymentsOverviewResponse> {
   const { data, error, response } = await rawClient.GET(
     "/api/workspaces/{tenantId}/entities/{entityId}/payments/overview",
