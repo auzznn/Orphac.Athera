@@ -22,7 +22,10 @@ import {
   ApiProblemError,
   BankStatementLineDto,
   createSupplierPaymentProposal,
+  type EligibleBankPaymentDto,
+  type EligibleBankPaymentSearch,
   EntityWorkspaceDetailResponse,
+  fetchEligibleBankPayments,
   fetchEntityWorkspaceDetail,
   fetchPaymentsOverview,
   fetchSupplierPaymentDetail,
@@ -118,6 +121,9 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
 
   // Reconcile inline drawer state
   const [matchingLine, setMatchingLine] = useState<BankStatementLineDto | null>(null);
+  const [recSearch, setRecSearch] = useState<EligibleBankPaymentSearch>({});
+  const [recCandidates, setRecCandidates] = useState<EligibleBankPaymentDto[] | null>(null);
+  const [recHasMore, setRecHasMore] = useState(false);
   const [recPaymentId, setRecPaymentId] = useState("");
   const [recDate, setRecDate] = useState(todayJakartaDate);
   const [recAmount, setRecAmount] = useState("");
@@ -246,6 +252,27 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
     };
   }, [tenantId, entityId, loadSnapshot, applyOverviewDefaults, router, t.login.errors.upstream_unavailable]);
 
+  useEffect(() => {
+    if (!matchingLine) return;
+    let active = true;
+    fetchEligibleBankPayments(tenantId, entityId, matchingLine.bankStatementLineId, recSearch)
+      .then(({ items, hasMore }) => {
+        if (!active) return;
+        setRecCandidates(items);
+        setRecHasMore(hasMore);
+        if (items[0]) {
+          setRecPaymentId(items[0].supplierPaymentId);
+          setRecAmount(String(Math.min(Number(matchingLine.unmatchedAmount), Number(items[0].remainingClearingAmount))));
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        setRecCandidates([]);
+        setActionError(mapError(err));
+      });
+    return () => { active = false; };
+  }, [tenantId, entityId, matchingLine, recSearch, mapError]);
+
   const perms = useMemo(() => new Set(workspace?.effectivePermissions ?? []), [workspace]);
   const canPrepare = perms.has("ap.manage") || perms.has("ap.post") || perms.has("finance.journal.post");
   const canRelease = perms.has("ap.approve") || perms.has("ap.post") || perms.has("finance.journal.post");
@@ -359,22 +386,18 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
     }
   };
 
-  const beginReconcileLine = (line: BankStatementLineDto) => {
-    if (!overview) return;
+  const searchReconcilePayments = (query: EligibleBankPaymentSearch) => {
     setActionError(null);
+    setRecPaymentId("");
+    setRecCandidates(null);
+    setRecHasMore(false);
+    setRecSearch(query);
+  };
+
+  const beginReconcileLine = (line: BankStatementLineDto) => {
+    searchReconcilePayments({});
     setMatchingLine(line);
-    const candidates = overview.payments.filter(
-      (p) =>
-        p.bankAccountId === line.bankAccountId &&
-        (p.status === "RELEASED" || p.status === "PARTIALLY_RECONCILED") &&
-        Number(p.remainingClearingAmount) > 0,
-    );
-    const exact = candidates.find((p) => Number(p.remainingClearingAmount) === Number(line.unmatchedAmount)) ?? candidates[0];
-    setRecPaymentId(exact?.supplierPaymentId ?? "");
-    const suggestedAmt = exact
-      ? Math.min(Number(line.unmatchedAmount), Number(exact.remainingClearingAmount))
-      : Number(line.unmatchedAmount);
-    setRecAmount(String(suggestedAmt));
+    setRecAmount(String(line.unmatchedAmount));
     setRecDate(line.valueDate);
   };
 
@@ -1214,6 +1237,32 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                   {matchingLine.bankReference} · {formatIdr(matchingLine.unmatchedAmount)}
                 </span>
               </div>
+              <form key={matchingLine.bankStatementLineId} className="grid gap-3 px-4 pt-4 sm:grid-cols-2 lg:grid-cols-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const fields = new FormData(event.currentTarget);
+                  searchReconcilePayments({
+                    reference: String(fields.get("reference") ?? "").trim() || undefined,
+                    amount: String(fields.get("amount") ?? "").trim() || undefined,
+                    paymentDate: String(fields.get("paymentDate") ?? "") || undefined,
+                  });
+                }}>
+                <label className="grid gap-1 text-xs text-pebble">
+                  {locale === "id-ID" ? "Referensi pembayaran" : "Payment reference"}
+                  <input name="reference" maxLength={120} className="min-h-10 rounded-sm border border-control bg-surface px-2 text-ink" />
+                </label>
+                <label className="grid gap-1 text-xs text-pebble">
+                  {locale === "id-ID" ? "Saldo kliring" : "Clearing balance"}
+                  <input name="amount" type="number" min="0.0001" step="0.0001" className="min-h-10 rounded-sm border border-control bg-surface px-2 text-ink" />
+                </label>
+                <label className="grid gap-1 text-xs text-pebble">
+                  {locale === "id-ID" ? "Tanggal pembayaran" : "Payment date"}
+                  <input name="paymentDate" type="date" className="min-h-10 rounded-sm border border-control bg-surface px-2 text-ink" />
+                </label>
+                <button className="min-h-10 self-end rounded-sm border border-control px-3 text-xs font-semibold" type="submit">
+                  {locale === "id-ID" ? "Cari pembayaran" : "Search payments"}
+                </button>
+              </form>
               <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-3">
                 <label className="block space-y-1">
                   <span className="block text-xs font-medium text-pebble">
@@ -1221,27 +1270,25 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                   </span>
                   <select
                     id="pay-reconcile-payment-select"
+                    disabled={!recCandidates?.length}
                     value={recPaymentId}
                     onChange={(e) => {
                       const nextId = e.target.value;
                       setRecPaymentId(nextId);
-                      const payObj = overview.payments.find((p) => p.supplierPaymentId === nextId);
+                      const payObj = recCandidates?.find((p) => p.supplierPaymentId === nextId);
                       if (payObj) {
                         setRecAmount(String(Math.min(Number(matchingLine.unmatchedAmount), Number(payObj.remainingClearingAmount))));
                       }
                     }}
                     className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                   >
-                    {overview.payments
-                      .filter(
-                        (p) =>
-                          p.bankAccountId === matchingLine.bankAccountId &&
-                          (p.status === "RELEASED" || p.status === "PARTIALLY_RECONCILED") &&
-                          Number(p.remainingClearingAmount) > 0,
-                      )
-                      .map((p) => (
+                    {!recCandidates?.length && <option value="">{recCandidates === null
+                      ? (locale === "id-ID" ? "Memuat pembayaran…" : "Loading payments…")
+                      : (locale === "id-ID" ? "Tidak ada pembayaran yang cocok" : "No matching payments")}</option>}
+                    {recCandidates?.map((p) => (
                         <option key={p.supplierPaymentId} value={p.supplierPaymentId}>
-                          {p.paymentNumber ?? p.draftCode} · {p.supplierCode} ({formatIdr(p.remainingClearingAmount)})
+                          {p.paymentNumber} · {p.supplierCode} · {p.paymentDate} · {p.currencyCode} {p.remainingClearingAmount}
+                          {p.releaseReference ? ` · ${p.releaseReference}` : ""}
                         </option>
                       ))}
                   </select>
@@ -1275,6 +1322,9 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                   />
                 </label>
               </div>
+              <BankPageNavigation page={recSearch.page ?? 0} more={recHasMore} disabled={recCandidates === null || reconciling}
+                indonesian={locale === "id-ID"} label={locale === "id-ID" ? "Halaman hasil pembayaran" : "Payment search pages"}
+                onPage={(page) => searchReconcilePayments({ ...recSearch, page })} />
               <div className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline px-4 py-3">
                 <button
                   type="button"

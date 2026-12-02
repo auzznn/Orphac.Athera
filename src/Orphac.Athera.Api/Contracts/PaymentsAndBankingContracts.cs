@@ -199,6 +199,12 @@ public sealed record BankStatementLineDto(
     string Description,
     string Status);
 
+public sealed record EligibleBankPaymentDto(
+    Guid SupplierPaymentId, string PaymentNumber, string SupplierCode, DateOnly PaymentDate,
+    string? ReleaseReference, string CurrencyCode, decimal RemainingClearingAmount);
+
+public sealed record EligibleBankPaymentsResponse(IReadOnlyList<EligibleBankPaymentDto> Items, bool HasMore);
+
 public sealed record BankPaymentMatchDto(
     Guid BankPaymentMatchId,
     string MatchNumber,

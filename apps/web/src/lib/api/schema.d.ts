@@ -1972,6 +1972,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statement-lines/{lineId}/eligible-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SearchEligibleBankPayments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-accounts/{bankAccountId}/csv-profile": {
         parameters: {
             query?: never;
@@ -6729,6 +6745,22 @@ export interface components {
             currentPoolMovingAverageCost: number | string;
             /** Format: uuid */
             linePpnTaxCodeId: null | string;
+        };
+        EligibleBankPaymentDto: {
+            /** Format: uuid */
+            supplierPaymentId: string;
+            paymentNumber: string;
+            supplierCode: string;
+            /** Format: date */
+            paymentDate: string;
+            releaseReference: null | string;
+            currencyCode: string;
+            /** Format: double */
+            remainingClearingAmount: number | string;
+        };
+        EligibleBankPaymentsResponse: {
+            items: components["schemas"]["EligibleBankPaymentDto"][];
+            hasMore: boolean;
         };
         EligiblePoReceivingLineDto: {
             /** Format: uuid */
@@ -20424,6 +20456,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BankStatementCloseDto"];
+                };
+            };
+        };
+    };
+    SearchEligibleBankPayments: {
+        parameters: {
+            query?: {
+                amount?: number | string;
+                paymentDate?: string;
+                reference?: string;
+                page?: number | string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EligibleBankPaymentsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

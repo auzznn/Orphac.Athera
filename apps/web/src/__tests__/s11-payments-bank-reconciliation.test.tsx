@@ -41,6 +41,7 @@ const createProposalMock = vi.fn();
 const simulateFileMock = vi.fn();
 const releaseMock = vi.fn();
 const reconcileMock = vi.fn();
+const eligiblePaymentsMock = vi.fn();
 const loadRulesMock = vi.fn();
 const proposeRulesMock = vi.fn();
 const loadEntriesMock = vi.fn();
@@ -294,6 +295,7 @@ vi.mock("@/lib/api/client", async () => {
       serverTimestampUtc: "2026-11-15T00:00:00Z",
     }),
     fetchPaymentsOverview: (...args: unknown[]) => overviewMock(...args),
+    fetchEligibleBankPayments: (...args: unknown[]) => eligiblePaymentsMock(...args),
     fetchSupplierPaymentDetail: (...args: unknown[]) => detailMock(...args),
     createSupplierPaymentProposal: (...args: unknown[]) => createProposalMock(...args),
     simulateSupplierPaymentFile: (...args: unknown[]) => simulateFileMock(...args),
@@ -325,6 +327,7 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
     };
     activePermissions = ["workspace.view", "ap.read", "ap.manage", "finance.read"];
     overviewMock.mockResolvedValue(overviewFixture);
+    eligiblePaymentsMock.mockResolvedValue({ items: [overviewFixture.payments[1]], hasMore: false });
     detailMock.mockResolvedValue(pendingDetailFixture);
   });
 
@@ -514,11 +517,35 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
       expect(screen.getByTestId("reconcile-line-TRF-BCA-20261115-01")).toBeInTheDocument();
     });
     fireEvent.click(screen.getByTestId("reconcile-line-TRF-BCA-20261115-01"));
+    await screen.findByRole("option", { name: /PAY-2026-00001/ });
     fireEvent.click(screen.getByRole("button", { name: /Konfirmasi & Posting Dr 1120 \/ Cr 1110/ }));
 
     await waitFor(() => {
       expect(reconcileMock).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("searches the server and reconciles to an older payment not in the overview", async () => {
+    activePermissions.push("finance.journal.post");
+    eligiblePaymentsMock.mockResolvedValueOnce({ items: [], hasMore: false });
+    eligiblePaymentsMock.mockResolvedValueOnce({ items: [{
+      ...overviewFixture.payments[1], supplierPaymentId: "older-payment", paymentNumber: "PAY-OLD", releaseReference: "BANK-8",
+    }], hasMore: false });
+    reconcileMock.mockResolvedValueOnce({});
+    render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: /rekonsiliasi/i }));
+    fireEvent.click(screen.getByTestId("reconcile-line-TRF-BCA-20261115-01"));
+    expect(await screen.findByText("Tidak ada pembayaran yang cocok")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Referensi pembayaran"), { target: { value: "BANK-8" } });
+    fireEvent.change(screen.getByLabelText("Saldo kliring"), { target: { value: "2220000" } });
+    fireEvent.change(screen.getByLabelText("Tanggal pembayaran"), { target: { value: "2026-11-15" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cari pembayaran" }));
+    expect(await screen.findByRole("option", { name: /PAY-OLD/ })).toBeInTheDocument();
+    expect(eligiblePaymentsMock).toHaveBeenLastCalledWith(TENANT_ID, ENTITY_ID, "line-1",
+      { amount: "2220000", paymentDate: "2026-11-15", reference: "BANK-8" });
+    fireEvent.click(screen.getByRole("button", { name: /Konfirmasi & Posting Dr 1120 \/ Cr 1110/ }));
+    await waitFor(() => expect(reconcileMock).toHaveBeenCalledWith(TENANT_ID, ENTITY_ID,
+      expect.objectContaining({ supplierPaymentId: "older-payment" })));
   });
 
   it("shows read-only banner and hides mutating actions when actor holds only ap.read", async () => {

@@ -612,6 +612,8 @@ public sealed class S11SupplierSettlementPostgresTests
         await using (var history = fx.CreateMigratorDbContext())
         {
             var line = await history.BankStatementLines.SingleAsync(l => l.BankStatementLineId == part2Line.BankStatementLineId);
+            var bank = await history.BankAccounts.SingleAsync(b => b.BankAccountId == world.JktBankAccountId);
+            var supplier = await history.Partners.SingleAsync(p => p.PartnerId == world.SupplierPkpId);
             var journalId = released.Payment.ReleaseJournalId!.Value;
             var laterDate = new DateOnly(2026, 11, 16);
             var now = DateTimeOffset.UtcNow;
@@ -621,9 +623,23 @@ public sealed class S11SupplierSettlementPostgresTests
                     released.Payment.SupplierPaymentId, laterDate, 1m, $"history-{i}", journalId, world.ControllerId, now);
                 match.MarkReversed(journalId, "Historical fixture", world.ControllerId, now);
                 history.BankPaymentMatches.Add(match);
+                history.SupplierPayments.Add(SupplierPayment.CreateDraft(Guid.NewGuid(), world.TenantAId, world.EntityA1Id,
+                    $"RECENT-DRAFT-{i}", bank, supplier, "Example Bank", "123456", "Supplier",
+                    PaymentMethods.BankTransferIdr, laterDate, 1m, null, world.ApClerkId, now.AddMinutes(1)));
             }
             await history.SaveChangesAsync();
         }
+        var cappedOverview = (await controller.GetFromJsonAsync<PaymentsOverviewResponse>($"{payBase}/overview", JsonOptions))!;
+        Assert.DoesNotContain(cappedOverview.Payments, p => p.SupplierPaymentId == released.Payment.SupplierPaymentId);
+        var searchPath = $"{payBase}/bank-statement-lines/{part1Line.BankStatementLineId:D}/eligible-payments";
+        var eligible = (await controller.GetFromJsonAsync<EligibleBankPaymentsResponse>(
+            $"{searchPath}?amount=1110000&paymentDate={released.Payment.PaymentDate:yyyy-MM-dd}&reference=portal-9988", JsonOptions))!;
+        Assert.Equal(released.Payment.SupplierPaymentId, Assert.Single(eligible.Items).SupplierPaymentId);
+        Assert.Empty((await controller.GetFromJsonAsync<EligibleBankPaymentsResponse>($"{searchPath}?amount=999", JsonOptions))!.Items);
+        Assert.Empty((await controller.GetFromJsonAsync<EligibleBankPaymentsResponse>($"{searchPath}?paymentDate=2026-11-30", JsonOptions))!.Items);
+        Assert.Empty((await controller.GetFromJsonAsync<EligibleBankPaymentsResponse>($"{searchPath}?reference=no-match", JsonOptions))!.Items);
+        Assert.Equal(HttpStatusCode.Forbidden, (await controller.GetAsync(
+            searchPath.Replace(world.EntityA1Id.ToString("D"), world.EntityA2Id.ToString("D")))).StatusCode);
 
         // Reconcile tranche 1 (500,000 -> PARTIALLY_RECONCILED, 610,000 remains in 1120)
         var rec1 = await controller.PostAsJsonAsync($"{payBase}/reconcile", new ReconcileBankStatementLineRequest(

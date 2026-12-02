@@ -2742,6 +2742,18 @@ export async function fetchPaymentsOverview(
   return data;
 }
 
+export type EligibleBankPaymentDto = components["schemas"]["EligibleBankPaymentDto"];
+export type EligibleBankPaymentSearch = { amount?: string; paymentDate?: string; reference?: string; page?: number };
+
+export async function fetchEligibleBankPayments(tenantId: string, entityId: string, lineId: string, query: EligibleBankPaymentSearch) {
+  const { data, error, response } = await rawClient.GET(
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statement-lines/{lineId}/eligible-payments",
+    { params: { path: { tenantId, entityId, lineId }, query }, cache: "no-store" },
+  );
+  if (error || !data) throw extractProblemError(error, response.status);
+  return data;
+}
+
 export async function fetchSupplierPaymentDetail(
   tenantId: string,
   entityId: string,

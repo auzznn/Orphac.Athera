@@ -57,6 +57,7 @@ internal static partial class PaymentsAndBankingEndpoints
         MapBankMatchingRules(app);
         MapBankEntries(app);
         MapBankStatementClose(app);
+        MapBankPaymentSearch(app);
         const string profilePath = "/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/payments/bank-accounts/{bankAccountId:guid}/csv-profile";
         app.MapGet(profilePath, (Guid tenantId, Guid entityId, Guid bankAccountId, UserManager<ApplicationUser> users,
             TenantScopeExecutor executor, AtheraDbContext db, HttpContext http, CancellationToken ct) =>
