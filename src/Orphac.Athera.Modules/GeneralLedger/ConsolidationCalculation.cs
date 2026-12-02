@@ -123,7 +123,8 @@ public static class ConsolidationCalculation
                 var net = relevant.Sum(x => x.Net);
                 var profit = IsPnl(account.Type);
                 var contributions = pnl.Where(x => x.Key.AccountId == account.AccountId).ToArray();
-                var active = profit ? contributions.Where(x => x.Key.Year == month.Year && x.Key.Month == month.Month).Sum(x => x.Amount) : 0m;
+                var active = profit ? contributions.Where(x => x.Key.Year == month.Year
+                    && (x.Key.Month == month.Month || month.Month == 12 && x.Key.Month == 13)).Sum(x => x.Amount) : 0m;
                 var ending = account.Type switch
                 {
                     GlAccountTypes.Equity => relevant.Where(x => !x.YearEnd).GroupBy(x => x.Date)

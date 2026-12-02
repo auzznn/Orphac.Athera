@@ -62,4 +62,32 @@ public sealed class S36ConsolidationTests
         var culture = System.Globalization.CultureInfo.InvariantCulture;
         Assert.Equal(decimal.Parse(result, culture), ConsolidationCalculation.Translate(decimal.Parse(value, culture), 1m));
     }
+
+    [Fact]
+    public void IncludesDecemberAdjustmentPeriodInDecemberProfit()
+    {
+        var root = Guid.NewGuid();
+        var child = Guid.NewGuid();
+        var cash = Guid.NewGuid();
+        var revenue = Guid.NewGuid();
+        var month = new DateOnly(2026, 12, 1);
+        var end = month.AddMonths(1).AddDays(-1);
+        var members = new[] { new ConsolidationMember(root, null, "Parent", "IDR", Guid.NewGuid(), 0, []),
+            new ConsolidationMember(child, root, "Child", "USD", Guid.NewGuid(), 0, []) };
+        var accounts = new[] { new ConsolidationAccount(child, cash, "100", "Cash", "ASSET", "GENERAL"),
+            new ConsolidationAccount(child, revenue, "400", "Revenue", "REVENUE", "GENERAL") };
+        var movements = new[] {
+            new ConsolidationMovement(child, cash, month, 2026, 12, false, 100m),
+            new ConsolidationMovement(child, revenue, month, 2026, 12, false, -100m),
+            new ConsolidationMovement(child, cash, end, 2026, 13, false, 20m),
+            new ConsolidationMovement(child, revenue, end, 2026, 13, false, -20m) };
+        var input = new ConsolidationInput(Guid.NewGuid(), month,
+            [new(child, "AVERAGE", month, 2m, "December average"), new(child, "CLOSING", end, 2m, "December close")],
+            [new(child, 100m, "Control register")], []);
+
+        var report = ConsolidationCalculation.Build("IDR", month, members, accounts, movements, input, _ => []);
+
+        Assert.Equal(-240m, report.TrialBalance.Single(x => x.AccountId == revenue).Activity);
+        Assert.Equal(240m, report.Statements.Profit);
+    }
 }
