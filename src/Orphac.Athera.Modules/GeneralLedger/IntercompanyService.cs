@@ -25,7 +25,8 @@ public sealed record IntercompanyJournalInput(
 public sealed record IntercompanyOrderInput(Guid PairId, Guid BuyerEntityId, Guid SellerEntityId,
     Guid PurchaseOrderId, Guid PurchaseRevisionId, Guid SalesOrderId, Guid SalesRevisionId);
 
-public sealed record IntercompanyRegister(EntityHierarchyLink[] Hierarchy, IntercompanyJournalRequest[] Journals, IntercompanyOrderPair[] Orders);
+public sealed record IntercompanyRegister(EntityHierarchyLink[] Hierarchy, IntercompanyJournalRequest[] Journals, IntercompanyOrderPair[] Orders,
+    int Page, int PageSize, int JournalCount, Guid[] CorrectedRequestIds);
 
 public sealed class IntercompanyService(AtheraDbContext db, TenantScopeExecutor executor, TenantScopeContext scope)
 {
@@ -34,7 +35,7 @@ public sealed class IntercompanyService(AtheraDbContext db, TenantScopeExecutor 
     private DateTimeOffset Now => scope.EvaluatedAtUtc;
     private IQueryable<IntercompanyJournalRequest> Requests => db.Set<IntercompanyJournalRequest>().Where(x => x.TenantId == TenantId);
 
-    public async Task<IntercompanyRegister> ReadAsync(Guid entityId, CancellationToken ct)
+    public async Task<IntercompanyRegister> ReadAsync(Guid entityId, int? page, int? pageSize, CancellationToken ct)
     {
         await EntityAsync(entityId, PermissionCodes.FinanceRead, ct);
         var grants = db.EntityAccessGrants.AsNoTracking().Where(g => g.TenantId == TenantId && g.UserId == Actor
@@ -48,15 +49,24 @@ public sealed class IntercompanyService(AtheraDbContext db, TenantScopeExecutor 
             .Where(x => x.TenantId == TenantId && (x.ParentEntityId == entityId || x.ChildEntityId == entityId)
                 && activeVisible.Contains(x.ParentEntityId) && activeVisible.Contains(x.ChildEntityId))
             .OrderBy(x => x.ChildEntityId).ToArrayAsync(ct);
-        var journals = await Requests.AsNoTracking()
+        var journalQuery = Requests.AsNoTracking()
             .Where(x => (x.ReceivableEntityId == entityId || x.PayableEntityId == entityId)
-                && activeVisible.Contains(x.ReceivableEntityId) && activeVisible.Contains(x.PayableEntityId))
-            .OrderByDescending(x => x.PreparedAtUtc).ThenBy(x => x.RequestId).Take(100).ToArrayAsync(ct);
+                && activeVisible.Contains(x.ReceivableEntityId) && activeVisible.Contains(x.PayableEntityId));
+        var size = pageSize is >= 1 and <= 100 ? pageSize.Value : 25;
+        var journalCount = await journalQuery.CountAsync(ct);
+        var last = journalCount == 0 ? 1 : (journalCount - 1) / size + 1;
+        var currentPage = Math.Clamp(page ?? 1, 1, last);
+        var journals = await journalQuery.OrderByDescending(x => x.PreparedAtUtc).ThenBy(x => x.RequestId)
+            .Skip((currentPage - 1) * size).Take(size).ToArrayAsync(ct);
+        var ids = journals.Select(x => x.RequestId).ToArray();
+        var corrected = await journalQuery.Where(x => x.ReversesRequestId.HasValue
+                && ids.Contains(x.ReversesRequestId.Value) && x.WithdrawnAtUtc == null)
+            .Select(x => x.ReversesRequestId!.Value).ToArrayAsync(ct);
         var orders = await db.Set<IntercompanyOrderPair>().AsNoTracking()
             .Where(x => x.TenantId == TenantId && (x.BuyerEntityId == entityId || x.SellerEntityId == entityId)
                 && activeVisible.Contains(x.BuyerEntityId) && activeVisible.Contains(x.SellerEntityId))
             .OrderByDescending(x => x.CreatedAtUtc).ThenBy(x => x.PairId).Take(100).ToArrayAsync(ct);
-        return new(hierarchy, journals, orders);
+        return new(hierarchy, journals, orders, currentPage, size, journalCount, corrected);
     }
 
     public async Task<EntityHierarchyLink> LinkHierarchyAsync(Guid childId, Guid parentId, CancellationToken ct)

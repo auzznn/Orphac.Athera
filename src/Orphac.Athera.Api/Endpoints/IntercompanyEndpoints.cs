@@ -16,10 +16,10 @@ public static partial class ReportsEndpoints
     {
         var group = app.MapGroup("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/intercompany").RequireAuthorization();
 
-        group.MapGet("", (Guid tenantId, Guid entityId, UserManager<ApplicationUser> users,
+        group.MapGet("", (Guid tenantId, Guid entityId, int? page, int? pageSize, UserManager<ApplicationUser> users,
             TenantScopeExecutor executor, AtheraDbContext db, HttpContext http, CancellationToken ct) =>
             RunIntercompany(tenantId, entityId, PermissionCodes.FinanceRead, users, executor, db, http,
-                async (service, inner) => Results.Ok(await service.ReadAsync(entityId, inner)), ct))
+                async (service, inner) => Results.Ok(await service.ReadAsync(entityId, page, pageSize, inner)), ct))
             .WithName("ListIntercompanyRegister").Produces<IntercompanyRegister>();
 
         group.MapGet("/calendar", (Guid tenantId, Guid entityId, DateOnly date, UserManager<ApplicationUser> users,

@@ -7045,6 +7045,13 @@ export interface components {
             hierarchy: components["schemas"]["EntityHierarchyLink"][];
             journals: components["schemas"]["IntercompanyJournalRequest"][];
             orders: components["schemas"]["IntercompanyOrderPair"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int32 */
+            journalCount: number | string;
+            correctedRequestIds: string[];
         };
         InventoryAdjustment: {
             /** Format: uuid */
@@ -24289,7 +24296,10 @@ export interface operations {
     };
     ListIntercompanyRegister: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number | string;
+                pageSize?: number | string;
+            };
             header?: never;
             path: {
                 tenantId: string;

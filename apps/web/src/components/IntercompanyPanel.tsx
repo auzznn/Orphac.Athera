@@ -25,6 +25,7 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
   const tr = (id: string, en: string) => locale === "id-ID" ? id : en;
   const api = useMemo(() => intercompanyApi(tenantId, entityId), [tenantId, entityId]);
   const [register, setRegister] = useState<IntercompanyRegisterDto>();
+  const [page, setPage] = useState(1);
   const [entities, setEntities] = useState<LegalEntityDto[]>([]);
   const [form, setForm] = useState<{ id: string; mode: Mode; original?: string }>();
   const [counterpart, setCounterpart] = useState("");
@@ -45,6 +46,8 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
   const canPrepare = current?.permissions.includes("finance.journal.post");
   const canConfigure = current?.permissions.includes("finance.config.manage");
 
+  const registerPage = Number(register?.page ?? 1);
+  const journalPages = Math.ceil(Number(register?.journalCount ?? 0) / Number(register?.pageSize ?? 25));
   useEffect(() => {
     let live = true;
     fetchTenantEntities(tenantId)
@@ -55,11 +58,11 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
 
   useEffect(() => {
     let live = true;
-    api.list()
+    api.list(page)
       .then((data) => { if (live) { setRegister(data); setRegisterProblem(""); } })
       .catch((error) => { if (live) { setRegister(undefined); setRegisterProblem(problemText(error)); } });
     return () => { live = false; };
-  }, [api, version]);
+  }, [api, page, version]);
 
   const mode = form?.mode;
   useEffect(() => {
@@ -265,7 +268,7 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
               <button type="button" className={button} disabled={busy} onClick={() => void mutate(() => api.withdraw(requestId),
                 tr("Permintaan ditarik.", "Request withdrawn."))}>{tr("Tarik permintaan", "Withdraw request")}</button>}
             {row.approvedAtUtc && !row.reversesRequestId && onBoth("finance.journal.post") &&
-              !register.journals.some((r) => r.reversesRequestId === row.requestId && !r.withdrawnAtUtc) &&
+              !register.correctedRequestIds?.includes(row.requestId) &&
               <button type="button" className={button} onClick={() => start("correction", row.requestId)}>{tr("Siapkan koreksi", "Prepare correction")}</button>}
           </li>;
         })}</ul>}
@@ -277,6 +280,13 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
         {register?.orders.map((row) => <li key={row.pairId}>
           {name(row.buyerEntityId)} → {name(row.sellerEntityId)}
           <span className="block break-all font-code text-xs text-pebble">PO {row.purchaseOrderId} · SO {row.salesOrderId}</span>
+      {journalPages > 1 && <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        <button type="button" className={button} disabled={registerPage <= 1}
+          onClick={() => setPage(registerPage - 1)}>{tr("Sebelumnya", "Previous")}</button>
+        <span>{tr("Halaman", "Page")} {registerPage} / {journalPages}</span>
+        <button type="button" className={button} disabled={registerPage >= journalPages}
+          onClick={() => setPage(registerPage + 1)}>{tr("Berikutnya", "Next")}</button>
+      </div>}
         </li>)}
         {register && !register.hierarchy.length && !register.orders.length && <li className="text-pebble">{tr("Belum ada tautan.", "No links yet.")}</li>}
       </ul>

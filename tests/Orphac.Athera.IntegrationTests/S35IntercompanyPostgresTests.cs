@@ -163,6 +163,43 @@ public sealed class S35IntercompanyPostgresTests
     }
 
     [Fact]
+    public async Task S35_PG_06_RegisterCanReachOlderJournalPairs()
+    {
+        await using var fixture = new PostgresTestDatabaseFixture();
+        await fixture.InitializeAsync();
+        var w = await W.SeedWorldAsync(fixture);
+        var (date, _) = await SeedControls(fixture, w);
+        var oldest = Guid.NewGuid();
+        await using (var db = fixture.CreateMigratorDbContext())
+        {
+            var mappings = await db.AccountMappings.Where(m => m.TenantId == w.TenantAId
+                && (m.PurposeCode == GlMappingPurposes.IntercompanyDueFrom || m.PurposeCode == GlMappingPurposes.IntercompanyDueTo))
+                .ToDictionaryAsync(m => m.PurposeCode);
+            var now = DateTimeOffset.UtcNow;
+            db.AddRange(Enumerable.Range(0, 101).Select(i => new IntercompanyJournalRequest
+            {
+                TenantId = w.TenantAId, RequestId = i == 0 ? oldest : Guid.NewGuid(),
+                ReceivableEntityId = w.EntityA1Id, PayableEntityId = w.EntityA2Id,
+                ReceivableOffsetAccountId = w.RevenueId, PayableOffsetAccountId = w.A2RevenueId,
+                DueFromAccountId = mappings[GlMappingPurposes.IntercompanyDueFrom].AccountId,
+                DueToAccountId = mappings[GlMappingPurposes.IntercompanyDueTo].AccountId,
+                PostingDate = date, TransactionCurrency = "IDR", TransactionAmount = 25m,
+                ReceivableFunctionalCurrency = "IDR", PayableFunctionalCurrency = "IDR", ReceivableRate = 1m, PayableRate = 1m,
+                Reason = "Allocation", PreparedByUserId = w.ControllerId, PreparedAtUtc = now.AddSeconds(i)
+            }));
+            await db.SaveChangesAsync();
+        }
+        await using var api = fixture.CreateApiFactory();
+        using var maker = await TestAuthFlow.SignInAsync(api, w.ControllerEmail, W.Password);
+        var route = W.Finance(w) + "/intercompany";
+        var first = await maker.GetFromJsonAsync<IntercompanyRegister>(route + "?page=1&pageSize=100", TestAuthFlow.JsonOptions);
+        Assert.Equal(100, first!.Journals.Length);
+        Assert.DoesNotContain(first.Journals, j => j.RequestId == oldest);
+        var second = await maker.GetFromJsonAsync<IntercompanyRegister>(route + "?page=2&pageSize=100", TestAuthFlow.JsonOptions);
+        Assert.Equal(oldest, Assert.Single(second!.Journals).RequestId);
+    }
+
+    [Fact]
     public async Task S35_PG_05_InactiveMappingReturnsConflictAtPreparation()
     {
         await using var fixture = new PostgresTestDatabaseFixture();

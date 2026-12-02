@@ -4324,8 +4324,8 @@ export function intercompanyApi(tenantId: string, entityId: string) {
   const path = { tenantId, entityId };
   const auth = async () => ({ "X-CSRF-Token": await ensureCsrfToken() });
   return {
-    list: async () => checked(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany",
-      { params: { path }, cache: "no-store" })),
+    list: async (page: number) => checked(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany",
+      { params: { path, query: { page } }, cache: "no-store" })),
     hierarchy: async (parentEntityId: string) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/hierarchy",
       { params: { path }, headers: await auth(), body: { parentEntityId } })),
     pair: async (body: IntercompanyOrderInputDto) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/orders",
