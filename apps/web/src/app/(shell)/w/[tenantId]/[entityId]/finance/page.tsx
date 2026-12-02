@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RecognitionPanel } from "@/components/recognition/RecognitionPanel";
 import { IntercompanyPanel } from "@/components/IntercompanyPanel";
+import { ConsolidationPanel } from "@/components/ConsolidationPanel";
 import { FixedAssetsPanel } from "@/components/fixed-assets/FixedAssetsPanel";
 import { CurrencyRatesPanel } from "@/components/CurrencyRatesPanel";
 import { StandardCostPanel } from "@/components/inventory/StandardCostPanel";
@@ -75,7 +76,7 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { useSessionUser } from "@/components/AppShell";
 import { formatIdr, formatJakartaDateTime } from "@/lib/i18n/messages";
 
-type FinanceTab = "journals" | "coa" | "tax" | "opening" | "costing" | "fixed-assets" | "recognition" | "intercompany";
+type FinanceTab = "journals" | "coa" | "tax" | "opening" | "costing" | "fixed-assets" | "recognition" | "intercompany" | "consolidation";
 
 interface DraftLine {
   key: string;
@@ -185,7 +186,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const query = useSearchParams();
   const requestedTab = query.get("tab");
   const [activeTab, setActiveTab] = useState<FinanceTab>(
-    requestedTab === "recognition" || requestedTab === "intercompany" ? requestedTab : "journals",
+    requestedTab === "recognition" || requestedTab === "intercompany" || requestedTab === "consolidation" ? requestedTab : "journals",
   );
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<ApiProblemError | null>(null);
@@ -850,7 +851,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   }
 
   function handleTabKeyDown(e: React.KeyboardEvent, current: FinanceTab) {
-    const order: FinanceTab[] = ["journals", "coa", "tax", "opening", "costing", "fixed-assets", "recognition", "intercompany"];
+    const order: FinanceTab[] = ["journals", "coa", "tax", "opening", "costing", "fixed-assets", "recognition", "intercompany", "consolidation"];
     const idx = order.indexOf(current);
     let nextTab: FinanceTab | null = null;
     if (e.key === "ArrowRight") {
@@ -1092,7 +1093,21 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             ? "border-b-2 border-cobalt text-ink" : "border-b-2 border-transparent text-pebble hover:text-ink"}`}>
           {locale === "id-ID" ? "Antar Entitas" : "Intercompany"}
         </button>
+        <button id="tab-btn-consolidation" type="button" role="tab" aria-selected={activeTab === "consolidation"}
+          aria-controls="panel-consolidation" onClick={() => setActiveTab("consolidation")}
+          onKeyDown={(event) => handleTabKeyDown(event, "consolidation")}
+          className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${activeTab === "consolidation"
+            ? "border-b-2 border-cobalt text-ink" : "border-b-2 border-transparent text-pebble hover:text-ink"}`}>
+          {locale === "id-ID" ? "Konsolidasi" : "Consolidation"}
+        </button>
       </div>
+
+      {activeTab === "consolidation" && (
+        <div id="panel-consolidation" role="tabpanel" aria-labelledby="tab-btn-consolidation">
+          <ConsolidationPanel key={entityId} tenantId={tenantId} entityId={entityId} actor={user.userId}
+            permissions={detail.effectivePermissions} />
+        </div>
+      )}
 
       {activeTab === "intercompany" && (
         <div id="panel-intercompany" role="tabpanel" aria-labelledby="tab-btn-intercompany">

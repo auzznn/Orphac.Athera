@@ -5955,6 +5955,68 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.ConsolidationRun", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("RootEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("root_entity_id");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<string>("InputJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("input");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<DateTimeOffset>("PreparedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("prepared_at_utc");
+
+                    b.Property<Guid>("PreparedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("prepared_by_user_id");
+
+                    b.Property<DateTimeOffset?>("PublishedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at_utc");
+
+                    b.Property<Guid?>("PublishedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("published_by_user_id");
+
+                    b.Property<Guid?>("ReplacesRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("replaces_run_id");
+
+                    b.Property<string>("ReportJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("report");
+
+                    b.HasKey("TenantId", "RootEntityId", "RunId");
+
+                    b.HasIndex("TenantId", "RootEntityId", "ReplacesRunId");
+
+                    b.HasIndex("TenantId", "RootEntityId", "Month", "PublishedAtUtc", "PreparedAtUtc");
+
+                    b.ToTable("runs", "consolidation", t =>
+                        {
+                            t.HasCheckConstraint("ck_consolidation_month", "extract(day from month) = 1");
+
+                            t.HasCheckConstraint("ck_consolidation_publication", "(published_by_user_id IS NULL AND published_at_utc IS NULL) OR (published_at_utc IS NOT NULL AND published_by_user_id <> prepared_by_user_id AND published_by_user_id IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.CurrencyRecord", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -16746,6 +16808,21 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "LegalEntityId", "BudgetVersionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.ConsolidationRun", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RootEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.ConsolidationRun", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RootEntityId", "ReplacesRunId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.CurrencyRecord", b =>

@@ -216,6 +216,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
         FixedAssetConfiguration.Configure(builder);
         RecognitionConfiguration.Configure(builder);
         IntercompanyConfiguration.Configure(builder);
+        ConsolidationConfiguration.Configure(builder);
         LandedCostConfiguration.Configure(builder);
 
         // Version3 narrows columns the M19 tables already persist as text;

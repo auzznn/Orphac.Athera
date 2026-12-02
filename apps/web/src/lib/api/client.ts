@@ -4320,6 +4320,33 @@ export type IntercompanyJournalInputDto = components["schemas"]["IntercompanyJou
 export type IntercompanyOrderInputDto = components["schemas"]["IntercompanyOrderInput"];
 export type IntercompanyRegisterDto = components["schemas"]["IntercompanyRegister"];
 
+export type ConsolidationInputDto = components["schemas"]["ConsolidationInput"];
+export type ConsolidationPackageDto = components["schemas"]["ConsolidationPackage"];
+export type ConsolidationReportDto = components["schemas"]["ConsolidationReport"];
+export type ConsolidationWorkspaceDto = components["schemas"]["ConsolidationWorkspace"];
+export type ConsolidationRegisterDto = components["schemas"]["ConsolidationRegister"];
+
+export function consolidationApi(tenantId: string, entityId: string) {
+  const path = { tenantId, entityId };
+  const auth = async () => ({ "X-CSRF-Token": await ensureCsrfToken() });
+  return {
+    setup: async () => checked(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/setup",
+      { params: { path }, cache: "no-store" })),
+    list: async (month: string, page: number) => checked(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs",
+      { params: { path, query: { month, page } }, cache: "no-store" })),
+    read: async (runId: string) => checked(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs/{runId}",
+      { params: { path: { ...path, runId } }, cache: "no-store" })),
+    review: async (runId: string) => checked(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs/{runId}/review",
+      { params: { path: { ...path, runId } }, cache: "no-store" })),
+    preview: async (body: ConsolidationInputDto) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/preview",
+      { params: { path }, headers: await auth(), body })),
+    prepare: async (body: ConsolidationInputDto) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs",
+      { params: { path }, headers: await auth(), body })),
+    publish: async (runId: string) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs/{runId}/publish",
+      { params: { path: { ...path, runId } }, headers: await auth() })),
+  };
+}
+
 export function intercompanyApi(tenantId: string, entityId: string) {
   const path = { tenantId, entityId };
   const auth = async () => ({ "X-CSRF-Token": await ensureCsrfToken() });

@@ -3812,6 +3812,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetConsolidationSetup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListConsolidationRuns"];
+        put?: never;
+        post: operations["PrepareConsolidation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetConsolidationRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs/{runId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReviewConsolidationRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PreviewConsolidation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs/{runId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublishConsolidation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/overview": {
         parameters: {
             query?: never;
@@ -4937,6 +5033,190 @@ export interface components {
         ConfirmShipmentDeliveryRequest: {
             confirmedByName: string;
             evidenceReference: string;
+        };
+        ConsolidationAdjustment: {
+            reference: string;
+            evidence: string;
+            lines: components["schemas"]["ConsolidationAdjustmentLine"][];
+            pairIds?: null | string[];
+        };
+        ConsolidationAdjustmentLine: {
+            /** Format: uuid */
+            entityId: null | string;
+            /** Format: uuid */
+            accountId: null | string;
+            groupEquityCode: null | string;
+            /** Format: double */
+            debit: number | string;
+            /** Format: double */
+            credit: number | string;
+        };
+        ConsolidationAttribution: {
+            /** Format: uuid */
+            entityId: string;
+            /** Format: double */
+            effectiveOwnershipPercent: number | string;
+            /** Format: double */
+            netAssets: number | string;
+            /** Format: double */
+            profit: number | string;
+            /** Format: double */
+            nciNetAssets: number | string;
+            /** Format: double */
+            nciProfit: number | string;
+        };
+        ConsolidationInput: {
+            /** Format: uuid */
+            runId: string;
+            /** Format: date */
+            month: string;
+            rates: components["schemas"]["ConsolidationRateInput"][];
+            ownership: components["schemas"]["ConsolidationOwnershipInput"][];
+            acquisitionEntries: components["schemas"]["ConsolidationAdjustment"][];
+            /** Format: uuid */
+            replacesRunId?: null | string;
+        };
+        ConsolidationMember: {
+            /** Format: uuid */
+            entityId: string;
+            /** Format: uuid */
+            parentEntityId: null | string;
+            name: string;
+            currency: string;
+            /** Format: uuid */
+            periodId: string;
+            /** Format: int32 */
+            closeCycle: number | string;
+            sourcePeriods: components["schemas"]["ConsolidationSourcePeriod"][];
+        };
+        ConsolidationOwnershipInput: {
+            /** Format: uuid */
+            childEntityId: string;
+            /** Format: double */
+            ownershipPercent: number | string;
+            evidence: string;
+        };
+        ConsolidationPackage: {
+            run: components["schemas"]["ConsolidationRunSummary"];
+            input: components["schemas"]["ConsolidationInput"];
+            report: components["schemas"]["ConsolidationReport"];
+            stale: boolean;
+        };
+        ConsolidationRateInput: {
+            /** Format: uuid */
+            entityId: string;
+            kind: string;
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            rate: number | string;
+            evidence: string;
+        };
+        ConsolidationRegister: {
+            runs: components["schemas"]["ConsolidationRunSummary"][];
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+        };
+        ConsolidationReport: {
+            currency: string;
+            /** Format: date */
+            month: string;
+            members: components["schemas"]["ConsolidationMember"][];
+            trialBalance: components["schemas"]["ConsolidationRow"][];
+            statements: components["schemas"]["ConsolidationStatements"];
+            attribution: components["schemas"]["ConsolidationAttribution"][];
+            eliminationEntries: components["schemas"]["ConsolidationAdjustment"][];
+        };
+        ConsolidationRow: {
+            /** Format: uuid */
+            entityId: null | string;
+            /** Format: uuid */
+            accountId: null | string;
+            code: string;
+            name: string;
+            type: string;
+            /** Format: double */
+            functionalEnding: number | string;
+            /** Format: double */
+            translatedEnding: number | string;
+            /** Format: double */
+            adjustmentEnding: number | string;
+            /** Format: double */
+            ending: number | string;
+            /** Format: double */
+            translatedActivity: number | string;
+            /** Format: double */
+            adjustmentActivity: number | string;
+            /** Format: double */
+            activity: number | string;
+        };
+        ConsolidationRunSummary: {
+            /** Format: uuid */
+            runId: string;
+            /** Format: date */
+            month: string;
+            /** Format: uuid */
+            preparedByUserId: string;
+            /** Format: date-time */
+            preparedAtUtc: string;
+            /** Format: uuid */
+            publishedByUserId: null | string;
+            /** Format: date-time */
+            publishedAtUtc: null | string;
+            /** Format: uuid */
+            replacesRunId: null | string;
+        };
+        ConsolidationSourcePeriod: {
+            /** Format: uuid */
+            periodId: string;
+            /** Format: int32 */
+            closeCycle: number | string;
+        };
+        ConsolidationStatements: {
+            /** Format: double */
+            trialBalanceDebit: number | string;
+            /** Format: double */
+            trialBalanceCredit: number | string;
+            /** Format: double */
+            assets: number | string;
+            /** Format: double */
+            liabilities: number | string;
+            /** Format: double */
+            equity: number | string;
+            /** Format: double */
+            currentAndPriorEarnings: number | string;
+            /** Format: double */
+            translationReserve: number | string;
+            /** Format: double */
+            nciEquity: number | string;
+            /** Format: double */
+            parentEquity: number | string;
+            /** Format: double */
+            revenue: number | string;
+            /** Format: double */
+            expense: number | string;
+            /** Format: double */
+            profit: number | string;
+            /** Format: double */
+            nciProfit: number | string;
+            /** Format: double */
+            parentProfit: number | string;
+        };
+        ConsolidationWorkspace: {
+            currency: string;
+            members: components["schemas"]["ConsolidationWorkspaceMember"][];
+        };
+        ConsolidationWorkspaceMember: {
+            /** Format: uuid */
+            entityId: string;
+            /** Format: uuid */
+            parentEntityId: null | string;
+            name: string;
+            currency: string;
         };
         ControlReconciliationRow: {
             purposeCode: string;
@@ -24526,6 +24806,181 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntercompanyJournalRequest"];
+                };
+            };
+        };
+    };
+    GetConsolidationSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolidationWorkspace"];
+                };
+            };
+        };
+    };
+    ListConsolidationRuns: {
+        parameters: {
+            query: {
+                month: string;
+                page?: number | string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolidationRegister"];
+                };
+            };
+        };
+    };
+    PrepareConsolidation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsolidationInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolidationPackage"];
+                };
+            };
+        };
+    };
+    GetConsolidationRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolidationPackage"];
+                };
+            };
+        };
+    };
+    ReviewConsolidationRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolidationPackage"];
+                };
+            };
+        };
+    };
+    PreviewConsolidation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsolidationInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolidationReport"];
+                };
+            };
+        };
+    };
+    PublishConsolidation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolidationPackage"];
                 };
             };
         };
