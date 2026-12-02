@@ -42,6 +42,7 @@ const simulateFileMock = vi.fn();
 const releaseMock = vi.fn();
 const reconcileMock = vi.fn();
 const eligiblePaymentsMock = vi.fn();
+const saveCsvProfileMock = vi.fn();
 const loadRulesMock = vi.fn();
 const proposeRulesMock = vi.fn();
 const loadEntriesMock = vi.fn();
@@ -296,6 +297,11 @@ vi.mock("@/lib/api/client", async () => {
     }),
     fetchPaymentsOverview: (...args: unknown[]) => overviewMock(...args),
     fetchEligibleBankPayments: (...args: unknown[]) => eligiblePaymentsMock(...args),
+    fetchBankCsvProfile: async () => ({
+      delimiter: ",", dateFormat: "yyyy-MM-dd", decimalSeparator: ".", dateColumn: "ValueDate",
+      directionColumn: "Direction", amountColumn: "Amount", referenceColumn: "BankReference", debitValue: "DEBIT", creditValue: "CREDIT",
+    }),
+    saveBankCsvProfile: (...args: unknown[]) => saveCsvProfileMock(...args),
     fetchSupplierPaymentDetail: (...args: unknown[]) => detailMock(...args),
     createSupplierPaymentProposal: (...args: unknown[]) => createProposalMock(...args),
     simulateSupplierPaymentFile: (...args: unknown[]) => simulateFileMock(...args),
@@ -346,6 +352,22 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
     expect(await screen.findByText("Revisi menunggu 2")).toBeInTheDocument();
     expect(proposeRulesMock).toHaveBeenCalledWith([second, first]);
     expect(screen.queryByRole("button", { name: "Setujui revisi" })).not.toBeInTheDocument();
+  });
+
+  it("shows legacy optional mappings and sends an explicit blank when cleared", async () => {
+    activePermissions.push("finance.config.manage");
+    saveCsvProfileMock.mockImplementation(async (_tenant, _entity, _bank, profile) => profile);
+    render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: "Rekening Bank & Bukti Kliring 1120" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit pemetaan CSV" }));
+    const description = await screen.findByLabelText("Kolom deskripsi (opsional)");
+    expect(description).toHaveValue("Description");
+    fireEvent.change(description, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan pemetaan" }));
+    expect(await screen.findByText("Pemetaan CSV disimpan.")).toBeInTheDocument();
+    expect(saveCsvProfileMock).toHaveBeenCalledWith(TENANT_ID, ENTITY_ID, expect.any(String),
+      expect.objectContaining({ descriptionColumn: "" }));
+    expect(description).toHaveValue("");
   });
 
   it("shows the exact proposed amount without allowing the maker to decide", async () => {

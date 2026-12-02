@@ -37,6 +37,15 @@ export function BankCsvProfileForm({ tenantId, entityId, bankAccountId, indonesi
     ["counterpartyColumn", label("Counterparty column (optional)", "Kolom pihak lawan (opsional)")],
     ["descriptionColumn", label("Description column (optional)", "Kolom deskripsi (opsional)")],
   ] as const;
+  const fieldValue = (key: (typeof fields)[number][0]) => {
+    if (!profile) return "";
+    if (profile[key] != null) return profile[key];
+    if (key !== "counterpartyColumn" && key !== "descriptionColumn") return "";
+    const fallback = canonical[key]!;
+    const otherColumns = [profile.dateColumn, profile.directionColumn, profile.amountColumn, profile.referenceColumn,
+      key === "counterpartyColumn" ? profile.descriptionColumn : profile.counterpartyColumn];
+    return otherColumns.some(column => column?.trim().toLowerCase() === fallback.toLowerCase()) ? "" : fallback;
+  };
   const inputClass = "min-h-10 w-full rounded-sm border border-control bg-surface px-2 text-sm text-ink";
   return <div className="w-full border-t border-hairline pt-2">
     {!profile ? <button type="button" className="min-h-10 underline" disabled={busy}
@@ -56,7 +65,7 @@ export function BankCsvProfileForm({ tenantId, entityId, bankAccountId, indonesi
         </label>)}
         {fields.map(([key, title], index) => <label className="space-y-1" key={key}>
           <span className="block">{title}</span>
-          <input className={inputClass} required={index < 6} value={profile[key] ?? ""}
+          <input className={inputClass} required={index < 6} value={fieldValue(key)}
             onChange={event => setProfile({ ...profile, [key]: event.target.value })} />
         </label>)}
       </fieldset>

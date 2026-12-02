@@ -99,6 +99,48 @@ public sealed class S11SupplierSettlementPostgresTests
     }
 
     [Theory]
+    [InlineData(null, "Canonical party", "Canonical memo")]
+    [InlineData("", null, "DEBIT OPTIONAL-1")]
+    [InlineData("mapped", "Mapped party", "Mapped memo")]
+    public async Task S40_PG_SavedOptionalCsvMappingDistinguishesAbsentClearedAndMapped(
+        string? mode, string? expectedParty, string expectedMemo)
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx);
+        using var factory = fx.CreateApiFactory();
+        using var controller = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        var path = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}/payments";
+        var profilePath = $"{path}/bank-accounts/{world.JktBankAccountId:D}/csv-profile";
+        var profile = new BankCsvProfile(",", "yyyy-MM-dd", ".", "ValueDate", "Direction", "Amount", "BankReference",
+            "DEBIT", "CREDIT", mode == "mapped" ? "Party" : mode, mode == "mapped" ? "Memo" : mode);
+        await using var probe = fx.CreateMigratorDbContext();
+        if (mode is null)
+        {
+            var bank = await probe.BankAccounts.SingleAsync(b => b.BankAccountId == world.JktBankAccountId);
+            probe.Entry(bank).Property(b => b.CsvProfileJson).CurrentValue = JsonSerializer.Serialize(profile,
+                new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
+            await probe.SaveChangesAsync();
+        }
+        else
+        {
+            using var saved = await controller.PutAsJsonAsync(profilePath, new BankCsvProfileDto(profile));
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+            Assert.Equal(profile, (await controller.GetFromJsonAsync<BankCsvProfileDto>(profilePath, JsonOptions))!.Profile);
+        }
+
+        const string csv = "ValueDate,Direction,Amount,BankReference,Counterparty,Description,Party,Memo\n" +
+            "2026-11-19,DEBIT,10,OPTIONAL-1,Canonical party,Canonical memo,Mapped party,Mapped memo";
+        var request = new ImportBankStatementRequest(world.JktBankAccountId, "OPTIONAL", new DateOnly(2026, 11, 19),
+            100m, 90m, csv, null);
+        using var imported = await controller.PostAsJsonAsync($"{path}/bank-statements", request);
+        Assert.True(imported.StatusCode == HttpStatusCode.Created, await imported.Content.ReadAsStringAsync());
+        var line = await probe.BankStatementLines.SingleAsync(l => l.BankReference == "OPTIONAL-1");
+        Assert.Equal(expectedParty, line.CounterpartyName);
+        Assert.Equal(expectedMemo, line.Description);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task S40_PG_OnlyApprovedOrderedMatchingRulesClassifyStatementLines(bool explicitOptionalMapping)

@@ -55,6 +55,8 @@ public sealed record BankCsvProfile(
             var required = new[] { date, direction, amount, reference };
             int? FindOptional(string? name, string canonical, string? other)
             {
+                if (name is not null && string.IsNullOrWhiteSpace(name))
+                    return null;
                 if (!string.IsNullOrWhiteSpace(name) && !string.Equals(name.Trim(), canonical, StringComparison.OrdinalIgnoreCase))
                     return Find(name);
                 return columns.TryGetValue(canonical, out var index) && !required.Contains(index) &&
