@@ -309,7 +309,14 @@ public sealed class IntercompanyService(AtheraDbContext db, TenantScopeExecutor 
                             where mapping.TenantId == TenantId && mapping.LegalEntityId == entity && mapping.PurposeCode == purpose
                             select account).SingleOrDefaultAsync(ct);
         Require(mapped is not null, 409, "intercompany_mapping_missing", $"Configure {purpose} in each relevant entity.");
-        AccountMappingValidator.ValidateAccountForPurpose(purpose, mapped!, entity);
+        try
+        {
+            AccountMappingValidator.ValidateAccountForPurpose(purpose, mapped!, entity);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new IntercompanyException(409, "intercompany_mapping_invalid", $"{purpose}: {ex.Message}");
+        }
         var offset = await db.GlAccounts.AsNoTracking().SingleOrDefaultAsync(x => x.TenantId == TenantId && x.LegalEntityId == entity && x.AccountId == offsetId, ct);
         Require(offset is not null && offset.AllowPosting && offset.Status == MasterStatuses.Active && !offset.IsControlAccount
             && offset.AccountCategory is GlAccountCategories.General or GlAccountCategories.OperatingExpense or GlAccountCategories.SalesRevenue

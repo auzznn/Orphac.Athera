@@ -160,6 +160,29 @@ public sealed class S35IntercompanyPostgresTests
     }
 
     [Fact]
+    public async Task S35_PG_05_InactiveMappingReturnsConflictAtPreparation()
+    {
+        await using var fixture = new PostgresTestDatabaseFixture();
+        await fixture.InitializeAsync();
+        var w = await W.SeedWorldAsync(fixture);
+        var (date, _) = await SeedControls(fixture, w);
+        await using (var db = fixture.CreateMigratorDbContext())
+        {
+            var account = await db.GlAccounts.SingleAsync(a => a.LegalEntityId == w.EntityA2Id
+                && a.AccountCategory == GlAccountCategories.IntercompanyDueTo);
+            account.Deactivate(DateTimeOffset.UtcNow);
+            await db.SaveChangesAsync();
+        }
+        await using var api = fixture.CreateApiFactory();
+        using var maker = await TestAuthFlow.SignInAsync(api, w.ControllerEmail, W.Password);
+        using var response = await maker.PostAsJsonAsync(W.Finance(w) + "/intercompany/journals",
+            new IntercompanyJournalInput(Guid.NewGuid(), w.EntityA1Id, w.EntityA2Id, w.RevenueId, w.A2RevenueId,
+                date, "IDR", 125m, "Shared allocation", null, null));
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Contains("intercompany_mapping_invalid", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task S35_PG_03_EmptyMigrationRoundTripPreservesPreviousSchema()
     {
         await using var fixture = new PostgresTestDatabaseFixture();
