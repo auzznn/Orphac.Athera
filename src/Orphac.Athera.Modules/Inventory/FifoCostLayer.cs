@@ -42,7 +42,7 @@ internal sealed class FifoCostLayer
 
     internal FifoLayerBalance Balance => new(CostLayerId, ReceiptSequence, RemainingQuantity, RemainingValue);
 
-    internal FifoCostLayerActivity ApplyIssue(FifoLayerUse use, ValuationEntry issue)
+    internal FifoCostLayerActivity ApplyIssue(FifoLayerUse use, ValuationEntry issue, bool unbilledReturn)
     {
         if (issue.TenantId != TenantId || issue.LegalEntityId != LegalEntityId ||
             issue.ValuationPoolId != ValuationPoolId || issue.QuantityDelta >= 0m ||
@@ -53,8 +53,33 @@ internal sealed class FifoCostLayer
         }
 
         // Within a layer, units already invoiced are removed first.
-        var unbilledRemoved = Math.Max(0m, use.Quantity - (RemainingQuantity - UnbilledQuantity));
+        var unbilledRemoved = unbilledReturn ? use.Quantity : Math.Max(0m, use.Quantity - (RemainingQuantity - UnbilledQuantity));
         return Apply(use, issue.ValuationEntryId, null, -use.Quantity, -use.Value, -unbilledRemoved);
+    }
+
+    internal FifoCostLayerActivity RestoreTransfer(FifoCostLayerActivity dispatch, ValuationEntry receipt)
+    {
+        if (dispatch.CostLayerId != CostLayerId || dispatch.QuantityDelta >= 0m || dispatch.ValueDelta > 0m ||
+            receipt.EntryType != ValuationEntryTypes.TransferReceipt || receipt.TenantId != TenantId ||
+            receipt.LegalEntityId != LegalEntityId || receipt.ValuationPoolId != ValuationPoolId)
+        {
+            throw new InvalidOperationException("fifo_transfer_fragment_invalid: Transfer fragment does not belong to the receiving valuation pool.");
+        }
+
+        var restored = new FifoLayerUse(CostLayerId, -dispatch.QuantityDelta, -dispatch.ValueDelta);
+        return Apply(restored, receipt.ValuationEntryId, null, restored.Quantity, restored.Value, -dispatch.UnbilledQuantityDelta);
+    }
+
+    internal FifoCostLayerActivity ApplyValueAdjustment(ValuationEntry entry, decimal valueDelta)
+    {
+        if (entry.QuantityDelta != 0m || entry.EntryType != ValuationEntryTypes.InventoryAdjustment ||
+            entry.TenantId != TenantId || entry.LegalEntityId != LegalEntityId || entry.ValuationPoolId != ValuationPoolId ||
+            valueDelta == 0m || Math.Sign(valueDelta) != Math.Sign(entry.ValueDelta))
+        {
+            throw new InvalidOperationException("fifo_layer_value_adjustment_invalid: Value adjustment does not match this layer.");
+        }
+
+        return Apply(new FifoLayerUse(CostLayerId, 0m, valueDelta), entry.ValuationEntryId, null, 0m, valueDelta, 0m);
     }
 
     internal FifoCostLayerActivity ApplyBilling(FifoLayerUse adjustment, Guid supplierBillLineId)

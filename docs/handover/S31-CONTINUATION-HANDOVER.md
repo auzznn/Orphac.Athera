@@ -20,3 +20,11 @@ Moving average remains the default and historical valuation basis. FIFO is the a
 4. Verify ledger and subledger equality, concurrent issue and method locking, source replay, cross-entity and cross-tenant denial, and focused browser flows. Apply the S31 T1 gate in the delivery plan. Use the [S32 design draft](../design/slices/S32-design.md) after S31 passes.
 
 Product Owner acceptance remains pending.
+
+## Posting integration checkpoint
+
+The Catalog API and screen now support FIFO selection with both Catalog and Finance configuration permission. PostgreSQL locks the method on the first valued entry and backfills the lock for previously valued items. Migration `20261202020029_M36B_FifoPosting` contains these controls and the posting schema changes.
+
+Receipt and opening posts, quantity and value adjustments, stock counts, operational issues, sales dispatch, both transfer legs, receipt-linked supplier returns, and three-way matched invoice posting now have FIFO paths. Transfer receipt restores original layer provenance. Journal postings use the locked layer value. Quantity-only movements validate the open period and soft-lock permissions without creating a zero-value journal.
+
+The latest focused PostgreSQL run passed 21 cases, including paid and zero-cost FIFO issues and both methods in the purchasing-to-payables flow. The full S31 gate is pending. The matched-bill path blocks while its receipt layers are in an open transfer. Posting a matched invoice and allocating its cost to open in-transit stock concurrently still needs verification and support. S32 accounting workflow integration remains pending.

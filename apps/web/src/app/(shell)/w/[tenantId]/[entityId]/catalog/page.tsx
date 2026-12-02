@@ -99,6 +99,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const [policyError, setPolicyError] = useState<string | null>(null);
   const [editScopeValue, setEditScopeValue] = useState("ALL_ENTITIES");
   const [editLotPolicyValue, setEditLotPolicyValue] = useState("NONE");
+  const [editCostingMethod, setEditCostingMethod] = useState("MOVING_AVERAGE");
   const [statusBusy, setStatusBusy] = useState(false);
 
   useEffect(() => {
@@ -166,6 +167,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         setSelectedItem(itemDetail);
         setEditScopeValue(itemDetail.entityScopeMode);
         setEditLotPolicyValue(itemDetail.lotTrackingPolicy || "NONE");
+        setEditCostingMethod(itemDetail.costingMethod);
         setPolicyPurchase(itemDetail.currentEntityPolicy?.purchaseAllowed ?? itemDetail.effectivePurchaseAllowed);
         setPolicySales(itemDetail.currentEntityPolicy?.salesAllowed ?? itemDetail.effectiveSalesAllowed);
         setPolicyNotes(itemDetail.currentEntityPolicy?.notes ?? "");
@@ -252,6 +254,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       setSelectedId(created.itemId);
       setSelectedItem(created);
       setEditLotPolicyValue(created.lotTrackingPolicy || "NONE");
+      setEditCostingMethod(created.costingMethod);
       setPolicyPurchase(created.currentEntityPolicy?.purchaseAllowed ?? created.effectivePurchaseAllowed);
       setPolicySales(created.currentEntityPolicy?.salesAllowed ?? created.effectiveSalesAllowed);
       setPolicyNotes(created.currentEntityPolicy?.notes ?? "");
@@ -350,7 +353,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
     }
   }
 
-  async function handleUpdateItemMeta(nextStatus?: string, nextScope?: string, nextLotPolicy?: string) {
+  async function handleUpdateItemMeta(nextStatus?: string, nextScope?: string, nextLotPolicy?: string, nextCostingMethod?: string) {
     if (!selectedItem) return;
     setStatusBusy(true);
     setPolicyError(null);
@@ -365,10 +368,12 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         status: nextStatus ?? selectedItem.status,
         expectedVersion: selectedItem.version,
         lotTrackingPolicy: nextLotPolicy ?? selectedItem.lotTrackingPolicy,
+        costingMethod: nextCostingMethod,
       });
       setSelectedItem(updated);
       setEditScopeValue(updated.entityScopeMode);
       setEditLotPolicyValue(updated.lotTrackingPolicy || "NONE");
+      setEditCostingMethod(updated.costingMethod);
       setReloadNonce((n) => n + 1);
     } catch (err) {
       const apiErr = err as ApiProblemError;
@@ -395,6 +400,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   }
 
   const canManage = detail.effectivePermissions.includes("catalog.manage");
+  const canManageCosting = canManage && detail.effectivePermissions.includes("finance.config.manage");
   const nonBaseUoms = selectedItem
     ? uomsData.items.filter((u) => u.uomId !== selectedItem.baseUomId)
     : [];
@@ -1019,6 +1025,39 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               </div>
             ) : null}
           </div>
+
+          {selectedItem.itemKind === "STOCKED_GOOD" ? (
+            <dl className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-hairline px-4 py-3 text-xs">
+              <dt className="text-pebble">{t.catalog.costingMethodLabel}</dt>
+              <dd className="font-semibold text-ink">
+                {selectedItem.costingMethod === "FIFO" ? t.catalog.costingFifo : t.catalog.costingMovingAverage}
+              </dd>
+              {selectedItem.costingMethodLocked ? (
+                <dd className="text-pebble">{t.catalog.costingMethodLocked}</dd>
+              ) : canManageCosting ? (
+                <dd className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label={t.catalog.costingMethodLabel}
+                    value={editCostingMethod}
+                    disabled={statusBusy}
+                    onChange={(event) => setEditCostingMethod(event.target.value)}
+                    className="min-h-10 rounded-sm border border-control bg-surface px-3 text-sm text-ink"
+                  >
+                    <option value="MOVING_AVERAGE">{t.catalog.costingMovingAverage}</option>
+                    <option value="FIFO">{t.catalog.costingFifo}</option>
+                  </select>
+                  <button
+                    type="button"
+                    disabled={statusBusy || editCostingMethod === selectedItem.costingMethod}
+                    onClick={() => handleUpdateItemMeta(undefined, undefined, undefined, editCostingMethod)}
+                    className="min-h-9 rounded-sm border border-hairline bg-surface px-3 font-semibold text-ink hover:bg-canvas disabled:opacity-50"
+                  >
+                    {t.catalog.applyCostingMethod}
+                  </button>
+                </dd>
+              ) : null}
+            </dl>
+          ) : null}
 
           <div className="grid grid-cols-1 divide-y divide-hairline lg:grid-cols-2 lg:divide-x lg:divide-y-0">
             <div className="space-y-4 p-4">

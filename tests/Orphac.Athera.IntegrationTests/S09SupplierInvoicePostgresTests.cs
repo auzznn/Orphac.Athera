@@ -253,12 +253,14 @@ public sealed partial class S09SupplierInvoicePostgresTests
         }
     }
 
-    [Fact]
-    public async Task S09_API_01_OperationalIssueThreeWayMatchValuationApTaxesAndSavepointRollback()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task S09_API_01_OperationalIssueThreeWayMatchValuationApTaxesAndSavepointRollback(bool fifo)
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        var world = await SeedWorldAsync(fx, seedPostedBill: false);
+        var world = await SeedWorldAsync(fx, seedPostedBill: false, fifo);
 
         using var factory = fx.CreateApiFactory();
         using var buyer = await CreateSignedInClientAsync(factory, world.ProcurementOnlyEmail, world.Password);
@@ -810,7 +812,7 @@ public sealed partial class S09SupplierInvoicePostgresTests
         return (approved, poLine, grn);
     }
 
-    private static async Task<S09SeedWorld> SeedWorldAsync(PostgresTestDatabaseFixture fx, bool seedPostedBill)
+    private static async Task<S09SeedWorld> SeedWorldAsync(PostgresTestDatabaseFixture fx, bool seedPostedBill, bool fifo = false)
     {
         const string pw = "Pass!word1234";
         var (apClerkId, apClerkEmail, _) = await fx.CreateTestUserAsync("siti.s09@test.local", "Siti S09 AP Clerk", pw);
@@ -922,6 +924,7 @@ public sealed partial class S09SupplierInvoicePostgresTests
 
         var itemValve = Item.Create(Guid.NewGuid(), tenantAId, "ITM-S09-VALVE-01", "Katup Industri PN16 50mm", ItemKinds.StockedGood, pcs.UomId, pcs.UomId, pcs.UomId, EntityScopeModes.AllEntities, now);
         var itemZeroCov = Item.Create(Guid.NewGuid(), tenantAId, "ITM-S09-ZERO-01", "Seal Gasket Industri", ItemKinds.StockedGood, pcs.UomId, pcs.UomId, pcs.UomId, EntityScopeModes.AllEntities, now);
+        if (fifo) itemValve.SelectCostingMethod(ItemCostingMethods.Fifo, now);
         db.Items.AddRange(itemValve, itemZeroCov);
         await db.SaveChangesAsync();
 

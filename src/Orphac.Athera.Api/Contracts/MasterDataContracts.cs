@@ -175,7 +175,9 @@ public sealed record ItemDetailDto(
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset UpdatedAtUtc,
     DateTimeOffset? DeactivatedAtUtc,
-    long Version);
+    long Version,
+    string CostingMethod,
+    bool CostingMethodLocked);
 
 public sealed record PagedItemsResponse(
     IReadOnlyList<ItemListItemDto> Items,
@@ -201,7 +203,8 @@ public sealed record UpdateItemRequest(
     string EntityScopeMode,
     string? Status,
     long ExpectedVersion,
-    string? LotTrackingPolicy = null);
+    string? LotTrackingPolicy = null,
+    string? CostingMethod = null);
 
 public sealed record UpsertItemUomRequest(
     Guid UomId,

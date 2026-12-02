@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Orphac.Athera.Modules.Audit;
 using Orphac.Athera.Modules.Identity;
 using Orphac.Athera.Modules.Integration;
+using Orphac.Athera.Modules.Inventory;
 using Orphac.Athera.Modules.Persistence;
 using Orphac.Athera.Modules.Platform;
 
@@ -75,13 +76,33 @@ public static class GlSourceModules
 /// </summary>
 public static class GlPostingKernel
 {
-    public static async Task<GlPostingOutcome> PostJournalAsync(
-        AtheraDbContext db,
-        GlPostJournalCommand cmd,
-        CancellationToken ct,
-        bool validateOnly = false)
+    public static Task<GlPostingOutcome> PostJournalAsync(
+        AtheraDbContext db, GlPostJournalCommand cmd, CancellationToken ct, bool validateOnly = false) =>
+        PostJournalCoreAsync(db, cmd, ct, validateOnly, quantityOnly: false);
+
+    internal static Task<GlPostingOutcome> ValidateQuantityOnlyStockMovementAsync(
+        AtheraDbContext db, GlPostJournalCommand command, CancellationToken ct)
     {
-        if (cmd.Lines is null || cmd.Lines.Count < 2)
+        var eligible = command.SourceModule switch
+        {
+            "INVENTORY" => command.SourceDocumentType is StockMovementTypes.OperationalIssue or "INVENTORY_ADJUSTMENT"
+                or "STOCK_COUNT" or "TRANSFER_ORDER",
+            "FULFILLMENT" => command.SourceDocumentType == "SALES_SHIPMENT",
+            _ => false
+        };
+        if (!eligible || command.Lines.Any(line => line.DebitAmount != 0m || line.CreditAmount != 0m) ||
+            command.ReversalOfJournalId.HasValue || command.UseAdjustmentPeriod)
+        {
+            throw new ArgumentException("Quantity-only validation requires a stock movement without journal amounts.", nameof(command));
+        }
+
+        return PostJournalCoreAsync(db, command with { Lines = [] }, ct, validateOnly: true, quantityOnly: true);
+    }
+
+    private static async Task<GlPostingOutcome> PostJournalCoreAsync(
+        AtheraDbContext db, GlPostJournalCommand cmd, CancellationToken ct, bool validateOnly, bool quantityOnly)
+    {
+        if (cmd.Lines is null || (!quantityOnly && cmd.Lines.Count < 2))
         {
             return GlPostingOutcome.Fail(400, "invalid_journal_lines", "At least 2 journal lines are required.");
         }
@@ -176,7 +197,7 @@ public static class GlPostingKernel
                 creditSum += line.CreditAmount;
             }
 
-            if (debitSum <= 0m || debitSum != creditSum)
+            if (!quantityOnly && (debitSum <= 0m || debitSum != creditSum))
             {
                 return GlPostingOutcome.Fail(
                     400,
@@ -327,6 +348,14 @@ public static class GlPostingKernel
             }
 
             softLockOverridden = true;
+            if (quantityOnly)
+            {
+                db.AuditEvents.Add(AuditEvent.Append(Guid.NewGuid(), cmd.TenantId, cmd.LegalEntityId, cmd.ActorUserId,
+                    "STOCK_MOVEMENT_PERIOD_LOCK_OVERRIDDEN", "STOCK_MOVEMENT", normalizedSourceDocId,
+                    $"Posted a quantity-only stock movement in soft-locked period {period.PeriodCode}.",
+                    JsonSerializer.Serialize(new { period.PeriodCode, Lock = blockingLock, SourceEventKey = normalizedSourceKey }),
+                    cmd.NowUtc));
+            }
         }
 
         // Validate referenced accounts, partners, items and tax codes strictly inside tenant/entity scope.

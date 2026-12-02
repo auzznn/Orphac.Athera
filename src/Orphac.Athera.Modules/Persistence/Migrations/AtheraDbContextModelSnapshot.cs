@@ -4007,6 +4007,20 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("base_uom_id");
 
+                    b.Property<string>("CostingMethod")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("MOVING_AVERAGE")
+                        .HasColumnName("costing_method");
+
+                    b.Property<bool>("CostingMethodLocked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("costing_method_locked");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
@@ -4091,6 +4105,8 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.ToTable("items", "catalog", t =>
                         {
+                            t.HasCheckConstraint("ck_items_costing_method", "costing_method IN ('MOVING_AVERAGE', 'FIFO') AND (item_kind = 'STOCKED_GOOD' OR costing_method = 'MOVING_AVERAGE')");
+
                             t.HasCheckConstraint("ck_items_kind", "item_kind IN ('STOCKED_GOOD', 'NON_STOCK_SERVICE')");
 
                             t.HasCheckConstraint("ck_items_lot_tracking_policy", "lot_tracking_policy IN ('NONE', 'OPTIONAL', 'REQUIRED') AND (item_kind = 'STOCKED_GOOD' OR lot_tracking_policy = 'NONE')");
@@ -4799,12 +4815,11 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("dispatched_by_user_id");
 
-                    b.Property<Guid>("GlJournalId")
+                    b.Property<Guid?>("GlJournalId")
                         .HasColumnType("uuid")
                         .HasColumnName("gl_journal_id");
 
                     b.Property<string>("GlJournalNumber")
-                        .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
                         .HasColumnName("gl_journal_number");
@@ -4869,7 +4884,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnName("tenant_id");
 
                     b.Property<decimal>("TotalCogsAmount")
-                        .HasColumnType("numeric(18,2)")
+                        .HasColumnType("numeric(18,4)")
                         .HasColumnName("total_cogs_amount");
 
                     b.Property<decimal>("TotalDispatchedBaseQuantity")
@@ -4914,6 +4929,8 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.ToTable("shipments", "fulfillment", t =>
                         {
                             t.HasCheckConstraint("ck_shipments_currency", "currency_code ~ '^[A-Z]{3}$'");
+
+                            t.HasCheckConstraint("ck_shipments_journal", "(gl_journal_id IS NOT NULL AND gl_journal_number IS NOT NULL) OR (gl_journal_id IS NULL AND gl_journal_number IS NULL AND total_cogs_amount = 0)");
 
                             t.HasCheckConstraint("ck_shipments_status", "status IN ('DISPATCHED', 'DELIVERED')");
 
@@ -4962,7 +4979,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnName("legal_entity_id");
 
                     b.Property<decimal>("LineCogsAmount")
-                        .HasColumnType("numeric(18,2)")
+                        .HasColumnType("numeric(18,4)")
                         .HasColumnName("line_cogs_amount");
 
                     b.Property<int>("LineNumber")
@@ -8587,7 +8604,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.ToTable("cost_layer_activity", "inventory", t =>
                         {
-                            t.HasCheckConstraint("ck_cost_layer_activity_source", "(valuation_entry_id IS NOT NULL AND supplier_bill_line_id IS NULL AND quantity_delta < 0 AND value_delta <= 0 AND unbilled_quantity_delta BETWEEN quantity_delta AND 0) OR (valuation_entry_id IS NULL AND supplier_bill_line_id IS NOT NULL AND quantity_delta = 0 AND unbilled_quantity_delta < 0)");
+                            t.HasCheckConstraint("ck_cost_layer_activity_source", "(valuation_entry_id IS NOT NULL AND supplier_bill_line_id IS NULL AND ((quantity_delta < 0 AND value_delta <= 0 AND unbilled_quantity_delta BETWEEN quantity_delta AND 0) OR (quantity_delta > 0 AND value_delta >= 0 AND unbilled_quantity_delta BETWEEN 0 AND quantity_delta) OR (quantity_delta = 0 AND value_delta <> 0 AND unbilled_quantity_delta = 0))) OR (valuation_entry_id IS NULL AND supplier_bill_line_id IS NOT NULL AND quantity_delta = 0 AND unbilled_quantity_delta < 0)");
                         });
                 });
 
@@ -9894,7 +9911,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_valuation_entries_type", "entry_type IN ('OPENING_BALANCE', 'RECEIPT_ACCEPTANCE', 'OPERATIONAL_ISSUE', 'INVOICE_PRICE_ADJUSTMENT', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND', 'INVENTORY_ADJUSTMENT', 'STOCK_COUNT_VARIANCE', 'BONUS_GOODS_RECEIPT', 'TRANSFER_DISPATCH', 'TRANSFER_RECEIPT')");
 
-                            t.HasCheckConstraint("ck_valuation_entries_values", "previous_pool_base_quantity >= 0 AND previous_pool_carrying_value >= 0 AND previous_moving_average_cost >= 0 AND new_pool_base_quantity >= 0 AND new_pool_carrying_value >= 0 AND new_moving_average_cost >= 0 AND ((entry_type IN ('OPENING_BALANCE', 'RECEIPT_ACCEPTANCE', 'TRANSFER_RECEIPT') AND quantity_delta > 0 AND value_delta > 0 AND unit_cost_applied > 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type IN ('OPERATIONAL_ISSUE', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND', 'TRANSFER_DISPATCH') AND quantity_delta < 0 AND value_delta < 0 AND unit_cost_applied > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type = 'INVOICE_PRICE_ADJUSTMENT' AND quantity_delta = 0 AND value_delta <> 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND gl_journal_id IS NOT NULL) OR (entry_type = 'BONUS_GOODS_RECEIPT' AND quantity_delta > 0 AND value_delta = 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (entry_type IN ('INVENTORY_ADJUSTMENT', 'STOCK_COUNT_VARIANCE') AND gl_journal_id IS NOT NULL AND ((quantity_delta > 0 AND value_delta > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (quantity_delta < 0 AND value_delta < 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (quantity_delta = 0 AND value_delta <> 0 AND new_pool_carrying_value > 0))))");
+                            t.HasCheckConstraint("ck_valuation_entries_values", "previous_pool_base_quantity >= 0 AND previous_pool_carrying_value >= 0 AND previous_moving_average_cost >= 0 AND new_pool_base_quantity >= 0 AND new_pool_carrying_value >= 0 AND new_moving_average_cost >= 0 AND ((entry_type IN ('OPENING_BALANCE', 'RECEIPT_ACCEPTANCE', 'TRANSFER_RECEIPT') AND quantity_delta > 0 AND value_delta > 0 AND unit_cost_applied > 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type IN ('OPERATIONAL_ISSUE', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND', 'TRANSFER_DISPATCH') AND quantity_delta < 0 AND value_delta < 0 AND unit_cost_applied > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type IN ('OPERATIONAL_ISSUE', 'SALES_DISPATCH_OUTBOUND', 'TRANSFER_DISPATCH', 'PURCHASE_RETURN_OUTBOUND', 'INVENTORY_ADJUSTMENT', 'STOCK_COUNT_VARIANCE', 'TRANSFER_RECEIPT') AND ((entry_type = 'TRANSFER_RECEIPT' AND quantity_delta > 0) OR (entry_type <> 'TRANSFER_RECEIPT' AND quantity_delta < 0)) AND value_delta = 0 AND unit_cost_applied = 0 AND previous_pool_carrying_value = new_pool_carrying_value AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND (entry_type = 'PURCHASE_RETURN_OUTBOUND' OR gl_journal_id IS NULL)) OR (entry_type = 'INVOICE_PRICE_ADJUSTMENT' AND quantity_delta = 0 AND value_delta <> 0 AND new_pool_base_quantity > 0 AND gl_journal_id IS NOT NULL) OR (entry_type = 'BONUS_GOODS_RECEIPT' AND quantity_delta > 0 AND value_delta = 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (entry_type IN ('INVENTORY_ADJUSTMENT', 'STOCK_COUNT_VARIANCE') AND gl_journal_id IS NOT NULL AND ((quantity_delta > 0 AND value_delta > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (quantity_delta < 0 AND value_delta < 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (quantity_delta = 0 AND value_delta <> 0 AND new_pool_carrying_value > 0))))");
                         });
                 });
 
@@ -14995,8 +15012,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId", "GlJournalId")
                         .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Orphac.Athera.Modules.Fulfillment.PickOrder", null)
                         .WithMany()

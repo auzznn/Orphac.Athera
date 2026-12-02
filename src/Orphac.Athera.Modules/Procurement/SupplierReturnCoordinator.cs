@@ -177,7 +177,10 @@ public static class SupplierReturnCoordinator
         WarehouseLocation? SourceLocation,
         Guid? SourceStockLotId,
         string? SourceStockStatus,
-        TaxCode? PpnTaxCode);
+        TaxCode? PpnTaxCode)
+    {
+        internal Guid? FifoReceiptEntryId { get; init; }
+    }
 
     private sealed record EvaluatedContext(
         ResolvedHeaderContext Header,
@@ -1074,7 +1077,9 @@ public static class SupplierReturnCoordinator
                     var pos = lockedPositions![retLine.ItemId];
                     var locBalance = lockedLocBalances![(retLine.ItemId, location.LocationId, binding.SourceStockLotId, status)];
 
-                    var step = pool.ApplyPurchaseReturn(evalLine.ReturnedBaseQuantity, cmd.NowUtc);
+                    var step = pool.FifoBook is { } book
+                        ? book.ApplyIssueToPool(evalLine.ReturnedBaseQuantity, cmd.NowUtc, binding.FifoReceiptEntryId, unbilledReturn: true)
+                        : pool.ApplyPurchaseReturn(evalLine.ReturnedBaseQuantity, cmd.NowUtc);
                     pos.ApplyPurchaseReturnOutbound(status, evalLine.ReturnedBaseQuantity, cmd.NowUtc);
                     locBalance.AdjustOnHand(-evalLine.ReturnedBaseQuantity, cmd.NowUtc);
 
@@ -1100,7 +1105,7 @@ public static class SupplierReturnCoordinator
                         step.IssuedCarryingAmount,
                         location.WarehouseId,
                         location.LocationId,
-                        binding.SourceStockLotId));
+                        binding.SourceStockLotId, allowZeroCost: pool.FifoBook is not null));
 
                     var valEntry = ValuationEntry.Record(
                         Guid.NewGuid(),
@@ -1123,6 +1128,7 @@ public static class SupplierReturnCoordinator
                         glJournalId: null,
                         cmd.ActorUserId,
                         cmd.NowUtc);
+                    pool.FifoBook?.RecordIssue(valEntry, binding.FifoReceiptEntryId, unbilledReturn: true);
                     valEntries.Add(valEntry);
 
                     glLines.Add(new GlJournalLineInput(
@@ -1131,12 +1137,15 @@ public static class SupplierReturnCoordinator
                         DebitAmount: appliedGrniRev,
                         CreditAmount: 0m,
                         ItemId: retLine.ItemId));
-                    glLines.Add(new GlJournalLineInput(
-                        invAccId,
-                        $"Cr Inventory Asset ({evalLine.ItemCode}) · {returnNumber}",
-                        DebitAmount: 0m,
-                        CreditAmount: step.IssuedCarryingAmount,
-                        ItemId: retLine.ItemId));
+                    if (step.IssuedCarryingAmount != 0m)
+                    {
+                        glLines.Add(new GlJournalLineInput(
+                            invAccId,
+                            $"Cr Inventory Asset ({evalLine.ItemCode}) · {returnNumber}",
+                            DebitAmount: 0m,
+                            CreditAmount: step.IssuedCarryingAmount,
+                            ItemId: retLine.ItemId));
+                    }
 
                     if (ppvDelta > 0m)
                     {
@@ -1318,7 +1327,9 @@ public static class SupplierReturnCoordinator
                     var pos = lockedPositions![retLine.ItemId];
                     var locBalance = lockedLocBalances![(retLine.ItemId, location.LocationId, binding.SourceStockLotId, status)];
 
-                    var step = pool.ApplyPurchaseReturn(evalLine.ReturnedBaseQuantity, cmd.NowUtc);
+                    var step = pool.FifoBook is { } book
+                        ? book.ApplyIssueToPool(evalLine.ReturnedBaseQuantity, cmd.NowUtc, binding.FifoReceiptEntryId, unbilledReturn: false)
+                        : pool.ApplyPurchaseReturn(evalLine.ReturnedBaseQuantity, cmd.NowUtc);
                     pos.ApplyPurchaseReturnOutbound(status, evalLine.ReturnedBaseQuantity, cmd.NowUtc);
                     locBalance.AdjustOnHand(-evalLine.ReturnedBaseQuantity, cmd.NowUtc);
 
@@ -1341,9 +1352,9 @@ public static class SupplierReturnCoordinator
                         step.IssuedCarryingAmount,
                         location.WarehouseId,
                         location.LocationId,
-                        binding.SourceStockLotId));
+                        binding.SourceStockLotId, allowZeroCost: pool.FifoBook is not null));
 
-                    valEntries.Add(ValuationEntry.Record(
+                    var valEntry = ValuationEntry.Record(
                         Guid.NewGuid(),
                         cmd.TenantId,
                         cmd.LegalEntityId,
@@ -1363,14 +1374,19 @@ public static class SupplierReturnCoordinator
                         step.ValuationStep,
                         glJournalId: null,
                         cmd.ActorUserId,
-                        cmd.NowUtc));
+                        cmd.NowUtc);
+                    pool.FifoBook?.RecordIssue(valEntry, binding.FifoReceiptEntryId, unbilledReturn: false);
+                    valEntries.Add(valEntry);
 
-                    glLines.Add(new GlJournalLineInput(
-                        invAccId,
-                        $"Cr Inventory Asset ({evalLine.ItemCode}) · {creditNumber}",
-                        DebitAmount: 0m,
-                        CreditAmount: step.IssuedCarryingAmount,
-                        ItemId: retLine.ItemId));
+                    if (step.IssuedCarryingAmount != 0m)
+                    {
+                        glLines.Add(new GlJournalLineInput(
+                            invAccId,
+                            $"Cr Inventory Asset ({evalLine.ItemCode}) · {creditNumber}",
+                            DebitAmount: 0m,
+                            CreditAmount: step.IssuedCarryingAmount,
+                            ItemId: retLine.ItemId));
+                    }
 
                     if (evalLine.PpnReversalAmount > 0m)
                     {
@@ -2049,6 +2065,14 @@ public static class SupplierReturnCoordinator
                 .ToDictionaryAsync(x => x.BillLineId, x => x.Qty, ct)
             : new Dictionary<Guid, decimal>();
 
+        var fifoAcceptanceIds = valLineById.Values.Concat(valLineByGrLine.Values)
+            .Where(line => itemsMap.GetValueOrDefault(line.ItemId)?.CostingMethod == ItemCostingMethods.Fifo)
+            .Select(line => line.ValuedAcceptanceLineId).Distinct().ToArray();
+        var fifoReceiptLayers = fifoAcceptanceIds.Length == 0 ? new Dictionary<Guid, FifoCostLayer>()
+            : await FifoLayerBook.FindReceiptLayersAsync(db, tenantId, entityId, fifoAcceptanceIds, ct);
+        var fifoRemaining = fifoReceiptLayers.ToDictionary(pair => pair.Key,
+            pair => new FifoReceiptCoverage(pair.Value.Balance, pair.Value.UnbilledQuantity));
+
         // Inventory locations & pools for valued returns
         var locationsById = new Dictionary<Guid, WarehouseLocation>();
         var poolSimState = new Dictionary<Guid, (decimal Qty, decimal Value, decimal Mac, long Seq)>();
@@ -2295,6 +2319,36 @@ public static class SupplierReturnCoordinator
                 }
             }
 
+            Guid? fifoReceiptEntryId = null;
+            decimal? fifoInventoryCredit = null;
+            string? fifoBlockingReason = null;
+            if (normCase != SupplierReturnCaseTypes.UnvaluedDockRejection && item.CostingMethod == ItemCostingMethods.Fifo)
+            {
+                if (valLine is null || !fifoRemaining.TryGetValue(valLine.ValuedAcceptanceLineId, out var coverage))
+                {
+                    fifoBlockingReason = "fifo_return_receipt_missing: The matched receipt has no FIFO layer.";
+                }
+                else
+                {
+                    fifoReceiptEntryId = fifoReceiptLayers[valLine.ValuedAcceptanceLineId].ReceiptValuationEntryId;
+                    var unbilledReturn = normCase == SupplierReturnCaseTypes.ValuedUnbilledReturn;
+                    try
+                    {
+                        var use = FifoLayerBook.QuoteSupplierReturn(coverage, decimal.Round(input.ReturnedBaseQuantity, 6, MidpointRounding.AwayFromZero), unbilledReturn);
+                        fifoInventoryCredit = use.Value;
+                        fifoRemaining[valLine.ValuedAcceptanceLineId] = new FifoReceiptCoverage(coverage.Balance with
+                        {
+                            RemainingQuantity = coverage.Balance.RemainingQuantity - use.Quantity,
+                            RemainingValue = coverage.Balance.RemainingValue - use.Value,
+                        }, unbilledReturn ? coverage.UnbilledQuantity - use.Quantity : coverage.UnbilledQuantity);
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        fifoBlockingReason = ex.Message;
+                    }
+                }
+            }
+
             bindings.Add(new ResolvedLineBinding(
                 input,
                 grLine,
@@ -2307,7 +2361,7 @@ public static class SupplierReturnCoordinator
                 srcLoc,
                 srcLotId,
                 srcStatus,
-                ppnTaxCode));
+                ppnTaxCode) { FifoReceiptEntryId = fifoReceiptEntryId });
 
             calcInputs.Add(new SupplierReturnMatrixLineInput(
                 grLine.GoodsReceiptLineId,
@@ -2339,7 +2393,7 @@ public static class SupplierReturnCoordinator
                 priorCredPpn,
                 billPpn,
                 billWh,
-                eligibleCapacity));
+                eligibleCapacity) { FifoInventoryCredit = fifoInventoryCredit, FifoBlockingReason = fifoBlockingReason });
         }
 
         var matrix = SupplierReturnMatrixCalculator.Evaluate(

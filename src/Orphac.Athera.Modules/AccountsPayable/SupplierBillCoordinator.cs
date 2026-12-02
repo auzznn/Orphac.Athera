@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Orphac.Athera.Modules.Approval;
 using Orphac.Athera.Modules.Audit;
+using Orphac.Athera.Modules.Catalog;
 using Orphac.Athera.Modules.GeneralLedger;
 using Orphac.Athera.Modules.Integration;
 using Orphac.Athera.Modules.Inventory;
@@ -1044,6 +1045,7 @@ public static class SupplierBillCoordinator
                         : FxConversion.ConvertToFunctional(matchLine.GrniClearAmount, accReceiptRate, 4))
                     : matchLine.GrniClearAmount;
 
+                var unbilledBefore = accLine.RemainingUnbilledBaseQuantity;
                 var clearedAmt = accLine.ApplyClearing(billLine.BilledBaseQuantity, grniClearTarget);
                 clearings.Add(ReceiptAccrualClearing.Create(
                     Guid.NewGuid(),
@@ -1064,16 +1066,30 @@ public static class SupplierBillCoordinator
                 var invAdjAmt = 0m;
                 var pnlVarAmt = 0m;
 
-                if (matchLine.PriceVarianceAmount != 0m)
+                if (matchLine.PriceVarianceAmount != 0m || matchLine.FifoDifference is not null)
                 {
                     var priceVarFunc = isFxBill
                         ? FxConversion.ConvertToFunctional(matchLine.PriceVarianceAmount, accReceiptRate, 4)
                         : matchLine.PriceVarianceAmount;
                     var pool = lockedInv.PoolsByItem[billLine.ItemId];
-                    var adjStep = pool.ApplyInvoicePriceAdjustment(
-                        billLine.BilledBaseQuantity,
-                        priceVarFunc,
-                        cmd.NowUtc);
+                    InvoicePriceAdjustmentStepResult adjStep;
+                    if (pool.FifoBook is { } book && eval.SourceInputs[i].FifoReceiptEntryId is { } receiptEntryId)
+                    {
+                        var quote = book.QuoteInvoiceDifference(receiptEntryId, unbilledBefore, billLine.BilledBaseQuantity, priceVarFunc);
+                        if (matchLine.FifoDifference is not { } approvedQuote ||
+                            quote.CoveredQuantity != approvedQuote.CoveredQuantity || quote.InventoryValue != approvedQuote.InventoryValue ||
+                            quote.ExpenseValue != approvedQuote.ExpenseValue)
+                        {
+                            throw new InvalidOperationException("fifo_invoice_quote_changed: The selected receipt coverage differs from the journal plan.");
+                        }
+
+                        adjStep = pool.ApplyLayerInvoiceDifference(billLine.BilledBaseQuantity, quote, cmd.NowUtc);
+                        book.RecordInvoiceDifference(quote, billLine.SupplierBillLineId, cmd.PostingDate);
+                    }
+                    else
+                    {
+                        adjStep = pool.ApplyInvoicePriceAdjustment(billLine.BilledBaseQuantity, priceVarFunc, cmd.NowUtc);
+                    }
 
                     coveredQty = adjStep.CoveredBaseQuantity;
                     invAdjAmt = adjStep.InventoryAdjustmentAmount;
@@ -1101,22 +1117,25 @@ public static class SupplierBillCoordinator
                         valEntries.Add(valEntry);
                     }
 
-                    priceAdjustments.Add(InvoicePriceAdjustment.Record(
-                        Guid.NewGuid(),
-                        cmd.TenantId,
-                        cmd.LegalEntityId,
-                        bill.SupplierBillId,
-                        billLine.SupplierBillLineId,
-                        billNumber,
-                        billLine.ItemId,
-                        pool.ValuationPoolId,
-                        journalId,
-                        createdValEntryId,
-                        cmd.PostingDate,
-                        expectedCurrency,
-                        adjStep,
-                        cmd.ActorUserId,
-                        cmd.NowUtc));
+                    if (matchLine.PriceVarianceAmount != 0m)
+                    {
+                        priceAdjustments.Add(InvoicePriceAdjustment.Record(
+                            Guid.NewGuid(),
+                            cmd.TenantId,
+                            cmd.LegalEntityId,
+                            bill.SupplierBillId,
+                            billLine.SupplierBillLineId,
+                            billNumber,
+                            billLine.ItemId,
+                            pool.ValuationPoolId,
+                            journalId,
+                            createdValEntryId,
+                            cmd.PostingDate,
+                            expectedCurrency,
+                            adjStep,
+                            cmd.ActorUserId,
+                            cmd.NowUtc));
+                    }
                 }
 
                 matches.Add(SupplierBillReceiptMatch.Record(
@@ -1430,6 +1449,30 @@ public static class SupplierBillCoordinator
                 .Where(vp => vp.TenantId == tenantId && vp.LegalEntityId == entityId && vp.CurrencyCode == currencyCode && vp.ValuationGroupCode == InventoryValuationDefaults.DefaultValuationGroupCode && itemIds.Contains(vp.ItemId))
                 .ToDictionaryAsync(vp => vp.ItemId, ct);
 
+        var fifoItemIds = itemsMap.Values.Where(item => item.CostingMethod == ItemCostingMethods.Fifo)
+            .Select(item => item.ItemId).ToArray();
+        var fifoAcceptanceIds = accrualLinesMap.Values.Where(line => fifoItemIds.Contains(line.ItemId))
+            .Select(line => line.ValuedAcceptanceLineId).Distinct().ToArray();
+        var fifoReceiptByAcceptanceLine = fifoAcceptanceIds.Length == 0 ? new Dictionary<Guid, FifoCostLayer>()
+            : await FifoLayerBook.FindReceiptLayersAsync(db, tenantId, entityId, fifoAcceptanceIds, ct);
+
+        var billedLayerIds = fifoReceiptByAcceptanceLine.Values.Select(layer => layer.CostLayerId).ToArray();
+        if (billedLayerIds.Length > 0 && await (
+            from transfer in db.InventoryTransferOrders.AsNoTracking()
+            join dispatch in db.ValuationEntries.AsNoTracking()
+                on new { transfer.TenantId, transfer.LegalEntityId, transfer.DispatchMovementId }
+                equals new { dispatch.TenantId, dispatch.LegalEntityId, DispatchMovementId = dispatch.StockMovementId }
+            join activity in db.FifoCostLayerActivities.AsNoTracking()
+                on new { dispatch.TenantId, dispatch.LegalEntityId, EntryId = (Guid?)dispatch.ValuationEntryId }
+                equals new { activity.TenantId, activity.LegalEntityId, EntryId = activity.ValuationEntryId }
+            where transfer.TenantId == tenantId && transfer.LegalEntityId == entityId &&
+                transfer.DispatchMovementId != null && transfer.Status == InventoryOperationStatuses.Dispatched &&
+                dispatch.EntryType == ValuationEntryTypes.TransferDispatch && billedLayerIds.Contains(activity.CostLayerId)
+            select transfer.TransferOrderId).AnyAsync(ct))
+        {
+            throw new InvalidOperationException("fifo_invoice_stock_in_transit: Receive the transfer holding the matched receipt layers before posting the bill.");
+        }
+
         var allTaxIds = lines.Select(l => l.PpnTaxCodeId)
             .Concat(lines.Where(l => l.WithholdingTaxCodeId.HasValue).Select(l => l.WithholdingTaxCodeId!.Value))
             .Distinct()
@@ -1545,6 +1588,10 @@ public static class SupplierBillCoordinator
                 ? decimal.Round(accLine.RemainingOpenLineAmount / receiptRate, 4, MidpointRounding.AwayFromZero)
                 : accLine.RemainingOpenLineAmount;
 
+            var fifoReceipt = fifoReceiptByAcceptanceLine.GetValueOrDefault(accLine.ValuedAcceptanceLineId);
+            if (item.CostingMethod == ItemCostingMethods.Fifo && fifoReceipt is null)
+                throw new InvalidOperationException("fifo_invoice_receipt_missing: The matched receipt has no FIFO valuation layer.");
+
             sourceInputs.Add(new MatchLineSourceInput(
                 idx + 1,
                 accLine.ReceiptAccrualLineId,
@@ -1575,7 +1622,12 @@ public static class SupplierBillCoordinator
                 whCode?.Code,
                 whEnv?.TaxAmount ?? 0m,
                 whBlocked,
-                whBlockReason));
+                whBlockReason)
+            {
+                FifoReceiptEntryId = fifoReceipt?.ReceiptValuationEntryId,
+                FifoCoverage = fifoReceipt is null ? null : new FifoReceiptCoverage(fifoReceipt.Balance, fifoReceipt.UnbilledQuantity),
+                ReceiptFunctionalRate = isForeignPo ? receiptRate : 1m,
+            });
         }
 
         var computation = InvoiceThreeWayMatchCalculator.Compute(policy, declaredGrossAmount, sourceInputs);
@@ -1736,8 +1788,10 @@ public static class SupplierBillCoordinator
         // DEC-P2P-013 Stock Coverage Inventory Adjustments & Residual P&L Variance per line
         foreach (var line in comp.Lines)
         {
-            var invAdjFunc = isFx ? FxConversion.ConvertToFunctional(line.InventoryAdjustmentAmount, receiptRate, 4) : line.InventoryAdjustmentAmount;
-            var pnlVarFunc = isFx ? FxConversion.ConvertToFunctional(line.PnlVarianceAmount, receiptRate, 4) : line.PnlVarianceAmount;
+            var invAdjFunc = line.FifoDifference?.InventoryValue
+                ?? (isFx ? FxConversion.ConvertToFunctional(line.InventoryAdjustmentAmount, receiptRate, 4) : line.InventoryAdjustmentAmount);
+            var pnlVarFunc = line.FifoDifference?.ExpenseValue
+                ?? (isFx ? FxConversion.ConvertToFunctional(line.PnlVarianceAmount, receiptRate, 4) : line.PnlVarianceAmount);
 
             if (invAdjFunc > 0m)
             {

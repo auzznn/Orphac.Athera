@@ -30288,7 +30288,9 @@
           "createdAtUtc",
           "updatedAtUtc",
           "deactivatedAtUtc",
-          "version"
+          "version",
+          "costingMethod",
+          "costingMethodLocked"
         ],
         "type": "object",
         "properties": {
@@ -30387,6 +30389,12 @@
               "string"
             ],
             "format": "int64"
+          },
+          "costingMethod": {
+            "type": "string"
+          },
+          "costingMethodLocked": {
+            "type": "boolean"
           }
         }
       },
@@ -40089,11 +40097,17 @@
             "type": "string"
           },
           "glJournalId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "glJournalNumber": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "currencyCode": {
             "type": "string"
@@ -45183,6 +45197,12 @@
             "format": "int64"
           },
           "lotTrackingPolicy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "costingMethod": {
             "type": [
               "null",
               "string"

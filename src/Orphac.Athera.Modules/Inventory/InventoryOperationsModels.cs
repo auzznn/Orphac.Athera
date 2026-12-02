@@ -266,27 +266,32 @@ public sealed class InventoryTransferOrder
         };
     }
 
-    public void MarkDispatched(Guid dispatcherUserId, decimal carryingAmount, Guid movementId, Guid journalId, DateTimeOffset nowUtc)
+    public void MarkDispatched(Guid dispatcherUserId, decimal carryingAmount, Guid movementId, Guid? journalId, DateTimeOffset nowUtc)
     {
         if (Status != InventoryOperationStatuses.Submitted) throw new InvalidOperationException($"transfer_not_submitted: Status is '{Status}'.");
         Status = InventoryOperationStatuses.Dispatched;
         DispatchedCarryingAmount = decimal.Round(carryingAmount, 4, MidpointRounding.AwayFromZero);
         DispatchMovementId = GuardValidation.RequireNonEmptyGuid(movementId, nameof(movementId));
-        DispatchJournalId = GuardValidation.RequireNonEmptyGuid(journalId, nameof(journalId));
+        DispatchJournalId = RequireTransferJournal(journalId);
         DispatchedByUserId = GuardValidation.RequireNonEmptyGuid(dispatcherUserId, nameof(dispatcherUserId));
         DispatchedAtUtc = nowUtc;
         Version++;
     }
 
-    public void MarkReceived(Guid receiverUserId, Guid movementId, Guid journalId, DateTimeOffset nowUtc)
+    public void MarkReceived(Guid receiverUserId, Guid movementId, Guid? journalId, DateTimeOffset nowUtc)
     {
         if (Status != InventoryOperationStatuses.Dispatched) throw new InvalidOperationException($"transfer_not_dispatched: Status is '{Status}'.");
         if (receiverUserId == DispatchedByUserId) throw new InvalidOperationException("four_eyes_violation: Transfer receiver must differ from dispatcher.");
         Status = InventoryOperationStatuses.Received;
         ReceiptMovementId = GuardValidation.RequireNonEmptyGuid(movementId, nameof(movementId));
-        ReceiptJournalId = GuardValidation.RequireNonEmptyGuid(journalId, nameof(journalId));
+        ReceiptJournalId = RequireTransferJournal(journalId);
         ReceivedByUserId = GuardValidation.RequireNonEmptyGuid(receiverUserId, nameof(receiverUserId));
         ReceivedAtUtc = nowUtc;
         Version++;
     }
+    private Guid? RequireTransferJournal(Guid? journalId) =>
+        DispatchedCarryingAmount == 0m && journalId is null
+            ? null
+            : GuardValidation.RequireNonEmptyGuid(journalId ?? Guid.Empty, nameof(journalId));
+
 }

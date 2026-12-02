@@ -1070,7 +1070,7 @@ public static class SalesFulfillmentCoordinator
                 OperationalIssueStepResult IssueStep,
                 decimal RoundedCogsAmount,
                 Guid MovementLineId,
-                Guid ValuationEntryId)>();
+                ValuationEntry ValuationEntry)>();
 
             decimal totalDispatchedQty = 0m;
             decimal totalCogsAmount = 0m;
@@ -1114,29 +1114,41 @@ public static class SalesFulfillmentCoordinator
                 pos.ConsumeReservedOutboundIssue(dispatchQty, cmd.NowUtc);
 
                 var issueStep = pool.ApplyOperationalIssue(dispatchQty, cmd.NowUtc);
-                var roundedCogs = decimal.Round(issueStep.IssuedCarryingAmount, 2, MidpointRounding.AwayFromZero);
+                var roundedCogs = pool.FifoBook is null
+                    ? decimal.Round(issueStep.IssuedCarryingAmount, 2, MidpointRounding.AwayFromZero)
+                    : issueStep.IssuedCarryingAmount;
+                var movementLineId = Guid.NewGuid();
+                var valuationEntry = ValuationEntry.Record(
+                    Guid.NewGuid(), cmd.TenantId, cmd.LegalEntityId, pool.ValuationPoolId, pl.ItemId,
+                    ValuationEntryTypes.SalesDispatchOutbound, cmd.DispatchDate, currency, movementId, movementLineId,
+                    "SALES_SHIPMENT", shipmentId, shipmentNumber, -dispatchQty, -issueStep.IssuedCarryingAmount,
+                    issueStep.AppliedUnitCost, issueStep.ValuationStep, null, cmd.ActorUserId, cmd.NowUtc);
+                pool.FifoBook?.RecordIssue(valuationEntry);
 
                 pl.RecordDispatchedQuantity(dispatchQty);
                 soLine.ApplyFulfillmentDelta(reservedDelta: -dispatchQty, dispatchedDelta: +dispatchQty, billedDelta: 0m);
 
                 totalDispatchedQty = decimal.Round(totalDispatchedQty + dispatchQty, 6, MidpointRounding.AwayFromZero);
-                totalCogsAmount = decimal.Round(totalCogsAmount + roundedCogs, 2, MidpointRounding.AwayFromZero);
+                totalCogsAmount += roundedCogs;
 
-                journalLinesInput.Add(new GlJournalLineInput(
-                    cogsMap.AccountId,
-                    $"Dr COGS {pl.ItemCodeSnapshot} (-{dispatchQty:0.######} {pl.BaseUomCodeSnapshot}) · {shipmentNumber} / {so.SoNumber}",
-                    DebitAmount: roundedCogs,
-                    CreditAmount: 0m,
-                    PartnerId: so.CustomerPartnerId,
-                    ItemId: pl.ItemId));
+                if (roundedCogs != 0m || pool.FifoBook is null)
+                {
+                    journalLinesInput.Add(new GlJournalLineInput(
+                        cogsMap.AccountId,
+                        $"Dr COGS {pl.ItemCodeSnapshot} (-{dispatchQty:0.######} {pl.BaseUomCodeSnapshot}) · {shipmentNumber} / {so.SoNumber}",
+                        DebitAmount: roundedCogs,
+                        CreditAmount: 0m,
+                        PartnerId: so.CustomerPartnerId,
+                        ItemId: pl.ItemId));
 
-                journalLinesInput.Add(new GlJournalLineInput(
-                    invMap.AccountId,
-                    $"Cr Inventory Asset {pl.ItemCodeSnapshot} · {shipmentNumber} / {movementNumber}",
-                    DebitAmount: 0m,
-                    CreditAmount: roundedCogs,
-                    PartnerId: so.CustomerPartnerId,
-                    ItemId: pl.ItemId));
+                    journalLinesInput.Add(new GlJournalLineInput(
+                        invMap.AccountId,
+                        $"Cr Inventory Asset {pl.ItemCodeSnapshot} · {shipmentNumber} / {movementNumber}",
+                        DebitAmount: 0m,
+                        CreditAmount: roundedCogs,
+                        PartnerId: so.CustomerPartnerId,
+                        ItemId: pl.ItemId));
+                }
 
                 pendingLineArtifacts.Add((
                     pl,
@@ -1145,8 +1157,8 @@ public static class SalesFulfillmentCoordinator
                     dispatchQty,
                     issueStep,
                     roundedCogs,
-                    Guid.NewGuid(),
-                    Guid.NewGuid()));
+                    movementLineId,
+                    valuationEntry));
             }
 
             pickOrder.ApplyDispatchedQuantity(totalDispatchedQty, cmd.NowUtc);
@@ -1157,9 +1169,7 @@ public static class SalesFulfillmentCoordinator
                 cmd.NowUtc);
 
             var journalKey = $"shp:{shipmentId:N}";
-            var journalOutcome = await GlPostingKernel.PostJournalAsync(
-                db,
-                new GlPostJournalCommand(
+            var posting = new GlPostJournalCommand(
                     cmd.TenantId,
                     cmd.LegalEntityId,
                     currency,
@@ -1172,10 +1182,14 @@ public static class SalesFulfillmentCoordinator
                     journalKey,
                     journalLinesInput,
                     cmd.ActorUserId,
-                    cmd.NowUtc),
-                ct);
+                    cmd.NowUtc);
 
-            if (!journalOutcome.Succeeded || journalOutcome.Journal is null)
+            var quantityOnly = journalLinesInput.Count == 0;
+            var journalOutcome = quantityOnly
+                ? await GlPostingKernel.ValidateQuantityOnlyStockMovementAsync(db, posting, ct)
+                : await GlPostingKernel.PostJournalAsync(db, posting, ct);
+
+            if (!journalOutcome.Succeeded || (!quantityOnly && journalOutcome.Journal is null))
             {
                 return SalesShipmentOutcome.Fail(
                     journalOutcome.FailureHttpStatus,
@@ -1207,7 +1221,6 @@ public static class SalesFulfillmentCoordinator
             {
                 var itemArt = pendingLineArtifacts[idx];
                 var pos = lockedInventory.PositionsByItem[itemArt.PickLine.ItemId];
-                var pool = lockedInventory.PoolsByItem[itemArt.PickLine.ItemId];
 
                 var movLine = MovementLine.CreateOutboundIssue(
                     itemArt.MovementLineId,
@@ -1224,29 +1237,12 @@ public static class SalesFulfillmentCoordinator
                     itemArt.IssueStep.IssuedCarryingAmount,
                     itemArt.PickLine.WarehouseId,
                     itemArt.PickLine.LocationId,
-                    itemArt.PickLine.StockLotId);
+                    itemArt.PickLine.StockLotId,
+                    allowZeroCost: lockedInventory.PoolsByItem[itemArt.PickLine.ItemId].FifoBook is not null);
 
-                var valEntry = ValuationEntry.Record(
-                    itemArt.ValuationEntryId,
-                    cmd.TenantId,
-                    cmd.LegalEntityId,
-                    pool.ValuationPoolId,
-                    itemArt.PickLine.ItemId,
-                    ValuationEntryTypes.SalesDispatchOutbound,
-                    cmd.DispatchDate,
-                    currency,
-                    movementId,
-                    itemArt.MovementLineId,
-                    "SALES_SHIPMENT",
-                    shipmentId,
-                    shipmentNumber,
-                    -itemArt.DispatchQty,
-                    -itemArt.IssueStep.IssuedCarryingAmount,
-                    itemArt.IssueStep.AppliedUnitCost,
-                    itemArt.IssueStep.ValuationStep,
-                    journalOutcome.Journal.JournalId,
-                    cmd.ActorUserId,
-                    cmd.NowUtc);
+                var valEntry = itemArt.ValuationEntry;
+                if (valEntry.ValueDelta != 0m && journalOutcome.Journal is { } journal)
+                    valEntry.AttachJournalId(journal.JournalId);
 
                 var shpLine = SalesShipmentLine.Create(
                     Guid.NewGuid(),
@@ -1272,7 +1268,7 @@ public static class SalesFulfillmentCoordinator
                     itemArt.IssueStep.AppliedUnitCost,
                     itemArt.RoundedCogsAmount,
                     itemArt.MovementLineId,
-                    itemArt.ValuationEntryId);
+                    valEntry.ValuationEntryId);
 
                 movementLines.Add(movLine);
                 valuationEntries.Add(valEntry);
@@ -1298,8 +1294,8 @@ public static class SalesFulfillmentCoordinator
                 cmd.DeliveryNoteReference.Trim(),
                 movementId,
                 movementNumber,
-                journalOutcome.Journal.JournalId,
-                journalOutcome.Journal.JournalNumber,
+                journalOutcome.Journal?.JournalId,
+                journalOutcome.Journal?.JournalNumber,
                 currency,
                 totalDispatchedQty,
                 totalCogsAmount,
@@ -1339,7 +1335,7 @@ public static class SalesFulfillmentCoordinator
                 "SALES_SHIPMENT_DISPATCHED",
                 "SALES_SHIPMENT",
                 shipment.ShipmentId.ToString("D"),
-                $"Dispatched {shipment.ShipmentNumber} for {so.SoNumber} ({totalDispatchedQty:0.######} units, COGS Rp {totalCogsAmount:N0}, {movementNumber}, {journalOutcome.Journal.JournalNumber})",
+                $"Dispatched {shipment.ShipmentNumber} for {so.SoNumber} ({totalDispatchedQty:0.######} units, COGS Rp {totalCogsAmount:N0}, {movementNumber})",
                 payloadJson,
                 cmd.NowUtc));
 

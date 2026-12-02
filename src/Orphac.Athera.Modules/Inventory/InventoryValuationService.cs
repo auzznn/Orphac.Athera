@@ -284,6 +284,16 @@ public static class InventoryValuationService
             .OrderBy(x => x.ItemId)
             .ToList();
 
+        // Catalog selection and posting serialize on the shared item before taking entity-specific stock locks.
+        var itemIds = distinctItems.Select(item => item.ItemId).ToArray();
+        var lockedItems = await db.Items.FromSqlInterpolated($"""
+            SELECT * FROM catalog.items
+            WHERE tenant_id = {tenantId} AND item_id = ANY({itemIds})
+            ORDER BY item_id
+            FOR NO KEY UPDATE
+            """).AsNoTracking().ToListAsync(ct);
+        var costingMethods = lockedItems.ToDictionary(item => item.ItemId, item => item.CostingMethod);
+
         var positions = new Dictionary<Guid, StockPosition>();
         var pools = new Dictionary<Guid, ValuationPool>();
 
@@ -352,6 +362,11 @@ public static class InventoryValuationService
                     """)
                 .ToListAsync(ct))
                 .Single();
+
+            if (costingMethods[itemId] == ItemCostingMethods.Fifo && pool.FifoBook is null)
+            {
+                pool.AttachFifoBook(await FifoLayerBook.LoadAsync(db, tenantId, entityId, pool.ValuationPoolId, ct));
+            }
 
             positions[itemId] = pos;
             pools[itemId] = pool;
@@ -524,6 +539,7 @@ public static class InventoryValuationService
                     actorUserId,
                     nowUtc);
 
+                pool.FifoBook?.RecordReceipt(valEntry, openingInventory ? 0m : line.AcceptedBaseQuantity);
                 movementLines.Add(movLine);
                 valuationEntries.Add(valEntry);
                 resolvedTargets.Add(new ResolvedAcceptedStockTarget(
@@ -728,7 +744,7 @@ public static class InventoryValuationService
 
     /// <summary>
     /// Atomically issues unrestricted inventory (e.g. sales/consumption), reducing on-hand & carrying value
-    /// at current moving-average cost and posting Dr COGS / Cr Inventory Asset so later S09 invoices apply DEC-P2P-013.
+    /// using the item's locked costing method. Monetary issues debit COGS and credit Inventory Asset.
     /// </summary>
     public static async Task<PostOperationalIssueResult> PostOperationalIssueAsync(
         AtheraDbContext db,
@@ -747,16 +763,17 @@ public static class InventoryValuationService
             var idempKey = GuardValidation.RequireName(cmd.IdempotencyKey, nameof(cmd.IdempotencyKey), 80);
             var sourceRef = string.IsNullOrWhiteSpace(cmd.SourceReference) ? "ISS-OPS" : GuardValidation.RequireName(cmd.SourceReference, nameof(cmd.SourceReference), 40);
 
-            var existingMovement = await db.StockMovements.AsNoTracking()
-                .SingleOrDefaultAsync(m =>
-                    m.TenantId == cmd.TenantId &&
-                    m.LegalEntityId == cmd.LegalEntityId &&
-                    m.SourceDocumentType == StockMovementTypes.OperationalIssue &&
-                    m.SourceDocumentId == cmd.ItemId &&
-                    m.IdempotencyKey == idempKey,
-                    ct);
-            if (existingMovement is not null)
+            async Task<PostOperationalIssueResult?> ReadReplayAsync()
             {
+                var existingMovement = await db.StockMovements.AsNoTracking()
+                    .SingleOrDefaultAsync(m =>
+                        m.TenantId == cmd.TenantId &&
+                        m.LegalEntityId == cmd.LegalEntityId &&
+                        m.SourceDocumentType == StockMovementTypes.OperationalIssue &&
+                        m.SourceDocumentId == cmd.ItemId &&
+                        m.IdempotencyKey == idempKey,
+                        ct);
+                if (existingMovement is null) return null;
                 var existingLine = await db.MovementLines.AsNoTracking()
                     .SingleOrDefaultAsync(l => l.TenantId == cmd.TenantId && l.LegalEntityId == cmd.LegalEntityId && l.StockMovementId == existingMovement.StockMovementId, ct);
                 var existingVal = await db.ValuationEntries.AsNoTracking()
@@ -773,6 +790,8 @@ public static class InventoryValuationService
                     : new List<JournalLine>();
                 return new PostOperationalIssueResult(true, true, 200, null, null, existingMovement, existingLine, existingVal, currentPos, currentPool, existingJournal, existingJournalLines);
             }
+
+            if (await ReadReplayAsync() is { } replay) return replay;
 
             var item = await db.Items.AsNoTracking()
                 .SingleOrDefaultAsync(i => i.TenantId == cmd.TenantId && i.ItemId == cmd.ItemId, ct);
@@ -796,6 +815,8 @@ public static class InventoryValuationService
 
             var locked = await EnsureAndLockItemTargetsAsync(
                 db, cmd.TenantId, cmd.LegalEntityId, currency, [(item.ItemId, item.BaseUomId)], cmd.NowUtc, ct);
+            if (await ReadReplayAsync() is { } lockedReplay) return lockedReplay;
+
             var pos = locked.PositionsByItem[item.ItemId];
             var pool = locked.PoolsByItem[item.ItemId];
 
@@ -840,28 +861,22 @@ public static class InventoryValuationService
                 : $"iss:{cmd.ItemId:N}:{movementNumber}";
             if (journalKey.Length > 80) journalKey = journalKey[..80];
 
-            var journalOutcome = await GlPostingKernel.PostJournalAsync(
-                db,
-                new GlPostJournalCommand(
-                    cmd.TenantId,
-                    cmd.LegalEntityId,
-                    currency,
-                    cmd.PostingDate,
-                    currency,
-                    $"Operational Stock Issue {movementNumber} · {item.ItemCode} (-{qty:0.######})",
-                    "INVENTORY",
-                    StockMovementTypes.OperationalIssue,
-                    movementNumber,
-                    journalKey,
-                    [
-                        new(cogsMap.AccountId, $"Dr COGS {item.ItemCode} (-{qty:0.######}) · {movementNumber}", DebitAmount: issueStep.IssuedCarryingAmount, CreditAmount: 0m, ItemId: item.ItemId),
-                        new(invMap.AccountId, $"Cr Inventory Asset {item.ItemCode} · {movementNumber}", DebitAmount: 0m, CreditAmount: issueStep.IssuedCarryingAmount, ItemId: item.ItemId)
-                    ],
-                    cmd.ActorUserId,
-                    cmd.NowUtc),
-                ct);
+            var quantityOnly = pool.FifoBook is not null && issueStep.IssuedCarryingAmount == 0m;
+            GlJournalLineInput[] journalLines = quantityOnly ? [] :
+            [
+                new(cogsMap.AccountId, $"Dr COGS {item.ItemCode} (-{qty:0.######}) · {movementNumber}", DebitAmount: issueStep.IssuedCarryingAmount, CreditAmount: 0m, ItemId: item.ItemId),
+                new(invMap.AccountId, $"Cr Inventory Asset {item.ItemCode} · {movementNumber}", DebitAmount: 0m, CreditAmount: issueStep.IssuedCarryingAmount, ItemId: item.ItemId)
+            ];
+            var posting = new GlPostJournalCommand(
+                cmd.TenantId, cmd.LegalEntityId, currency, cmd.PostingDate, currency,
+                $"Operational Stock Issue {movementNumber} · {item.ItemCode} (-{qty:0.######})",
+                "INVENTORY", StockMovementTypes.OperationalIssue, movementNumber, journalKey,
+                journalLines, cmd.ActorUserId, cmd.NowUtc);
+            var journalOutcome = quantityOnly
+                ? await GlPostingKernel.ValidateQuantityOnlyStockMovementAsync(db, posting, ct)
+                : await GlPostingKernel.PostJournalAsync(db, posting, ct);
 
-            if (!journalOutcome.Succeeded || journalOutcome.Journal is null)
+            if (!journalOutcome.Succeeded || (!quantityOnly && journalOutcome.Journal is null))
             {
                 return PostOperationalIssueResult.Fail(
                     journalOutcome.FailureHttpStatus,
@@ -885,7 +900,11 @@ public static class InventoryValuationService
                 cmd.ActorUserId,
                 cmd.NowUtc);
 
-            var movLine = MovementLine.CreateOutboundIssue(
+            var movLine = quantityOnly
+                ? MovementLine.CreateInternalLeg(movementLineId, cmd.TenantId, cmd.LegalEntityId, movementId, 1,
+                    pos.StockPositionId, item.ItemId, item.BaseUomId, cmd.ItemId, StockStatuses.Unrestricted, -qty, 0m,
+                    sourceLocation.WarehouseId, sourceLocation.LocationId, cmd.StockLotId)
+                : MovementLine.CreateOutboundIssue(
                 movementLineId,
                 cmd.TenantId,
                 cmd.LegalEntityId,
@@ -920,12 +939,13 @@ public static class InventoryValuationService
                 -issueStep.IssuedCarryingAmount,
                 issueStep.AppliedUnitCost,
                 issueStep.ValuationStep,
-                journalOutcome.Journal.JournalId,
+                journalOutcome.Journal?.JournalId,
                 cmd.ActorUserId,
                 cmd.NowUtc);
 
             db.StockMovements.Add(movement);
             db.MovementLines.Add(movLine);
+            pool.FifoBook?.RecordIssue(valEntry);
             db.ValuationEntries.Add(valEntry);
 
             var payloadJson = JsonSerializer.Serialize(new
@@ -939,8 +959,8 @@ public static class InventoryValuationService
                 IssuedQty = qty,
                 IssuedAmount = issueStep.IssuedCarryingAmount,
                 UnitCost = issueStep.AppliedUnitCost,
-                journalOutcome.Journal.JournalId,
-                journalOutcome.Journal.JournalNumber
+                JournalId = journalOutcome.Journal?.JournalId,
+                JournalNumber = journalOutcome.Journal?.JournalNumber
             });
 
             db.AuditEvents.Add(AuditEvent.Append(

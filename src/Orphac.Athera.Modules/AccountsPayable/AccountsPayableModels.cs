@@ -1508,7 +1508,10 @@ public sealed record MatchedLineEvaluation(
     decimal WithholdingTaxAmount,
     string DqOutcome,
     string PpOutcome,
-    string? BlockingReason);
+    string? BlockingReason)
+{
+    internal Inventory.FifoInvoiceDifference? FifoDifference { get; init; }
+}
 
 public sealed record InvoiceMatchComputation(
     string DqOutcome,
@@ -1561,7 +1564,12 @@ public sealed record MatchLineSourceInput(
     string? WithholdingTaxCodeSnapshot,
     decimal WithholdingTaxAmount,
     bool WithholdingBlocked,
-    string? WithholdingBlockReason);
+    string? WithholdingBlockReason)
+{
+    internal Guid? FifoReceiptEntryId { get; init; }
+    internal Inventory.FifoReceiptCoverage? FifoCoverage { get; init; }
+    internal decimal ReceiptFunctionalRate { get; init; } = 1m;
+}
 
 /// <summary>
 /// Pure decimal-safe 3-way match (PP/DQ/BD) & DEC-P2P-013 stock-coverage calculator.
@@ -1700,7 +1708,29 @@ public static class InvoiceThreeWayMatchCalculator
             decimal pnlVar = 0m;
             var projectedCost = poolState.Cost;
 
-            if (priceVariance != 0m && dqOutcome != MatchDimensionOutcomes.Blocked)
+            Inventory.FifoInvoiceDifference? fifoDifference = null;
+            if (src.FifoCoverage is { } coverage && dqOutcome != MatchDimensionOutcomes.Blocked)
+            {
+                try
+                {
+                    var functionalDifference = FxConversion.ConvertToFunctional(priceVariance, src.ReceiptFunctionalRate, 4);
+                    var quote = Inventory.FifoCosting.InvoiceDifference([coverage], src.RemainingUnbilledBaseQty, qty, functionalDifference);
+                    fifoDifference = quote;
+                    coveredQty = quote.CoveredQuantity;
+                    uncoveredQty = qty - coveredQty;
+                    invAdj = decimal.Round(quote.InventoryValue / src.ReceiptFunctionalRate, 4, MidpointRounding.AwayFromZero);
+                    pnlVar = priceVariance - invAdj;
+                    var carrying = poolState.Carrying + quote.InventoryValue;
+                    projectedCost = poolState.Qty == 0m ? 0m : decimal.Round(carrying / poolState.Qty, 6, MidpointRounding.AwayFromZero);
+                    poolState = (poolState.Qty, carrying, projectedCost);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    lineBlock ??= ex.Message;
+                    blockingReasons.Add(ex.Message);
+                }
+            }
+            else if (priceVariance != 0m && dqOutcome != MatchDimensionOutcomes.Blocked)
             {
                 try
                 {
@@ -1772,7 +1802,7 @@ public static class InvoiceThreeWayMatchCalculator
                 decimal.Round(src.WithholdingTaxAmount, 4, MidpointRounding.AwayFromZero),
                 dqOutcome,
                 ppOutcome,
-                lineBlock));
+                lineBlock) { FifoDifference = fifoDifference });
         }
 
         var declared = decimal.Round(declaredGrossAmount, 4, MidpointRounding.AwayFromZero);

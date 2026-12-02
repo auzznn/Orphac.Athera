@@ -459,6 +459,11 @@ export interface Dictionary {
     lotPolicyLabel: string;
     lotPolicyLabels: Record<string, string>;
     updateLotPolicyButton: string;
+    costingMethodLabel: string;
+    costingMovingAverage: string;
+    costingFifo: string;
+    costingMethodLocked: string;
+    applyCostingMethod: string;
     scopeLabels: Record<string, string>;
     validation: {
       uomCodeRequired: string;
@@ -3040,6 +3045,11 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         REQUIRED: "Lot Wajib",
       },
       updateLotPolicyButton: "Terapkan Kebijakan Lot",
+      costingMethodLabel: "Metode penilaian persediaan",
+      costingMovingAverage: "Rata-rata bergerak",
+      costingFifo: "FIFO",
+      costingMethodLocked: "Dikunci sejak mutasi bernilai pertama",
+      applyCostingMethod: "Simpan metode",
       scopeLabels: {
         ALL_ENTITIES: "Semua Entitas",
         RESTRICTED_ENTITIES: "Terbatas per Entitas",
@@ -6690,6 +6700,11 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         REQUIRED: "Required Lot",
       },
       updateLotPolicyButton: "Apply Lot Policy",
+      costingMethodLabel: "Inventory costing method",
+      costingMovingAverage: "Moving average",
+      costingFifo: "FIFO",
+      costingMethodLocked: "Locked since the first valued movement",
+      applyCostingMethod: "Save method",
       scopeLabels: {
         ALL_ENTITIES: "All Entities",
         RESTRICTED_ENTITIES: "Restricted Entities",

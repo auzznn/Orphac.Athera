@@ -44,7 +44,7 @@ internal static class FifoCostLayerConfiguration
         builder.Entity<FifoCostLayerActivity>(entity =>
         {
             entity.ToTable("cost_layer_activity", "inventory", table => table.HasCheckConstraint("ck_cost_layer_activity_source",
-                "(valuation_entry_id IS NOT NULL AND supplier_bill_line_id IS NULL AND quantity_delta < 0 AND value_delta <= 0 AND unbilled_quantity_delta BETWEEN quantity_delta AND 0) OR (valuation_entry_id IS NULL AND supplier_bill_line_id IS NOT NULL AND quantity_delta = 0 AND unbilled_quantity_delta < 0)"));
+                "(valuation_entry_id IS NOT NULL AND supplier_bill_line_id IS NULL AND ((quantity_delta < 0 AND value_delta <= 0 AND unbilled_quantity_delta BETWEEN quantity_delta AND 0) OR (quantity_delta > 0 AND value_delta >= 0 AND unbilled_quantity_delta BETWEEN 0 AND quantity_delta) OR (quantity_delta = 0 AND value_delta <> 0 AND unbilled_quantity_delta = 0))) OR (valuation_entry_id IS NULL AND supplier_bill_line_id IS NOT NULL AND quantity_delta = 0 AND unbilled_quantity_delta < 0)"));
 
             entity.HasKey(x => x.ActivityId);
             entity.Property(x => x.ActivityId).HasColumnName("activity_id").ValueGeneratedNever();

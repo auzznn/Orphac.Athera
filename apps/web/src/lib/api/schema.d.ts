@@ -6472,6 +6472,8 @@ export interface components {
             deactivatedAtUtc: null | string;
             /** Format: int64 */
             version: number | string;
+            costingMethod: string;
+            costingMethodLocked: boolean;
         };
         ItemEntityPolicyDto: {
             /** Format: uuid */
@@ -8970,8 +8972,8 @@ export interface components {
             stockMovementId: string;
             stockMovementNumber: string;
             /** Format: uuid */
-            glJournalId: string;
-            glJournalNumber: string;
+            glJournalId: null | string;
+            glJournalNumber: null | string;
             currencyCode: string;
             /** Format: double */
             totalDispatchedBaseQuantity: number | string;
@@ -10291,6 +10293,7 @@ export interface components {
             /** Format: int64 */
             expectedVersion: number | string;
             lotTrackingPolicy?: null | string;
+            costingMethod?: null | string;
         };
         UpdatePartnerRequest: {
             legalName: string;
