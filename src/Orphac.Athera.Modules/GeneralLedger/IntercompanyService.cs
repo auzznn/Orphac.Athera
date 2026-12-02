@@ -162,8 +162,10 @@ public sealed class IntercompanyService(AtheraDbContext db, TenantScopeExecutor 
                 409, "intercompany_id_conflict", "Journal request ID has already been used.");
             return existing;
         }
-        var dueFrom = await ResolveAccountsAsync(input.ReceivableEntityId, input.ReceivableOffsetAccountId, GlMappingPurposes.IntercompanyDueFrom, ct);
-        var dueTo = await ResolveAccountsAsync(input.PayableEntityId, input.PayableOffsetAccountId, GlMappingPurposes.IntercompanyDueTo, ct);
+        var (dueFrom, receivableOffset) = await ResolveAccountsAsync(input.ReceivableEntityId, input.ReceivableOffsetAccountId, GlMappingPurposes.IntercompanyDueFrom, ct);
+        var (dueTo, payableOffset) = await ResolveAccountsAsync(input.PayableEntityId, input.PayableOffsetAccountId, GlMappingPurposes.IntercompanyDueTo, ct);
+        ValidateDepartment(receivable.Entity, receivableOffset, input.ReceivableDepartmentId);
+        ValidateDepartment(payable.Entity, payableOffset, input.PayableDepartmentId);
         var fromRate = await RateAsync(currency, receivable, input.PostingDate, ct);
         var toRate = await RateAsync(currency, payable, input.PostingDate, ct);
         var request = new IntercompanyJournalRequest
@@ -233,8 +235,8 @@ public sealed class IntercompanyService(AtheraDbContext db, TenantScopeExecutor 
             original = await Requests.AsNoTracking().SingleAsync(x => x.RequestId == originalId, ct);
         else
         {
-            var dueFrom = await ResolveAccountsAsync(request.ReceivableEntityId, request.ReceivableOffsetAccountId, GlMappingPurposes.IntercompanyDueFrom, ct);
-            var dueTo = await ResolveAccountsAsync(request.PayableEntityId, request.PayableOffsetAccountId, GlMappingPurposes.IntercompanyDueTo, ct);
+            var (dueFrom, _) = await ResolveAccountsAsync(request.ReceivableEntityId, request.ReceivableOffsetAccountId, GlMappingPurposes.IntercompanyDueFrom, ct);
+            var (dueTo, _) = await ResolveAccountsAsync(request.PayableEntityId, request.PayableOffsetAccountId, GlMappingPurposes.IntercompanyDueTo, ct);
             var fromRate = await RateAsync(request.TransactionCurrency, receivable, request.PostingDate, ct);
             var toRate = await RateAsync(request.TransactionCurrency, payable, request.PostingDate, ct);
             Require(dueFrom == request.DueFromAccountId && dueTo == request.DueToAccountId
@@ -301,7 +303,14 @@ public sealed class IntercompanyService(AtheraDbContext db, TenantScopeExecutor 
             originalJournal.HasValue ? JournalEntryKinds.Reversal : JournalEntryKinds.Standard, originalJournal);
     }
 
-    private async Task<Guid> ResolveAccountsAsync(Guid entity, Guid offsetId, string purpose, CancellationToken ct)
+    private static void ValidateDepartment(LegalEntity entity, GlAccount offset, Guid? departmentId)
+    {
+        Require(!entity.RequireDepartmentOnPnl || offset.AccountType is not (GlAccountTypes.Revenue or GlAccountTypes.Expense)
+            || departmentId.HasValue, 400, "department_required_on_pnl",
+            $"Department dimension is required on revenue/expense account '{offset.AccountCode}'.");
+    }
+
+    private async Task<(Guid ControlAccountId, GlAccount Offset)> ResolveAccountsAsync(Guid entity, Guid offsetId, string purpose, CancellationToken ct)
     {
         var mapped = await (from mapping in db.AccountMappings.AsNoTracking()
                             join account in db.GlAccounts.AsNoTracking()
@@ -323,7 +332,7 @@ public sealed class IntercompanyService(AtheraDbContext db, TenantScopeExecutor 
             && !await db.AccountMappings.AnyAsync(x => x.TenantId == TenantId && x.LegalEntityId == entity
                 && x.AccountId == offsetId && GlMappingPurposes.SubledgerControl.Contains(x.PurposeCode), ct),
             409, "intercompany_offset_not_eligible", "Each offset must be an active ordinary posting account, not a control account.");
-        return mapped!.AccountId;
+        return (mapped!.AccountId, offset!);
     }
 
     private async Task<ResolvedExchangeRate> RateAsync(string currency, AuthorizedEntityScope entity, DateOnly date, CancellationToken ct)

@@ -15,7 +15,7 @@ const button = "min-h-10 rounded-sm border border-control px-3 text-sm font-semi
 const submit = "min-h-10 rounded-sm bg-ink px-3 text-sm font-semibold text-canvas disabled:opacity-50";
 type Choice = { id: string; name: string };
 type Mode = "journal" | "hierarchy" | "orders" | "correction";
-type Options = { accounts: Choice[]; departments: Choice[] };
+type Options = { accounts: (Choice & { requiresDepartment: boolean })[]; departments: Choice[] };
 type Review = IntercompanyJournalDto & { requestId: string; receivableEntityId: string; payableEntityId: string };
 
 export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
@@ -29,6 +29,7 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
   const [form, setForm] = useState<{ id: string; mode: Mode; original?: string }>();
   const [counterpart, setCounterpart] = useState("");
   const [options, setOptions] = useState<{ here: Options; there: Options }>();
+  const [offsets, setOffsets] = useState({ here: "", there: "" });
   const [orders, setOrders] = useState<{ purchases: PurchaseOrderSummaryDto[]; sales: SalesOrderSummaryDto[] }>();
   const [review, setReview] = useState<Review>();
   const [version, setVersion] = useState(0);
@@ -69,7 +70,8 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
       return {
         accounts: accounts.items.filter((a) => a.allowPosting && a.status === "ACTIVE" && !a.isControlAccount
           && ["GENERAL", "OPERATING_EXPENSE", "SALES_REVENUE"].includes(a.accountCategory))
-          .map((a) => ({ id: a.accountId, name: `${a.accountCode} · ${a.name}` })),
+          .map((a) => ({ id: a.accountId, name: `${a.accountCode} · ${a.name}`,
+            requiresDepartment: dimensions.requireDepartmentOnPnl && ["REVENUE", "EXPENSE"].includes(a.accountType) })),
         departments: dimensions.items.filter((d) => d.dimensionType === "DEPARTMENT" && d.status === "ACTIVE" && d.isEligibleForCurrentEntity)
           .map((d) => ({ id: d.dimensionValueId, name: `${d.code} · ${d.name}` })),
       };
@@ -94,6 +96,7 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
     setReview(undefined);
     setCounterpart("");
     setOptions(undefined);
+    setOffsets({ here: "", there: "" });
     setOrders(undefined);
     setForm({ id: crypto.randomUUID(), mode: next, original });
   }
@@ -144,9 +147,10 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
     }, tr("Perubahan disimpan.", "Changes saved."));
   }
 
-  function select(label: string, key: string, choices: Choice[], required = true) {
+  function select(label: string, key: string, choices: Choice[], required = true, onChange?: (value: string) => void) {
     return <label className="block text-sm">{label}
-      <select name={key} className={input} required={required}><option value="">{tr("Pilih", "Select")}</option>
+      <select name={key} className={input} required={required} onChange={onChange && ((e) => onChange(e.target.value))}>
+        <option value="">{tr("Pilih", "Select")}</option>
         {choices.map((choice) => <option value={choice.id} key={choice.id}>{choice.name}</option>)}
       </select>
     </label>;
@@ -175,7 +179,7 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
       {mode !== "correction" && <label className="block text-sm">
         {mode === "hierarchy" ? tr("Entitas induk", "Parent entity") : tr("Entitas lawan transaksi", "Counterparty entity")}
         <select className={input} required value={counterpart} onChange={(e) => {
-          setCounterpart(e.target.value); setOptions(undefined); setOrders(undefined); setProblem("");
+          setCounterpart(e.target.value); setOptions(undefined); setOffsets({ here: "", there: "" }); setOrders(undefined); setProblem("");
         }}><option value="">{tr("Pilih entitas", "Select entity")}</option>
           {candidates.map((e) => <option value={e.legalEntityId} key={e.legalEntityId}>{e.code} · {e.name}</option>)}
         </select>
@@ -195,10 +199,14 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
           { id: "payable", name: tr("Utang antar entitas", "Due to counterparty") },
         ])}
         <div key={counterpart} className="grid gap-3 sm:grid-cols-2">
-          {select(tr("Akun lawan entitas aktif", "Active-entity offset account"), "here", options.here.accounts)}
-          {select(tr("Akun lawan entitas pasangan", "Counterparty offset account"), "there", options.there.accounts)}
-          {select(tr("Departemen entitas aktif", "Active-entity department"), "hereDept", options.here.departments, false)}
-          {select(tr("Departemen entitas pasangan", "Counterparty department"), "thereDept", options.there.departments, false)}
+          {select(tr("Akun lawan entitas aktif", "Active-entity offset account"), "here", options.here.accounts, true,
+            (here) => setOffsets((prev) => ({ ...prev, here })))}
+          {select(tr("Akun lawan entitas pasangan", "Counterparty offset account"), "there", options.there.accounts, true,
+            (there) => setOffsets((prev) => ({ ...prev, there })))}
+          {select(tr("Departemen entitas aktif", "Active-entity department"), "hereDept", options.here.departments,
+            options.here.accounts.some((a) => a.id === offsets.here && a.requiresDepartment))}
+          {select(tr("Departemen entitas pasangan", "Counterparty department"), "thereDept", options.there.departments,
+            options.there.accounts.some((a) => a.id === offsets.there && a.requiresDepartment))}
           <label className="text-sm">{tr("Mata uang transaksi", "Transaction currency")}
             <input className={input} name="currency" defaultValue={currency} required pattern="[A-Za-z]{3}" />
           </label>

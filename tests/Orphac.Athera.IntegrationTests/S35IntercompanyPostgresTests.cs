@@ -109,6 +109,9 @@ public sealed class S35IntercompanyPostgresTests
         Assert.Equal(2, await final.JournalEntries.CountAsync(j => j.SourceModule == GlSourceModules.Intercompany && j.ReversalOfJournalId != null));
         Assert.Equal(2, await final.JournalLines.CountAsync(l => l.DepartmentId == departmentId));
         Assert.Equal(0, await W.ProjectionMismatchCountAsync(fixture));
+        using var missingDepartment = await maker.PostAsJsonAsync(route + "/journals", input with { RequestId = Guid.NewGuid() });
+        Assert.Equal(HttpStatusCode.BadRequest, missingDepartment.StatusCode);
+        Assert.Contains("department_required_on_pnl", await missingDepartment.Content.ReadAsStringAsync());
     }
 
     [Fact]
