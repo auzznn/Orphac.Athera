@@ -359,6 +359,30 @@ public sealed class S35IntercompanyPostgresTests
         Assert.False(string.IsNullOrWhiteSpace(pair.PurchaseOrderNumber));
         Assert.Equal(orderNumber, pair.SalesOrderNumber);
 
+        await RevokeReadAsync(seller, PermissionCodes.SalesRead);
+        var buyerOnly = Assert.Single((await maker.GetFromJsonAsync<IntercompanyRegister>(
+            W.Finance(w) + "/intercompany", TestAuthFlow.JsonOptions))!.Orders);
+        Assert.Equal(pair.PurchaseOrderNumber, buyerOnly.PurchaseOrderNumber);
+        Assert.Null(buyerOnly.SalesOrderNumber);
+        Assert.Null(buyerOnly.SalesRevisionNumber);
+        Assert.Equal(pair.SalesRevisionId, buyerOnly.SalesRevisionId);
+
+        await RevokeReadAsync(buyer, PermissionCodes.ProcurementRead);
+        var financeOnly = Assert.Single((await maker.GetFromJsonAsync<IntercompanyRegister>(
+            W.Finance(w) + "/intercompany", TestAuthFlow.JsonOptions))!.Orders);
+        Assert.Null(financeOnly.PurchaseOrderNumber);
+        Assert.Null(financeOnly.PurchaseRevisionNumber);
+        Assert.Equal(pair.PurchaseRevisionId, financeOnly.PurchaseRevisionId);
+
+        async Task RevokeReadAsync(Guid entity, string permission)
+        {
+            await using var db = fixture.CreateMigratorDbContext();
+            var grant = await db.EntityAccessGrants.SingleAsync(g => g.TenantId == tenant && g.LegalEntityId == entity
+                && g.UserId == makerId && g.PermissionCode == permission);
+            grant.Revoke(DateTimeOffset.UtcNow);
+            await db.SaveChangesAsync();
+        }
+
         async Task<string> usingOrderNumber()
         {
             await using var db = fixture.CreateMigratorDbContext();

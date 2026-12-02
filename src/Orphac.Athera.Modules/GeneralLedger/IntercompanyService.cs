@@ -26,8 +26,8 @@ public sealed record IntercompanyOrderInput(Guid PairId, Guid BuyerEntityId, Gui
     Guid PurchaseOrderId, Guid PurchaseRevisionId, Guid SalesOrderId, Guid SalesRevisionId);
 
 public sealed record IntercompanyOrderRegisterRow(Guid PairId, Guid BuyerEntityId, Guid SellerEntityId,
-    Guid PurchaseOrderId, string PurchaseOrderNumber, Guid PurchaseRevisionId, int PurchaseRevisionNumber,
-    Guid SalesOrderId, string SalesOrderNumber, Guid SalesRevisionId, int SalesRevisionNumber,
+    Guid PurchaseOrderId, string? PurchaseOrderNumber, Guid PurchaseRevisionId, int? PurchaseRevisionNumber,
+    Guid SalesOrderId, string? SalesOrderNumber, Guid SalesRevisionId, int? SalesRevisionNumber,
     Guid CreatedByUserId, DateTimeOffset CreatedAtUtc, Guid TenantId);
 
 public sealed record IntercompanyRegister(EntityHierarchyLink[] Hierarchy, IntercompanyJournalRequest[] Journals, IntercompanyOrderRegisterRow[] Orders,
@@ -44,11 +44,10 @@ public sealed class IntercompanyService(AtheraDbContext db, TenantScopeExecutor 
     {
         await EntityAsync(entityId, PermissionCodes.FinanceRead, ct);
         var grants = db.EntityAccessGrants.AsNoTracking().Where(g => g.TenantId == TenantId && g.UserId == Actor
-            && g.Status == GrantStatuses.Active && g.ValidFromUtc <= Now && (g.ValidUntilUtc == null || g.ValidUntilUtc > Now)
-            && g.PermissionCode == PermissionCodes.FinanceRead);
+            && g.Status == GrantStatuses.Active && g.ValidFromUtc <= Now && (g.ValidUntilUtc == null || g.ValidUntilUtc > Now));
         var activeVisible = from entity in db.LegalEntities.AsNoTracking()
             where entity.TenantId == TenantId && entity.Status == LegalEntityStatuses.Active
-                && grants.Any(g => g.LegalEntityId == entity.LegalEntityId)
+                && grants.Any(g => g.LegalEntityId == entity.LegalEntityId && g.PermissionCode == PermissionCodes.FinanceRead)
             select entity.LegalEntityId;
         var hierarchy = await db.Set<EntityHierarchyLink>().AsNoTracking()
             .Where(x => x.TenantId == TenantId && (x.ParentEntityId == entityId || x.ChildEntityId == entityId)
@@ -84,10 +83,14 @@ public sealed class IntercompanyService(AtheraDbContext db, TenantScopeExecutor 
             join soRev in db.SalesOrderRevisions.AsNoTracking()
                 on new { pair.TenantId, EntityId = pair.SellerEntityId, pair.SalesOrderId, RevisionId = pair.SalesRevisionId }
                 equals new { soRev.TenantId, EntityId = soRev.LegalEntityId, soRev.SalesOrderId, soRev.RevisionId }
+            let canReadPurchase = grants.Any(g => g.LegalEntityId == pair.BuyerEntityId && g.PermissionCode == PermissionCodes.ProcurementRead)
+            let canReadSales = grants.Any(g => g.LegalEntityId == pair.SellerEntityId && g.PermissionCode == PermissionCodes.SalesRead)
             orderby pair.CreatedAtUtc descending, pair.PairId
             select new IntercompanyOrderRegisterRow(pair.PairId, pair.BuyerEntityId, pair.SellerEntityId,
-                pair.PurchaseOrderId, po.PoNumber ?? po.DraftCode, pair.PurchaseRevisionId, poRev.RevisionNumber,
-                pair.SalesOrderId, so.SoNumber ?? so.DraftCode, pair.SalesRevisionId, soRev.RevisionNumber,
+                pair.PurchaseOrderId, canReadPurchase ? po.PoNumber ?? po.DraftCode : null,
+                pair.PurchaseRevisionId, canReadPurchase ? poRev.RevisionNumber : null,
+                pair.SalesOrderId, canReadSales ? so.SoNumber ?? so.DraftCode : null,
+                pair.SalesRevisionId, canReadSales ? soRev.RevisionNumber : null,
                 pair.CreatedByUserId, pair.CreatedAtUtc, pair.TenantId)).ToArrayAsync(ct);
         return new(hierarchy, journals, orders, currentPage, size, journalCount, corrected);
     }

@@ -7050,18 +7050,18 @@ export interface components {
             sellerEntityId: string;
             /** Format: uuid */
             purchaseOrderId: string;
-            purchaseOrderNumber: string;
+            purchaseOrderNumber: null | string;
             /** Format: uuid */
             purchaseRevisionId: string;
             /** Format: int32 */
-            purchaseRevisionNumber: number | string;
+            purchaseRevisionNumber: null | number | string;
             /** Format: uuid */
             salesOrderId: string;
-            salesOrderNumber: string;
+            salesOrderNumber: null | string;
             /** Format: uuid */
             salesRevisionId: string;
             /** Format: int32 */
-            salesRevisionNumber: number | string;
+            salesRevisionNumber: null | number | string;
             /** Format: uuid */
             createdByUserId: string;
             /** Format: date-time */

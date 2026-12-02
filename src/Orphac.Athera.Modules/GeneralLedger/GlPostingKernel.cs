@@ -504,8 +504,13 @@ public static class GlPostingKernel
             (l.ProjectId, DimensionTypes.Project)
         }).Where(x => x.Id.HasValue).Select(x => (Id: x.Id!.Value, x.ExpectedType)).Distinct().ToList();
 
-        var isIntercompanyCorrection = normalizedSourceModule == GlSourceModules.Intercompany
-            && cmd.EntryKind == JournalEntryKinds.Reversal && cmd.ReversalOfJournalId.HasValue;
+        var usesHistoricalDimensions = normalizedSourceModule switch
+        {
+            GlSourceModules.Intercompany => cmd.EntryKind == JournalEntryKinds.Reversal && cmd.ReversalOfJournalId.HasValue,
+            GlSourceModules.FxRevaluation => normalizedSourceDocType is FxRevaluationService.UndoDocumentType
+                or FxRevaluationService.UndoDayOneDocumentType,
+            _ => false
+        };
         if (dimRefs.Count > 0)
         {
             var dimIds = dimRefs.Select(x => x.Id).Distinct().ToList();
@@ -516,7 +521,7 @@ public static class GlPostingKernel
                 .Where(e => e.TenantId == cmd.TenantId && e.LegalEntityId == cmd.LegalEntityId && dimIds.Contains(e.DimensionValueId))
                 .ToDictionaryAsync(e => e.DimensionValueId, ct);
 
-            var allowInactive = isIntercompanyCorrection || normalizedSourceModule is GlSourceModules.Reversal or GlSourceModules.YearEnd;
+            var allowInactive = usesHistoricalDimensions || normalizedSourceModule is GlSourceModules.Reversal or GlSourceModules.YearEnd;
             foreach (var (dimId, expectedType) in dimRefs)
             {
                 if (!dimById.TryGetValue(dimId, out var dim))
@@ -541,7 +546,7 @@ public static class GlPostingKernel
             }
         }
 
-        if (entityFlags?.RequireDepartmentOnPnl == true && !isIntercompanyCorrection
+        if (entityFlags?.RequireDepartmentOnPnl == true && !usesHistoricalDimensions
             && normalizedSourceModule is not (GlSourceModules.YearEnd or GlSourceModules.Reversal or GlSourceModules.OpeningBalance))
         {
             foreach (var line in cmd.Lines)
