@@ -152,7 +152,7 @@ function InventoryErrorCard({
   );
 }
 
-export function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: string }) {
+function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: string }) {
   const router = useRouter();
   const routerRef = useRef(router);
   const detailReqSeqRef = useRef(0);
