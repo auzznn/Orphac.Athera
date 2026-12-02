@@ -387,6 +387,105 @@ public sealed class S14BillingPostgresTests
         Assert.Equal(633_000m, finalOverview.Stats.OpenReceivablesTotal);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task S38_PG_TaxVersionApprovalAndInvoicePostingSerialize(bool approvalFirst)
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedS14WorldAsync(fx);
+        using var factory = fx.CreateApiFactory();
+        using var maker = await SignInAndGetCsrfAsync(factory, world.SalesOfficerEmail, world.Password);
+        using var checker = await SignInAndGetCsrfAsync(factory, world.FinanceControllerEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(checker, world.Password);
+
+        var root = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}";
+        var date = new DateOnly(2026, 11, 19);
+        var draft = new CreateCustomerInvoiceRequest(world.ApprovedSoId, world.PpnOut11Id, date,
+            date.AddDays(30), null, "race-predecessor", null, [new CreateCustomerInvoiceLineRequest(world.DispatchedShipmentLineId, 1m)]);
+        using var created = await maker.PostAsJsonAsync($"{root}/billing/invoices", draft);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var invoice = (await created.Content.ReadFromJsonAsync<CustomerInvoiceDto>(JsonOptions))!;
+        Assert.Equal(world.PpnOut11Id, invoice.TaxCodeId);
+        using var proposed = await maker.PostAsJsonAsync($"{root}/finance/tax-codes",
+            new CreateTaxCodeRequest("PPN-OUT-11", "Synthetic successor", TaxFamilies.Ppn, TaxDirections.Output,
+                TaxTreatmentClasses.StandardTaxable, 1m, 1, 1, false, false, null, date, null, null));
+        Assert.Equal(HttpStatusCode.Created, proposed.StatusCode);
+        var successor = (await proposed.Content.ReadFromJsonAsync<TaxCodeDto>(JsonOptions))!;
+
+        Task<HttpResponseMessage> Post(Guid invoiceId) => checker.PostAsJsonAsync(
+            $"{root}/billing/invoices/{invoiceId:D}/post", new PostCustomerInvoiceRequest("Race test evidence"));
+        Task<HttpResponseMessage> Approve() => checker.PostAsJsonAsync(
+            $"{root}/finance/tax-codes/{successor.TaxCodeId:D}/decision", new DecideTaxCodeRequest(true, "Synthetic successor"));
+
+        await using var gate = fx.CreateMigratorDbContext();
+        await using var gateTx = await gate.Database.BeginTransactionAsync();
+        var gatePid = await gate.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
+        await TaxVersionResolver.LockEntityAsync(gate, world.EntityA1Id, CancellationToken.None);
+        await using var probe = fx.CreateMigratorDbContext();
+        var first = approvalFirst ? Approve() : Post(invoice.InvoiceId);
+        Task<HttpResponseMessage> second;
+        try
+        {
+            await WaitForWaitersAsync(1);
+            second = approvalFirst ? Post(invoice.InvoiceId) : Approve();
+            await WaitForWaitersAsync(2);
+        }
+        finally
+        {
+            await gateTx.CommitAsync();
+        }
+
+        using var firstResponse = await first;
+        using var secondResponse = await second;
+        Assert.Equal(HttpStatusCode.OK, firstResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, secondResponse.StatusCode);
+        Assert.Contains(approvalFirst ? "billing_tax_version_changed" : "tax_code_rollover_posted_conflict",
+            await secondResponse.Content.ReadAsStringAsync());
+
+        var postedId = invoice.InvoiceId;
+        if (approvalFirst)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await maker.PostAsync($"{root}/billing/invoices/{postedId:D}/cancel", null)).StatusCode);
+            using var refreshed = await maker.PostAsJsonAsync($"{root}/billing/invoices", draft with { IdempotencyKey = "race-successor" });
+            Assert.Equal(HttpStatusCode.Created, refreshed.StatusCode);
+            postedId = (await refreshed.Content.ReadFromJsonAsync<CustomerInvoiceDto>(JsonOptions))!.InvoiceId;
+            using var posted = await Post(postedId);
+            Assert.Equal(HttpStatusCode.OK, posted.StatusCode);
+        }
+
+        var postedInvoice = await probe.CustomerInvoices.SingleAsync(i => i.LegalEntityId == world.EntityA1Id && i.Status == "POSTED");
+        var expectedVersion = approvalFirst ? successor.TaxCodeId : world.PpnOut11Id;
+        Assert.Equal(postedId, postedInvoice.InvoiceId);
+        Assert.Equal(expectedVersion, postedInvoice.TaxCodeId);
+        Assert.Equal(approvalFirst ? 1_500m : 16_500m, postedInvoice.TaxAmount);
+        var line = await probe.CustomerInvoiceLines.SingleAsync(l => l.InvoiceId == postedId);
+        Assert.Equal(expectedVersion, line.TaxCodeId);
+        Assert.Equal(postedInvoice.TaxAmount, line.LineTaxAmount);
+        var taxLine = await probe.JournalLines.SingleAsync(l => l.JournalId == postedInvoice.GlJournalId && l.TaxCodeId != null);
+        Assert.Equal(expectedVersion, taxLine.TaxCodeId);
+        Assert.Equal(postedInvoice.TaxAmount, taxLine.CreditAmount);
+        var predecessor = await probe.TaxCodes.SingleAsync(t => t.TaxCodeId == world.PpnOut11Id);
+        Assert.Equal(approvalFirst ? date : (DateOnly?)null, predecessor.SupersededOn);
+
+        async Task WaitForWaitersAsync(int count)
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            while (await probe.Database.SqlQuery<int>($"""
+                SELECT count(*)::int AS "Value"
+                FROM pg_locks held JOIN pg_locks waiter
+                    ON (held.database, held.classid, held.objid, held.objsubid) =
+                       (waiter.database, waiter.classid, waiter.objid, waiter.objsubid)
+                WHERE held.locktype = 'advisory' AND waiter.locktype = 'advisory'
+                    AND held.pid = {gatePid} AND held.granted AND NOT waiter.granted
+                """).SingleAsync(timeout.Token) < count)
+            {
+                await Task.Delay(20, timeout.Token);
+            }
+        }
+    }
+
     [Fact]
     public async Task S14_API_02_CreditNoteCompensatesGlAndArAndEnforcesPermissionsAndCrossTenantDenial()
     {

@@ -21,6 +21,7 @@
 
 - Focused PostgreSQL integration (S04 tax, S06, S09 operational AP, S12, S14, S19): `Failed: 0, Passed: 32, Skipped: 0`. Covers selection at the cutover, legacy-date selection, pending proposal exclusion, audited supersession, billing's posted version retention, and rejection of a retroactive cutover across a posted invoice.
 - Finance component suite: `Test Files 1 passed (1); Tests 19 passed (19)`. Typecheck, generated API consistency and EF model drift checks exited 0.
+- PostgreSQL race test queues real approval and invoice posting requests on the tax-version lock in both orders: `Failed: 0, Passed: 2, Skipped: 0`. Posting-first pins the predecessor across the invoice, lines and GL and rejects the invalidating approval. Approval-first rejects the stale draft and posts a recreated draft with only the successor.
 
 ### Part (b) — posting evidence snapshots
 
