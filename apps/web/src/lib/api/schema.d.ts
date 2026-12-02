@@ -964,6 +964,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/books": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListAccountingBooks"];
+        put?: never;
+        post: operations["CreateAccountingBook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/books/{bookId}/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListAccountingBookPeriods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/books/{bookId}/periods/{periodId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountingBookPeriodclose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/books/{bookId}/periods/{periodId}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountingBookPeriodreopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/finance/journals": {
         parameters: {
             query?: never;
@@ -4301,6 +4365,48 @@ export interface components {
             notes: null | string;
             lines: components["schemas"]["AcceptReceiptLineRequest"][];
         };
+        AccountingBookDto: {
+            /** Format: uuid */
+            bookId: string;
+            /** Format: uuid */
+            legalEntityId: string;
+            code: string;
+            name: string;
+            kind: string;
+            status: string;
+        };
+        AccountingBookListResponse: {
+            items: components["schemas"]["AccountingBookDto"][];
+        };
+        AccountingBookPeriodDto: {
+            /** Format: uuid */
+            periodId: string;
+            periodCode: string;
+            /** Format: int32 */
+            fiscalYear: number | string;
+            /** Format: int32 */
+            periodNumber: number | string;
+            status: string;
+            /** Format: uuid */
+            closedByUserId: null | string;
+            /** Format: date-time */
+            closedAtUtc: null | string;
+            closeNote: null | string;
+            /** Format: int64 */
+            version: number | string;
+        };
+        AccountingBookPeriodListResponse: {
+            items: components["schemas"]["AccountingBookPeriodDto"][];
+        };
+        AccountingBookPeriodTransitionDto: {
+            /** Format: uuid */
+            bookId: string;
+            /** Format: uuid */
+            periodId: string;
+            status: string;
+            /** Format: int64 */
+            version: number | string;
+        };
         AccountingReportsOverviewResponse: {
             canClosePeriod: boolean;
             canLockOrReopen: boolean;
@@ -4970,6 +5076,9 @@ export interface components {
             /** Format: double */
             glMainOperatingBankNetBalance: number | string;
         };
+        CloseAccountingBookPeriodRequest: {
+            reason: string;
+        };
         CloseChecklistDto: {
             /** Format: uuid */
             periodId: string;
@@ -5282,6 +5391,10 @@ export interface components {
             roundTripInputQuantity: number | string;
             /** Format: date-time */
             capturedAtUtc: string;
+        };
+        CreateAccountingBookRequest: {
+            code: string;
+            name: string;
         };
         CreateAdvanceRequest: {
             /** Format: uuid */
@@ -7802,6 +7915,8 @@ export interface components {
             lines: components["schemas"]["JournalLineDto"][];
             /** Format: int32 */
             auditNumber: null | number | string;
+            /** Format: uuid */
+            accountingBookId?: null | string;
         };
         JournalLineDto: {
             /** Format: uuid */
@@ -7896,6 +8011,8 @@ export interface components {
             postedByUserId: string;
             /** Format: date-time */
             postedAtUtc: string;
+            /** Format: uuid */
+            accountingBookId?: null | string;
         };
         JournalRequest: {
             /** Format: uuid */
@@ -7904,6 +8021,8 @@ export interface components {
             tenantId?: string;
             /** Format: uuid */
             legalEntityId?: string;
+            /** Format: uuid */
+            accountingBookId?: null | string;
             reference?: string;
             kind?: string;
             status?: string;
@@ -7980,6 +8099,8 @@ export interface components {
             canCancel: boolean;
             lines: components["schemas"]["JournalLineDto"][];
             useAdjustmentPeriod: boolean;
+            /** Format: uuid */
+            accountingBookId?: null | string;
         };
         JournalRequestListItemDto: {
             /** Format: uuid */
@@ -8011,6 +8132,8 @@ export interface components {
             postedJournalId: null | string;
             /** Format: uuid */
             autoReversalJournalId: null | string;
+            /** Format: uuid */
+            accountingBookId?: null | string;
         };
         JsonElement: unknown;
         LandedCostBillChoice: {
@@ -10804,6 +10927,8 @@ export interface components {
             autoReverseOn: null | string;
             /** @default false */
             useAdjustmentPeriod: boolean;
+            /** Format: uuid */
+            accountingBookId?: null | string;
         };
         SubmitJournalReversalRequest: {
             /** Format: date */
@@ -15577,10 +15702,143 @@ export interface operations {
             };
         };
     };
+    ListAccountingBooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingBookListResponse"];
+                };
+            };
+        };
+    };
+    CreateAccountingBook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAccountingBookRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingBookDto"];
+                };
+            };
+        };
+    };
+    ListAccountingBookPeriods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                bookId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingBookPeriodListResponse"];
+                };
+            };
+        };
+    };
+    AccountingBookPeriodclose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                bookId: string;
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseAccountingBookPeriodRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingBookPeriodTransitionDto"];
+                };
+            };
+        };
+    };
+    AccountingBookPeriodreopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                bookId: string;
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseAccountingBookPeriodRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingBookPeriodTransitionDto"];
+                };
+            };
+        };
+    };
     ListJournals: {
         parameters: {
             query?: {
                 periodId?: string;
+                bookId?: string;
                 entryKind?: string;
                 q?: string;
                 page?: number | string;
@@ -15688,6 +15946,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: string;
+                bookId?: string;
                 page?: number | string;
                 pageSize?: number | string;
             };

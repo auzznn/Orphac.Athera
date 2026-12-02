@@ -57,7 +57,7 @@ public static class StandardCostCloseReview
 
     public static Task<List<StandardCostVarianceLine>> ListAsync(AtheraDbContext db, FinancialPeriod period, CancellationToken ct) =>
         (from line in db.JournalLines.AsNoTracking()
-         join journal in db.JournalEntries.AsNoTracking() on new { line.TenantId, line.LegalEntityId, line.JournalId }
+         join journal in db.JournalEntries.AsNoTracking().Where(j => j.AccountingBookId == null) on new { line.TenantId, line.LegalEntityId, line.JournalId }
             equals new { journal.TenantId, journal.LegalEntityId, journal.JournalId }
          join item in db.Items.AsNoTracking() on new { line.TenantId, line.ItemId }
             equals new { item.TenantId, ItemId = (Guid?)item.ItemId }

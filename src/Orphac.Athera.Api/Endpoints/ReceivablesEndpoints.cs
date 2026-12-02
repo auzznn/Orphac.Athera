@@ -117,6 +117,7 @@ public static class ReceivablesEndpoints
                             where jl.TenantId == tenantId
                                 && jl.LegalEntityId == entityId
                                 && jl.AccountId == arMapping.AccountId
+                                && je.AccountingBookId == null
                             select new { jl.DebitAmount, jl.CreditAmount })
                             .ToListAsync(innerCt);
 

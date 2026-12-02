@@ -97,7 +97,7 @@ public static class BudgetService
 
         var actualTotals = await (
             from jl in db.JournalLines.AsNoTracking()
-            join je in db.JournalEntries.AsNoTracking() on new { jl.TenantId, jl.LegalEntityId, jl.JournalId } equals new { je.TenantId, je.LegalEntityId, je.JournalId }
+            join je in db.JournalEntries.AsNoTracking().Where(j => j.AccountingBookId == null) on new { jl.TenantId, jl.LegalEntityId, jl.JournalId } equals new { je.TenantId, je.LegalEntityId, je.JournalId }
             join p in db.FinancialPeriods.AsNoTracking() on new { je.TenantId, je.LegalEntityId, je.PeriodId } equals new { p.TenantId, p.LegalEntityId, p.PeriodId }
             where jl.TenantId == tenantId && jl.LegalEntityId == entityId
                 && je.SourceModule != GlSourceModules.YearEnd

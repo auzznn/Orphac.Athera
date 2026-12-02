@@ -50,7 +50,7 @@ public sealed partial class RecognitionService(AtheraDbContext db, Guid tenant, 
     private IQueryable<ScheduleRelease> Releases => db.Set<ScheduleRelease>().AsNoTracking()
         .Where(x => x.TenantId == tenant && x.LegalEntityId == entity);
     private IQueryable<JournalEntry> Journals => db.JournalEntries.AsNoTracking()
-        .Where(x => x.TenantId == tenant && x.LegalEntityId == entity);
+        .Where(x => x.TenantId == tenant && x.LegalEntityId == entity && x.AccountingBookId == null);
     private IQueryable<JournalLine> JournalLines => db.JournalLines.AsNoTracking()
         .Where(x => x.TenantId == tenant && x.LegalEntityId == entity);
 

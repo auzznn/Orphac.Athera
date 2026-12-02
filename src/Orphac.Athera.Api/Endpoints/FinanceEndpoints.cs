@@ -21,6 +21,7 @@ public static class FinanceEndpoints
         MapFiscalYearRoutes(app);
         MapAccountMappingRoutes(app);
         MapTaxRoutes(app);
+        MapAccountingBookRoutes(app);
         MapJournalRoutes(app);
         return app;
     }
@@ -1125,6 +1126,7 @@ public static class FinanceEndpoints
             Guid tenantId,
             Guid entityId,
             [FromQuery] Guid? periodId,
+            [FromQuery] Guid? bookId,
             [FromQuery] string? entryKind,
             [FromQuery] string? q,
             [FromQuery] int? page,
@@ -1151,7 +1153,7 @@ public static class FinanceEndpoints
 
                     var query = db.JournalEntries
                         .AsNoTracking()
-                        .Where(j => j.TenantId == tenantId && j.LegalEntityId == entityId);
+                        .Where(j => j.TenantId == tenantId && j.LegalEntityId == entityId && j.AccountingBookId == bookId);
 
                     if (periodId is { } pid && pid != Guid.Empty)
                     {
@@ -1214,7 +1216,8 @@ public static class FinanceEndpoints
                         j.TotalCredit,
                         j.LineCount,
                         j.PostedByUserId,
-                        j.PostedAtUtc)).ToList();
+                        j.PostedAtUtc,
+                        j.AccountingBookId)).ToList();
 
                     return Results.Ok(new PagedJournalsResponse(dtos, totalCount, normalizedPage, normalizedSize));
                 },
@@ -1297,7 +1300,8 @@ public static class FinanceEndpoints
                                 .ToList(),
                             actorUserId,
                             scope.EvaluatedAtUtc,
-                            request.UseAdjustmentPeriod),
+                            request.UseAdjustmentPeriod,
+                            request.AccountingBookId),
                         innerCt);
 
                     if (!outcome.Succeeded || outcome.Request is null)
@@ -1380,6 +1384,7 @@ public static class FinanceEndpoints
             Guid tenantId,
             Guid entityId,
             [FromQuery] string? status,
+            [FromQuery] Guid? bookId,
             [FromQuery] int? page,
             [FromQuery] int? pageSize,
             UserManager<ApplicationUser> userManager,
@@ -1408,7 +1413,7 @@ public static class FinanceEndpoints
                                     on r.DecidedByUserId equals decUser.UserId
                                     into decUserJoin
                                 from decUser in decUserJoin.DefaultIfEmpty()
-                                where r.TenantId == tenantId && r.LegalEntityId == entityId
+                                where r.TenantId == tenantId && r.LegalEntityId == entityId && r.AccountingBookId == bookId
                                 select new { r, reqUser, decUser };
 
                     if (!string.IsNullOrWhiteSpace(statusFilter))
@@ -1442,7 +1447,8 @@ public static class FinanceEndpoints
                         x.decUser != null ? x.decUser.DisplayName : null,
                         x.r.DecidedAtUtc,
                         x.r.PostedJournalId,
-                        x.r.AutoReversalJournalId)).ToList();
+                        x.r.AutoReversalJournalId,
+                        x.r.AccountingBookId)).ToList();
 
                     return Results.Ok(new PagedJournalRequestsResponse(items, totalCount, normalizedPage, normalizedSize));
                 },
@@ -1600,6 +1606,92 @@ public static class FinanceEndpoints
         .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
     }
 
+    private static void MapAccountingBookRoutes(IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/books", async (
+            Guid tenantId, Guid entityId, UserManager<ApplicationUser> users, TenantScopeExecutor executor,
+            AtheraDbContext db, HttpContext http, CancellationToken ct) =>
+            await ExecuteFinanceScopeAsync(tenantId, entityId,
+                [PermissionCodes.FinanceRead, PermissionCodes.FinanceConfigManage, PermissionCodes.FinanceJournalPost,
+                    PermissionCodes.FinanceJournalApprove, PermissionCodes.FinancePeriodApprove],
+                users, executor, http, async (_, _, inner) =>
+                {
+                    var books = await db.AccountingBooks.AsNoTracking()
+                        .Where(b => b.TenantId == tenantId && b.LegalEntityId == entityId)
+                        .OrderBy(b => b.Code).ToListAsync(inner);
+                    return Results.Ok(new AccountingBookListResponse(books.Select(b =>
+                        new AccountingBookDto(b.BookId, b.LegalEntityId, b.Code, b.Name, b.Kind, b.Status)).ToList()));
+                }, ct)).RequireAuthorization().WithName("ListAccountingBooks")
+            .Produces<AccountingBookListResponse>();
+
+        app.MapPost("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/books", async (
+            Guid tenantId, Guid entityId, CreateAccountingBookRequest input, UserManager<ApplicationUser> users,
+            TenantScopeExecutor executor, AtheraDbContext db, HttpContext http, CancellationToken ct) =>
+            await ExecuteFinanceScopeAsync(tenantId, entityId, [PermissionCodes.FinanceConfigManage],
+                users, executor, http, async (_, actor, inner) =>
+                {
+                    try
+                    {
+                        var book = AccountingBook.Create(Guid.NewGuid(), tenantId, entityId, input.Code, input.Name, actor, DateTimeOffset.UtcNow);
+                        if (await db.AccountingBooks.AnyAsync(b => b.TenantId == tenantId && b.LegalEntityId == entityId && b.Code == book.Code, inner))
+                            return EndpointSupport.Conflict(http, "accounting_book_code_conflict", "An accounting book with this code already exists.");
+                        db.AccountingBooks.Add(book);
+                        await db.SaveChangesAsync(inner);
+                        return Results.Created($"/api/workspaces/{tenantId:D}/entities/{entityId:D}/finance/books/{book.BookId:D}",
+                            new AccountingBookDto(book.BookId, entityId, book.Code, book.Name, book.Kind, book.Status));
+                    }
+                    catch (ArgumentException ex) { return MapDomainError(http, ex, "accounting_book_validation_failed"); }
+                }, ct)).RequireAuthorization().WithName("CreateAccountingBook")
+            .Produces<AccountingBookDto>(StatusCodes.Status201Created);
+
+        app.MapGet("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/books/{bookId:guid}/periods", async (
+            Guid tenantId, Guid entityId, Guid bookId, UserManager<ApplicationUser> users, TenantScopeExecutor executor,
+            AtheraDbContext db, HttpContext http, CancellationToken ct) =>
+            await ExecuteFinanceScopeAsync(tenantId, entityId,
+                [PermissionCodes.FinanceRead, PermissionCodes.FinanceConfigManage, PermissionCodes.FinanceJournalPost,
+                    PermissionCodes.FinanceJournalApprove, PermissionCodes.FinancePeriodApprove],
+                users, executor, http, async (_, _, inner) =>
+                {
+                    var rows = await (from bp in db.AccountingBookPeriods.AsNoTracking()
+                                      join p in db.FinancialPeriods.AsNoTracking() on new { bp.TenantId, bp.LegalEntityId, bp.PeriodId } equals new { p.TenantId, p.LegalEntityId, p.PeriodId }
+                                      where bp.TenantId == tenantId && bp.LegalEntityId == entityId && bp.BookId == bookId
+                                      orderby p.FiscalYear, p.PeriodNumber
+                                      select new AccountingBookPeriodDto(p.PeriodId, p.PeriodCode, p.FiscalYear, p.PeriodNumber, bp.Status, bp.ClosedByUserId, bp.ClosedAtUtc, bp.CloseNote, bp.Version)).ToListAsync(inner);
+                    return Results.Ok(new AccountingBookPeriodListResponse(rows));
+                }, ct)).RequireAuthorization().WithName("ListAccountingBookPeriods")
+            .Produces<AccountingBookPeriodListResponse>();
+
+        foreach (var action in new[] { "close", "reopen" })
+        {
+            app.MapPost($"/api/workspaces/{{tenantId:guid}}/entities/{{entityId:guid}}/finance/books/{{bookId:guid}}/periods/{{periodId:guid}}/{action}", async (
+                Guid tenantId, Guid entityId, Guid bookId, Guid periodId, CloseAccountingBookPeriodRequest input,
+                UserManager<ApplicationUser> users, TenantScopeExecutor executor, AtheraDbContext db, HttpContext http, CancellationToken ct) =>
+                await ExecuteFinanceScopeAsync(tenantId, entityId, [PermissionCodes.FinancePeriodApprove],
+                    users, executor, http, async (scope, actor, inner) =>
+                    {
+                        try
+                        {
+                            var row = await AccountingBookPeriod.LockAsync(db, tenantId, entityId, bookId, periodId, inner);
+                            if (row is null) return EndpointSupport.NotFound(http, "accounting_book_period_not_found", "Book period was not found.");
+                            if (action == "close") row.Close(actor, input.Reason, scope.EvaluatedAtUtc);
+                            else row.Reopen(input.Reason);
+                            var eventAction = action == "close" ? "CLOSED" : "REOPENED";
+                            EndpointSupport.RecordAuditAndOutbox(db, tenantId, entityId, actor,
+                                $"ACCOUNTING_BOOK_PERIOD_{eventAction}", "ACCOUNTING_BOOK_PERIOD", $"{bookId:D}/{periodId:D}",
+                                $"Adjustment-book period {eventAction.ToLowerInvariant()}: {row.CloseNote}",
+                                $"finance.accounting_book_period.{eventAction.ToLowerInvariant()}.v1",
+                                $"gl:book-period:{bookId:D}:{periodId:D}:{row.Version}",
+                                new { row.BookId, row.PeriodId, row.Status, row.Version, Reason = row.CloseNote }, scope.EvaluatedAtUtc);
+                            await db.SaveChangesAsync(inner);
+                            return Results.Ok(new AccountingBookPeriodTransitionDto(row.BookId, row.PeriodId, row.Status, row.Version));
+                        }
+                        catch (InvalidOperationException ex) { return MapDomainError(http, ex, "accounting_book_period_invalid", StatusCodes.Status409Conflict); }
+                        catch (ArgumentException ex) { return MapDomainError(http, ex, "accounting_book_period_validation_failed"); }
+                    }, ct)).RequireAuthorization().RequireRecentAuth().WithName($"AccountingBookPeriod{action}")
+                .Produces<AccountingBookPeriodTransitionDto>();
+        }
+    }
+
     private static async Task<JournalRequestDetailDto> BuildJournalRequestDetailDtoAsync(
         AtheraDbContext db,
         JournalRequest request,
@@ -1699,7 +1791,8 @@ public static class FinanceEndpoints
                 && effectivePermissions.Contains(PermissionCodes.FinanceJournalApprove, StringComparer.Ordinal),
             request.Status == JournalRequestStatuses.Pending && actorUserId == request.RequestedByUserId,
             lineDtos,
-            request.UseAdjustmentPeriod);
+            request.UseAdjustmentPeriod,
+            request.AccountingBookId);
     }
 
     private static async Task<IResult> ExecuteMutatingFinanceScopeAsync(
@@ -1951,7 +2044,8 @@ public static class FinanceEndpoints
             await db.JournalAuditNumbers.AsNoTracking()
                 .Where(a => a.TenantId == tenantId && a.LegalEntityId == entityId && a.JournalId == entry.JournalId)
                 .Select(a => (int?)a.AuditNumber)
-                .SingleOrDefaultAsync(ct));
+                .SingleOrDefaultAsync(ct),
+            entry.AccountingBookId);
     }
 
     private static GlAccountDto ToAccountDto(GlAccount a) =>

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { financialPeriodRow } from "./financial-period";
 
 const tenant = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01";
 const entity = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101";
@@ -21,6 +22,14 @@ async function signIn(page: Page, email: string) {
 test("S36 previews, prepares and independently publishes reconciled group statements", async ({ page, browser }) => {
   test.setTimeout(90_000);
   await signIn(page, "budi.santoso@demo.athera.local");
+  await page.getByRole("tab", { name: /Periode Fiskal & Pajak|Periods & Tax Rules/ }).click();
+  const october = financialPeriodRow(page, "2026-10");
+  await expect(october).toBeVisible();
+  const close = october.getByRole("button", { name: /^Tutup Periode$|^Close Period$/ });
+  if (await close.isVisible()) await close.click();
+  await expect(october).toContainText(/Ditutup|Closed|Terkunci|Locked/);
+  await page.getByRole("tab", { name: /^Konsolidasi$|^Consolidation$/ }).click();
+  await page.getByLabel(/Consolidation month|Bulan konsolidasi/).fill("2026-10");
   await page.getByRole("button", { name: /Preview consolidation|Pratinjau konsolidasi/ }).click();
   await expect(page.getByRole("heading", { name: /Consolidated statements|Laporan konsolidasian/ })).toBeVisible();
   await page.getByRole("button", { name: /Prepare package|Siapkan paket/ }).click();

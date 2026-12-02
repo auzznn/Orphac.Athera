@@ -208,7 +208,7 @@ public static class AccountingReportsService
         var projectionRows = hasDimensionFilter
             ? await (
                 from jl in db.JournalLines.AsNoTracking()
-                join je in db.JournalEntries.AsNoTracking()
+                join je in db.JournalEntries.AsNoTracking().Where(j => j.AccountingBookId == null)
                     on new { jl.TenantId, jl.LegalEntityId, jl.JournalId } equals new { je.TenantId, je.LegalEntityId, je.JournalId }
                 join p in db.FinancialPeriods.AsNoTracking()
                     on new { je.TenantId, je.LegalEntityId, je.PeriodId } equals new { p.TenantId, p.LegalEntityId, p.PeriodId }
@@ -314,7 +314,7 @@ public static class AccountingReportsService
         // 5-Control Reconciliations (historical GL carrying balances excluding period-end FX revaluation adjustments which auto-reverse on Day 1 per OD-18)
         var allGlTotals = await (
             from jl in db.JournalLines.AsNoTracking()
-            join je in db.JournalEntries.AsNoTracking()
+            join je in db.JournalEntries.AsNoTracking().Where(j => j.AccountingBookId == null)
                 on new { jl.TenantId, jl.LegalEntityId, jl.JournalId } equals new { je.TenantId, je.LegalEntityId, je.JournalId }
             where jl.TenantId == tenantId && jl.LegalEntityId == legalEntityId
                 && je.SourceModule != GlSourceModules.FxRevaluation
@@ -451,7 +451,7 @@ public static class AccountingReportsService
 
             var rawPnlLines = await (
                 from jl in db.JournalLines.AsNoTracking()
-                join je in db.JournalEntries.AsNoTracking()
+                join je in db.JournalEntries.AsNoTracking().Where(j => j.AccountingBookId == null)
                     on new { jl.TenantId, jl.LegalEntityId, jl.JournalId } equals new { je.TenantId, je.LegalEntityId, je.JournalId }
                 join p in db.FinancialPeriods.AsNoTracking()
                     on new { je.TenantId, je.LegalEntityId, je.PeriodId } equals new { p.TenantId, p.LegalEntityId, p.PeriodId }
@@ -547,7 +547,7 @@ public static class AccountingReportsService
 
         var query =
             from jl in db.JournalLines.AsNoTracking()
-            join je in db.JournalEntries.AsNoTracking()
+            join je in db.JournalEntries.AsNoTracking().Where(j => j.AccountingBookId == null)
                 on new { jl.TenantId, jl.LegalEntityId, jl.JournalId } equals new { je.TenantId, je.LegalEntityId, je.JournalId }
             where jl.TenantId == tenantId
                 && jl.LegalEntityId == legalEntityId

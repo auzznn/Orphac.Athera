@@ -134,7 +134,7 @@ public sealed class ConsolidationService(AtheraDbContext db, TenantScopeExecutor
                 && m.PurposeCode == GlMappingPurposes.RetainedEarnings)
             .ToDictionaryAsync(m => m.LegalEntityId, m => (Guid?)m.AccountId, ct);
         var posted =
-            from j in db.JournalEntries.AsNoTracking()
+            from j in db.JournalEntries.AsNoTracking().Where(j => j.AccountingBookId == null)
             join p in db.FinancialPeriods.AsNoTracking() on new { j.TenantId, j.LegalEntityId, j.PeriodId } equals new { p.TenantId, p.LegalEntityId, p.PeriodId }
             join l in db.JournalLines.AsNoTracking() on new { j.TenantId, j.LegalEntityId, j.JournalId } equals new { l.TenantId, l.LegalEntityId, l.JournalId }
             where j.TenantId == Tenant && ids.Contains(j.LegalEntityId) && p.EndDate <= month.EndDate

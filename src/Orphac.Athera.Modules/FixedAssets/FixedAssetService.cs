@@ -48,7 +48,7 @@ public sealed partial class FixedAssetService(
     private IQueryable<FixedAssetFiscalRow> FiscalRows => db.Set<FixedAssetFiscalRow>()
         .Where(x => x.TenantId == tenantId && x.LegalEntityId == entityId);
     private IQueryable<JournalEntry> Journals => db.JournalEntries.AsNoTracking()
-        .Where(x => x.TenantId == tenantId && x.LegalEntityId == entityId);
+        .Where(x => x.TenantId == tenantId && x.LegalEntityId == entityId && x.AccountingBookId == null);
 
     public Task<List<FixedAssetClass>> ListClassesAsync(CancellationToken ct) =>
         Classes.AsNoTracking().OrderBy(x => x.Code).ToListAsync(ct);

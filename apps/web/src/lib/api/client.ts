@@ -77,6 +77,9 @@ export type CreateFinancialPeriodRequest = components["schemas"]["CreateFinancia
 export type CloseFinancialPeriodRequest = components["schemas"]["CloseFinancialPeriodRequest"];
 export type FiscalYearDto = components["schemas"]["FiscalYearDto"];
 export type FiscalYearListResponse = components["schemas"]["FiscalYearListResponse"];
+export type AccountingBookDto = components["schemas"]["AccountingBookDto"];
+export type AccountingBookPeriodDto = components["schemas"]["AccountingBookPeriodDto"];
+export type CreateAccountingBookRequest = components["schemas"]["CreateAccountingBookRequest"];
 export type AccountMappingDto = components["schemas"]["AccountMappingDto"];
 export type AccountMappingListResponse = components["schemas"]["AccountMappingListResponse"];
 export type UpsertAccountMappingRequest = components["schemas"]["UpsertAccountMappingRequest"];
@@ -1391,6 +1394,7 @@ export async function fetchJournals(
   tenantId: string,
   entityId: string,
   filters?: {
+    bookId?: string;
     periodId?: string;
     entryKind?: string;
     q?: string;
@@ -1404,6 +1408,7 @@ export async function fetchJournals(
       params: {
         path: { tenantId, entityId },
         query: {
+          bookId: filters?.bookId,
           periodId: filters?.periodId || undefined,
           entryKind: filters?.entryKind || undefined,
           q: filters?.q || undefined,
@@ -1485,6 +1490,7 @@ export async function listJournalRequests(
   tenantId: string,
   entityId: string,
   filters?: {
+    bookId?: string;
     status?: string;
     page?: number;
     pageSize?: number;
@@ -1496,6 +1502,7 @@ export async function listJournalRequests(
       params: {
         path: { tenantId, entityId },
         query: {
+          bookId: filters?.bookId,
           status: filters?.status || undefined,
           page: filters?.page ?? 1,
           pageSize: filters?.pageSize ?? 25,
@@ -4325,6 +4332,38 @@ export type ConsolidationPackageDto = components["schemas"]["ConsolidationPackag
 export type ConsolidationReportDto = components["schemas"]["ConsolidationReport"];
 export type ConsolidationWorkspaceDto = components["schemas"]["ConsolidationWorkspace"];
 export type ConsolidationRegisterDto = components["schemas"]["ConsolidationRegister"];
+
+export function accountingBookApi(tenantId: string, entityId: string) {
+  const path = { tenantId, entityId };
+  function read<T>(result: { data?: T; error?: unknown; response: Response }): T {
+    if (result.error || !result.data) {
+      handleCsrfFailure(result.response.status);
+      throw extractProblemError(result.error, result.response.status);
+    }
+    return result.data;
+  }
+  return {
+    async list() {
+      return read(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/books",
+        { params: { path }, cache: "no-store" }));
+    },
+    async periods(bookId: string) {
+      return read(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/books/{bookId}/periods",
+        { params: { path: { ...path, bookId } }, cache: "no-store" }));
+    },
+    async create(body: CreateAccountingBookRequest) {
+      return read(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/books",
+        { params: { path }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body }));
+    },
+    async transition(bookId: string, periodId: string, action: "close" | "reopen", reason: string) {
+      const route = action === "close"
+        ? "/api/workspaces/{tenantId}/entities/{entityId}/finance/books/{bookId}/periods/{periodId}/close"
+        : "/api/workspaces/{tenantId}/entities/{entityId}/finance/books/{bookId}/periods/{periodId}/reopen";
+      return read(await rawClient.POST(route,
+        { params: { path: { ...path, bookId, periodId } }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body: { reason } }));
+    },
+  };
+}
 
 export function consolidationApi(tenantId: string, entityId: string) {
   const path = { tenantId, entityId };

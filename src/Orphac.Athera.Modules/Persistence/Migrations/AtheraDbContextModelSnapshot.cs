@@ -5654,6 +5654,122 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.ToTable("account_mappings", "gl");
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.AccountingBook", b =>
+                {
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("book_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("BookId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("accounting_books", "gl", t =>
+                        {
+                            t.HasCheckConstraint("ck_gl_accounting_books_kind", "kind = 'ADJUSTMENT'");
+
+                            t.HasCheckConstraint("ck_gl_accounting_books_status", "status = 'ACTIVE'");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.AccountingBookPeriod", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("book_id");
+
+                    b.Property<Guid>("PeriodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("period_id");
+
+                    b.Property<string>("CloseNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("close_note");
+
+                    b.Property<DateTimeOffset?>("ClosedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at_utc");
+
+                    b.Property<Guid?>("ClosedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closed_by_user_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("TenantId", "LegalEntityId", "BookId", "PeriodId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "PeriodId");
+
+                    b.ToTable("accounting_book_periods", "gl", t =>
+                        {
+                            t.HasCheckConstraint("ck_gl_accounting_book_periods_status", "status IN ('OPEN', 'CLOSED')");
+                        });
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.AllocationRun", b =>
                 {
                     b.Property<Guid>("RunId")
@@ -7076,6 +7192,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("journal_id");
 
+                    b.Property<Guid?>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
                         .HasColumnType("char(3)")
@@ -7178,6 +7298,8 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnName("transaction_currency_code");
 
                     b.HasKey("JournalId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "AccountingBookId");
 
                     b.HasIndex("TenantId", "LegalEntityId", "JournalNumber")
                         .IsUnique();
@@ -7332,6 +7454,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("journal_request_id");
 
+                    b.Property<Guid?>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
                     b.Property<Guid?>("AutoReversalJournalId")
                         .HasColumnType("uuid")
                         .HasColumnName("auto_reversal_journal_id");
@@ -7439,6 +7565,8 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_journal_requests_posted_journal")
                         .HasFilter("posted_journal_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "AccountingBookId");
 
                     b.HasIndex("TenantId", "LegalEntityId", "AutoReversalJournalId");
 
@@ -16790,6 +16918,33 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.AccountingBook", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.AccountingBookPeriod", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.AccountingBook", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "BookId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.FinancialPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "PeriodId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "PeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.AllocationScheduleTarget", b =>
                 {
                     b.HasOne("Orphac.Athera.Modules.GeneralLedger.AllocationSchedule", null)
@@ -17046,6 +17201,12 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.JournalEntry", b =>
                 {
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.AccountingBook", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "AccountingBookId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "BookId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Orphac.Athera.Modules.GeneralLedger.FinancialPeriod", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId", "PeriodId")
@@ -17103,6 +17264,12 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "LegalEntityId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.AccountingBook", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "AccountingBookId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "BookId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
                         .WithMany()

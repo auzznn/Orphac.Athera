@@ -64,7 +64,7 @@ public static class PeriodCloseChecklistService
     public static async Task<bool> ProjectionMatchesAsync(AtheraDbContext db, Guid tenantId, Guid legalEntityId, Guid periodId, CancellationToken ct)
     {
         var lineTotals = await db.JournalLines.AsNoTracking()
-            .Join(db.JournalEntries.AsNoTracking(),
+            .Join(db.JournalEntries.AsNoTracking().Where(j => j.AccountingBookId == null),
                 l => new { l.TenantId, l.LegalEntityId, l.JournalId },
                 j => new { j.TenantId, j.LegalEntityId, j.JournalId },
                 (l, j) => new { l, j })
@@ -208,6 +208,7 @@ public static class PeriodCloseChecklistService
             .Where(a => a.TenantId == period.TenantId && a.LegalEntityId == period.LegalEntityId);
         var pending = await db.JournalEntries.AsNoTracking()
             .Where(j => j.TenantId == period.TenantId && j.LegalEntityId == period.LegalEntityId && j.PeriodId == period.PeriodId
+                && j.AccountingBookId == null
                 && !numbered.Any(a => a.JournalId == j.JournalId))
             .OrderBy(j => j.PostedAtUtc).ThenBy(j => j.JournalNumber)
             .Select(j => j.JournalId)

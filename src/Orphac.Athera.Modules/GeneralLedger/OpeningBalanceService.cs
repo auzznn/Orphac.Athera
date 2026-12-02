@@ -522,6 +522,7 @@ public static class OpeningBalanceService
 
         var hasOperational = await db.JournalEntries.AnyAsync(
             j => j.TenantId == tenantId && j.LegalEntityId == entityId && j.PeriodId == period.PeriodId
+                && j.AccountingBookId == null
                 && j.SourceModule != GlSourceModules.OpeningBalance
                 && !(j.SourceModule == GlSourceModules.Reversal && db.JournalEntries.Any(o => o.JournalId == j.ReversalOfJournalId && o.SourceModule == GlSourceModules.OpeningBalance)),
             ct);

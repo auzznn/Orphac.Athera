@@ -152,7 +152,7 @@ public static class RecurringAllocationStatisticalService
 
         var sourceNetDebit = await (
             from jl in db.JournalLines.AsNoTracking()
-            join je in db.JournalEntries.AsNoTracking() on new { jl.TenantId, jl.LegalEntityId, jl.JournalId } equals new { je.TenantId, je.LegalEntityId, je.JournalId }
+            join je in db.JournalEntries.AsNoTracking().Where(j => j.AccountingBookId == null) on new { jl.TenantId, jl.LegalEntityId, jl.JournalId } equals new { je.TenantId, je.LegalEntityId, je.JournalId }
             where jl.TenantId == tenantId && jl.LegalEntityId == entityId && je.PeriodId == periodId
                 && je.SourceModule != GlSourceModules.YearEnd
                 && jl.AccountId == schedule.SourceAccountId

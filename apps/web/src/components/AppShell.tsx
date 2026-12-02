@@ -557,6 +557,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         (permissionSet.has("finance.read") ||
           permissionSet.has("finance.config.manage") ||
           permissionSet.has("finance.journal.post") ||
+          permissionSet.has("finance.journal.approve") ||
           permissionSet.has("finance.period.approve"))
           ? `${baseEntityPath}/finance`
           : null,
@@ -564,6 +565,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         permissionSet.has("finance.read") ||
         permissionSet.has("finance.config.manage") ||
         permissionSet.has("finance.journal.post") ||
+        permissionSet.has("finance.journal.approve") ||
         permissionSet.has("finance.period.approve"),
       active: pathname.endsWith("/finance"),
     },

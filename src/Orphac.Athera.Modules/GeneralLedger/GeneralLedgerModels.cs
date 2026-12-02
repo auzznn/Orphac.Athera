@@ -918,6 +918,7 @@ public sealed class JournalEntry
     public Guid JournalId { get; private set; }
     public Guid TenantId { get; private set; }
     public Guid LegalEntityId { get; private set; }
+    public Guid? AccountingBookId { get; private set; }
     public Guid PeriodId { get; private set; }
     public string JournalNumber { get; private set; } = string.Empty;
     public string EntryKind { get; private set; } = JournalEntryKinds.Standard;
@@ -961,7 +962,8 @@ public sealed class JournalEntry
         Guid postedByUserId,
         DateTimeOffset postedAtUtc,
         string? transactionCurrencyCode = null,
-        decimal? exchangeRate = null)
+        decimal? exchangeRate = null,
+        Guid? accountingBookId = null)
     {
         GuardValidation.RequireNonEmptyGuid(journalId, nameof(journalId));
         GuardValidation.RequireNonEmptyGuid(tenantId, nameof(tenantId));
@@ -1089,6 +1091,7 @@ public sealed class JournalEntry
             JournalId = journalId,
             TenantId = tenantId,
             LegalEntityId = legalEntityId,
+            AccountingBookId = accountingBookId,
             PeriodId = periodId,
             JournalNumber = GuardValidation.RequireMasterCode(journalNumber, nameof(journalNumber), 2, 40),
             EntryKind = normalizedKind,
