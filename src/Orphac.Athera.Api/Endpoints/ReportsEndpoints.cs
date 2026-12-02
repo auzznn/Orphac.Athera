@@ -41,6 +41,7 @@ public static partial class ReportsEndpoints
         MapFixedAssetEndpoints(app);
         MapRecognitionEndpoints(app);
         MapIntercompanyEndpoints(app);
+        MapConsolidationEndpoints(app);
         var group = app.MapGroup("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/reports")
             .RequireAuthorization();
 

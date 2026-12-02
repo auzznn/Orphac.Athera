@@ -32,6 +32,7 @@ const mockUser: CurrentUserResponse = {
 };
 
 let currentPermissions = ["workspace.view", "finance.read", "finance.config.manage", "finance.journal.post"];
+const fetchAccountsMock = vi.fn(async () => accountsPayload);
 
 const mockRouter = { replace: vi.fn(), refresh: vi.fn(), push: vi.fn() };
 const mockParams = { tenantId: TENANT_ID, entityId: ENTITY_ID };
@@ -344,7 +345,7 @@ vi.mock("@/lib/api/client", async () => {
   return {
     ...actual,
     fetchEntityWorkspaceDetail: () => fetchDetailMock(),
-    fetchGlAccounts: async () => accountsPayload,
+    fetchGlAccounts: () => fetchAccountsMock(),
     fetchFinancialPeriods: async () => periodsPayload,
     fetchFiscalYears: fetchFiscalYearsMock,
     closeFiscalYear: closeFiscalYearMock,
@@ -367,6 +368,7 @@ async function pageSubmitBalancedRequest() {
 
 describe("S04 Finance & GL UI", () => {
   beforeEach(() => {
+    fetchAccountsMock.mockReset().mockResolvedValue(accountsPayload);
     submitJournalRequestMock.mockReset();
     submitJournalRequestMock.mockResolvedValue(journalRequestDetailPayload);
     getJournalRequestMock.mockReset();
@@ -376,6 +378,15 @@ describe("S04 Finance & GL UI", () => {
     fetchFiscalYearsMock.mockReset();
     fetchFiscalYearsMock.mockResolvedValue(fiscalYearsPayload);
     closeFiscalYearMock.mockReset();
+  });
+
+  it("opens consolidation review for a period approver without loading finance registers", async () => {
+    currentPermissions = ["workspace.view", "finance.period.approve"];
+    fetchAccountsMock.mockRejectedValueOnce({ status: 403 });
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    expect(await screen.findByRole("button", { name: /Review package|Tinjau paket/ })).toBeInTheDocument();
+    expect(fetchAccountsMock).not.toHaveBeenCalled();
+    expect(fetchJournalsMock).not.toHaveBeenCalled();
   });
 
   it("tracks live balanced/unbalanced variance cleanly and supports CoA & Tax tabs", async () => {

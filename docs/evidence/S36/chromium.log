@@ -1,0 +1,27 @@
+
+> @orphac-athera/web@0.1.0 e2e:fresh
+> ../../scripts/dev/e2e-fresh-db.sh s36-consolidation.spec.ts
+
+Certificate already exists at /home/ubuntu/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261202094316_92764
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (16ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test s36-consolidation.spec.ts
+
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/s36-consolidation.spec.ts:21:1 › S36 previews, prepares and independently publishes reconciled group statements (8.0s)
+
+  1 passed (18.5s)

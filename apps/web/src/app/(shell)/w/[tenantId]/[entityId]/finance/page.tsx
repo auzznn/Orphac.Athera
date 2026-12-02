@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RecognitionPanel } from "@/components/recognition/RecognitionPanel";
 import { IntercompanyPanel } from "@/components/IntercompanyPanel";
+import { ConsolidationPanel } from "@/components/ConsolidationPanel";
 import { FixedAssetsPanel } from "@/components/fixed-assets/FixedAssetsPanel";
 import { CurrencyRatesPanel } from "@/components/CurrencyRatesPanel";
 import { StandardCostPanel } from "@/components/inventory/StandardCostPanel";
@@ -75,7 +76,9 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { useSessionUser } from "@/components/AppShell";
 import { formatIdr, formatJakartaDateTime } from "@/lib/i18n/messages";
 
-type FinanceTab = "journals" | "coa" | "tax" | "opening" | "costing" | "fixed-assets" | "recognition" | "intercompany";
+type FinanceTab = "journals" | "coa" | "tax" | "opening" | "costing" | "fixed-assets" | "recognition" | "intercompany" | "consolidation";
+const canLoadFinanceDataForPermissions = (permissions: string[]) =>
+  permissions.some((p) => ["finance.read", "finance.config.manage", "finance.journal.post"].includes(p));
 
 interface DraftLine {
   key: string;
@@ -185,7 +188,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const query = useSearchParams();
   const requestedTab = query.get("tab");
   const [activeTab, setActiveTab] = useState<FinanceTab>(
-    requestedTab === "recognition" || requestedTab === "intercompany" ? requestedTab : "journals",
+    requestedTab === "recognition" || requestedTab === "intercompany" || requestedTab === "consolidation" ? requestedTab : "journals",
   );
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<ApiProblemError | null>(null);
@@ -299,32 +302,41 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   useEffect(() => {
     let active = true;
 
-    Promise.all([
-      fetchEntityWorkspaceDetail(tenantId, entityId),
-      fetchGlAccounts(tenantId, entityId),
-      fetchFinancialPeriods(tenantId, entityId),
-      fetchFiscalYears(tenantId, entityId),
-      fetchAccountMappings(tenantId, entityId),
-      fetchTaxCodes(tenantId, entityId),
-      fetchJournals(tenantId, entityId, {
-        q: searchText,
-        periodId: periodFilter || undefined,
-        entryKind: kindFilter || undefined,
-        page: 1,
-        pageSize: 40,
-      }),
-      listJournalRequests(tenantId, entityId, {
-        status: journalRequestStatusFilter || undefined,
-        page: 1,
-        pageSize: 40,
-      }).catch((err) => {
-        if (active) setJournalRequestsError(resolveError(err as ApiProblemError));
-        return null;
-      }),
-    ])
+    fetchEntityWorkspaceDetail(tenantId, entityId).then((entityRes) => {
+      const permissions = entityRes.effectivePermissions;
+      const canLoadFinanceData = canLoadFinanceDataForPermissions(permissions);
+      return Promise.all([
+        entityRes,
+        canLoadFinanceData ? fetchGlAccounts(tenantId, entityId) : { items: [] },
+        canLoadFinanceData ? fetchFinancialPeriods(tenantId, entityId) : { items: [] },
+        canLoadFinanceData ? fetchFiscalYears(tenantId, entityId) : { items: [] },
+        canLoadFinanceData ? fetchAccountMappings(tenantId, entityId) : { items: [], requiredPurposes: [] },
+        canLoadFinanceData ? fetchTaxCodes(tenantId, entityId) : { items: [], governanceNotice: "" },
+        canLoadFinanceData ? fetchJournals(tenantId, entityId, {
+          q: searchText,
+          periodId: periodFilter || undefined,
+          entryKind: kindFilter || undefined,
+          page: 1,
+          pageSize: 40,
+        }) : { items: [], totalCount: 0, page: 1, pageSize: 40 },
+        permissions.some((p) => ["finance.read", "finance.journal.post", "finance.journal.approve"].includes(p))
+          ? listJournalRequests(tenantId, entityId, {
+              status: journalRequestStatusFilter || undefined,
+              page: 1,
+              pageSize: 40,
+            }).catch((err) => {
+              if (active) setJournalRequestsError(resolveError(err as ApiProblemError));
+              return null;
+            })
+          : null,
+      ]);
+    })
       .then(([entityRes, accRes, perRes, fyRes, mapRes, taxRes, jrnRes, reqRes]) => {
         if (!active) return;
         setDetail(entityRes);
+        const permissions = entityRes.effectivePermissions;
+        if (!canLoadFinanceDataForPermissions(permissions) && permissions.includes("finance.period.approve")
+          && !permissions.includes("finance.journal.approve")) setActiveTab("consolidation");
         setAccountsData(accRes);
         setPeriodsData(perRes);
         setFiscalYearsData(fyRes);
@@ -850,7 +862,8 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   }
 
   function handleTabKeyDown(e: React.KeyboardEvent, current: FinanceTab) {
-    const order: FinanceTab[] = ["journals", "coa", "tax", "opening", "costing", "fixed-assets", "recognition", "intercompany"];
+    const order: FinanceTab[] = ["journals", "coa", "tax", "opening", "costing", "fixed-assets", "recognition", "intercompany", "consolidation"];
+    if (!canOpenConsolidation) order.pop();
     const idx = order.indexOf(current);
     let nextTab: FinanceTab | null = null;
     if (e.key === "ArrowRight") {
@@ -887,6 +900,8 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   }
 
   const canManageConfig = detail.effectivePermissions.includes("finance.config.manage");
+  const canOpenConsolidation = detail.effectivePermissions.some((p) =>
+    ["finance.read", "finance.config.manage", "finance.period.approve"].includes(p));
   const canPost = detail.effectivePermissions.includes("finance.journal.post");
   const canApproveJournal = detail.effectivePermissions.includes("finance.journal.approve");
   const postableAccounts = accountsData.items.filter((a) => a.allowPosting && a.status === "ACTIVE");
@@ -1092,7 +1107,21 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             ? "border-b-2 border-cobalt text-ink" : "border-b-2 border-transparent text-pebble hover:text-ink"}`}>
           {locale === "id-ID" ? "Antar Entitas" : "Intercompany"}
         </button>
+        {canOpenConsolidation && <button id="tab-btn-consolidation" type="button" role="tab" aria-selected={activeTab === "consolidation"}
+          aria-controls="panel-consolidation" onClick={() => setActiveTab("consolidation")}
+          onKeyDown={(event) => handleTabKeyDown(event, "consolidation")}
+          className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${activeTab === "consolidation"
+            ? "border-b-2 border-cobalt text-ink" : "border-b-2 border-transparent text-pebble hover:text-ink"}`}>
+          {locale === "id-ID" ? "Konsolidasi" : "Consolidation"}
+        </button>}
       </div>
+
+      {activeTab === "consolidation" && canOpenConsolidation && (
+        <div id="panel-consolidation" role="tabpanel" aria-labelledby="tab-btn-consolidation">
+          <ConsolidationPanel key={entityId} tenantId={tenantId} entityId={entityId} actor={user.userId}
+            permissions={detail.effectivePermissions} />
+        </div>
+      )}
 
       {activeTab === "intercompany" && (
         <div id="panel-intercompany" role="tabpanel" aria-labelledby="tab-btn-intercompany">
