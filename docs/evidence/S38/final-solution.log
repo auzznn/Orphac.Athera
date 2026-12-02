@@ -1,0 +1,17 @@
+  Determining projects to restore...
+  Restored /home/ubuntu/repos/Orphac-Athera-s38-gate/src/Orphac.Athera.Modules/Orphac.Athera.Modules.csproj (in 650 ms).
+  Restored /home/ubuntu/repos/Orphac-Athera-s38-gate/tests/Orphac.Athera.IntegrationTests/Orphac.Athera.IntegrationTests.csproj (in 664 ms).
+  Restored /home/ubuntu/repos/Orphac-Athera-s38-gate/tests/Orphac.Athera.UnitTests/Orphac.Athera.UnitTests.csproj (in 658 ms).
+  Restored /home/ubuntu/repos/Orphac-Athera-s38-gate/src/Orphac.Athera.Api/Orphac.Athera.Api.csproj (in 674 ms).
+  Orphac.Athera.Modules -> /home/ubuntu/repos/Orphac-Athera-s38-gate/src/Orphac.Athera.Modules/bin/Debug/net10.0/Orphac.Athera.Modules.dll
+  Orphac.Athera.Api -> /home/ubuntu/repos/Orphac-Athera-s38-gate/src/Orphac.Athera.Api/bin/Debug/net10.0/Orphac.Athera.Api.dll
+  Orphac.Athera.UnitTests -> /home/ubuntu/repos/Orphac-Athera-s38-gate/tests/Orphac.Athera.UnitTests/bin/Debug/net10.0/Orphac.Athera.UnitTests.dll
+Test run for /home/ubuntu/repos/Orphac-Athera-s38-gate/tests/Orphac.Athera.UnitTests/bin/Debug/net10.0/Orphac.Athera.UnitTests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+  Orphac.Athera.IntegrationTests -> /home/ubuntu/repos/Orphac-Athera-s38-gate/tests/Orphac.Athera.IntegrationTests/bin/Debug/net10.0/Orphac.Athera.IntegrationTests.dll
+Test run for /home/ubuntu/repos/Orphac-Athera-s38-gate/tests/Orphac.Athera.IntegrationTests/bin/Debug/net10.0/Orphac.Athera.IntegrationTests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   146, Skipped:     0, Total:   146, Duration: 225 ms - Orphac.Athera.UnitTests.dll (net10.0)
+
+Passed!  - Failed:     0, Passed:   221, Skipped:     0, Total:   221, Duration: 16 m 1 s - Orphac.Athera.IntegrationTests.dll (net10.0)

@@ -2992,6 +2992,11 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("character varying(240)")
                         .HasColumnName("tax_determination_summary");
 
+                    b.Property<string>("TaxEvidenceDocumentTypeSnapshot")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("tax_evidence_document_type_snapshot");
+
                     b.Property<string>("TaxEvidenceReference")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
@@ -3010,6 +3015,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
                         .HasColumnName("tax_treatment_class_snapshot");
+
+                    b.Property<decimal?>("TaxableBaseAmountSnapshot")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("taxable_base_amount_snapshot");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -15374,6 +15383,19 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<DateTimeOffset?>("DecidedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at_utc");
+
+                    b.Property<Guid?>("DecidedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by_user_id");
+
+                    b.Property<string>("DecisionNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("decision_note");
+
                     b.Property<string>("Direction")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -15388,6 +15410,11 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("effective_to");
 
+                    b.Property<string>("EvidenceDocumentType")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("evidence_document_type");
+
                     b.Property<Guid>("LegalEntityId")
                         .HasColumnType("uuid")
                         .HasColumnName("legal_entity_id");
@@ -15401,6 +15428,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<decimal>("NominalRatePercent")
                         .HasColumnType("numeric(7,4)")
                         .HasColumnName("nominal_rate_percent");
+
+                    b.Property<Guid?>("ProposedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposed_by_user_id");
 
                     b.Property<bool>("RequiresCounterpartyNpwp")
                         .HasColumnType("boolean")
@@ -15426,6 +15457,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
                         .HasColumnName("statutory_reference_note");
+
+                    b.Property<DateOnly?>("SupersededOn")
+                        .HasColumnType("date")
+                        .HasColumnName("superseded_on");
 
                     b.Property<Guid?>("TaxAccountId")
                         .HasColumnType("uuid")
@@ -15471,7 +15506,8 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.HasIndex("TenantId", "LegalEntityId", "TaxAccountId");
 
                     b.HasIndex("TenantId", "LegalEntityId", "Code", "EffectiveFrom")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("status = 'ACTIVE'");
 
                     b.ToTable("tax_codes", "tax", t =>
                         {
@@ -15487,7 +15523,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_tax_codes_review", "review_status IN ('UNREVIEWED_CONFIGURABLE', 'REVIEWED_INTERNAL')");
 
-                            t.HasCheckConstraint("ck_tax_codes_status", "status IN ('ACTIVE', 'INACTIVE')");
+                            t.HasCheckConstraint("ck_tax_codes_status", "status IN ('ACTIVE', 'INACTIVE', 'PENDING_APPROVAL', 'REJECTED')");
 
                             t.HasCheckConstraint("ck_tax_codes_treatment", "treatment_class IN ('STANDARD_TAXABLE', 'SPECIAL_DPP_11_12', 'ZERO_RATED', 'EXEMPT', 'NOT_COLLECTED_FACILITY', 'WITHHOLDING_DEDUCTION')");
                         });
@@ -15526,6 +15562,11 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<decimal>("EffectiveRatePercent")
                         .HasColumnType("numeric(7,4)")
                         .HasColumnName("effective_rate_percent");
+
+                    b.Property<string>("EvidenceDocumentType")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("evidence_document_type");
 
                     b.Property<string>("EvidenceStatus")
                         .IsRequired()
@@ -15630,6 +15671,81 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                             t.HasCheckConstraint("ck_tax_determinations_amounts", "gross_amount > 0 AND taxable_base_amount >= 0 AND nominal_rate_percent >= 0 AND effective_rate_percent >= 0 AND tax_amount >= 0");
 
                             t.HasCheckConstraint("ck_tax_determinations_role", "tax_role IN ('PPN_INPUT', 'PPH_WITHHOLDING', 'PPN_INPUT_REVERSAL')");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Tax.TaxPeriod", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("TaxPeriodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tax_period_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("code");
+
+                    b.Property<Guid?>("DecidedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by");
+
+                    b.Property<string>("DecisionNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("decision_note");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("end_date");
+
+                    b.Property<string>("RequestNote")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("request_note");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by");
+
+                    b.Property<string>("RequestedStatus")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("requested_status");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("TenantId", "LegalEntityId", "TaxPeriodId");
+
+                    b.ToTable("tax_periods", "tax", t =>
+                        {
+                            t.HasCheckConstraint("ck_tax_period_dates", "end_date >= start_date");
+
+                            t.HasCheckConstraint("ck_tax_period_requested_status", "requested_status IN ('OPEN', 'LOCKED')");
+
+                            t.HasCheckConstraint("ck_tax_period_status", "status IN ('DRAFT', 'OPEN', 'LOCKED', 'REJECTED')");
                         });
                 });
 
@@ -19107,6 +19223,16 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId", "TaxCodeId")
                         .HasPrincipalKey("TenantId", "LegalEntityId", "TaxCodeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Tax.TaxPeriod", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -1463,7 +1463,9 @@ internal static class ReturnsEndpoints
             t.EvidenceStatus,
             t.DocumentaryEvidenceRef,
             t.CounterpartyNpwpSnapshot,
-            t.TransactionDate)).ToList();
+            t.TransactionDate,
+            t.EvidenceDocumentType,
+            t.TaxCodeId)).ToList();
 
         SupplierReturnPreviewResponse? livePreview = null;
         if (includeLivePreview && r.Status != SupplierReturnStatuses.Executed && r.Status != SupplierReturnStatuses.Cancelled && lines.Count > 0)

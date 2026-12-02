@@ -410,17 +410,24 @@ public static class GlPostingKernel
         }
 
         // Validate referenced accounts, partners, items and tax codes strictly inside tenant/entity scope.
+        var requestedAccountIds = cmd.Lines.Select(l => l.AccountId).Distinct().ToList();
         var controlMappedAccountIds = normalizedSourceModule == GlSourceModules.Manual
             ? (await db.AccountMappings
                 .AsNoTracking()
                 .Where(m => m.TenantId == cmd.TenantId
                     && m.LegalEntityId == cmd.LegalEntityId
-                    && GlMappingPurposes.SubledgerControl.Contains(m.PurposeCode))
+                    && requestedAccountIds.Contains(m.AccountId)
+                    && (GlMappingPurposes.SubledgerControl.Contains(m.PurposeCode)
+                        || GlMappingPurposes.TaxControl.Contains(m.PurposeCode)))
                 .Select(m => m.AccountId)
+                .Union(db.TaxCodes
+                    .Where(t => t.TenantId == cmd.TenantId && t.LegalEntityId == cmd.LegalEntityId
+                        && (t.Status == MasterStatuses.Active || t.Status == MasterStatuses.Inactive)
+                        && t.TaxAccountId.HasValue && requestedAccountIds.Contains(t.TaxAccountId.Value))
+                    .Select(t => t.TaxAccountId!.Value))
                 .ToListAsync(ct)).ToHashSet()
             : [];
 
-        var requestedAccountIds = cmd.Lines.Select(l => l.AccountId).Distinct().ToList();
         var accounts = await db.GlAccounts
             .AsNoTracking()
             .Where(a => a.TenantId == cmd.TenantId

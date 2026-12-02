@@ -617,8 +617,22 @@ public sealed class SupplierBill
             BillNumber = GuardValidation.RequireCode(assignedBillNumber, nameof(assignedBillNumber), 40);
         }
 
+        BeginApproval(submittedByUserId, nowUtc);
+    }
+
+    internal void RequireWithholdingReapproval(InvoiceMatchComputation computation, DateTimeOffset nowUtc)
+    {
+        if (Status != SupplierBillStatuses.Approved || SubmittedByUserId is not Guid requester)
+            throw new InvalidOperationException("bill_invalid_transition: A submitted and approved bill is required for withholding reapproval.");
+        ApplyMatchComputation(computation, nowUtc);
+        LastApprovalDecision = null;
+        BeginApproval(requester, nowUtc);
+    }
+
+    private void BeginApproval(Guid requester, DateTimeOffset nowUtc)
+    {
         Status = SupplierBillStatuses.PendingApproval;
-        SubmittedByUserId = submittedByUserId;
+        SubmittedByUserId = requester;
         SubmittedAtUtc = nowUtc;
         ApprovedByUserId = null;
         ApprovedAtUtc = null;
@@ -764,6 +778,16 @@ public sealed class SupplierBillLine
 
     private SupplierBillLine()
     {
+    }
+
+    internal void PinTaxVersions(MatchLineSourceInput tax)
+    {
+        PpnTaxCodeId = tax.PpnTaxCodeId;
+        PpnTaxCodeSnapshot = tax.PpnTaxCodeSnapshot;
+        PpnTaxAmount = tax.PpnTaxAmount;
+        WithholdingTaxCodeId = tax.WithholdingTaxCodeId;
+        WithholdingTaxCodeSnapshot = tax.WithholdingTaxCodeSnapshot;
+        WithholdingTaxAmount = tax.WithholdingTaxAmount;
     }
 
     public static SupplierBillLine Create(

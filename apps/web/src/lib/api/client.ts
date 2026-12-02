@@ -1367,6 +1367,83 @@ export async function createTaxCode(
   return data;
 }
 
+export async function decideTaxCode(
+  tenantId: string,
+  entityId: string,
+  taxCodeId: string,
+  payload: components["schemas"]["DecideTaxCodeRequest"],
+): Promise<TaxCodeDto> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST(
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-codes/{taxCodeId}/decision",
+    {
+      params: { path: { tenantId, entityId, taxCodeId } },
+      headers: { "X-CSRF-Token": csrf },
+      body: payload,
+      cache: "no-store",
+    },
+  );
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export type TaxPeriodDto = components["schemas"]["TaxPeriodDto"];
+
+export function taxPeriodApi(tenantId: string, entityId: string) {
+  const scope = { tenantId, entityId };
+  const collection = "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-periods";
+  async function writeOptions() {
+    return { headers: { "X-CSRF-Token": await ensureCsrfToken() }, cache: "no-store" as const };
+  }
+  function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
+    if (!result.data) {
+      handleCsrfFailure(result.response.status);
+      throw extractProblemError(result.error, result.response.status);
+    }
+    return result.data;
+  }
+  return {
+    async list(signal: AbortSignal) {
+      return unwrap(await rawClient.GET(collection, { params: { path: scope }, cache: "no-store", signal }));
+    },
+    async prepare(body: components["schemas"]["PrepareTaxPeriodRequest"]) {
+      return unwrap(await rawClient.POST(collection, { params: { path: scope }, body, ...await writeOptions() }));
+    },
+    async request(taxPeriodId: string, body: components["schemas"]["RequestTaxPeriodStatus"]) {
+      return unwrap(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-periods/{taxPeriodId}/request",
+        { params: { path: { ...scope, taxPeriodId } }, body, ...await writeOptions() }));
+    },
+    async decide(taxPeriodId: string, body: components["schemas"]["DecideTaxPeriodRequest"]) {
+      return unwrap(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-periods/{taxPeriodId}/decision",
+        { params: { path: { ...scope, taxPeriodId } }, body, ...await writeOptions() }));
+    },
+  };
+}
+
+export type TaxRegisterPage = components["schemas"]["TaxRegisterPage"];
+export type TaxRegisterFilter = { periodId?: string; from?: string; to?: string; evidenceStatus?: string };
+
+export async function listTaxRegister(tenantId: string, entityId: string, register: string, filters: TaxRegisterFilter,
+  page: number, signal: AbortSignal): Promise<TaxRegisterPage> {
+  const result = await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-registers/{register}", {
+    params: { path: { tenantId, entityId, register }, query: {
+      PeriodId: filters.periodId, From: filters.from, To: filters.to, EvidenceStatus: filters.evidenceStatus, page,
+    } }, signal, cache: "no-store",
+  });
+  if (!result.data) throw extractProblemError(result.error, result.response.status);
+  return result.data;
+}
+
+export function taxRegisterCsvUrl(tenantId: string, entityId: string, register: string, filters: TaxRegisterFilter): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);
+  return `/api/workspaces/${encodeURIComponent(tenantId)}/entities/${encodeURIComponent(entityId)}/finance/tax-registers/${encodeURIComponent(register)}/export.csv?${query}`;
+}
+
 export async function evaluateTaxPreview(
   tenantId: string,
   entityId: string,

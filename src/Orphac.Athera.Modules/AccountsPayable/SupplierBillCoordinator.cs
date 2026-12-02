@@ -154,6 +154,8 @@ public sealed record BillCommandOutcome(
     IReadOnlyList<InvoicePriceAdjustment> PriceAdjustments,
     IReadOnlyList<TaxDetermination> TaxDeterminations)
 {
+    public bool RequiresWithholdingReapproval { get; init; }
+
     public static BillCommandOutcome Fail(int statusCode, string errorCode, string detail) =>
         new(false, false, statusCode, errorCode, detail, null, Array.Empty<SupplierBillLine>(), null, null, null, Array.Empty<SupplierBillReceiptMatch>(), Array.Empty<InvoicePriceAdjustment>(), Array.Empty<TaxDetermination>());
 }
@@ -599,6 +601,8 @@ public static class SupplierBillCoordinator
                 db, "ap.bill_sequences", cmd.TenantId, cmd.LegalEntityId, bill.InvoiceDate.Year, ct);
             var assignedBillNumber = bill.BillNumber ?? $"BILL-{bill.InvoiceDate.Year}-{seq.ToString("D5", CultureInfo.InvariantCulture)}";
 
+            for (var i = 0; i < billLines.Count; i++)
+                billLines[i].PinTaxVersions(eval.SourceInputs[i]);
             bill.MarkSubmitted(assignedBillNumber, cmd.ActorUserId, cmd.NowUtc);
 
             var approvalPolicy = await db.ApprovalPolicies.AsNoTracking()
@@ -639,7 +643,7 @@ public static class SupplierBillCoordinator
                 "ACCOUNTS_PAYABLE",
                 "SUPPLIER_BILL",
                 bill.SupplierBillId,
-                bill.SupplierBillId,
+                Guid.NewGuid(),
                 nextRevNo,
                 $"Approve supplier bill {assignedBillNumber} ({bill.SupplierInvoiceNumber}) [{eval.Computation.OverallMatchStatus}]",
                 cmd.ActorUserId,
@@ -862,6 +866,13 @@ public static class SupplierBillCoordinator
             var lockedInv = await InventoryValuationService.EnsureAndLockItemTargetsAsync(
                 db, cmd.TenantId, cmd.LegalEntityId, expectedCurrency, itemUomPairs, cmd.NowUtc, ct, cmd.PostingDate);
 
+            await TaxVersionResolver.LockEntityAsync(db, cmd.LegalEntityId, ct);
+            var periodBlock = await TaxPeriod.PostingBlockAsync(db, cmd.TenantId, cmd.LegalEntityId, bill.InvoiceDate, null, cmd.NowUtc, ct);
+            if (periodBlock is not null)
+            {
+                await tx.RollbackToSavepointAsync(savepointName, ct);
+                return BillCommandOutcome.Fail(409, periodBlock, TaxPeriod.BlockDetail(periodBlock));
+            }
             // Re-evaluate live 3-way match, DQ capacity, tax dates & DEC-P2P-013 stock coverage against locked rows.
             var draftInputs = billLines.Select(l => new BillLineDraftInput(
                 l.ReceiptAccrualLineId, l.BilledBaseQuantity, l.InvoiceUnitPriceBase, l.PpnTaxCodeId, l.WithholdingTaxCodeId, l.LineNotes)).ToList();
@@ -879,6 +890,46 @@ public static class SupplierBillCoordinator
                 ct,
                 lockedAccrualLines,
                 lockedInv.PoolsByItem);
+
+            if (bill.WithholdingTaxTotal != eval.Computation.WithholdingTaxTotal ||
+                billLines.Where((line, i) => line.WithholdingTaxCodeId != eval.SourceInputs[i].WithholdingTaxCodeId).Any())
+            {
+                const string reason = "The effective withholding version or amount changed for the invoice date.";
+                var priorApproval = await db.DocumentApprovals.AsNoTracking()
+                    .Where(a => a.TenantId == cmd.TenantId && a.LegalEntityId == cmd.LegalEntityId
+                        && a.SourceModule == "ACCOUNTS_PAYABLE" && a.SourceDocumentType == "SUPPLIER_BILL"
+                        && a.SourceDocumentId == bill.SupplierBillId)
+                    .OrderByDescending(a => a.RevisionNumber).FirstAsync(ct);
+                var previousPayable = bill.NetPayableAmount;
+                var previousWithholding = bill.WithholdingTaxTotal;
+                var previousVersions = billLines.Select(l => l.WithholdingTaxCodeId).ToArray();
+                bill.RequireWithholdingReapproval(eval.Computation, cmd.NowUtc);
+                for (var i = 0; i < billLines.Count; i++)
+                    billLines[i].PinTaxVersions(eval.SourceInputs[i]);
+                var revision = priorApproval.RevisionNumber + 1;
+                db.DocumentApprovals.Add(DocumentApproval.Create(Guid.NewGuid(), cmd.TenantId, cmd.LegalEntityId,
+                    priorApproval.PolicyId, "ACCOUNTS_PAYABLE", "SUPPLIER_BILL", bill.SupplierBillId, Guid.NewGuid(),
+                    revision, $"Reapprove supplier bill {bill.BillNumber}: {reason}", bill.SubmittedByUserId!.Value, cmd.NowUtc));
+                db.InvoiceMatchEvaluations.Add(InvoiceMatchEvaluation.Record(Guid.NewGuid(), cmd.TenantId, cmd.LegalEntityId,
+                    bill.SupplierBillId, policy.PolicyId, MatchEvaluationStages.Submit, eval.Computation,
+                    bill.PaymentBlockStatus == PaymentBlockStatuses.PaymentBlocked, cmd.ActorUserId, cmd.NowUtc));
+                var payload = JsonSerializer.Serialize(new
+                {
+                    bill.SupplierBillId, bill.BillNumber, Revision = revision, Reason = reason,
+                    PreviousPayable = previousPayable, bill.NetPayableAmount,
+                    PreviousWithholding = previousWithholding, bill.WithholdingTaxTotal,
+                    PreviousVersions = previousVersions, Versions = billLines.Select(l => l.WithholdingTaxCodeId).ToArray(),
+                    RequestedByUserId = bill.SubmittedByUserId
+                });
+                db.AuditEvents.Add(AuditEvent.Append(Guid.NewGuid(), cmd.TenantId, cmd.LegalEntityId, cmd.ActorUserId,
+                    "AP_BILL_WITHHOLDING_REAPPROVAL_REQUESTED", "SUPPLIER_BILL", bill.SupplierBillId.ToString("D"), reason, payload, cmd.NowUtc));
+                db.OutboxMessages.Add(OutboxMessage.Create(Guid.NewGuid(), cmd.TenantId, cmd.LegalEntityId,
+                    "finance.supplierbill.submitted.v1", $"ap:bill-submit:{bill.SupplierBillId:D}:{revision}", payload, cmd.NowUtc));
+                await db.SaveChangesAsync(ct);
+                await tx.ReleaseSavepointAsync(savepointName, ct);
+                return BillCommandOutcome.Fail(409, "bill_withholding_version_changed",
+                    $"{reason} The bill has been returned for independent approval before posting.") with { RequiresWithholdingReapproval = true };
+            }
 
             var isFxBill = !string.Equals(bill.CurrencyCode, expectedCurrency, StringComparison.Ordinal);
             decimal billAccountingRate = 1m;
@@ -1214,6 +1265,9 @@ public static class SupplierBillCoordinator
                 db, "ap.payable_sequences", cmd.TenantId, cmd.LegalEntityId, cmd.PostingDate.Year, ct);
             var payableNumber = $"AP-{cmd.PostingDate.Year}-{paySeq.ToString("D5", CultureInfo.InvariantCulture)}";
 
+            for (var i = 0; i < billLines.Count; i++)
+                billLines[i].PinTaxVersions(eval.SourceInputs[i]);
+            await db.SaveChangesAsync(ct);
             bill.MarkPosted(journalId, idempKey, cmd.ActorUserId, cmd.NowUtc);
             var payable = PayableItem.Create(
                 Guid.NewGuid(),
@@ -1470,9 +1524,7 @@ public static class SupplierBillCoordinator
             .Concat(lines.Where(l => l.WithholdingTaxCodeId.HasValue).Select(l => l.WithholdingTaxCodeId!.Value))
             .Distinct()
             .ToList();
-        var taxCodesMap = await db.TaxCodes.AsNoTracking()
-            .Where(t => t.TenantId == tenantId && t.LegalEntityId == entityId && allTaxIds.Contains(t.TaxCodeId))
-            .ToDictionaryAsync(t => t.TaxCodeId, ct);
+        var taxCodesMap = await TaxVersionResolver.ResolveAsync(db, tenantId, entityId, allTaxIds, invoiceDate, ct);
 
         var hasNpwp = !string.IsNullOrWhiteSpace(partner.TaxRegistrationNpwp);
         var sourceInputs = new List<MatchLineSourceInput>(lines.Count);

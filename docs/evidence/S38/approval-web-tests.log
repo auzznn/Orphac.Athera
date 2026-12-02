@@ -1,0 +1,16 @@
+
+> @orphac-athera/web@0.1.0 test
+> vitest run --maxWorkers=2
+
+
+ RUN  v5.1.0 /home/ubuntu/repos/Orphac-Athera/apps/web
+
+
+ Test Files  34 passed (34)
+      Tests  118 passed (118)
+   Start at  11:43:55
+   Duration  19.64s (environment 38%, tests 36%, import 19%, setup 5%, transform 2%, worker 1%)
+
+Environment  jsdom was created 34 times · 13.03s total, 38% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments

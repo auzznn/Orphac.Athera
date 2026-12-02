@@ -102,6 +102,7 @@ const BASE_OVERVIEW: api.BillingOverviewResponse = {
       taxTreatmentClassSnapshot: "STANDARD_TAXABLE",
       taxRatePercentSnapshot: 11,
       requiresTaxEvidenceSnapshot: true,
+      taxEvidenceDocumentTypeSnapshot: "Faktur test",
       taxEvidenceReference: null,
       taxDeterminationSummary: "PPN-OUT-11 (STANDARD_TAXABLE, 11%)",
       glJournalId: null,
@@ -186,6 +187,7 @@ describe("S14 Customer Billing, Output Tax & AR UI", () => {
     });
 
     fireEvent.click(document.getElementById("bil-tab-invoices")!);
+    expect(await screen.findByText("Faktur test")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("open-post-INV-2026-00001"));
 
     const confirmBtn = document.getElementById("bil-post-confirm-btn") as HTMLButtonElement;

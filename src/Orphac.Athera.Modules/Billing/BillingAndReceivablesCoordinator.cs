@@ -153,8 +153,7 @@ public static class BillingAndReceivablesCoordinator
                 404, "billing_customer_not_found", "Customer not found", "The sales order customer partner could not be found.");
         }
 
-        var taxCode = await db.TaxCodes.AsNoTracking()
-            .FirstOrDefaultAsync(t => t.TenantId == cmd.TenantId && t.LegalEntityId == cmd.LegalEntityId && t.TaxCodeId == cmd.TaxCodeId, ct);
+        var taxCode = await TaxVersionResolver.ResolveAsync(db, cmd.TenantId, cmd.LegalEntityId, cmd.TaxCodeId, cmd.InvoiceDate, ct);
         var taxCheck = ValidateOutputTaxCode(taxCode, cmd.InvoiceDate);
         if (taxCheck is not null)
         {
@@ -306,7 +305,8 @@ public static class BillingAndReceivablesCoordinator
             idempKey,
             cmd.Notes,
             cmd.ActorUserId,
-            cmd.NowUtc);
+            cmd.NowUtc,
+            taxCode.EvidenceDocumentType);
 
         db.CustomerInvoices.Add(invoice);
         db.CustomerInvoiceLines.AddRange(createdLines);
@@ -448,12 +448,20 @@ public static class BillingAndReceivablesCoordinator
                 $"Only DRAFT or SUBMITTED customer invoices can be posted (current status: '{invoice.Status}').");
         }
 
-        var taxCode = await db.TaxCodes.AsNoTracking()
-            .FirstOrDefaultAsync(t => t.TenantId == cmd.TenantId && t.LegalEntityId == cmd.LegalEntityId && t.TaxCodeId == invoice.TaxCodeId, ct);
+        await TaxVersionResolver.LockEntityAsync(db, cmd.LegalEntityId, ct);
+        var periodBlock = await TaxPeriod.PostingBlockAsync(db, cmd.TenantId, cmd.LegalEntityId, invoice.InvoiceDate, null, cmd.NowUtc, ct);
+        if (periodBlock is not null)
+            return BillingOutcome<InvoicePostingResult>.Fail(409, periodBlock, "Tax period blocks posting", TaxPeriod.BlockDetail(periodBlock));
+        var taxCode = await TaxVersionResolver.ResolveAsync(db, cmd.TenantId, cmd.LegalEntityId, invoice.TaxCodeId!.Value, invoice.InvoiceDate, ct);
         var taxCheck = ValidateOutputTaxCode(taxCode, invoice.InvoiceDate);
         if (taxCheck is not null)
         {
             return BillingOutcome<InvoicePostingResult>.Fail(taxCheck.Value.Status, taxCheck.Value.Code, taxCheck.Value.Title, taxCheck.Value.Detail);
+        }
+        if (taxCode!.TaxCodeId != invoice.TaxCodeId)
+        {
+            return BillingOutcome<InvoicePostingResult>.Fail(409, "billing_tax_version_changed",
+                "Tax version changed", "Cancel and recreate the unposted invoice to review amounts under the newly effective tax version.");
         }
 
         var effectiveEvidence = !string.IsNullOrWhiteSpace(cmd.TaxEvidenceReference)
@@ -659,7 +667,8 @@ public static class BillingAndReceivablesCoordinator
             receivable.ReceivableId,
             effectiveEvidence,
             cmd.ActorUserId,
-            cmd.NowUtc);
+            cmd.NowUtc,
+            lines.Sum(line => BillingTaxCalculator.ComputeOutputTax(line.LineSubtotalAmount, taxCode).TaxableBase));
 
         // Update SO & SO line billed counters
         var so = await db.SalesOrders
@@ -792,8 +801,13 @@ public static class BillingAndReceivablesCoordinator
         var taxCode = await db.TaxCodes.AsNoTracking()
             .SingleAsync(t => t.TenantId == cmd.TenantId && t.LegalEntityId == cmd.LegalEntityId && t.TaxCodeId == originalInvoice.TaxCodeId, ct);
 
+        var periodBlock = await TaxPeriod.PostingBlockAsync(db, cmd.TenantId, cmd.LegalEntityId, cmd.CreditDate, originalInvoice.InvoiceDate, cmd.NowUtc, ct);
+        if (periodBlock is not null)
+            return BillingOutcome<InvoicePostingResult>.Fail(409, periodBlock, "Tax period blocks credit note", TaxPeriod.BlockDetail(periodBlock));
+
         var evidenceRef = GuardValidation.NormalizeOptional(cmd.TaxEvidenceReference, 120, nameof(cmd.TaxEvidenceReference));
-        if ((originalInvoice.TaxAmount > 0m || BillingTaxCalculator.RequiresEvidence(taxCode)) && string.IsNullOrWhiteSpace(evidenceRef))
+        var requiresCreditEvidence = originalInvoice.TaxAmount > 0m || BillingTaxCalculator.RequiresEvidence(taxCode);
+        if (requiresCreditEvidence && string.IsNullOrWhiteSpace(evidenceRef))
         {
             return BillingOutcome<InvoicePostingResult>.Fail(
                 409, "billing_credit_tax_evidence_required", "Nota Retur / tax evidence required (OD-07)",
@@ -815,12 +829,13 @@ public static class BillingAndReceivablesCoordinator
                 && hdr.Status == CustomerInvoiceStatuses.Posted
                 && l.OriginalInvoiceLineId.HasValue
                 && origLineIds.Contains(l.OriginalInvoiceLineId.Value)
-            select new { LineId = l.OriginalInvoiceLineId!.Value, l.BilledBaseQuantity })
+            select new { LineId = l.OriginalInvoiceLineId!.Value, l.BilledBaseQuantity, l.LineSubtotalAmount, l.LineTaxAmount })
             .ToListAsync(ct);
 
         var creditedByOrigLine = priorCreditedRows
             .GroupBy(x => x.LineId)
-            .ToDictionary(g => g.Key, g => decimal.Round(g.Sum(x => x.BilledBaseQuantity), 6, MidpointRounding.AwayFromZero));
+            .ToDictionary(g => g.Key, g => (Quantity: g.Sum(x => x.BilledBaseQuantity),
+                Subtotal: g.Sum(x => x.LineSubtotalAmount), Tax: g.Sum(x => x.LineTaxAmount)));
 
         var reqByOrigLine = cmd.Lines
             .GroupBy(x => x.OriginalInvoiceLineId)
@@ -850,7 +865,8 @@ public static class BillingAndReceivablesCoordinator
                     404, "billing_original_line_not_found", "Original invoice line not found", "Referenced invoice line does not belong to the original invoice.");
             }
 
-            var remainingCreditable = decimal.Round(origLine.BilledBaseQuantity - creditedByOrigLine.GetValueOrDefault(origLineId, 0m), 6, MidpointRounding.AwayFromZero);
+            var prior = creditedByOrigLine.GetValueOrDefault(origLineId);
+            var remainingCreditable = origLine.BilledBaseQuantity - prior.Quantity;
             if (creditQty > remainingCreditable)
             {
                 return BillingOutcome<InvoicePostingResult>.Fail(
@@ -858,8 +874,16 @@ public static class BillingAndReceivablesCoordinator
                     $"Line {origLine.ItemCodeSnapshot} only has {remainingCreditable:0.######} {origLine.BaseUomCodeSnapshot} remaining creditable (requested {creditQty:0.######}).");
             }
 
-            var lineSub = decimal.Round(creditQty * origLine.UnitPrice, 2, MidpointRounding.AwayFromZero);
-            var (_, lineTax, effRate) = BillingTaxCalculator.ComputeOutputTax(lineSub, taxCode);
+            var exhaustsLine = creditQty == remainingCreditable;
+            var cumulativeSubtotal = decimal.Round((prior.Quantity + creditQty) * origLine.UnitPrice, 2, MidpointRounding.AwayFromZero);
+            var lineSub = AllocateCreditRemainder(origLine.LineSubtotalAmount, prior.Subtotal,
+                Math.Min(cumulativeSubtotal, origLine.LineSubtotalAmount - 0.01m), exhaustsLine);
+            if (lineSub <= 0m)
+                return BillingOutcome<InvoicePostingResult>.Fail(409, "billing_credit_subtotal_not_positive",
+                    "Credit line subtotal must be positive", "The requested quantity does not have a positive credit subtotal at the invoice currency precision.");
+
+            var (_, cumulativeTax, effRate) = BillingTaxCalculator.ComputeOutputTax(cumulativeSubtotal, taxCode);
+            var lineTax = AllocateCreditRemainder(origLine.LineTaxAmount, prior.Tax, cumulativeTax, exhaustsLine);
 
             cnLines.Add(CustomerInvoiceLine.Create(
                 Guid.NewGuid(),
@@ -889,6 +913,19 @@ public static class BillingAndReceivablesCoordinator
             totalSub = decimal.Round(totalSub + lineSub, 2, MidpointRounding.AwayFromZero);
             totalTax = decimal.Round(totalTax + lineTax, 2, MidpointRounding.AwayFromZero);
         }
+
+        var registerDocs = TaxRegister.PostedOutputDocuments(db, cmd.TenantId, cmd.LegalEntityId);
+        var originalBase = originalInvoice.TaxableBaseAmountSnapshot ?? await registerDocs
+            .Where(d => d.Invoice.InvoiceId == originalInvoice.InvoiceId).Select(d => d.TaxableBase).SingleAsync(ct);
+        var reversedBase = await registerDocs
+            .Where(d => d.Invoice.OriginalInvoiceId == originalInvoice.InvoiceId && d.Invoice.DocumentType == InvoiceDocumentTypes.CreditNote)
+            .SumAsync(d => d.TaxableBase, ct);
+        decimal CumulativeQuantity(CustomerInvoiceLine line) =>
+            creditedByOrigLine.GetValueOrDefault(line.InvoiceLineId).Quantity + reqByOrigLine.GetValueOrDefault(line.InvoiceLineId);
+        var fullyCredited = origLines.Values.All(line => line.BilledBaseQuantity == CumulativeQuantity(line));
+        var cumulativeBase = origLines.Values.Sum(line =>
+            BillingTaxCalculator.ComputeOutputTax(CumulativeQuantity(line) * line.UnitPrice, taxCode).TaxableBase);
+        var totalTaxableBase = AllocateCreditRemainder(originalBase, reversedBase, cumulativeBase, fullyCredited);
 
         var grandCredit = decimal.Round(totalSub + totalTax, 2, MidpointRounding.AwayFromZero);
         if (grandCredit > receivable.OpenAmount)
@@ -973,13 +1010,14 @@ public static class BillingAndReceivablesCoordinator
             taxCode.Code,
             taxCode.TreatmentClass,
             originalInvoice.TaxRatePercentSnapshot,
-            BillingTaxCalculator.RequiresEvidence(taxCode),
+            requiresCreditEvidence,
             evidenceRef,
             $"Nota Kredit atas {originalInvoice.InvoiceNumber} · Ref {evidenceRef ?? "-"}",
             idempKey,
             cmd.Notes,
             cmd.ActorUserId,
-            cmd.NowUtc);
+            cmd.NowUtc,
+            originalInvoice.TaxEvidenceDocumentTypeSnapshot);
 
         creditNote.MarkPosted(
             journalOutcome.Journal.JournalId,
@@ -987,7 +1025,8 @@ public static class BillingAndReceivablesCoordinator
             receivable.ReceivableId,
             evidenceRef,
             cmd.ActorUserId,
-            cmd.NowUtc);
+            cmd.NowUtc,
+            totalTaxableBase);
 
         receivable.ApplyCredit(grandCredit, cmd.NowUtc);
 
@@ -1055,6 +1094,9 @@ public static class BillingAndReceivablesCoordinator
         return BillingOutcome<InvoicePostingResult>.Created(new InvoicePostingResult(creditNote, cnLines, receivable));
     }
 
+    private static decimal AllocateCreditRemainder(decimal original, decimal alreadyCredited, decimal cumulative, bool exhaustsQuantity) =>
+        Math.Max(0m, (exhaustsQuantity ? original : Math.Min(original, cumulative)) - alreadyCredited);
+
     private static (int Status, string Code, string Title, string Detail)? ValidateOutputTaxCode(TaxCode? taxCode, DateOnly docDate)
     {
         if (taxCode is null || taxCode.Status != MasterStatuses.Active)
@@ -1067,10 +1109,10 @@ public static class BillingAndReceivablesCoordinator
             return (409, "billing_tax_direction_invalid", "Invalid tax direction", $"Tax code '{taxCode.Code}' is '{taxCode.Direction}'; customer invoices require an OUTPUT tax code.");
         }
 
-        if (docDate < taxCode.EffectiveFrom || (taxCode.EffectiveTo.HasValue && docDate > taxCode.EffectiveTo.Value))
+        if (!taxCode.IsEffectiveOn(docDate))
         {
             return (409, "billing_tax_code_not_effective", "Tax code not effective on invoice date",
-                $"Tax code '{taxCode.Code}' is effective from {taxCode.EffectiveFrom:yyyy-MM-dd} to {(taxCode.EffectiveTo.HasValue ? taxCode.EffectiveTo.Value.ToString("yyyy-MM-dd") : "open")}.");
+                $"No approved version of tax code '{taxCode.Code}' is effective on {docDate:yyyy-MM-dd}.");
         }
 
         return null;

@@ -130,7 +130,13 @@ public sealed record TaxCodeDto(
     string? StatutoryReferenceNote,
     string Status,
     DateTimeOffset UpdatedAtUtc,
-    long Version);
+    long Version,
+    string? EvidenceDocumentType = null,
+    Guid? ProposedByUserId = null,
+    Guid? DecidedByUserId = null,
+    DateTimeOffset? DecidedAtUtc = null,
+    string? DecisionNote = null,
+    DateOnly? SupersededOn = null);
 
 public sealed record TaxCodeListResponse(
     IReadOnlyList<TaxCodeDto> Items,
@@ -150,7 +156,10 @@ public sealed record CreateTaxCodeRequest(
     Guid? TaxAccountId,
     DateOnly EffectiveFrom,
     DateOnly? EffectiveTo,
-    string? StatutoryReferenceNote);
+    string? StatutoryReferenceNote,
+    string? EvidenceDocumentType = null);
+
+public sealed record DecideTaxCodeRequest(bool Approve, string Note);
 
 public sealed record EvaluateTaxPreviewRequest(
     Guid? TaxCodeId,
@@ -174,7 +183,8 @@ public sealed record EvaluateTaxPreviewResponse(
     string EvidenceStatus,
     bool IsBlocked,
     string? BlockedReason,
-    string GovernanceDisclaimer);
+    string GovernanceDisclaimer,
+    string? EvidenceDocumentType = null);
 
 public sealed record JournalLineInputDto(
     Guid AccountId,

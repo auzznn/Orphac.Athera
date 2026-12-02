@@ -87,6 +87,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<PeriodCloseTask> PeriodCloseTasks => Set<PeriodCloseTask>();
     public DbSet<JournalAuditNumber> JournalAuditNumbers => Set<JournalAuditNumber>();
     public DbSet<TaxCode> TaxCodes => Set<TaxCode>();
+    public DbSet<TaxPeriod> TaxPeriods => Set<TaxPeriod>();
     public DbSet<DocumentApproval> DocumentApprovals => Set<DocumentApproval>();
     public DbSet<DeliveryTolerancePolicy> DeliveryTolerancePolicies => Set<DeliveryTolerancePolicy>();
     public DbSet<PoSequence> PoSequences => Set<PoSequence>();
@@ -1987,6 +1988,32 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                 .HasPrincipalKey(x => new { x.TenantId, x.LegalEntityId, x.PeriodId }).OnDelete(DeleteBehavior.Restrict);
         });
 
+        builder.Entity<TaxPeriod>(entity =>
+        {
+            entity.ToTable("tax_periods", "tax", t =>
+            {
+                t.HasCheckConstraint("ck_tax_period_dates", "end_date >= start_date");
+                t.HasCheckConstraint("ck_tax_period_status", "status IN ('DRAFT', 'OPEN', 'LOCKED', 'REJECTED')");
+                t.HasCheckConstraint("ck_tax_period_requested_status", "requested_status IN ('OPEN', 'LOCKED')");
+            });
+            entity.HasKey(p => new { p.TenantId, p.LegalEntityId, p.TaxPeriodId });
+            entity.HasOne<LegalEntity>().WithMany().HasForeignKey(p => new { p.TenantId, p.LegalEntityId })
+                .HasPrincipalKey(e => new { e.TenantId, e.LegalEntityId }).OnDelete(DeleteBehavior.Restrict);
+            entity.Property(p => p.TenantId).HasColumnName("tenant_id");
+            entity.Property(p => p.LegalEntityId).HasColumnName("legal_entity_id");
+            entity.Property(p => p.TaxPeriodId).HasColumnName("tax_period_id");
+            entity.Property(p => p.Code).HasColumnName("code").HasMaxLength(32);
+            entity.Property(p => p.StartDate).HasColumnName("start_date");
+            entity.Property(p => p.EndDate).HasColumnName("end_date");
+            entity.Property(p => p.Status).HasColumnName("status").HasMaxLength(16);
+            entity.Property(p => p.RequestedStatus).HasColumnName("requested_status").HasMaxLength(16);
+            entity.Property(p => p.RequestedBy).HasColumnName("requested_by");
+            entity.Property(p => p.RequestNote).HasColumnName("request_note").HasMaxLength(300);
+            entity.Property(p => p.DecidedBy).HasColumnName("decided_by");
+            entity.Property(p => p.DecisionNote).HasColumnName("decision_note").HasMaxLength(300);
+            entity.Property(p => p.Version).HasColumnName("version").IsConcurrencyToken();
+        });
+
         builder.Entity<TaxCode>(entity =>
         {
             entity.ToTable("tax_codes", "tax", t =>
@@ -1998,7 +2025,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                 t.HasCheckConstraint("ck_tax_codes_ratio", "taxable_base_ratio_numerator >= 1 AND taxable_base_ratio_denominator >= taxable_base_ratio_numerator");
                 t.HasCheckConstraint("ck_tax_codes_dates", "effective_to IS NULL OR effective_to >= effective_from");
                 t.HasCheckConstraint("ck_tax_codes_review", "review_status IN ('UNREVIEWED_CONFIGURABLE', 'REVIEWED_INTERNAL')");
-                t.HasCheckConstraint("ck_tax_codes_status", "status IN ('ACTIVE', 'INACTIVE')");
+                t.HasCheckConstraint("ck_tax_codes_status", "status IN ('ACTIVE', 'INACTIVE', 'PENDING_APPROVAL', 'REJECTED')");
             });
 
             entity.HasKey(x => x.TaxCodeId);
@@ -2020,6 +2047,12 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.TaxAccountId).HasColumnName("tax_account_id");
             entity.Property(x => x.EffectiveFrom).HasColumnName("effective_from").IsRequired();
             entity.Property(x => x.EffectiveTo).HasColumnName("effective_to");
+            entity.Property(x => x.EvidenceDocumentType).HasColumnName("evidence_document_type").HasMaxLength(80);
+            entity.Property(x => x.SupersededOn).HasColumnName("superseded_on");
+            entity.Property(x => x.ProposedByUserId).HasColumnName("proposed_by_user_id");
+            entity.Property(x => x.DecidedByUserId).HasColumnName("decided_by_user_id");
+            entity.Property(x => x.DecidedAtUtc).HasColumnName("decided_at_utc");
+            entity.Property(x => x.DecisionNote).HasColumnName("decision_note").HasMaxLength(300);
             entity.Property(x => x.ReviewStatus).HasColumnName("review_status").HasMaxLength(32).IsRequired();
             entity.Property(x => x.StatutoryReferenceNote).HasColumnName("statutory_reference_note").HasMaxLength(300);
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
@@ -2027,7 +2060,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
             entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
 
-            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.Code, x.EffectiveFrom }).IsUnique();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.Code, x.EffectiveFrom }).IsUnique().HasFilter("status = 'ACTIVE'");
 
             entity.HasOne<LegalEntity>()
                 .WithMany()
@@ -4535,6 +4568,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.TaxAmount).HasColumnName("tax_amount").HasColumnType("numeric(18,4)").IsRequired();
             entity.Property(x => x.ReviewStatus).HasColumnName("review_status").HasMaxLength(32).IsRequired();
             entity.Property(x => x.EvidenceStatus).HasColumnName("evidence_status").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.EvidenceDocumentType).HasColumnName("evidence_document_type").HasMaxLength(80);
             entity.Property(x => x.DocumentaryEvidenceRef).HasColumnName("documentary_evidence_ref").HasMaxLength(120);
             entity.Property(x => x.CounterpartyNpwpSnapshot).HasColumnName("counterparty_npwp_snapshot").HasMaxLength(64);
             entity.Property(x => x.TransactionDate).HasColumnName("transaction_date").IsRequired();
@@ -5816,6 +5850,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.TaxTreatmentClassSnapshot).HasColumnName("tax_treatment_class_snapshot").HasMaxLength(40).IsRequired();
             entity.Property(x => x.TaxRatePercentSnapshot).HasColumnName("tax_rate_percent_snapshot").HasColumnType("numeric(9,4)").IsRequired();
             entity.Property(x => x.RequiresTaxEvidenceSnapshot).HasColumnName("requires_tax_evidence_snapshot").IsRequired();
+            entity.Property(x => x.TaxEvidenceDocumentTypeSnapshot).HasColumnName("tax_evidence_document_type_snapshot").HasMaxLength(80);
+            entity.Property(x => x.TaxableBaseAmountSnapshot).HasColumnName("taxable_base_amount_snapshot").HasColumnType("numeric(18,2)");
             entity.Property(x => x.TaxEvidenceReference).HasColumnName("tax_evidence_reference").HasMaxLength(120);
             entity.Property(x => x.TaxDeterminationSummary).HasColumnName("tax_determination_summary").HasMaxLength(240).IsRequired();
             entity.Property(x => x.GlJournalId).HasColumnName("gl_journal_id");

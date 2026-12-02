@@ -402,6 +402,9 @@ internal static class PayablesEndpoints
                             DateTimeOffset.UtcNow),
                         innerCt);
 
+                    if (outcome.RequiresWithholdingReapproval)
+                        return (MapFailure(httpContext, outcome.FailureHttpStatus, outcome.ErrorCode!, outcome.ErrorDetail!), true);
+
                     if (!outcome.Succeeded || outcome.Bill is null)
                     {
                         throw new AbortedPayablesException(outcome.FailureHttpStatus, outcome.ErrorCode ?? "post_bill_failed", outcome.ErrorDetail ?? "Failed posting supplier bill.");
@@ -1063,7 +1066,9 @@ internal static class PayablesEndpoints
             t.EvidenceStatus,
             t.DocumentaryEvidenceRef,
             t.CounterpartyNpwpSnapshot,
-            t.TransactionDate)).ToList();
+            t.TransactionDate,
+            t.EvidenceDocumentType,
+            t.TaxCodeId)).ToList();
 
         var payableDto = payable is null
             ? null
