@@ -252,15 +252,8 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       setItemCode("");
       setItemName("");
       setItemLotPolicy("NONE");
+      setSelectedItem(null);
       setSelectedId(created.itemId);
-      setSelectedItem(created);
-      setEditLotPolicyValue(created.lotTrackingPolicy || "NONE");
-      setEditCostingMethod(created.costingMethod);
-      setPolicyPurchase(created.currentEntityPolicy?.purchaseAllowed ?? created.effectivePurchaseAllowed);
-      setPolicySales(created.currentEntityPolicy?.salesAllowed ?? created.effectiveSalesAllowed);
-      setPolicyNotes(created.currentEntityPolicy?.notes ?? "");
-      setConvError(null);
-      setPolicyError(null);
       setReloadNonce((n) => n + 1);
     } catch (err) {
       const apiErr = err as ApiProblemError;

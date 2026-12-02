@@ -14,10 +14,24 @@ test("S31 configures FIFO for an unposted stocked item", async ({ page }) => {
   const code = `FIFO-${Date.now().toString().slice(-8)}`;
   await page.getByLabel(/^Kode Barang$|^Item Code$/).fill(code);
   await page.getByLabel(/^Nama Barang \/ Jasa$|^Item \/ Service Name$/).fill("S31 FIFO test stock");
-  await page.getByRole("button", { name: /Simpan Item Katalog|Save Catalogue Item/ }).click();
+  const method = page.getByRole("combobox", { name: /Metode penilaian persediaan|Inventory costing method/ });
+  let releaseItemDetail = () => {};
+  const itemDetailGate = new Promise<void>((resolve) => { releaseItemDetail = resolve; });
+  await page.route("**/catalog/items/*", async (route) => {
+    if (route.request().method() === "GET") await itemDetailGate;
+    await route.continue();
+  });
+  const detailRequested = page.waitForRequest((request) => request.method() === "GET" &&
+    /\/catalog\/items\/[^/]+$/.test(new URL(request.url()).pathname));
+  try {
+    await page.getByRole("button", { name: /Simpan Item Katalog|Save Catalogue Item/ }).click();
+    await detailRequested;
+    await expect(method).toHaveCount(0);
+  } finally {
+    releaseItemDetail();
+  }
   await expect(page.locator("h2", { hasText: code })).toBeVisible();
 
-  const method = page.getByRole("combobox", { name: /Metode penilaian persediaan|Inventory costing method/ });
   await expect(method).toHaveValue("MOVING_AVERAGE");
   await method.selectOption("FIFO");
   await page.getByRole("button", { name: /Simpan metode|Save method/ }).click();
