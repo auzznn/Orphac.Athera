@@ -1391,6 +1391,39 @@ export async function decideTaxCode(
   return data;
 }
 
+export type TaxPeriodDto = components["schemas"]["TaxPeriodDto"];
+
+export function taxPeriodApi(tenantId: string, entityId: string) {
+  const scope = { tenantId, entityId };
+  const collection = "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-periods";
+  async function writeOptions() {
+    return { headers: { "X-CSRF-Token": await ensureCsrfToken() }, cache: "no-store" as const };
+  }
+  function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
+    if (!result.data) {
+      handleCsrfFailure(result.response.status);
+      throw extractProblemError(result.error, result.response.status);
+    }
+    return result.data;
+  }
+  return {
+    async list(signal: AbortSignal) {
+      return unwrap(await rawClient.GET(collection, { params: { path: scope }, cache: "no-store", signal }));
+    },
+    async prepare(body: components["schemas"]["PrepareTaxPeriodRequest"]) {
+      return unwrap(await rawClient.POST(collection, { params: { path: scope }, body, ...await writeOptions() }));
+    },
+    async request(taxPeriodId: string, body: components["schemas"]["RequestTaxPeriodStatus"]) {
+      return unwrap(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-periods/{taxPeriodId}/request",
+        { params: { path: { ...scope, taxPeriodId } }, body, ...await writeOptions() }));
+    },
+    async decide(taxPeriodId: string, body: components["schemas"]["DecideTaxPeriodRequest"]) {
+      return unwrap(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-periods/{taxPeriodId}/decision",
+        { params: { path: { ...scope, taxPeriodId } }, body, ...await writeOptions() }));
+    },
+  };
+}
+
 export async function evaluateTaxPreview(
   tenantId: string,
   entityId: string,

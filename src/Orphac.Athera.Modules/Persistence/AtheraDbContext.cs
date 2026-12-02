@@ -87,6 +87,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<PeriodCloseTask> PeriodCloseTasks => Set<PeriodCloseTask>();
     public DbSet<JournalAuditNumber> JournalAuditNumbers => Set<JournalAuditNumber>();
     public DbSet<TaxCode> TaxCodes => Set<TaxCode>();
+    public DbSet<TaxPeriod> TaxPeriods => Set<TaxPeriod>();
     public DbSet<DocumentApproval> DocumentApprovals => Set<DocumentApproval>();
     public DbSet<DeliveryTolerancePolicy> DeliveryTolerancePolicies => Set<DeliveryTolerancePolicy>();
     public DbSet<PoSequence> PoSequences => Set<PoSequence>();
@@ -1985,6 +1986,32 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.HasOne<FinancialPeriod>().WithMany()
                 .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.PeriodId })
                 .HasPrincipalKey(x => new { x.TenantId, x.LegalEntityId, x.PeriodId }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<TaxPeriod>(entity =>
+        {
+            entity.ToTable("tax_periods", "tax", t =>
+            {
+                t.HasCheckConstraint("ck_tax_period_dates", "end_date >= start_date");
+                t.HasCheckConstraint("ck_tax_period_status", "status IN ('DRAFT', 'OPEN', 'LOCKED', 'REJECTED')");
+                t.HasCheckConstraint("ck_tax_period_requested_status", "requested_status IN ('OPEN', 'LOCKED')");
+            });
+            entity.HasKey(p => new { p.TenantId, p.LegalEntityId, p.TaxPeriodId });
+            entity.HasOne<LegalEntity>().WithMany().HasForeignKey(p => new { p.TenantId, p.LegalEntityId })
+                .HasPrincipalKey(e => new { e.TenantId, e.LegalEntityId }).OnDelete(DeleteBehavior.Restrict);
+            entity.Property(p => p.TenantId).HasColumnName("tenant_id");
+            entity.Property(p => p.LegalEntityId).HasColumnName("legal_entity_id");
+            entity.Property(p => p.TaxPeriodId).HasColumnName("tax_period_id");
+            entity.Property(p => p.Code).HasColumnName("code").HasMaxLength(32);
+            entity.Property(p => p.StartDate).HasColumnName("start_date");
+            entity.Property(p => p.EndDate).HasColumnName("end_date");
+            entity.Property(p => p.Status).HasColumnName("status").HasMaxLength(16);
+            entity.Property(p => p.RequestedStatus).HasColumnName("requested_status").HasMaxLength(16);
+            entity.Property(p => p.RequestedBy).HasColumnName("requested_by");
+            entity.Property(p => p.RequestNote).HasColumnName("request_note").HasMaxLength(300);
+            entity.Property(p => p.DecidedBy).HasColumnName("decided_by");
+            entity.Property(p => p.DecisionNote).HasColumnName("decision_note").HasMaxLength(300);
+            entity.Property(p => p.Version).HasColumnName("version").IsConcurrencyToken();
         });
 
         builder.Entity<TaxCode>(entity =>

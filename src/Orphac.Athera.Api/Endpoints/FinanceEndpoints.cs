@@ -12,7 +12,7 @@ using Orphac.Athera.Modules.Tax;
 
 namespace Orphac.Athera.Api.Endpoints;
 
-public static class FinanceEndpoints
+public static partial class FinanceEndpoints
 {
     public static IEndpointRouteBuilder MapFinanceEndpoints(this IEndpointRouteBuilder app)
     {
@@ -22,6 +22,7 @@ public static class FinanceEndpoints
         MapAccountMappingRoutes(app);
         MapTaxRoutes(app);
         MapAccountingBookRoutes(app);
+        MapTaxPeriodRoutes(app);
         MapJournalRoutes(app);
         return app;
     }

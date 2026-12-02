@@ -332,6 +332,7 @@ const listJournalRequestsMock = vi.hoisted(() => vi.fn());
 const decideJournalRequestMock = vi.hoisted(() => vi.fn());
 const fetchTaxCodesMock = vi.hoisted(() => vi.fn());
 const decideTaxCodeMock = vi.hoisted(() => vi.fn());
+const taxPeriodMocks = vi.hoisted(() => ({ list: vi.fn(), decide: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -357,6 +358,7 @@ vi.mock("@/lib/api/client", async () => {
     fetchAccountMappings: async () => mappingsPayload,
     fetchTaxCodes: fetchTaxCodesMock,
     decideTaxCode: decideTaxCodeMock,
+    taxPeriodApi: () => taxPeriodMocks,
     fetchJournals: fetchJournalsMock,
     fetchJournalDetail: async () => journalDetailPayload,
     listJournalRequests: listJournalRequestsMock,
@@ -398,6 +400,8 @@ describe("S04 Finance & GL UI", () => {
     listJournalRequestsMock.mockReset().mockResolvedValue(journalRequestsPayload);
     fetchTaxCodesMock.mockReset().mockResolvedValue(taxPayload);
     decideTaxCodeMock.mockReset();
+    taxPeriodMocks.list.mockReset().mockResolvedValue({ items: [] });
+    taxPeriodMocks.decide.mockReset();
   });
 
   it("denies the Finance page to an entity member without a finance grant", async () => {
@@ -437,6 +441,25 @@ describe("S04 Finance & GL UI", () => {
     await waitFor(() => expect(decideTaxCodeMock).toHaveBeenCalledWith(
       mockParams.tenantId, mockParams.entityId, "pending", { approve: true, note: "Checked documents" }));
     expect(fetchAccountsMock).not.toHaveBeenCalled();
+  });
+
+  it("lets a period checker lock a tax period proposed by another maker", async () => {
+    currentPermissions = ["workspace.view", "finance.period.approve"];
+    const period = { taxPeriodId: "tax-nov", code: "TAX-NOV", status: "OPEN", requestedStatus: "LOCKED",
+      requestedBy: "different-maker", startDate: "2026-11-01", endDate: "2026-11-30", version: 3 };
+    taxPeriodMocks.list.mockResolvedValue({ items: [period] });
+    taxPeriodMocks.decide.mockResolvedValue({ ...period, status: "LOCKED", requestedStatus: null, decisionNote: "Reviewed" });
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: /Periode Fiskal & Pajak/ }));
+    expect(screen.queryByRole("button", { name: "Usulkan periode" })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Tinjau periode" }));
+    const approve = screen.getByRole("button", { name: "Setujui tindakan periode" });
+    expect(approve).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Alasan tindakan"), { target: { value: "Reviewed" } });
+    fireEvent.click(approve);
+    await waitFor(() => expect(taxPeriodMocks.decide).toHaveBeenCalledWith("tax-nov", { approve: true, version: 3, note: "Reviewed" }));
+    expect(await screen.findByText("Reviewed")).toBeInTheDocument();
+    expect(screen.getByText("TAX-NOV").closest("li")).toHaveTextContent("TAX-NOV · Terkunci");
   });
 
   it("does not link posted journal detail for an approver without journal-read permission", async () => {

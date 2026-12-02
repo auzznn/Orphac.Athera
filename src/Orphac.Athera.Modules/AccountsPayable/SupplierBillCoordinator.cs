@@ -863,6 +863,12 @@ public static class SupplierBillCoordinator
                 db, cmd.TenantId, cmd.LegalEntityId, expectedCurrency, itemUomPairs, cmd.NowUtc, ct, cmd.PostingDate);
 
             await TaxVersionResolver.LockEntityAsync(db, cmd.LegalEntityId, ct);
+            var periodBlock = await TaxPeriod.PostingBlockAsync(db, cmd.TenantId, cmd.LegalEntityId, bill.InvoiceDate, null, cmd.NowUtc, ct);
+            if (periodBlock is not null)
+            {
+                await tx.RollbackToSavepointAsync(savepointName, ct);
+                return BillCommandOutcome.Fail(409, periodBlock, TaxPeriod.BlockDetail(periodBlock));
+            }
             // Re-evaluate live 3-way match, DQ capacity, tax dates & DEC-P2P-013 stock coverage against locked rows.
             var draftInputs = billLines.Select(l => new BillLineDraftInput(
                 l.ReceiptAccrualLineId, l.BilledBaseQuantity, l.InvoiceUnitPriceBase, l.PpnTaxCodeId, l.WithholdingTaxCodeId, l.LineNotes)).ToList();

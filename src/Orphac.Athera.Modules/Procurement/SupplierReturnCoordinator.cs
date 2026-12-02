@@ -977,6 +977,16 @@ public static class SupplierReturnCoordinator
                 ct);
 
             header.ValidateExecutePreconditions(liveEval.Matrix, idempKey);
+            if (lockedBill is not null)
+            {
+                var periodBlock = await TaxPeriod.PostingBlockAsync(db, cmd.TenantId, cmd.LegalEntityId,
+                    cmd.PostingDate, lockedBill.InvoiceDate, cmd.NowUtc, ct);
+                if (periodBlock is not null)
+                {
+                    await tx.RollbackToSavepointAsync(savepointName, ct);
+                    return ReturnCommandOutcome.Fail(409, periodBlock, TaxPeriod.BlockDetail(periodBlock));
+                }
+            }
 
             // 4. Assign sequential return number SRT-YYYY-NNNNN
             var retSeq = await InventoryValuationService.IncrementEntityYearSequenceAsync(

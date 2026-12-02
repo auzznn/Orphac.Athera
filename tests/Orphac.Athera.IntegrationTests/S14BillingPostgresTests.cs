@@ -387,6 +387,135 @@ public sealed class S14BillingPostgresTests
         Assert.Equal(633_000m, finalOverview.Stats.OpenReceivablesTotal);
     }
 
+    [Fact]
+    public async Task S38_PG_IndependentTaxPeriodBlocksPostingAndRoutesLinkedCorrection()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        await using (var migrations = fx.CreateMigratorDbContext())
+        {
+            await migrations.Database.MigrateAsync("20261202120002_M47_TaxEvidenceSnapshots");
+            await migrations.Database.MigrateAsync();
+        }
+        var world = await SeedS14WorldAsync(fx);
+        using var factory = fx.CreateApiFactory();
+        using var maker = await SignInAndGetCsrfAsync(factory, world.SalesOfficerEmail, world.Password);
+        using var checker = await SignInAndGetCsrfAsync(factory, world.FinanceControllerEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(checker, world.Password);
+        var root = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}";
+        var periods = $"{root}/finance/tax-periods";
+        var date = new DateOnly(2026, 11, 19);
+
+        async Task<TaxPeriodDto> Propose(string code, DateOnly periodDate)
+        {
+            using var response = await maker.PostAsJsonAsync(periods, new PrepareTaxPeriodRequest(code, periodDate, periodDate, "Prepare calendar"));
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            return (await response.Content.ReadFromJsonAsync<TaxPeriodDto>(JsonOptions))!;
+        }
+        async Task<TaxPeriodDto> Decide(TaxPeriodDto period, HttpStatusCode expected = HttpStatusCode.OK)
+        {
+            using var response = await checker.PostAsJsonAsync($"{periods}/{period.TaxPeriodId:D}/decision",
+                new DecideTaxPeriodRequest(true, period.Version, "Reviewed calendar"));
+            Assert.Equal(expected, response.StatusCode);
+            return expected == HttpStatusCode.OK ? (await response.Content.ReadFromJsonAsync<TaxPeriodDto>(JsonOptions))! : period;
+        }
+        async Task<TaxPeriodDto> Request(TaxPeriodDto period, string status)
+        {
+            using var response = await maker.PostAsJsonAsync($"{periods}/{period.TaxPeriodId:D}/request", new RequestTaxPeriodStatus(status, "Period control"));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return (await response.Content.ReadFromJsonAsync<TaxPeriodDto>(JsonOptions))!;
+        }
+
+        var period = await Propose("TAX-LOCKED", date);
+        Assert.Equal("DRAFT", period.Status);
+        using var uncheckedSession = await SignInAndGetCsrfAsync(factory, world.FinanceControllerEmail, world.Password);
+        using var recentAuth = await uncheckedSession.PostAsJsonAsync($"{periods}/{period.TaxPeriodId:D}/decision",
+            new DecideTaxPeriodRequest(true, period.Version, "Cannot approve without reauthentication"));
+        Assert.Equal(HttpStatusCode.Forbidden, recentAuth.StatusCode);
+        Assert.Contains("step_up_required", await recentAuth.Content.ReadAsStringAsync());
+        period = await Decide(period);
+        Assert.Equal("OPEN", period.Status);
+        await Decide(await Propose("OVERLAP", date), HttpStatusCode.Conflict);
+        var correctionDate = date.AddDays(3);
+        await Decide(await Propose("TAX-CURRENT", correctionDate));
+
+        var invoiceReq = new CreateCustomerInvoiceRequest(world.ApprovedSoId, world.PpnOut11Id, date, date.AddDays(30),
+            "Test evidence", "tax-lock-original", null, [new CreateCustomerInvoiceLineRequest(world.DispatchedShipmentLineId, 1m)]);
+        async Task<CustomerInvoiceDto> Draft(CreateCustomerInvoiceRequest request)
+        {
+            using var response = await maker.PostAsJsonAsync($"{root}/billing/invoices", request);
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            return (await response.Content.ReadFromJsonAsync<CustomerInvoiceDto>(JsonOptions))!;
+        }
+        Task<HttpResponseMessage> Post(Guid id) => checker.PostAsJsonAsync($"{root}/billing/invoices/{id:D}/post", new PostCustomerInvoiceRequest(null));
+
+        period = await Request(period, "LOCKED");
+        var original = await Draft(invoiceReq);
+        using var beforeApproval = await Post(original.InvoiceId);
+        Assert.Equal(HttpStatusCode.OK, beforeApproval.StatusCode);
+        period = await Decide(period);
+        Assert.Equal("LOCKED", period.Status);
+        var blockedInvoice = await Draft(invoiceReq with { IdempotencyKey = "tax-lock-blocked" });
+        using var blocked = await Post(blockedInvoice.InvoiceId);
+        Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode);
+        Assert.Contains("tax_period_locked", await blocked.Content.ReadAsStringAsync());
+
+        var creditRequest = new CreateCreditNoteRequest(original.InvoiceId, date.AddDays(1), "Test correction evidence",
+            "tax-lock-correction", null, [new CreateCreditNoteLineRequest(original.Lines[0].InvoiceLineId, 1m)]);
+        using var incorrect = await checker.PostAsJsonAsync($"{root}/billing/credit-notes", creditRequest);
+        Assert.Equal(HttpStatusCode.Conflict, incorrect.StatusCode);
+        Assert.Contains("tax_correction_requires_current_open_period", await incorrect.Content.ReadAsStringAsync());
+        await using var db = fx.CreateMigratorDbContext();
+        await using (var tx = await db.Database.BeginTransactionAsync())
+        {
+            var correction = await BillingAndReceivablesCoordinator.CreateAndPostCreditNoteAsync(db,
+                new CreateAndPostCreditNoteCommand(world.TenantAId, world.EntityA1Id, original.InvoiceId, correctionDate,
+                    creditRequest.TaxEvidenceReference, creditRequest.IdempotencyKey, null,
+                    [new CreditNoteLineInput(original.Lines[0].InvoiceLineId, 1m)], world.FinanceControllerId,
+                    new DateTimeOffset(2026, 11, 22, 1, 0, 0, TimeSpan.Zero)), CancellationToken.None);
+            Assert.True(correction.Succeeded, correction.Detail);
+            Assert.Equal(original.InvoiceId, correction.Value!.Invoice.OriginalInvoiceId);
+            Assert.Equal(original.TaxCodeId, correction.Value!.Invoice.TaxCodeId);
+            await tx.CommitAsync();
+        }
+        Assert.Equal(16_500m, (await db.CustomerInvoices.AsNoTracking().SingleAsync(i => i.InvoiceId == original.InvoiceId)).TaxAmount);
+
+        await using var runtime = new NpgsqlConnection(fx.RuntimeConnectionString);
+        await runtime.OpenAsync();
+        await using (var forcedRls = new NpgsqlCommand("""
+            SELECT c.relrowsecurity AND c.relforcerowsecurity AND c.relowner <> r.oid AND NOT (r.rolsuper OR r.rolbypassrls)
+            FROM pg_class c CROSS JOIN pg_roles r
+            WHERE c.oid = 'tax.tax_periods'::regclass AND r.rolname = current_user AND r.rolname = 'athera_app'
+            """, runtime))
+            Assert.Equal(true, await forcedRls.ExecuteScalarAsync());
+        await using (var absent = new NpgsqlCommand("SELECT count(*) FROM tax.tax_periods", runtime))
+            Assert.Equal(0L, await absent.ExecuteScalarAsync());
+        await using (var tx = await runtime.BeginTransactionAsync())
+        {
+            await using var scope = new NpgsqlCommand("SELECT set_config('app.tenant_id', @tenant, true)", runtime, tx);
+            scope.Parameters.AddWithValue("tenant", world.TenantAId.ToString("D"));
+            await scope.ExecuteNonQueryAsync();
+            await using var raw = new NpgsqlCommand("UPDATE billing.customer_invoices SET status = 'POSTED' WHERE invoice_id = @id", runtime, tx);
+            raw.Parameters.AddWithValue("id", blockedInvoice.InvoiceId);
+            var rejected = await Assert.ThrowsAsync<PostgresException>(() => raw.ExecuteNonQueryAsync());
+            Assert.Contains("tax_period_locked", rejected.MessageText);
+            await tx.RollbackAsync();
+        }
+
+        using var gl = await checker.GetAsync($"{root}/finance/periods");
+        Assert.Equal(HttpStatusCode.OK, gl.StatusCode);
+        Assert.Contains("OPEN", await gl.Content.ReadAsStringAsync());
+        period = await Decide(await Request(period, "OPEN"));
+        Assert.Equal("OPEN", period.Status);
+        using var afterReopen = await Post(blockedInvoice.InvoiceId);
+        Assert.Equal(HttpStatusCode.OK, afterReopen.StatusCode);
+        var periodAudit = db.AuditEvents.Where(a => a.SubjectType == "TAX_PERIOD" && a.SubjectId == period.TaxPeriodId.ToString("D"));
+        Assert.Equal(3, await periodAudit.CountAsync(a => a.EventType == "TAX_PERIOD_APPROVED"));
+        Assert.Equal(3, await periodAudit.CountAsync(a => a.EventType == "TAX_PERIOD_REQUESTED"));
+        var sourcePrefix = $"tax:period:{period.TaxPeriodId:D}:";
+        Assert.Equal(6, await db.OutboxMessages.CountAsync(m => m.Topic == "finance.tax_period.changed.v1" && m.SourceKey.StartsWith(sourcePrefix)));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

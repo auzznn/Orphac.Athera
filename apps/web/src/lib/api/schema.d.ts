@@ -2244,6 +2244,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListTaxPeriods"];
+        put?: never;
+        post: operations["PrepareTaxPeriod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-periods/{taxPeriodId}/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RequestTaxPeriodStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-periods/{taxPeriodId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DecideTaxPeriod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/fulfillment/overview": {
         parameters: {
             query?: never;
@@ -6178,6 +6226,12 @@ export interface components {
             approve: boolean;
             note: string;
         };
+        DecideTaxPeriodRequest: {
+            approve: boolean;
+            /** Format: int32 */
+            version: number | string;
+            note: string;
+        };
         DeliveryTolerancePolicyDto: {
             /** Format: uuid */
             policyId: string;
@@ -9090,6 +9144,14 @@ export interface components {
             unitCost: number | string;
             evidenceReference: string;
         };
+        PrepareTaxPeriodRequest: {
+            code: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            note: string;
+        };
         PreviewJournalSuggestionDto: {
             side: string;
             accountCode: string;
@@ -10012,6 +10074,10 @@ export interface components {
             closeNote: null | string;
             /** Format: date-time */
             closedAtUtc: null | string;
+        };
+        RequestTaxPeriodStatus: {
+            status: string;
+            note: string;
         };
         ReserveSalesOrderLineRequest: {
             /** Format: uuid */
@@ -11678,6 +11744,28 @@ export interface components {
             evidenceDocumentType?: null | string;
             /** Format: uuid */
             taxCodeId?: null | string;
+        };
+        TaxPeriodDto: {
+            /** Format: uuid */
+            taxPeriodId: string;
+            code: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            status: string;
+            requestedStatus: null | string;
+            /** Format: uuid */
+            requestedBy: string;
+            requestNote: string;
+            /** Format: uuid */
+            decidedBy: null | string;
+            decisionNote: null | string;
+            /** Format: int32 */
+            version: number | string;
+        };
+        TaxPeriodListResponse: {
+            items: components["schemas"]["TaxPeriodDto"][];
         };
         TemplateLineInput: {
             /** Format: uuid */
@@ -21323,6 +21411,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListTaxPeriods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxPeriodListResponse"];
+                };
+            };
+        };
+    };
+    PrepareTaxPeriod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareTaxPeriodRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxPeriodDto"];
+                };
+            };
+        };
+    };
+    RequestTaxPeriodStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                taxPeriodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestTaxPeriodStatus"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxPeriodDto"];
+                };
+            };
+        };
+    };
+    DecideTaxPeriod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                taxPeriodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideTaxPeriodRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxPeriodDto"];
                 };
             };
         };

@@ -449,6 +449,9 @@ public static class BillingAndReceivablesCoordinator
         }
 
         await TaxVersionResolver.LockEntityAsync(db, cmd.LegalEntityId, ct);
+        var periodBlock = await TaxPeriod.PostingBlockAsync(db, cmd.TenantId, cmd.LegalEntityId, invoice.InvoiceDate, null, cmd.NowUtc, ct);
+        if (periodBlock is not null)
+            return BillingOutcome<InvoicePostingResult>.Fail(409, periodBlock, "Tax period blocks posting", TaxPeriod.BlockDetail(periodBlock));
         var taxCode = await TaxVersionResolver.ResolveAsync(db, cmd.TenantId, cmd.LegalEntityId, invoice.TaxCodeId!.Value, invoice.InvoiceDate, ct);
         var taxCheck = ValidateOutputTaxCode(taxCode, invoice.InvoiceDate);
         if (taxCheck is not null)
@@ -796,6 +799,10 @@ public static class BillingAndReceivablesCoordinator
 
         var taxCode = await db.TaxCodes.AsNoTracking()
             .SingleAsync(t => t.TenantId == cmd.TenantId && t.LegalEntityId == cmd.LegalEntityId && t.TaxCodeId == originalInvoice.TaxCodeId, ct);
+
+        var periodBlock = await TaxPeriod.PostingBlockAsync(db, cmd.TenantId, cmd.LegalEntityId, cmd.CreditDate, originalInvoice.InvoiceDate, cmd.NowUtc, ct);
+        if (periodBlock is not null)
+            return BillingOutcome<InvoicePostingResult>.Fail(409, periodBlock, "Tax period blocks credit note", TaxPeriod.BlockDetail(periodBlock));
 
         var evidenceRef = GuardValidation.NormalizeOptional(cmd.TaxEvidenceReference, 120, nameof(cmd.TaxEvidenceReference));
         if ((originalInvoice.TaxAmount > 0m || BillingTaxCalculator.RequiresEvidence(taxCode)) && string.IsNullOrWhiteSpace(evidenceRef))

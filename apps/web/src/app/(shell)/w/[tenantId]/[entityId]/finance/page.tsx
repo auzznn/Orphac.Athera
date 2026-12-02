@@ -5,6 +5,7 @@ import { RecognitionPanel } from "@/components/recognition/RecognitionPanel";
 import { IntercompanyPanel } from "@/components/IntercompanyPanel";
 import { ConsolidationPanel } from "@/components/ConsolidationPanel";
 import { AccountingBooksPanel } from "@/components/AccountingBooksPanel";
+import { TaxPeriodsPanel } from "@/components/TaxPeriodsPanel";
 import type { AccountingBookDto } from "@/lib/api/client";
 import { FixedAssetsPanel } from "@/components/fixed-assets/FixedAssetsPanel";
 import { CurrencyRatesPanel } from "@/components/CurrencyRatesPanel";
@@ -2473,6 +2474,8 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
       {activeTab === "tax" ? (
         <div id="panel-tax" role="tabpanel" aria-labelledby="tab-btn-tax" className="space-y-6">
+          <TaxPeriodsPanel key={entityId} tenantId={tenantId} entityId={entityId} actor={user.userId}
+            permissions={detail.effectivePermissions} />
           <section id="fiscal-years" className="overflow-hidden rounded-md border border-hairline bg-surface">
             <div className="border-b border-hairline bg-canvas px-4 py-2.5">
               <h2 className="text-xs font-semibold text-ink">{t.finance.fiscalYears.title}</h2>
