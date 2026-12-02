@@ -32,6 +32,7 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
   const [options, setOptions] = useState<{ here: Options; there: Options }>();
   const [offsets, setOffsets] = useState({ here: "", there: "" });
   const [orders, setOrders] = useState<{ purchases: PurchaseOrderSummaryDto[]; sales: SalesOrderSummaryDto[] }>();
+  const [salesSearch, setSalesSearch] = useState("");
   const [review, setReview] = useState<Review>();
   const [version, setVersion] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -45,9 +46,9 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
   const name = (id?: string) => entities.find((e) => e.legalEntityId === id)?.name ?? id ?? "—";
   const canPrepare = current?.permissions.includes("finance.journal.post");
   const canConfigure = current?.permissions.includes("finance.config.manage");
-
   const registerPage = Number(register?.page ?? 1);
   const journalPages = Math.ceil(Number(register?.journalCount ?? 0) / Number(register?.pageSize ?? 25));
+
   useEffect(() => {
     let live = true;
     fetchTenantEntities(tenantId)
@@ -87,11 +88,12 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
   useEffect(() => {
     if (!counterpart || mode !== "orders") return;
     let live = true;
-    Promise.all([fetchPurchaseOrders(tenantId, entityId, { status: "APPROVED" }), fetchSalesOrders(tenantId, counterpart, { status: "APPROVED" })])
+    Promise.all([fetchPurchaseOrders(tenantId, entityId, { status: "APPROVED" }),
+      fetchSalesOrders(tenantId, counterpart, { status: "APPROVED", search: salesSearch })])
       .then(([p, s]) => { if (live) setOrders({ purchases: p.items, sales: s.items }); })
       .catch((error) => { if (live) showProblem(error); });
     return () => { live = false; };
-  }, [tenantId, entityId, counterpart, mode]);
+  }, [tenantId, entityId, counterpart, mode, salesSearch]);
 
   function start(next: Mode, original?: string) {
     setProblem("");
@@ -101,6 +103,7 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
     setOptions(undefined);
     setOffsets({ here: "", there: "" });
     setOrders(undefined);
+    setSalesSearch("");
     setForm({ id: crypto.randomUUID(), mode: next, original });
   }
 
@@ -182,11 +185,16 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
       {mode !== "correction" && <label className="block text-sm">
         {mode === "hierarchy" ? tr("Entitas induk", "Parent entity") : tr("Entitas lawan transaksi", "Counterparty entity")}
         <select className={input} required value={counterpart} onChange={(e) => {
-          setCounterpart(e.target.value); setOptions(undefined); setOffsets({ here: "", there: "" }); setOrders(undefined); setProblem("");
+          setCounterpart(e.target.value); setOptions(undefined); setOffsets({ here: "", there: "" }); setOrders(undefined); setSalesSearch(""); setProblem("");
         }}><option value="">{tr("Pilih entitas", "Select entity")}</option>
           {candidates.map((e) => <option value={e.legalEntityId} key={e.legalEntityId}>{e.code} · {e.name}</option>)}
         </select>
         {candidates.length === 0 && <span className="mt-1 block text-pebble">{tr("Tidak ada entitas dengan izin yang diperlukan.", "No other entity has the required grants.")}</span>}
+      </label>}
+      {mode === "orders" && counterpart && <label className="block text-sm">{tr("Cari pesanan penjualan", "Search sales orders")}
+        <input className={input} type="search" value={salesSearch} onChange={(e) => {
+          setOrders(undefined); setSalesSearch(e.target.value);
+        }} />
       </label>}
       {mode === "orders" && orders && <div className="grid gap-3 sm:grid-cols-2">
         {select(tr("Pesanan pembelian", "Purchase order"), "purchase", orders.purchases.map((p) => ({
@@ -272,6 +280,13 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
               <button type="button" className={button} onClick={() => start("correction", row.requestId)}>{tr("Siapkan koreksi", "Prepare correction")}</button>}
           </li>;
         })}</ul>}
+      {journalPages > 1 && <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        <button type="button" className={button} disabled={registerPage <= 1}
+          onClick={() => setPage(registerPage - 1)}>{tr("Sebelumnya", "Previous")}</button>
+        <span>{tr("Halaman", "Page")} {registerPage} / {journalPages}</span>
+        <button type="button" className={button} disabled={registerPage >= journalPages}
+          onClick={() => setPage(registerPage + 1)}>{tr("Berikutnya", "Next")}</button>
+      </div>}
     </section>
     <section className={box} aria-labelledby="intercompany-links">
       <h3 id="intercompany-links" className="font-semibold">{tr("Hierarki dan tautan pesanan", "Hierarchy and order links")}</h3>
@@ -280,13 +295,6 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
         {register?.orders.map((row) => <li key={row.pairId}>
           {name(row.buyerEntityId)} → {name(row.sellerEntityId)}
           <span className="block break-all font-code text-xs text-pebble">PO {row.purchaseOrderId} · SO {row.salesOrderId}</span>
-      {journalPages > 1 && <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-        <button type="button" className={button} disabled={registerPage <= 1}
-          onClick={() => setPage(registerPage - 1)}>{tr("Sebelumnya", "Previous")}</button>
-        <span>{tr("Halaman", "Page")} {registerPage} / {journalPages}</span>
-        <button type="button" className={button} disabled={registerPage >= journalPages}
-          onClick={() => setPage(registerPage + 1)}>{tr("Berikutnya", "Next")}</button>
-      </div>}
         </li>)}
         {register && !register.hierarchy.length && !register.orders.length && <li className="text-pebble">{tr("Belum ada tautan.", "No links yet.")}</li>}
       </ul>

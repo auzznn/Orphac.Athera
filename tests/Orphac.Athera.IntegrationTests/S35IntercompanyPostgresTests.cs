@@ -324,13 +324,37 @@ public sealed class S35IntercompanyPostgresTests
             var approved = await SalesOrderCoordinator.DecideRevisionAsync(db, new(tenant, seller, input.SalesOrderId,
                 input.SalesRevisionId, ApprovalDecisions.Approved, "Accepted", null, approver, now), default);
             Assert.True(approved.Succeeded, approved.ErrorDetail);
+            var pinned = await db.SalesOrders.SingleAsync(o => o.SalesOrderId == input.SalesOrderId);
+            for (var i = 0; i < 100; i++)
+            {
+                var newer = SalesOrder.CreateDraft(Guid.NewGuid(), tenant, seller, $"NEWER-{i:D3}", pinned.CustomerPartnerId,
+                    "IDR", "IDR", date, null, "Buyer depot", 30, null, makerId, now.AddMinutes(1));
+                newer.ApplyRevisionDecision(Guid.NewGuid(), 1, true, $"SO-NEWER-{i:D3}", pinned.CustomerPartnerId,
+                    date, null, "Buyer depot", 30, null, now.AddMinutes(1));
+                db.SalesOrders.Add(newer);
+            }
+            await db.SaveChangesAsync();
             await tx.CommitAsync();
         }
+        var salesRoute = $"/api/workspaces/{tenant:D}/entities/{seller:D}/sales-orders?status=APPROVED";
+        var newest = await maker.GetFromJsonAsync<Orphac.Athera.Api.Contracts.SalesOrderListResponse>(salesRoute, TestAuthFlow.JsonOptions);
+        Assert.Equal(100, newest!.Items.Count);
+        Assert.DoesNotContain(newest.Items, x => x.SalesOrderId == input.SalesOrderId);
+        var orderNumber = await usingOrderNumber();
+        var found = await maker.GetFromJsonAsync<Orphac.Athera.Api.Contracts.SalesOrderListResponse>(
+            salesRoute + $"&search={Uri.EscapeDataString(orderNumber)}", TestAuthFlow.JsonOptions);
+        Assert.Equal(input.SalesOrderId, Assert.Single(found!.Items).SalesOrderId);
         using var linked = await maker.PostAsJsonAsync(route, input);
         Assert.True(linked.IsSuccessStatusCode, await linked.Content.ReadAsStringAsync());
         using var replayed = await maker.PostAsJsonAsync(route, input);
         Assert.True(replayed.IsSuccessStatusCode, await replayed.Content.ReadAsStringAsync());
         using var duplicate = await maker.PostAsJsonAsync(route, input with { PairId = Guid.NewGuid() });
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+
+        async Task<string> usingOrderNumber()
+        {
+            await using var db = fixture.CreateMigratorDbContext();
+            return (await db.SalesOrders.SingleAsync(o => o.SalesOrderId == input.SalesOrderId)).SoNumber!;
+        }
     }
 }
