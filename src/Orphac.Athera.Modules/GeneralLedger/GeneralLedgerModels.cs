@@ -767,7 +767,8 @@ public sealed record GlJournalLineInput(
     string? TransactionCurrencyCode = null,
     decimal? ExchangeRate = null,
     decimal? TransactionDebitAmount = null,
-    decimal? TransactionCreditAmount = null);
+    decimal? TransactionCreditAmount = null,
+    bool IsStandardCostVariance = false);
 
 public static class GlPostingHash
 {
@@ -836,6 +837,7 @@ public static class GlPostingHash
                     .Append('|')
                     .Append(line.TransactionCreditAmount?.ToString("F4", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
             }
+            if (line.IsStandardCostVariance) sb.Append("|STANDARD_COST_VARIANCE");
         }
 
         var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
@@ -1007,7 +1009,8 @@ public sealed class JournalEntry
                 lineTxCcy,
                 lineRate,
                 lineTxDr,
-                lineTxCr));
+                lineTxCr,
+                input.IsStandardCostVariance));
         }
 
         if (totalDebit <= 0m || totalDebit != totalCredit)
@@ -1070,6 +1073,7 @@ public sealed class JournalLine
     public decimal? ExchangeRate { get; private set; }
     public decimal? TransactionDebitAmount { get; private set; }
     public decimal? TransactionCreditAmount { get; private set; }
+    public bool IsStandardCostVariance { get; private set; }
 
     private JournalLine()
     {
@@ -1094,7 +1098,8 @@ public sealed class JournalLine
         string? transactionCurrencyCode = null,
         decimal? exchangeRate = null,
         decimal? transactionDebitAmount = null,
-        decimal? transactionCreditAmount = null) =>
+        decimal? transactionCreditAmount = null,
+        bool isStandardCostVariance = false) =>
         new()
         {
             LineId = lineId,
@@ -1115,6 +1120,7 @@ public sealed class JournalLine
             TransactionCurrencyCode = transactionCurrencyCode,
             ExchangeRate = exchangeRate,
             TransactionDebitAmount = transactionDebitAmount,
+            IsStandardCostVariance = isStandardCostVariance,
             TransactionCreditAmount = transactionCreditAmount
         };
 }

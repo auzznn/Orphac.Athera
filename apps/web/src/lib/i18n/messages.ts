@@ -462,6 +462,7 @@ export interface Dictionary {
     costingMethodLabel: string;
     costingMovingAverage: string;
     costingFifo: string;
+    costingStandard: string;
     costingMethodLocked: string;
     applyCostingMethod: string;
     scopeLabels: Record<string, string>;
@@ -3048,6 +3049,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       costingMethodLabel: "Metode penilaian persediaan",
       costingMovingAverage: "Rata-rata bergerak",
       costingFifo: "FIFO",
+      costingStandard: "Biaya standar",
       costingMethodLocked: "Dikunci sejak mutasi bernilai pertama",
       applyCostingMethod: "Simpan metode",
       scopeLabels: {
@@ -5768,6 +5770,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         item_AR_LOCKED: "Kunci A/R (piutang)",
         item_AP_LOCKED: "Kunci A/P (hutang)",
         item_DISPATCHED_UNINVOICED_REVIEWED: "Pengiriman belum difakturkan ditinjau",
+        item_STANDARD_COST_VARIANCE_REVIEWED: "Varians biaya standar ditinjau",
         item_FX_REVALUATION: "Revaluasi kurs akhir periode",
         item_BALANCE_PROJECTION: "Saldo periode cocok dengan baris jurnal",
         item_TRIAL_BALANCE: "Neraca saldo seimbang",
@@ -6703,6 +6706,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       costingMethodLabel: "Inventory costing method",
       costingMovingAverage: "Moving average",
       costingFifo: "FIFO",
+      costingStandard: "Standard cost",
       costingMethodLocked: "Locked since the first valued movement",
       applyCostingMethod: "Save method",
       scopeLabels: {
@@ -9417,6 +9421,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         item_AR_LOCKED: "Lock A/R",
         item_AP_LOCKED: "Lock A/P",
         item_DISPATCHED_UNINVOICED_REVIEWED: "Dispatched-but-uninvoiced reviewed",
+        item_STANDARD_COST_VARIANCE_REVIEWED: "Standard cost variances reviewed",
         item_FX_REVALUATION: "Period-end FX revaluation",
         item_BALANCE_PROJECTION: "Period balances match journal lines",
         item_TRIAL_BALANCE: "Trial balance balanced",

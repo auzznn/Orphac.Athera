@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CurrencyRatesPanel } from "@/components/CurrencyRatesPanel";
+import { StandardCostPanel } from "@/components/inventory/StandardCostPanel";
+import { LandedCostPanel } from "@/components/inventory/LandedCostPanel";
 import { DimensionsPanel } from "@/components/DimensionsPanel";
 import { OpeningBalances } from "@/components/OpeningBalances";
 import { RecurringAllocationsPanel } from "@/components/RecurringAllocationsPanel";
@@ -70,7 +72,7 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { useSessionUser } from "@/components/AppShell";
 import { formatIdr, formatJakartaDateTime } from "@/lib/i18n/messages";
 
-type FinanceTab = "journals" | "coa" | "tax" | "opening";
+type FinanceTab = "journals" | "coa" | "tax" | "opening" | "costing";
 
 interface DraftLine {
   key: string;
@@ -834,7 +836,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   }
 
   function handleTabKeyDown(e: React.KeyboardEvent, current: FinanceTab) {
-    const order: FinanceTab[] = ["journals", "coa", "tax", "opening"];
+    const order: FinanceTab[] = ["journals", "coa", "tax", "opening", "costing"];
     const idx = order.indexOf(current);
     let nextTab: FinanceTab | null = null;
     if (e.key === "ArrowRight") {
@@ -1030,7 +1032,34 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{locale === "id-ID" ? "Saldo Awal" : "Opening Balances"}</span>
         </button>
+        <button
+          id="tab-btn-costing"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "costing"}
+          aria-controls="panel-costing"
+          onClick={() => setActiveTab("costing")}
+          onKeyDown={(event) => handleTabKeyDown(event, "costing")}
+          className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${
+            activeTab === "costing"
+              ? "border-b-2 border-cobalt text-ink"
+              : "border-b-2 border-transparent text-pebble hover:text-ink"
+          }`}
+        >
+          <span>{locale === "id-ID" ? "Biaya Persediaan" : "Inventory Costing"}</span>
+        </button>
       </div>
+
+      {activeTab === "costing" && (
+        <div id="panel-costing" role="tabpanel" aria-labelledby="tab-btn-costing" className="space-y-4">
+          <div className="rounded-md border border-hairline bg-surface">
+            <StandardCostPanel tenantId={tenantId} entityId={entityId} currency={detail.entity.functionalCurrencyCode}
+              canPrepare={false} canApprove={canApproveJournal} />
+          </div>
+          <LandedCostPanel tenantId={tenantId} entityId={entityId} currency={detail.entity.functionalCurrencyCode}
+            canPrepare={canManageConfig} canApprove={canApproveJournal} />
+        </div>
+      )}
 
       {activeTab === "opening" && <OpeningBalances tenantId={tenantId} entityId={entityId} actor={user.userId}
         accounts={accountsData.items} permissions={detail.effectivePermissions} />}

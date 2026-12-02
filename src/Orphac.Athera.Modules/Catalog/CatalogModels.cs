@@ -102,13 +102,15 @@ public static class ItemCostingMethods
 {
     public const string MovingAverage = "MOVING_AVERAGE";
     public const string Fifo = "FIFO";
+    public const string Standard = "STANDARD";
 
     internal static string Normalize(string value) =>
         value.Trim().ToUpperInvariant() switch
         {
             MovingAverage => MovingAverage,
             Fifo => Fifo,
-            _ => throw new ArgumentException("Select moving average or FIFO.", nameof(value))
+            Standard => Standard,
+            _ => throw new ArgumentException("Select moving average, FIFO, or standard costing.", nameof(value))
         };
 }
 
@@ -200,7 +202,7 @@ public sealed class Item
         var normalizedKind = ItemKinds.Normalize(itemKind);
         if (normalizedKind != ItemKinds.StockedGood && CostingMethod != ItemCostingMethods.MovingAverage)
         {
-            throw new ArgumentException("Only stocked items can use FIFO.", nameof(itemKind));
+            throw new ArgumentException("Only stocked items can use layered or standard costing.", nameof(itemKind));
         }
 
         var normalizedLotPolicy = lotTrackingPolicy is null

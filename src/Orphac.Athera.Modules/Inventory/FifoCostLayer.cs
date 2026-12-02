@@ -57,17 +57,17 @@ internal sealed class FifoCostLayer
         return Apply(use, issue.ValuationEntryId, null, -use.Quantity, -use.Value, -unbilledRemoved);
     }
 
-    internal FifoCostLayerActivity RestoreTransfer(FifoCostLayerActivity dispatch, ValuationEntry receipt)
+    internal FifoCostLayerActivity RestoreTransfer(FifoTransitFragment fragment, ValuationEntry receipt)
     {
-        if (dispatch.CostLayerId != CostLayerId || dispatch.QuantityDelta >= 0m || dispatch.ValueDelta > 0m ||
+        if (fragment.CostLayerId != CostLayerId || fragment.Quantity <= 0m || fragment.CarryingAmount < 0m ||
             receipt.EntryType != ValuationEntryTypes.TransferReceipt || receipt.TenantId != TenantId ||
             receipt.LegalEntityId != LegalEntityId || receipt.ValuationPoolId != ValuationPoolId)
         {
             throw new InvalidOperationException("fifo_transfer_fragment_invalid: Transfer fragment does not belong to the receiving valuation pool.");
         }
 
-        var restored = new FifoLayerUse(CostLayerId, -dispatch.QuantityDelta, -dispatch.ValueDelta);
-        return Apply(restored, receipt.ValuationEntryId, null, restored.Quantity, restored.Value, -dispatch.UnbilledQuantityDelta);
+        var restored = new FifoLayerUse(CostLayerId, fragment.Quantity, fragment.CarryingAmount);
+        return Apply(restored, receipt.ValuationEntryId, null, restored.Quantity, restored.Value, fragment.UnbilledQuantity);
     }
 
     internal FifoCostLayerActivity ApplyValueAdjustment(ValuationEntry entry, decimal valueDelta)

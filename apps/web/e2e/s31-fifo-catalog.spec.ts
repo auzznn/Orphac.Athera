@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 test("S31 configures FIFO for an unposted stocked item", async ({ page }) => {
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill("rina.utami@demo.athera.local");
+  await page.getByLabel(/Email Perusahaan|Work Email/).fill("budi.santoso@demo.athera.local");
   await page.getByLabel(/Kata Sandi|Password/).fill(process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026");
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);

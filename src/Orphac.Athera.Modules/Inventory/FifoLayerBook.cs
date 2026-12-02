@@ -53,17 +53,40 @@ internal sealed class FifoLayerBook(AtheraDbContext db, ValuationPool pool, IRea
         var postingDate = await db.ValuationEntries.Where(entry =>
                 entry.TenantId == tenantId && entry.LegalEntityId == entityId && entry.ValuationPoolId == poolId)
             .MaxAsync(entry => (DateOnly?)entry.PostingDate, ct);
+        var onHandBillLines = db.FifoCostLayerActivities.Where(activity => activity.TenantId == tenantId &&
+            activity.LegalEntityId == entityId && activity.ValuationPoolId == poolId && activity.SupplierBillLineId != null)
+            .Select(activity => activity.SupplierBillLineId!.Value);
+        var transitBillLines =
+            from adjustment in db.FifoTransitBillAdjustments
+            join activity in db.FifoCostLayerActivities
+                on new { adjustment.TenantId, adjustment.LegalEntityId, Id = adjustment.DispatchActivityId }
+                equals new { activity.TenantId, activity.LegalEntityId, Id = activity.ActivityId }
+            where adjustment.TenantId == tenantId && adjustment.LegalEntityId == entityId && activity.ValuationPoolId == poolId
+            select adjustment.SupplierBillLineId;
+        var billingLineIds = onHandBillLines.Concat(transitBillLines);
         var latestBillDate = await (
-            from activity in db.FifoCostLayerActivities
-            join line in db.SupplierBillLines on new { activity.TenantId, activity.LegalEntityId, activity.SupplierBillLineId }
-                equals new { line.TenantId, line.LegalEntityId, SupplierBillLineId = (Guid?)line.SupplierBillLineId }
+            from line in db.SupplierBillLines
             join bill in db.SupplierBills on new { line.TenantId, line.LegalEntityId, line.SupplierBillId }
                 equals new { bill.TenantId, bill.LegalEntityId, bill.SupplierBillId }
             join journal in db.JournalEntries on new { bill.TenantId, bill.LegalEntityId, bill.PostedJournalId }
                 equals new { journal.TenantId, journal.LegalEntityId, PostedJournalId = (Guid?)journal.JournalId }
-            where activity.TenantId == tenantId && activity.LegalEntityId == entityId && activity.ValuationPoolId == poolId
+            where line.TenantId == tenantId && line.LegalEntityId == entityId && billingLineIds.Contains(line.SupplierBillLineId)
             select (DateOnly?)journal.PostingDate).MaxAsync(ct);
         var lastActivity = latestBillDate > postingDate || postingDate is null ? latestBillDate : postingDate;
+        var landedDate = await (
+            from fragment in db.Set<LandedCostTransitFragment>()
+            join line in db.Set<LandedCostVoucherLine>()
+                on new { fragment.TenantId, fragment.LegalEntityId, LineId = fragment.VoucherLineId }
+                equals new { line.TenantId, line.LegalEntityId, line.LineId }
+            join voucher in db.Set<LandedCostVoucher>()
+                on new { line.TenantId, line.LegalEntityId, line.VoucherId }
+                equals new { voucher.TenantId, voucher.LegalEntityId, voucher.VoucherId }
+            join activity in db.FifoCostLayerActivities
+                on new { fragment.TenantId, fragment.LegalEntityId, Id = fragment.DispatchActivityId }
+                equals new { activity.TenantId, activity.LegalEntityId, Id = activity.ActivityId }
+            where fragment.TenantId == tenantId && fragment.LegalEntityId == entityId && activity.ValuationPoolId == poolId
+            select (DateOnly?)voucher.PostingDate).MaxAsync(ct);
+        if (landedDate > lastActivity || lastActivity is null) lastActivity = landedDate;
         var book = new FifoLayerBook(db, pool, layers, lastActivity);
         book.Reconcile();
         return book;
@@ -121,11 +144,14 @@ internal sealed class FifoLayerBook(AtheraDbContext db, ValuationPool pool, IRea
             entry.ValuationPoolId == pool.ValuationPoolId && entry.StockMovementId == dispatchMovementId &&
             entry.SourceDocumentId == receipt.SourceDocumentId && entry.EntryType == ValuationEntryTypes.TransferDispatch, ct)
             ?? throw new InvalidOperationException("fifo_transfer_dispatch_missing: The original transfer valuation is missing.");
-        var fragments = await db.FifoCostLayerActivities.AsNoTracking().Where(activity =>
+        var originalLayerIds = await db.FifoCostLayerActivities.AsNoTracking().Where(activity =>
             activity.TenantId == pool.TenantId && activity.LegalEntityId == pool.LegalEntityId &&
-            activity.ValuationPoolId == pool.ValuationPoolId && activity.ValuationEntryId == dispatch.ValuationEntryId).ToListAsync(ct);
-        if (fragments.Count == 0 || -fragments.Sum(fragment => fragment.QuantityDelta) != receipt.QuantityDelta ||
-            -fragments.Sum(fragment => fragment.ValueDelta) != receipt.ValueDelta)
+            activity.ValuationPoolId == pool.ValuationPoolId && activity.ValuationEntryId == dispatch.ValuationEntryId)
+            .Select(activity => activity.CostLayerId).ToArrayAsync(ct);
+        var fragments = (await FifoTransitBilling.FindOpenFragmentsAsync(db, pool.TenantId, pool.LegalEntityId, originalLayerIds, ct))
+            .Where(fragment => fragment.TransferOrderId == receipt.SourceDocumentId).ToArray();
+        if (fragments.Length == 0 || fragments.Sum(fragment => fragment.Quantity) != receipt.QuantityDelta ||
+            fragments.Sum(fragment => fragment.CarryingAmount) != receipt.ValueDelta)
         {
             throw new InvalidOperationException("fifo_transfer_value_mismatch: Transfer fragments do not reconcile to the receipt.");
         }
@@ -165,17 +191,36 @@ internal sealed class FifoLayerBook(AtheraDbContext db, ValuationPool pool, IRea
         Reconcile();
     }
 
-    internal FifoInvoiceDifference QuoteInvoiceDifference(Guid receiptEntryId, decimal unbilled, decimal billed, decimal difference) =>
-        FifoCosting.InvoiceDifference(layers.Values
-            .Where(layer => layer.ReceiptValuationEntryId == receiptEntryId)
-            .Select(layer => new FifoReceiptCoverage(layer.Balance, layer.UnbilledQuantity)), unbilled, billed, difference);
+    internal void RecordReceiptValueAdjustment(ValuationEntry entry, Guid layerId)
+    {
+        RequirePool(entry);
+        if (!layers.TryGetValue(layerId, out var layer))
+            throw new InvalidOperationException("fifo_receipt_layer_missing: The receipt layer has no on-hand balance.");
+        db.FifoCostLayerActivities.Add(layer.ApplyValueAdjustment(entry, entry.ValueDelta));
+        Reconcile();
+    }
 
-    internal void RecordInvoiceDifference(FifoInvoiceDifference quote, Guid billLineId, DateOnly postingDate)
+    internal FifoInvoiceDifference QuoteInvoiceDifference(Guid receiptEntryId, IReadOnlyList<FifoTransitFragment> fragments,
+        long receiptSequence, decimal unbilled, decimal billed, decimal difference) =>
+        FifoTransitBilling.Quote(layers.Values.Where(layer => layer.ReceiptValuationEntryId == receiptEntryId)
+            .Select(layer => new FifoReceiptCoverage(layer.Balance, layer.UnbilledQuantity)), fragments, receiptSequence, unbilled, billed, difference);
+
+    internal void RecordInvoiceDifference(FifoInvoiceDifference quote, IReadOnlyList<FifoTransitFragment> fragments,
+        Guid billLineId, DateOnly postingDate)
     {
         CheckPostingDate(postingDate);
+        var inTransit = fragments.ToDictionary(fragment => fragment.DispatchActivityId);
         foreach (var adjustment in quote.LayerAdjustments)
         {
-            db.FifoCostLayerActivities.Add(layers[adjustment.LayerId].ApplyBilling(adjustment, billLineId));
+            if (inTransit.TryGetValue(adjustment.LayerId, out var fragment))
+            {
+                db.FifoTransitBillAdjustments.Add(new FifoTransitBillAdjustment(pool.TenantId, pool.LegalEntityId,
+                    fragment.TransferOrderId, fragment.DispatchActivityId, billLineId, adjustment.Quantity, adjustment.Value));
+            }
+            else
+            {
+                db.FifoCostLayerActivities.Add(layers[adjustment.LayerId].ApplyBilling(adjustment, billLineId));
+            }
         }
 
         Reconcile();
@@ -195,7 +240,7 @@ internal sealed class FifoLayerBook(AtheraDbContext db, ValuationPool pool, IRea
         latestPostingDate = entry.PostingDate;
     }
 
-    private void CheckPostingDate(DateOnly postingDate)
+    internal void CheckPostingDate(DateOnly postingDate)
     {
         if (postingDate < latestPostingDate)
             throw new InvalidOperationException("fifo_posting_date_out_of_order: Post on or after the latest valuation date.");

@@ -472,6 +472,9 @@ public sealed class ValuationPool
     public long Version { get; private set; }
 
     internal FifoLayerBook? FifoBook { get; private set; }
+    internal StandardCostVersion? StandardCost { get; private set; }
+
+    internal void AttachStandardCost(StandardCostVersion standard) => StandardCost = standard;
 
     internal void AttachFifoBook(FifoLayerBook book) => FifoBook = book;
 
@@ -742,6 +745,13 @@ public sealed class ValuationPool
     public OperationalIssueStepResult ApplyOperationalIssue(decimal issueBaseQuantity, DateTimeOffset nowUtc)
     {
         if (FifoBook is { } book) return book.ApplyIssueToPool(issueBaseQuantity, nowUtc);
+        if (StandardCost is { } standard)
+        {
+            var qty = decimal.Round(issueBaseQuantity, 6, MidpointRounding.AwayFromZero);
+            var value = qty == ValuedBaseQuantity ? CarryingValueAmount
+                : decimal.Round(qty * standard.StandardUnitCost, 4, MidpointRounding.AwayFromZero);
+            return ApplyLayerIssue(qty, value, nowUtc);
+        }
 
         var result = SimulateOperationalIssue(
             Status,
@@ -757,6 +767,7 @@ public sealed class ValuationPool
 
     public OperationalIssueStepResult ApplyPurchaseReturn(decimal returnBaseQuantity, DateTimeOffset nowUtc)
     {
+        if (StandardCost is not null) return ApplyOperationalIssue(returnBaseQuantity, nowUtc);
         var result = SimulatePurchaseReturn(
             Status,
             ValuedBaseQuantity,
@@ -798,6 +809,13 @@ public sealed class ValuationPool
         Version++;
     }
 
+    internal InvoicePriceAdjustmentStepResult StandardInvoiceDifference(decimal billed, decimal variance)
+    {
+        var existing = new ValuationStepResult(ValuedBaseQuantity, CarryingValueAmount, MovingAverageUnitCost,
+            ValuedBaseQuantity, CarryingValueAmount, MovingAverageUnitCost, LastEntrySequence);
+        return new InvoicePriceAdjustmentStepResult(billed, 0m, billed, variance, 0m, variance, existing);
+    }
+
     internal InvoicePriceAdjustmentStepResult ApplyLayerInvoiceDifference(decimal billed, FifoInvoiceDifference quote, DateTimeOffset nowUtc)
     {
         var value = CarryingValueAmount + quote.InventoryValue;
@@ -810,7 +828,7 @@ public sealed class ValuationPool
             ValuedBaseQuantity, value, average, sequence);
         if (quote.InventoryValue != 0m) ApplyRemovalStep(step, nowUtc);
         return new InvoicePriceAdjustmentStepResult(billed, quote.CoveredQuantity, billed - quote.CoveredQuantity,
-            quote.InventoryValue + quote.ExpenseValue, quote.InventoryValue, quote.ExpenseValue, step);
+            quote.InventoryValue + quote.TransitValue + quote.ExpenseValue, quote.InventoryValue + quote.TransitValue, quote.ExpenseValue, step);
     }
 
     public static InvoicePriceAdjustmentStepResult SimulateInvoicePriceAdjustment(
@@ -1415,7 +1433,7 @@ public sealed class ValuationEntry
     public static ValuationEntry RecordValueAdjustment(
         Guid valuationEntryId, Guid tenantId, Guid legalEntityId, Guid valuationPoolId, Guid itemId,
         DateOnly postingDate, string currencyCode, Guid adjustmentId, string adjustmentNumber,
-        decimal valueDelta, ValuationStepResult step, Guid glJournalId, Guid createdByUserId, DateTimeOffset nowUtc) =>
+        decimal valueDelta, ValuationStepResult step, Guid glJournalId, Guid createdByUserId, DateTimeOffset nowUtc, string sourceDocumentType = "INVENTORY_ADJUSTMENT") =>
         new()
         {
             ValuationEntryId = GuardValidation.RequireNonEmptyGuid(valuationEntryId, nameof(valuationEntryId)),
@@ -1429,7 +1447,7 @@ public sealed class ValuationEntry
             CurrencyCode = GuardValidation.RequireExactIsoCode(currencyCode, "IDR", 3, nameof(currencyCode)),
             StockMovementId = null,
             MovementLineId = null,
-            SourceDocumentType = "INVENTORY_ADJUSTMENT",
+            SourceDocumentType = GuardValidation.RequireCode(sourceDocumentType, nameof(sourceDocumentType), 40),
             SourceDocumentId = GuardValidation.RequireNonEmptyGuid(adjustmentId, nameof(adjustmentId)),
             SourceDocumentNumber = GuardValidation.RequireCode(adjustmentNumber, nameof(adjustmentNumber), 40),
             QuantityDelta = 0m,

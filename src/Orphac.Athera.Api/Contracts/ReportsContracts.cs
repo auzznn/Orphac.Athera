@@ -1,3 +1,5 @@
+using Orphac.Athera.Modules.GeneralLedger;
+
 namespace Orphac.Athera.Api.Contracts;
 
 public sealed record TrialBalanceRowDto(
@@ -218,6 +220,7 @@ public sealed record CloseChecklistDto(
     bool AllLocked,
     bool CanClose,
     IReadOnlyList<CloseChecklistItemDto> Items,
-    IReadOnlyList<DispatchedUninvoicedLineDto> DispatchedUninvoicedLines);
+    IReadOnlyList<DispatchedUninvoicedLineDto> DispatchedUninvoicedLines,
+    IReadOnlyList<StandardCostVarianceLine> StandardCostVarianceLines);
 
 public sealed record AcknowledgeCloseTaskRequest(string? Note);

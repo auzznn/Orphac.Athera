@@ -411,9 +411,20 @@ public static class AccountingReportsService
         {
             var openTransit = await db.InventoryTransferOrders.AsNoTracking()
                 .Where(t => t.TenantId == tenantId && t.LegalEntityId == legalEntityId && t.Status == Inventory.InventoryOperationStatuses.Dispatched)
-                .Select(t => t.DispatchedCarryingAmount).ToListAsync(ct);
+                .Select(t => new { t.TransferOrderId, t.DispatchedCarryingAmount }).ToListAsync(ct);
+            var openTransferIds = openTransit.Select(transfer => transfer.TransferOrderId).ToArray();
+            var transitPriceDifferences = await db.FifoTransitBillAdjustments.AsNoTracking()
+                .Where(adjustment => adjustment.TenantId == tenantId && adjustment.LegalEntityId == legalEntityId &&
+                    openTransferIds.Contains(adjustment.TransferOrderId))
+                .SumAsync(adjustment => adjustment.ValueDelta, ct);
+            var transitStandardChanges = await db.StandardCostTransitAdjustments.AsNoTracking()
+                .Where(adjustment => adjustment.TenantId == tenantId && adjustment.LegalEntityId == legalEntityId &&
+                    openTransferIds.Contains(adjustment.TransferOrderId)).SumAsync(adjustment => adjustment.ValueDelta, ct);
+            var transitLandedCosts = await db.Set<Inventory.LandedCostTransitFragment>().AsNoTracking()
+                .Where(fragment => fragment.TenantId == tenantId && fragment.LegalEntityId == legalEntityId &&
+                    openTransferIds.Contains(fragment.TransferOrderId)).SumAsync(fragment => fragment.ValueDelta, ct);
             reconciliations.Add(BuildRecon(GlMappingPurposes.InventoryInTransit, "Persediaan Dalam Perjalanan (In-Transit)", false,
-                decimal.Round(openTransit.Sum(), 2, MidpointRounding.AwayFromZero), openTransit.Count,
+                decimal.Round(openTransit.Sum(transfer => transfer.DispatchedCarryingAmount) + transitPriceDifferences + transitStandardChanges + transitLandedCosts, 2, MidpointRounding.AwayFromZero), openTransit.Count,
                 "seimbang dengan transfer antar-gudang yang sedang dalam perjalanan."));
         }
 
@@ -673,6 +684,10 @@ public static class AccountingReportsService
                 }
             }
         }
+
+        if (await StandardCostCloseReview.CheckAsync(db, period, ct) is { Status: CloseChecklistStatuses.Pending })
+            return PeriodCloseOutcome.Fail(409, "standard_cost_variance_review_required", "Review standard cost variances",
+                "Acknowledge the current standard cost variances before closing the period.");
 
         var grniRow = snap.Reconciliations.FirstOrDefault(r => r.PurposeCode == GlMappingPurposes.GrniClearing);
         period.Close(actorUserId, note, nowUtc);

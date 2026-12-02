@@ -14,7 +14,8 @@ internal readonly record struct FifoInvoiceDifference(
     decimal CoveredQuantity,
     decimal InventoryValue,
     decimal ExpenseValue,
-    IReadOnlyList<FifoLayerUse> LayerAdjustments);
+    IReadOnlyList<FifoLayerUse> LayerAdjustments,
+    decimal TransitValue = 0m);
 
 /// <summary>
 /// Calculates values for a single locked valuation pool. The caller supplies only layers

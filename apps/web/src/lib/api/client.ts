@@ -4230,3 +4230,60 @@ export function apArCompletenessApi(tenantId: string, entityId: string) {
       result(rawClient.POST(`${ar}/write-offs/{writeOffId}/approve`, { params: { path: { ...path, writeOffId } }, headers: await headers() })),
   };
 }
+
+export type StandardCostListRowDto = components["schemas"]["StandardCostListRowDto"];
+export type LandedCostVoucherDto = components["schemas"]["LandedCostVoucherDto"];
+export type LandedCostDetailDto = components["schemas"]["LandedCostDetailDto"];
+export type LandedCostChoicesDto = components["schemas"]["LandedCostChoices"];
+
+export function inventoryCostingApi(tenantId: string, entityId: string) {
+  const base = "/api/workspaces/{tenantId}/entities/{entityId}/inventory" as const;
+  const path = { tenantId, entityId };
+  const headers = async () => ({ "X-CSRF-Token": await ensureCsrfToken() });
+  return {
+    async standardCosts(itemId?: string) {
+      return checked(await rawClient.GET(`${base}/standard-costs`, { params: { path, query: { itemId } }, cache: "no-store" }));
+    },
+    async prepareStandardCost(body: components["schemas"]["PrepareStandardCostRequest"]) {
+      return checked(await rawClient.POST(`${base}/standard-costs`, { params: { path }, body, headers: await headers() }));
+    },
+    async approveStandardCost(versionId: string, departmentId: string | null) {
+      return checked(await rawClient.POST(`${base}/standard-costs/{versionId}/approve`, {
+        params: { path: { ...path, versionId } }, body: { departmentId }, headers: await headers(),
+      }));
+    },
+    async landedCosts() {
+      return checked(await rawClient.GET(`${base}/landed-costs`, { params: { path }, cache: "no-store" }));
+    },
+    async landedCostChoices(query: { billSearch?: string; receiptSearch?: string }) {
+      return checked(await rawClient.GET(`${base}/landed-costs/choices`, { params: { path, query }, cache: "no-store" }));
+    },
+    async landedCost(voucherId: string) {
+      return checked(await rawClient.GET(`${base}/landed-costs/{voucherId}`, { params: { path: { ...path, voucherId } }, cache: "no-store" }));
+    },
+    async prepareLandedCost(body: components["schemas"]["PrepareLandedCostRequest"]) {
+      return checked(await rawClient.POST(`${base}/landed-costs`, { params: { path }, body, headers: await headers() }));
+    },
+    async prepareLandedCostCorrection(voucherId: string, body: components["schemas"]["PrepareLandedCostCorrectionRequest"]) {
+      return checked(await rawClient.POST(`${base}/landed-costs/{voucherId}/correction`, {
+        params: { path: { ...path, voucherId } }, body, headers: await headers(),
+      }));
+    },
+    async approveLandedCost(voucherId: string) {
+      return checked(await rawClient.POST(`${base}/landed-costs/{voucherId}/approve`, {
+        params: { path: { ...path, voucherId } }, headers: await headers(),
+      }));
+    },
+  };
+}
+
+export async function acknowledgeStandardCostVariance(tenantId: string, entityId: string, periodId: string, note: string) {
+  const { error, response } = await rawClient.POST(
+    "/api/workspaces/{tenantId}/entities/{entityId}/reports/periods/{periodId}/checklist/standard-cost-variance",
+    { params: { path: { tenantId, entityId, periodId } }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body: { note } },
+  );
+  if (!response.ok) {
+    handleCsrfFailure(response.status);
+    throw extractProblemError(error, response.status);
+  }
+}

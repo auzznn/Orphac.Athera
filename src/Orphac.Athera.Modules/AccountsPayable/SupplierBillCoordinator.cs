@@ -860,7 +860,7 @@ public static class SupplierBillCoordinator
             var expectedCurrency = GuardValidation.RequireExactIsoCode(cmd.ExpectedFunctionalCurrencyCode, "IDR", 3, nameof(cmd.ExpectedFunctionalCurrencyCode));
             var itemUomPairs = billLines.Select(l => (l.ItemId, l.BaseUomId)).Distinct().ToList();
             var lockedInv = await InventoryValuationService.EnsureAndLockItemTargetsAsync(
-                db, cmd.TenantId, cmd.LegalEntityId, expectedCurrency, itemUomPairs, cmd.NowUtc, ct);
+                db, cmd.TenantId, cmd.LegalEntityId, expectedCurrency, itemUomPairs, cmd.NowUtc, ct, cmd.PostingDate);
 
             // Re-evaluate live 3-way match, DQ capacity, tax dates & DEC-P2P-013 stock coverage against locked rows.
             var draftInputs = billLines.Select(l => new BillLineDraftInput(
@@ -1075,20 +1075,25 @@ public static class SupplierBillCoordinator
                     InvoicePriceAdjustmentStepResult adjStep;
                     if (pool.FifoBook is { } book && eval.SourceInputs[i].FifoReceiptEntryId is { } receiptEntryId)
                     {
-                        var quote = book.QuoteInvoiceDifference(receiptEntryId, unbilledBefore, billLine.BilledBaseQuantity, priceVarFunc);
+                        var source = eval.SourceInputs[i];
+                        var quote = book.QuoteInvoiceDifference(receiptEntryId, source.FifoTransitFragments,
+                            source.FifoCoverage!.Value.Balance.ReceiptSequence, unbilledBefore, billLine.BilledBaseQuantity, priceVarFunc);
                         if (matchLine.FifoDifference is not { } approvedQuote ||
                             quote.CoveredQuantity != approvedQuote.CoveredQuantity || quote.InventoryValue != approvedQuote.InventoryValue ||
-                            quote.ExpenseValue != approvedQuote.ExpenseValue)
+                            quote.ExpenseValue != approvedQuote.ExpenseValue || quote.TransitValue != approvedQuote.TransitValue ||
+                            !quote.LayerAdjustments.SequenceEqual(approvedQuote.LayerAdjustments))
                         {
                             throw new InvalidOperationException("fifo_invoice_quote_changed: The selected receipt coverage differs from the journal plan.");
                         }
 
                         adjStep = pool.ApplyLayerInvoiceDifference(billLine.BilledBaseQuantity, quote, cmd.NowUtc);
-                        book.RecordInvoiceDifference(quote, billLine.SupplierBillLineId, cmd.PostingDate);
+                        book.RecordInvoiceDifference(quote, source.FifoTransitFragments, billLine.SupplierBillLineId, cmd.PostingDate);
                     }
                     else
                     {
-                        adjStep = pool.ApplyInvoicePriceAdjustment(billLine.BilledBaseQuantity, priceVarFunc, cmd.NowUtc);
+                        adjStep = pool.StandardCost is not null
+                            ? pool.StandardInvoiceDifference(billLine.BilledBaseQuantity, priceVarFunc)
+                            : pool.ApplyInvoicePriceAdjustment(billLine.BilledBaseQuantity, priceVarFunc, cmd.NowUtc);
                     }
 
                     coveredQty = adjStep.CoveredBaseQuantity;
@@ -1096,7 +1101,8 @@ public static class SupplierBillCoordinator
                     pnlVarAmt = adjStep.PnlVarianceAmount;
 
                     Guid? createdValEntryId = null;
-                    if (adjStep.InventoryAdjustmentAmount != 0m)
+                    var onHandAdjustment = matchLine.FifoDifference?.InventoryValue ?? adjStep.InventoryAdjustmentAmount;
+                    if (onHandAdjustment != 0m)
                     {
                         var valEntry = ValuationEntry.RecordPriceAdjustment(
                             Guid.NewGuid(),
@@ -1108,7 +1114,7 @@ public static class SupplierBillCoordinator
                             expectedCurrency,
                             bill.SupplierBillId,
                             billNumber,
-                            adjStep.InventoryAdjustmentAmount,
+                            onHandAdjustment,
                             adjStep.ValuationStep,
                             journalId,
                             cmd.ActorUserId,
@@ -1457,21 +1463,8 @@ public static class SupplierBillCoordinator
             : await FifoLayerBook.FindReceiptLayersAsync(db, tenantId, entityId, fifoAcceptanceIds, ct);
 
         var billedLayerIds = fifoReceiptByAcceptanceLine.Values.Select(layer => layer.CostLayerId).ToArray();
-        if (billedLayerIds.Length > 0 && await (
-            from transfer in db.InventoryTransferOrders.AsNoTracking()
-            join dispatch in db.ValuationEntries.AsNoTracking()
-                on new { transfer.TenantId, transfer.LegalEntityId, transfer.DispatchMovementId }
-                equals new { dispatch.TenantId, dispatch.LegalEntityId, DispatchMovementId = dispatch.StockMovementId }
-            join activity in db.FifoCostLayerActivities.AsNoTracking()
-                on new { dispatch.TenantId, dispatch.LegalEntityId, EntryId = (Guid?)dispatch.ValuationEntryId }
-                equals new { activity.TenantId, activity.LegalEntityId, EntryId = activity.ValuationEntryId }
-            where transfer.TenantId == tenantId && transfer.LegalEntityId == entityId &&
-                transfer.DispatchMovementId != null && transfer.Status == InventoryOperationStatuses.Dispatched &&
-                dispatch.EntryType == ValuationEntryTypes.TransferDispatch && billedLayerIds.Contains(activity.CostLayerId)
-            select transfer.TransferOrderId).AnyAsync(ct))
-        {
-            throw new InvalidOperationException("fifo_invoice_stock_in_transit: Receive the transfer holding the matched receipt layers before posting the bill.");
-        }
+        var transitFragments = (await FifoTransitBilling.FindOpenFragmentsAsync(db, tenantId, entityId, billedLayerIds, ct))
+            .ToLookup(fragment => fragment.CostLayerId);
 
         var allTaxIds = lines.Select(l => l.PpnTaxCodeId)
             .Concat(lines.Where(l => l.WithholdingTaxCodeId.HasValue).Select(l => l.WithholdingTaxCodeId!.Value))
@@ -1588,6 +1581,13 @@ public static class SupplierBillCoordinator
                 ? decimal.Round(accLine.RemainingOpenLineAmount / receiptRate, 4, MidpointRounding.AwayFromZero)
                 : accLine.RemainingOpenLineAmount;
 
+            var usesStandardCost = item.CostingMethod == ItemCostingMethods.Standard;
+            var standard = usesStandardCost
+                ? pool?.StandardCost ?? await StandardCostService.FindEffectiveAsync(db, tenantId, entityId, item.ItemId, invoiceDate, ct)
+                : null;
+            if (usesStandardCost && standard is null)
+                throw new InvalidOperationException("standard_cost_not_effective: Approve the effective standard cost for this item.");
+
             var fifoReceipt = fifoReceiptByAcceptanceLine.GetValueOrDefault(accLine.ValuedAcceptanceLineId);
             if (item.CostingMethod == ItemCostingMethods.Fifo && fifoReceipt is null)
                 throw new InvalidOperationException("fifo_invoice_receipt_missing: The matched receipt has no FIFO valuation layer.");
@@ -1626,7 +1626,11 @@ public static class SupplierBillCoordinator
             {
                 FifoReceiptEntryId = fifoReceipt?.ReceiptValuationEntryId,
                 FifoCoverage = fifoReceipt is null ? null : new FifoReceiptCoverage(fifoReceipt.Balance, fifoReceipt.UnbilledQuantity),
+                FifoTransitFragments = fifoReceipt is null ? [] : transitFragments[fifoReceipt.CostLayerId].ToList(),
                 ReceiptFunctionalRate = isForeignPo ? receiptRate : 1m,
+                UsesStandardCost = usesStandardCost,
+                CostVarianceDepartmentId = standard?.VarianceDepartmentId,
+                IsStandardCost = standard is not null,
             });
         }
 
@@ -1683,6 +1687,7 @@ public static class SupplierBillCoordinator
         {
             GlMappingPurposes.GrniClearing,
             GlMappingPurposes.InventoryAsset,
+            GlMappingPurposes.InventoryInTransit,
             GlMappingPurposes.PurchasePriceVariance,
             GlMappingPurposes.ApTradeControl,
             GlMappingPurposes.PpnInputTax,
@@ -1724,6 +1729,8 @@ public static class SupplierBillCoordinator
 
         var grniAcc = ResolvePurpose(GlMappingPurposes.GrniClearing, "missing_grni_clearing_mapping");
         var invAcc = ResolvePurpose(GlMappingPurposes.InventoryAsset, "missing_inventory_asset_mapping");
+        var transitAcc = comp.Lines.Any(line => (line.FifoDifference?.TransitValue ?? 0m) != 0m)
+            ? ResolvePurpose(GlMappingPurposes.InventoryInTransit, "missing_inventory_in_transit_mapping") : null;
         var ppvAcc = ResolvePurpose(GlMappingPurposes.PurchasePriceVariance, "missing_ppv_mapping");
         var apAcc = ResolvePurpose(GlMappingPurposes.ApTradeControl, "missing_ap_trade_control_mapping");
         var ppnDefaultAcc = comp.PpnTaxTotal > 0m ? ResolvePurpose(GlMappingPurposes.PpnInputTax, "missing_ppn_input_mapping") : null;
@@ -1756,11 +1763,11 @@ public static class SupplierBillCoordinator
         var glLines = new List<GlJournalLineInput>();
         var suggestions = new List<BillJournalSuggestion>();
 
-        void AddDr(GlAccount? acc, decimal amount, string desc, Guid? itemId = null, Guid? taxCodeId = null, decimal? txAmt = null, decimal? txRate = null)
+        void AddDr(GlAccount? acc, decimal amount, string desc, Guid? itemId = null, Guid? taxCodeId = null, decimal? txAmt = null, decimal? txRate = null, Guid? departmentId = null, bool isStandardCostVariance = false)
         {
             var amt = decimal.Round(amount, 4, MidpointRounding.AwayFromZero);
             if (amt <= 0m || acc is null) return;
-            glLines.Add(new GlJournalLineInput(acc.AccountId, desc, DebitAmount: amt, CreditAmount: 0m, ItemId: itemId, TaxCodeId: taxCodeId,
+            glLines.Add(new GlJournalLineInput(acc.AccountId, desc, DebitAmount: amt, CreditAmount: 0m, ItemId: itemId, TaxCodeId: taxCodeId, DepartmentId: departmentId, IsStandardCostVariance: isStandardCostVariance,
                 TransactionCurrencyCode: txAmt.HasValue ? billCurrencyCode : null,
                 ExchangeRate: txAmt.HasValue ? txRate : null,
                 TransactionDebitAmount: txAmt.HasValue ? decimal.Round(txAmt.Value, 4, MidpointRounding.AwayFromZero) : null,
@@ -1768,11 +1775,11 @@ public static class SupplierBillCoordinator
             suggestions.Add(new BillJournalSuggestion("DEBIT", acc.AccountCode, acc.Name, amt, desc));
         }
 
-        void AddCr(GlAccount? acc, decimal amount, string desc, Guid? itemId = null, Guid? taxCodeId = null, decimal? txAmt = null, decimal? txRate = null)
+        void AddCr(GlAccount? acc, decimal amount, string desc, Guid? itemId = null, Guid? taxCodeId = null, decimal? txAmt = null, decimal? txRate = null, Guid? departmentId = null, bool isStandardCostVariance = false)
         {
             var amt = decimal.Round(amount, 4, MidpointRounding.AwayFromZero);
             if (amt <= 0m || acc is null) return;
-            glLines.Add(new GlJournalLineInput(acc.AccountId, desc, DebitAmount: 0m, CreditAmount: amt, ItemId: itemId, TaxCodeId: taxCodeId,
+            glLines.Add(new GlJournalLineInput(acc.AccountId, desc, DebitAmount: 0m, CreditAmount: amt, ItemId: itemId, TaxCodeId: taxCodeId, DepartmentId: departmentId, IsStandardCostVariance: isStandardCostVariance,
                 TransactionCurrencyCode: txAmt.HasValue ? billCurrencyCode : null,
                 ExchangeRate: txAmt.HasValue ? txRate : null,
                 TransactionDebitAmount: txAmt.HasValue ? 0m : null,
@@ -1802,13 +1809,21 @@ public static class SupplierBillCoordinator
                 AddCr(invAcc, Math.Abs(invAdjFunc), $"Cr Inventory Price Adj {line.ItemCode} (Cov {line.CoveredBaseQuantity:0.######}) · {docRef}", itemId: line.ItemId);
             }
 
+            var transit = line.FifoDifference?.TransitValue ?? 0m;
+            if (transit > 0m)
+                AddDr(transitAcc, transit, $"Dr In-Transit Price Adj {line.ItemCode} · {docRef}", itemId: line.ItemId);
+            else if (transit < 0m)
+                AddCr(transitAcc, -transit, $"Cr In-Transit Price Adj {line.ItemCode} · {docRef}", itemId: line.ItemId);
+
             if (pnlVarFunc > 0m)
             {
-                AddDr(ppvAcc, pnlVarFunc, $"Dr Price Variance Exp {line.ItemCode} (Uncov {line.UncoveredBaseQuantity:0.######}) · {docRef}", itemId: line.ItemId);
+                AddDr(ppvAcc, pnlVarFunc, $"Dr Price Variance Exp {line.ItemCode} (Uncov {line.UncoveredBaseQuantity:0.######}) · {docRef}",
+                    itemId: line.ItemId, departmentId: line.CostVarianceDepartmentId, isStandardCostVariance: line.IsStandardCost);
             }
             else if (pnlVarFunc < 0m)
             {
-                AddCr(ppvAcc, Math.Abs(pnlVarFunc), $"Cr Price Variance Gain {line.ItemCode} (Uncov {line.UncoveredBaseQuantity:0.######}) · {docRef}", itemId: line.ItemId);
+                AddCr(ppvAcc, Math.Abs(pnlVarFunc), $"Cr Price Variance Gain {line.ItemCode} (Uncov {line.UncoveredBaseQuantity:0.######}) · {docRef}",
+                    itemId: line.ItemId, departmentId: line.CostVarianceDepartmentId, isStandardCostVariance: line.IsStandardCost);
             }
 
             if (line.PpnTaxAmount > 0m)

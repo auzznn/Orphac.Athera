@@ -175,6 +175,7 @@ const CHECKLIST_READY: api.CloseChecklistDto = {
     { code: "DISPATCHED_UNINVOICED_REVIEWED", required: true, status: "NOT_APPLICABLE", detail: "", completedByDisplayName: null, completedAtUtc: null },
   ],
   dispatchedUninvoicedLines: [],
+  standardCostVarianceLines: [],
 };
 
 const CHECKLIST_BLOCKED: api.CloseChecklistDto = {

@@ -86,7 +86,7 @@ public static class GlPostingKernel
         var eligible = command.SourceModule switch
         {
             "INVENTORY" => command.SourceDocumentType is StockMovementTypes.OperationalIssue or "INVENTORY_ADJUSTMENT"
-                or "STOCK_COUNT" or "TRANSFER_ORDER",
+                or "STOCK_COUNT" or "TRANSFER_ORDER" or StandardCostService.SourceDocumentType,
             "FULFILLMENT" => command.SourceDocumentType == "SALES_SHIPMENT",
             _ => false
         };
@@ -676,7 +676,8 @@ public static class GlPostingKernel
                 TransactionCurrencyCode: l.TransactionCurrencyCode,
                 ExchangeRate: l.ExchangeRate,
                 TransactionDebitAmount: l.TransactionCreditAmount,
-                TransactionCreditAmount: l.TransactionDebitAmount))
+                TransactionCreditAmount: l.TransactionDebitAmount,
+                IsStandardCostVariance: l.IsStandardCostVariance))
             .ToList();
 
         var reason = cmd.Reason.Trim();
@@ -759,7 +760,9 @@ public static class GlPostingKernel
         string ItemCode,
         decimal AcceptedBaseQuantity,
         decimal UnitCostBase,
-        decimal AcceptedLineAmount);
+        decimal AcceptedLineAmount,
+        decimal? StandardInventoryAmount = null,
+        Guid? VarianceDepartmentId = null);
 
     public sealed record PostReceiptAccrualCommand(
         Guid TenantId,
@@ -911,7 +914,8 @@ public static class GlPostingKernel
             .Where(m =>
                 m.TenantId == cmd.TenantId &&
                 m.LegalEntityId == cmd.LegalEntityId &&
-                (m.PurposeCode == GlMappingPurposes.InventoryAsset || m.PurposeCode == GlMappingPurposes.GrniClearing))
+                (m.PurposeCode == GlMappingPurposes.InventoryAsset || m.PurposeCode == GlMappingPurposes.GrniClearing ||
+                 m.PurposeCode == GlMappingPurposes.PurchasePriceVariance))
             .ToDictionaryAsync(m => m.PurposeCode, ct);
 
         if (!mappings.TryGetValue(GlMappingPurposes.InventoryAsset, out var invMap))
@@ -945,8 +949,10 @@ public static class GlPostingKernel
         var glLines = new List<GlJournalLineInput>(cmd.Lines.Count + 1);
         foreach (var line in cmd.Lines)
         {
-            var funcAmt = decimal.Round(line.AcceptedLineAmount, 4, MidpointRounding.AwayFromZero);
-            var txAmt = isFx ? decimal.Round(funcAmt / cmd.ExchangeRate, 4, MidpointRounding.AwayFromZero) : (decimal?)null;
+            var actual = decimal.Round(line.AcceptedLineAmount, 4, MidpointRounding.AwayFromZero);
+            var funcAmt = line.StandardInventoryAmount ?? actual;
+            var lineFx = isFx && !line.StandardInventoryAmount.HasValue;
+            var txAmt = lineFx ? decimal.Round(actual / cmd.ExchangeRate, 4, MidpointRounding.AwayFromZero) : (decimal?)null;
             glLines.Add(new GlJournalLineInput(
                 invMap.AccountId,
                 $"Dr Inventory {line.ItemCode} ({line.AcceptedBaseQuantity:0.######}) · {cmd.AcceptanceNumber}",
@@ -954,10 +960,21 @@ public static class GlPostingKernel
                 CreditAmount: 0m,
                 PartnerId: cmd.SupplierPartnerId,
                 ItemId: line.ItemId,
-                TransactionCurrencyCode: isFx ? cmd.TransactionCurrencyCode : null,
-                ExchangeRate: isFx ? cmd.ExchangeRate : null,
+                TransactionCurrencyCode: lineFx ? cmd.TransactionCurrencyCode : null,
+                ExchangeRate: lineFx ? cmd.ExchangeRate : null,
                 TransactionDebitAmount: txAmt,
-                TransactionCreditAmount: isFx ? 0m : null));
+                TransactionCreditAmount: lineFx ? 0m : null));
+
+            var variance = actual - funcAmt;
+            if (variance != 0m)
+            {
+                if (!mappings.TryGetValue(GlMappingPurposes.PurchasePriceVariance, out var varianceMap))
+                    return ReceiptAccrualOutcome.Fail(409, "missing_ppv_mapping", "Map Purchase Price Variance for standard-cost receipts.");
+
+                glLines.Add(new GlJournalLineInput(varianceMap.AccountId, $"Receipt purchase variance {line.ItemCode} · {cmd.AcceptanceNumber}",
+                    DebitAmount: Math.Max(variance, 0m), CreditAmount: Math.Max(-variance, 0m),
+                    PartnerId: cmd.SupplierPartnerId, ItemId: line.ItemId, DepartmentId: line.VarianceDepartmentId, IsStandardCostVariance: true));
+            }
         }
 
         var totalTxAmt = isFx

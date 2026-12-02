@@ -195,6 +195,9 @@ public static class PeriodCloseChecklistService
                 variances == 0 ? string.Empty : variances.ToString(CultureInfo.InvariantCulture), null, null)
         };
 
+        var standardCostReview = await StandardCostCloseReview.CheckAsync(db, period, ct);
+        if (standardCostReview is not null) items.Insert(5, standardCostReview);
+
         var canClose = period.Status == FinancialPeriodStatuses.Open
             && items.Where(i => i.Required).All(i => i.Status is CloseChecklistStatuses.Done or CloseChecklistStatuses.NotApplicable);
         return new CloseChecklist(period, items, dispatched, hash, canClose);

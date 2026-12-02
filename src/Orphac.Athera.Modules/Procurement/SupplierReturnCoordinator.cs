@@ -900,7 +900,7 @@ public static class SupplierReturnCoordinator
             {
                 var itemUomPairs = returnLines.Select(l => (l.ItemId, l.BaseUomId)).Distinct().ToList();
                 var invTargets = await InventoryValuationService.EnsureAndLockItemTargetsAsync(
-                    db, cmd.TenantId, cmd.LegalEntityId, expectedCurrency, itemUomPairs, cmd.NowUtc, ct);
+                    db, cmd.TenantId, cmd.LegalEntityId, expectedCurrency, itemUomPairs, cmd.NowUtc, ct, cmd.PostingDate);
                 lockedPositions = invTargets.PositionsByItem;
                 lockedPools = invTargets.PoolsByItem;
 

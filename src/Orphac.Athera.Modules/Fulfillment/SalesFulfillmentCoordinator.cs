@@ -1020,7 +1020,7 @@ public static class SalesFulfillmentCoordinator
             .ToList();
 
         var lockedInventory = await InventoryValuationService.EnsureAndLockItemTargetsAsync(
-            db, cmd.TenantId, cmd.LegalEntityId, currency, itemTargets, cmd.NowUtc, ct);
+            db, cmd.TenantId, cmd.LegalEntityId, currency, itemTargets, cmd.NowUtc, ct, cmd.DispatchDate);
 
         var lockedLocationBalances = new Dictionary<Guid, StockLocationBalance>();
         foreach (var rsv in lockedReservations.Values.OrderBy(r => r.StockLocationBalanceId))
@@ -1114,7 +1114,7 @@ public static class SalesFulfillmentCoordinator
                 pos.ConsumeReservedOutboundIssue(dispatchQty, cmd.NowUtc);
 
                 var issueStep = pool.ApplyOperationalIssue(dispatchQty, cmd.NowUtc);
-                var roundedCogs = pool.FifoBook is null
+                var roundedCogs = pool.FifoBook is null && pool.StandardCost is null
                     ? decimal.Round(issueStep.IssuedCarryingAmount, 2, MidpointRounding.AwayFromZero)
                     : issueStep.IssuedCarryingAmount;
                 var movementLineId = Guid.NewGuid();

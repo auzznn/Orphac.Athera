@@ -175,12 +175,19 @@ public sealed class S31FifoCostLayerPostgresTests
         await using var absent = new NpgsqlCommand("""
             SELECT to_regclass('inventory.cost_layers') IS NULL
                 AND to_regclass('inventory.cost_layer_activity') IS NULL
+                AND to_regclass('inventory.fifo_transit_bill_adjustments') IS NULL
+                AND to_regclass('inventory.standard_cost_versions') IS NULL
+                AND to_regclass('inventory.landed_cost_vouchers') IS NULL
             """, conn);
         Assert.True((bool)(await absent.ExecuteScalarAsync())!);
 
         await db.Database.MigrateAsync();
         await using var controls = new NpgsqlCommand("""
-            SELECT count(*) = 2
+            SELECT count(*) = 8
+              AND NOT has_table_privilege('athera_app', 'inventory.landed_cost_transit_fragments', 'UPDATE')
+              AND NOT has_table_privilege('athera_app', 'inventory.standard_cost_transit_adjustments', 'DELETE')
+              AND NOT has_column_privilege('athera_app', 'inventory.standard_cost_versions', 'standard_unit_cost', 'UPDATE')
+              AND NOT has_column_privilege('athera_app', 'inventory.landed_cost_vouchers', 'amount', 'UPDATE')
               AND NOT has_table_privilege('athera_app', 'inventory.cost_layer_activity', 'UPDATE')
               AND NOT has_table_privilege('athera_app', 'inventory.cost_layer_activity', 'DELETE')
               AND NOT has_column_privilege('athera_app', 'inventory.cost_layers', 'receipt_valuation_entry_id', 'UPDATE')
@@ -188,7 +195,9 @@ public sealed class S31FifoCostLayerPostgresTests
             FROM pg_class AS table_metadata
             JOIN pg_namespace AS schema_metadata ON schema_metadata.oid = table_metadata.relnamespace
             WHERE schema_metadata.nspname = 'inventory'
-              AND table_metadata.relname IN ('cost_layers', 'cost_layer_activity')
+              AND table_metadata.relname IN ('cost_layers', 'cost_layer_activity', 'fifo_transit_bill_adjustments',
+                  'standard_cost_versions', 'standard_cost_transit_adjustments', 'landed_cost_vouchers',
+                  'landed_cost_voucher_lines', 'landed_cost_transit_fragments')
               AND table_metadata.relrowsecurity AND table_metadata.relforcerowsecurity
             """, conn);
         Assert.True((bool)(await controls.ExecuteScalarAsync())!);

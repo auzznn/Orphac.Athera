@@ -108,6 +108,9 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<ValuationPool> ValuationPools => Set<ValuationPool>();
     internal DbSet<FifoCostLayer> FifoCostLayers => Set<FifoCostLayer>();
     internal DbSet<FifoCostLayerActivity> FifoCostLayerActivities => Set<FifoCostLayerActivity>();
+    internal DbSet<FifoTransitBillAdjustment> FifoTransitBillAdjustments => Set<FifoTransitBillAdjustment>();
+    internal DbSet<StandardCostTransitAdjustment> StandardCostTransitAdjustments => Set<StandardCostTransitAdjustment>();
+    internal DbSet<LandedCostTransitFragment> LandedCostTransitFragments => Set<LandedCostTransitFragment>();
     public DbSet<ValuationEntry> ValuationEntries => Set<ValuationEntry>();
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
     public DbSet<WarehouseLocation> WarehouseLocations => Set<WarehouseLocation>();
@@ -208,6 +211,9 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     {
         base.OnModelCreating(builder);
         FifoCostLayerConfiguration.Configure(builder);
+        FifoTransitBillConfiguration.Configure(builder);
+        StandardCostVersionConfiguration.Configure(builder);
+        LandedCostConfiguration.Configure(builder);
 
         // Version3 narrows columns the M19 tables already persist as text;
         // keep the existing types rather than shrinking live columns.
@@ -862,7 +868,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             {
                 t.HasCheckConstraint("ck_items_kind", "item_kind IN ('STOCKED_GOOD', 'NON_STOCK_SERVICE')");
                 t.HasCheckConstraint("ck_items_lot_tracking_policy", "lot_tracking_policy IN ('NONE', 'OPTIONAL', 'REQUIRED') AND (item_kind = 'STOCKED_GOOD' OR lot_tracking_policy = 'NONE')");
-                t.HasCheckConstraint("ck_items_costing_method", "costing_method IN ('MOVING_AVERAGE', 'FIFO') AND (item_kind = 'STOCKED_GOOD' OR costing_method = 'MOVING_AVERAGE')");
+                t.HasCheckConstraint("ck_items_costing_method", "costing_method IN ('MOVING_AVERAGE', 'FIFO', 'STANDARD') AND (item_kind = 'STOCKED_GOOD' OR costing_method = 'MOVING_AVERAGE')");
                 t.HasCheckConstraint("ck_items_scope", "entity_scope_mode IN ('ALL_ENTITIES', 'RESTRICTED_ENTITIES')");
                 t.HasCheckConstraint("ck_items_status", "status IN ('ACTIVE', 'INACTIVE')");
             });
@@ -1622,7 +1628,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
         builder.Entity<PeriodCloseTask>(entity =>
         {
             entity.ToTable("period_close_tasks", "gl", t =>
-                t.HasCheckConstraint("ck_gl_period_close_tasks_code", "task_code IN ('DISPATCHED_UNINVOICED_REVIEWED')"));
+                t.HasCheckConstraint("ck_gl_period_close_tasks_code", "task_code IN ('DISPATCHED_UNINVOICED_REVIEWED', 'STANDARD_COST_VARIANCE_REVIEWED')"));
             entity.HasKey(x => x.TaskId);
             entity.Property(x => x.TaskId).HasColumnName("task_id").ValueGeneratedNever();
             entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
@@ -1964,6 +1970,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
 
             entity.HasKey(x => x.LineId);
 
+            entity.Property(x => x.IsStandardCostVariance).HasColumnName("is_standard_cost_variance").HasDefaultValue(false);
             entity.Property(x => x.LineId).HasColumnName("line_id").ValueGeneratedNever();
             entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
             entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();

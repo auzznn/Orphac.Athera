@@ -2964,6 +2964,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/standard-costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListStandardCostVersions"];
+        put?: never;
+        post: operations["PrepareStandardCost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/standard-costs/{versionId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApproveStandardCost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/landed-costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListLandedCostVouchers"];
+        put?: never;
+        post: operations["PrepareLandedCost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/landed-costs/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListLandedCostChoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/landed-costs/{voucherId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetLandedCostVoucher"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/landed-costs/{voucherId}/correction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PrepareLandedCostCorrection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/landed-costs/{voucherId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApproveLandedCost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/inventory/adjustments": {
         parameters: {
             query?: never;
@@ -3540,6 +3652,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/reports/periods/{periodId}/checklist/standard-cost-variance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AcknowledgeStandardCostVariance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/documents/overview": {
         parameters: {
             query?: never;
@@ -3948,6 +4076,10 @@ export interface components {
         ApproveNonPoExpenseBillRequest: {
             /** Format: date */
             postingDate: string;
+        };
+        ApproveStandardCostRequest: {
+            /** Format: uuid */
+            departmentId: null | string;
         };
         ArAgingCustomerRowDto: {
             /** Format: uuid */
@@ -4419,6 +4551,7 @@ export interface components {
             canClose: boolean;
             items: components["schemas"]["CloseChecklistItemDto"][];
             dispatchedUninvoicedLines: components["schemas"]["DispatchedUninvoicedLineDto"][];
+            standardCostVarianceLines: components["schemas"]["StandardCostVarianceLine"][];
         };
         CloseChecklistItemDto: {
             code: string;
@@ -6881,6 +7014,82 @@ export interface components {
             autoReversalJournalId: null | string;
         };
         JsonElement: unknown;
+        LandedCostBillChoice: {
+            /** Format: uuid */
+            billId: string;
+            billNumber: string;
+            supplierInvoiceNumber: string;
+            /** Format: date */
+            billDate: string;
+        };
+        LandedCostChoices: {
+            bills: components["schemas"]["LandedCostBillChoice"][];
+            receipts: components["schemas"]["LandedCostReceiptChoice"][];
+        };
+        LandedCostDetailDto: {
+            voucher: components["schemas"]["LandedCostVoucherDto"];
+            lines: components["schemas"]["LandedCostLineDto"][];
+            sourceBillNumber: string;
+            supplierInvoiceNumber: string;
+            /** Format: uuid */
+            sourceEvidenceDocumentId: null | string;
+        };
+        LandedCostLineDto: {
+            /** Format: uuid */
+            lineId: string;
+            /** Format: uuid */
+            receiptLineId: string;
+            receiptNumber: string;
+            itemCode: string;
+            /** Format: double */
+            verifiedWeight: null | number | string;
+            /** Format: double */
+            onHandAmount: null | number | string;
+            /** Format: double */
+            inTransitAmount: null | number | string;
+            /** Format: double */
+            expenseAmount: null | number | string;
+            /** Format: double */
+            standardVarianceAmount: null | number | string;
+        };
+        LandedCostReceiptChoice: {
+            /** Format: uuid */
+            receiptLineId: string;
+            receiptNumber: string;
+            itemCode: string;
+            /** Format: date */
+            receiptDate: string;
+            /** Format: double */
+            baseQuantity: number | string;
+            baseUom: string;
+        };
+        LandedCostReceiptInput: {
+            /** Format: uuid */
+            receiptLineId: string;
+            /** Format: double */
+            verifiedWeight: null | number | string;
+        };
+        LandedCostVoucherDto: {
+            /** Format: uuid */
+            voucherId: string;
+            /** Format: uuid */
+            sourceBillId: string;
+            /** Format: uuid */
+            correctsVoucherId: null | string;
+            /** Format: date */
+            postingDate: string;
+            basis: string;
+            evidence: string;
+            status: string;
+            /** Format: double */
+            amount: number | string;
+            /** Format: uuid */
+            preparedByUserId: string;
+            /** Format: uuid */
+            approvedByUserId: null | string;
+            /** Format: uuid */
+            journalId: null | string;
+        };
         LegalEntityDto: {
             /** Format: uuid */
             legalEntityId: string;
@@ -7679,6 +7888,29 @@ export interface components {
             /** Format: date */
             postingDate: string;
             idempotencyKey: string;
+        };
+        PrepareLandedCostCorrectionRequest: {
+            /** Format: date */
+            postingDate: string;
+            evidence: string;
+        };
+        PrepareLandedCostRequest: {
+            /** Format: uuid */
+            sourceBillId: string;
+            /** Format: date */
+            postingDate: string;
+            basis: string;
+            evidence: string;
+            receipts: components["schemas"]["LandedCostReceiptInput"][];
+        };
+        PrepareStandardCostRequest: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: double */
+            unitCost: number | string;
+            evidenceReference: string;
         };
         PreviewJournalSuggestionDto: {
             side: string;
@@ -9130,6 +9362,47 @@ export interface components {
             currentOrderedBaseQty: number | string;
             /** Format: double */
             orderedBaseQtyDelta: number | string;
+        };
+        StandardCostListRowDto: {
+            version: components["schemas"]["StandardCostVersionDto"];
+            itemCode: string;
+            itemName: string;
+            baseUomCode: string;
+        };
+        StandardCostVarianceLine: {
+            /** Format: uuid */
+            journalId: string;
+            /** Format: uuid */
+            lineId: string;
+            journalNumber: string;
+            /** Format: date */
+            postingDate: string;
+            itemCode: string;
+            description: null | string;
+            /** Format: double */
+            debit: number | string;
+            /** Format: double */
+            credit: number | string;
+        };
+        StandardCostVersionDto: {
+            /** Format: uuid */
+            standardCostVersionId: string;
+            /** Format: uuid */
+            itemId: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: double */
+            standardUnitCost: number | string;
+            evidenceReference: string;
+            status: string;
+            /** Format: uuid */
+            preparedByUserId: string;
+            /** Format: uuid */
+            approvedByUserId: null | string;
+            /** Format: uuid */
+            revaluationJournalId: null | string;
+            /** Format: uuid */
+            varianceDepartmentId: null | string;
         };
         StatementAccountLineDto: {
             /** Format: uuid */
@@ -21603,6 +21876,245 @@ export interface operations {
             };
         };
     };
+    ListStandardCostVersions: {
+        parameters: {
+            query?: {
+                itemId?: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandardCostListRowDto"][];
+                };
+            };
+        };
+    };
+    PrepareStandardCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareStandardCostRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandardCostVersionDto"];
+                };
+            };
+        };
+    };
+    ApproveStandardCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveStandardCostRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandardCostVersionDto"];
+                };
+            };
+        };
+    };
+    ListLandedCostVouchers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandedCostVoucherDto"][];
+                };
+            };
+        };
+    };
+    PrepareLandedCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareLandedCostRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandedCostDetailDto"];
+                };
+            };
+        };
+    };
+    ListLandedCostChoices: {
+        parameters: {
+            query?: {
+                billSearch?: string;
+                receiptSearch?: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandedCostChoices"];
+                };
+            };
+        };
+    };
+    GetLandedCostVoucher: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                voucherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandedCostDetailDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PrepareLandedCostCorrection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                voucherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareLandedCostCorrectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandedCostDetailDto"];
+                };
+            };
+        };
+    };
+    ApproveLandedCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                voucherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandedCostDetailDto"];
+                };
+            };
+        };
+    };
     ListInventoryAdjustments: {
         parameters: {
             query?: never;
@@ -22960,6 +23472,68 @@ export interface operations {
         };
     };
     AcknowledgeDispatchedUninvoiced: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcknowledgeCloseTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AcknowledgeStandardCostVariance: {
         parameters: {
             query?: never;
             header?: never;

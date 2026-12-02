@@ -307,7 +307,11 @@ public static class OpeningBalanceService
 
         var mapping = await db.AccountMappings.SingleOrDefaultAsync(m => m.TenantId == tid && m.LegalEntityId == eid && m.PurposeCode == GlMappingPurposes.InventoryAsset, ct);
         if (mapping is null || mapping.AccountId == equity.AccountId) return new ServiceError(409, "opening_mapping_missing", "Configure the inventory asset account.");
-        var locked = await InventoryValuationService.EnsureAndLockItemTargetsAsync(db, tid, eid, entity.FunctionalCurrencyCode, [(item.ItemId, item.BaseUomId)], nowUtc, ct);
+        var locked = await InventoryValuationService.EnsureAndLockItemTargetsAsync(db, tid, eid, entity.FunctionalCurrencyCode, [(item.ItemId, item.BaseUomId)], nowUtc, ct, period.StartDate);
+        if (locked.PoolsByItem[item.ItemId].StandardCost is { } standard &&
+            StandardAndLandedCosting.ValueReceipt(line.Quantity, line.Amount, standard.StandardUnitCost).Inventory != line.Amount)
+            return new ServiceError(409, "opening_standard_cost_mismatch", "Opening value must agree with the approved standard cost.");
+
         var error = await PostOpeningJournalAsync(db, run, line, period, entity, [
             new(mapping.AccountId, item.ItemCode, line.Amount, 0m, ItemId: item.ItemId),
             new(equity.AccountId, OpeningEquityAccountName, 0m, line.Amount)

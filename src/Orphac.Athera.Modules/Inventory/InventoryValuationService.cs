@@ -127,12 +127,17 @@ public static class InventoryValuationService
         string currencyCode,
         string normalizedStockStatus,
         IReadOnlyList<InventoryLineValuationInput> lines,
-        CancellationToken ct)
+        CancellationToken ct,
+        DateOnly? postingDate = null)
     {
         var itemIds = lines.Select(l => l.ItemId).Distinct().ToList();
         var itemPolicies = await db.Items.AsNoTracking()
             .Where(i => i.TenantId == tenantId && itemIds.Contains(i.ItemId))
-            .ToDictionaryAsync(i => i.ItemId, i => i.LotTrackingPolicy, ct);
+            .ToDictionaryAsync(i => i.ItemId, i => new { i.LotTrackingPolicy, i.CostingMethod }, ct);
+        var standards = new Dictionary<Guid, StandardCostVersion?>();
+        foreach (var id in itemIds.Where(id => itemPolicies.GetValueOrDefault(id)?.CostingMethod == ItemCostingMethods.Standard))
+            standards[id] = postingDate is { } date
+                ? await StandardCostService.FindEffectiveAsync(db, tenantId, entityId, id, date, ct) : null;
 
         var activeLocations = await db.WarehouseLocations.AsNoTracking()
             .Where(l => l.TenantId == tenantId && l.LegalEntityId == entityId && l.Status == Platform.MasterStatuses.Active)
@@ -169,7 +174,7 @@ public static class InventoryValuationService
         foreach (var line in lines)
         {
             var cur = runningState[line.ItemId];
-            var lotPolicy = itemPolicies.GetValueOrDefault(line.ItemId, LotTrackingPolicies.None);
+            var lotPolicy = itemPolicies.GetValueOrDefault(line.ItemId)?.LotTrackingPolicy ?? LotTrackingPolicies.None;
             var trimmedLot = string.IsNullOrWhiteSpace(line.LotNumber) ? null : line.LotNumber.Trim().ToUpperInvariant();
             var resolvedLoc = line.DestinationLocationId is { } explicitLocId && activeLocations.TryGetValue(explicitLocId, out var foundLoc)
                 ? foundLoc
@@ -204,6 +209,14 @@ public static class InventoryValuationService
 
             try
             {
+                var amount = line.AcceptedLineAmount;
+                if (standards.TryGetValue(line.ItemId, out var standard))
+                {
+                    if (standard is null)
+                        throw new InvalidOperationException("standard_cost_not_effective: Approve a standard cost for this receipt date.");
+
+                    amount = StandardAndLandedCosting.ValueReceipt(line.AcceptedBaseQuantity, line.AcceptedLineAmount, standard.StandardUnitCost).Inventory;
+                }
                 var step = ValuationPool.SimulateReceiptValuation(
                     cur.Status,
                     cur.Qty,
@@ -211,7 +224,7 @@ public static class InventoryValuationService
                     cur.Cost,
                     cur.Seq,
                     line.AcceptedBaseQuantity,
-                    line.AcceptedLineAmount);
+                    amount);
 
                 runningState[line.ItemId] = (
                     cur.Status,
@@ -276,7 +289,8 @@ public static class InventoryValuationService
         string currencyCode,
         IEnumerable<(Guid ItemId, Guid BaseUomId)> items,
         DateTimeOffset nowUtc,
-        CancellationToken ct)
+        CancellationToken ct,
+        DateOnly? postingDate = null)
     {
         var distinctItems = items
             .GroupBy(x => x.ItemId)
@@ -366,6 +380,19 @@ public static class InventoryValuationService
             if (costingMethods[itemId] == ItemCostingMethods.Fifo && pool.FifoBook is null)
             {
                 pool.AttachFifoBook(await FifoLayerBook.LoadAsync(db, tenantId, entityId, pool.ValuationPoolId, ct));
+            }
+
+            if (costingMethods[itemId] == ItemCostingMethods.Standard)
+            {
+                if (postingDate is not { } date)
+                    throw new InvalidOperationException("standard_cost_posting_date_required: Standard costing requires a posting date.");
+                var standard = await StandardCostService.FindEffectiveAsync(db, tenantId, entityId, itemId, date, ct)
+                    ?? throw new InvalidOperationException("standard_cost_not_effective: Approve a standard cost effective on the posting date.");
+                var outOfOrder = await db.ValuationEntries.AsNoTracking().AnyAsync(entry =>
+                    entry.TenantId == tenantId && entry.LegalEntityId == entityId && entry.ValuationPoolId == pool.ValuationPoolId && entry.PostingDate > date, ct);
+                if (outOfOrder || await StandardCostService.HasLaterApprovalAsync(db, tenantId, entityId, itemId, date, ct))
+                    throw new InvalidOperationException("standard_cost_posting_date_out_of_order: The item already has a later approval or valuation posting.");
+                pool.AttachStandardCost(standard);
             }
 
             positions[itemId] = pos;
@@ -494,7 +521,11 @@ public static class InventoryValuationService
                     nowUtc,
                     ct);
 
-                var step = pool.ApplyReceiptValuation(line.AcceptedBaseQuantity, line.AcceptedLineAmount, nowUtc);
+                var carryingAmount = pool.StandardCost is { } standard
+                    ? StandardAndLandedCosting.ValueReceipt(line.AcceptedBaseQuantity, line.AcceptedLineAmount, standard.StandardUnitCost).Inventory
+                    : line.AcceptedLineAmount;
+                var unitCost = pool.StandardCost?.StandardUnitCost ?? line.UnitCostBase;
+                var step = pool.ApplyReceiptValuation(line.AcceptedBaseQuantity, carryingAmount, nowUtc);
                 pos.ApplyInboundReceipt(line.AcceptedBaseQuantity, normalizedStatus, nowUtc);
                 locBalance.AdjustOnHand(line.AcceptedBaseQuantity, nowUtc);
 
@@ -511,8 +542,8 @@ public static class InventoryValuationService
                     acceptanceLineId,
                     normalizedStatus,
                     line.AcceptedBaseQuantity,
-                    line.UnitCostBase,
-                    line.AcceptedLineAmount,
+                    unitCost,
+                    carryingAmount,
                     targetLocation.WarehouseId,
                     targetLocation.LocationId,
                     lot?.StockLotId);
@@ -532,8 +563,8 @@ public static class InventoryValuationService
                     valuedAcceptanceId,
                     acceptanceNumber,
                     line.AcceptedBaseQuantity,
-                    line.AcceptedLineAmount,
-                    line.UnitCostBase,
+                    carryingAmount,
+                    unitCost,
                     step,
                     glJournalId,
                     actorUserId,
@@ -814,7 +845,7 @@ public static class InventoryValuationService
             var sourceLocation = layout.ResolveForStatus(StockStatuses.Unrestricted, cmd.LocationId);
 
             var locked = await EnsureAndLockItemTargetsAsync(
-                db, cmd.TenantId, cmd.LegalEntityId, currency, [(item.ItemId, item.BaseUomId)], cmd.NowUtc, ct);
+                db, cmd.TenantId, cmd.LegalEntityId, currency, [(item.ItemId, item.BaseUomId)], cmd.NowUtc, ct, cmd.PostingDate);
             if (await ReadReplayAsync() is { } lockedReplay) return lockedReplay;
 
             var pos = locked.PositionsByItem[item.ItemId];

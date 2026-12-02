@@ -272,25 +272,25 @@ public sealed class InventoryTransferOrder
         Status = InventoryOperationStatuses.Dispatched;
         DispatchedCarryingAmount = decimal.Round(carryingAmount, 4, MidpointRounding.AwayFromZero);
         DispatchMovementId = GuardValidation.RequireNonEmptyGuid(movementId, nameof(movementId));
-        DispatchJournalId = RequireTransferJournal(journalId);
+        DispatchJournalId = RequireTransferJournal(DispatchedCarryingAmount, journalId);
         DispatchedByUserId = GuardValidation.RequireNonEmptyGuid(dispatcherUserId, nameof(dispatcherUserId));
         DispatchedAtUtc = nowUtc;
         Version++;
     }
 
-    public void MarkReceived(Guid receiverUserId, Guid movementId, Guid? journalId, DateTimeOffset nowUtc)
+    public void MarkReceived(Guid receiverUserId, Guid movementId, Guid? journalId, DateTimeOffset nowUtc, decimal? receivedCarryingAmount = null)
     {
         if (Status != InventoryOperationStatuses.Dispatched) throw new InvalidOperationException($"transfer_not_dispatched: Status is '{Status}'.");
         if (receiverUserId == DispatchedByUserId) throw new InvalidOperationException("four_eyes_violation: Transfer receiver must differ from dispatcher.");
         Status = InventoryOperationStatuses.Received;
         ReceiptMovementId = GuardValidation.RequireNonEmptyGuid(movementId, nameof(movementId));
-        ReceiptJournalId = RequireTransferJournal(journalId);
+        ReceiptJournalId = RequireTransferJournal(receivedCarryingAmount ?? DispatchedCarryingAmount, journalId);
         ReceivedByUserId = GuardValidation.RequireNonEmptyGuid(receiverUserId, nameof(receiverUserId));
         ReceivedAtUtc = nowUtc;
         Version++;
     }
-    private Guid? RequireTransferJournal(Guid? journalId) =>
-        DispatchedCarryingAmount == 0m && journalId is null
+    private static Guid? RequireTransferJournal(decimal carryingAmount, Guid? journalId) =>
+        carryingAmount == 0m && journalId is null
             ? null
             : GuardValidation.RequireNonEmptyGuid(journalId ?? Guid.Empty, nameof(journalId));
 

@@ -25,6 +25,7 @@ import {
   AgingBucketTotalsDto,
   ApiProblemError,
   acknowledgeDispatchedUninvoiced,
+  acknowledgeStandardCostVariance,
   cancelReopenRequest,
   CloseChecklistDto,
   closeReportPeriod,
@@ -90,6 +91,7 @@ export default function AccountingReportsPage() {
   const [drawerNote, setDrawerNote] = useState("");
   const [checklist, setChecklist] = useState<CloseChecklistDto | null>(null);
   const [ackNote, setAckNote] = useState("");
+  const [varianceNote, setVarianceNote] = useState("");
   const [ackBusy, setAckBusy] = useState(false);
   const [reopenRequests, setReopenRequests] = useState<ReopenRequestDto[]>([]);
   const [decisionNotes, setDecisionNotes] = useState<Record<string, string>>({});
@@ -225,6 +227,7 @@ export default function AccountingReportsPage() {
     setErrorMessage(null);
     setChecklist(null);
     setAckNote("");
+    setVarianceNote("");
     if (action === "close") {
       fetchCloseChecklist(tenantId, entityId, period.periodId)
         .then(setChecklist)
@@ -243,17 +246,23 @@ export default function AccountingReportsPage() {
     reloadRequests();
   }, [reloadRequests]);
 
-  const handleAcknowledge = async () => {
+  const handleAcknowledge = async (standardCost = false) => {
     if (!drawerPeriod) return;
-    if (!ackNote.trim()) {
+    const note = standardCost ? varianceNote : ackNote;
+    if (!note.trim()) {
       setErrorMessage(tr.close.ackNoteRequired);
       return;
     }
     setAckBusy(true);
     setErrorMessage(null);
     try {
-      await acknowledgeDispatchedUninvoiced(tenantId, entityId, drawerPeriod.periodId, ackNote.trim());
-      setAckNote("");
+      if (standardCost) {
+        await acknowledgeStandardCostVariance(tenantId, entityId, drawerPeriod.periodId, note.trim());
+        setVarianceNote("");
+      } else {
+        await acknowledgeDispatchedUninvoiced(tenantId, entityId, drawerPeriod.periodId, note.trim());
+        setAckNote("");
+      }
       setChecklist(await fetchCloseChecklist(tenantId, entityId, drawerPeriod.periodId));
     } catch (err) {
       setErrorMessage(resolveError(err));
@@ -820,6 +829,49 @@ export default function AccountingReportsPage() {
                     </div>
                   )}
                 </div>
+              )}
+
+              {checklist && checklist.standardCostVarianceLines?.length > 0 && (
+                <section className="space-y-2 rounded-sm border border-hairline p-3" aria-labelledby="standard-cost-review">
+                  <h4 id="standard-cost-review" className="text-xs font-semibold text-ink">
+                    {locale === "id-ID" ? "Tinjauan varians biaya standar" : "Standard cost variance review"}
+                  </h4>
+                  <div className="max-h-60 overflow-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="text-pebble">
+                        <tr>
+                          <th scope="col" className="py-1 pr-2">{locale === "id-ID" ? "Jurnal" : "Journal"}</th>
+                          <th scope="col" className="py-1 pr-2">{tr.close.colItem}</th>
+                          <th scope="col" className="py-1 pr-2 text-right">Debit</th>
+                          <th scope="col" className="py-1 text-right">{locale === "id-ID" ? "Kredit" : "Credit"}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-hairline">
+                        {checklist.standardCostVarianceLines.map((line) => (
+                          <tr key={line.lineId}>
+                            <td className="py-1 pr-2 font-code">{line.journalNumber}<span className="block text-pebble">{line.postingDate}</span></td>
+                            <td className="py-1 pr-2">{line.itemCode}<span className="block text-pebble">{line.description}</span></td>
+                            <td className="py-1 pr-2 text-right font-code tabular-nums">{formatNumber(line.debit).toLocaleString(locale, { maximumFractionDigits: 4 })}</td>
+                            <td className="py-1 text-right font-code tabular-nums">{formatNumber(line.credit).toLocaleString(locale, { maximumFractionDigits: 4 })}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {checklist.items.some((item) => item.code === "STANDARD_COST_VARIANCE_REVIEWED" && item.status === "PENDING") && (
+                    <div className="flex flex-wrap items-end gap-2">
+                      <label className="min-w-[240px] flex-1 text-xs font-medium text-ink">
+                        {locale === "id-ID" ? "Catatan tinjauan varians" : "Variance review note"}
+                        <input type="text" maxLength={300} value={varianceNote} onChange={(event) => setVarianceNote(event.target.value)}
+                          className="mt-1 min-h-9 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink" />
+                      </label>
+                      <button type="button" disabled={ackBusy} onClick={() => void handleAcknowledge(true)}
+                        className="min-h-9 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50">
+                        {ackBusy ? tr.close.ackBusy : locale === "id-ID" ? "Catat tinjauan" : "Record variance review"}
+                      </button>
+                    </div>
+                  )}
+                </section>
               )}
 
               {checklist && !checklist.canClose && (

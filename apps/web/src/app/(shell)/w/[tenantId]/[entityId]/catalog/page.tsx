@@ -16,6 +16,7 @@ import {
   Search,
   Tags,
 } from "lucide-react";
+import { StandardCostPanel } from "@/components/inventory/StandardCostPanel";
 import { ScopedBoundaryError, ScopedLoadingSheet } from "@/components/ScopedBoundaryState";
 import {
   ApiProblemError,
@@ -400,7 +401,11 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   }
 
   const canManage = detail.effectivePermissions.includes("catalog.manage");
-  const canManageCosting = canManage && detail.effectivePermissions.includes("finance.config.manage");
+  const canPrepareStandardCost = detail.effectivePermissions.includes("finance.config.manage");
+  const canApproveStandardCost = detail.effectivePermissions.includes("finance.journal.approve");
+  const canManageCosting = canManage && canPrepareStandardCost;
+  const canReadStandardCost = canPrepareStandardCost || canApproveStandardCost ||
+    detail.effectivePermissions.some((permission) => permission === "finance.read" || permission === "inventory.read");
   const nonBaseUoms = selectedItem
     ? uomsData.items.filter((u) => u.uomId !== selectedItem.baseUomId)
     : [];
@@ -1030,7 +1035,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             <dl className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-hairline px-4 py-3 text-xs">
               <dt className="text-pebble">{t.catalog.costingMethodLabel}</dt>
               <dd className="font-semibold text-ink">
-                {selectedItem.costingMethod === "FIFO" ? t.catalog.costingFifo : t.catalog.costingMovingAverage}
+                {selectedItem.costingMethod === "FIFO" ? t.catalog.costingFifo : selectedItem.costingMethod === "STANDARD" ? t.catalog.costingStandard : t.catalog.costingMovingAverage}
               </dd>
               {selectedItem.costingMethodLocked ? (
                 <dd className="text-pebble">{t.catalog.costingMethodLocked}</dd>
@@ -1045,6 +1050,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   >
                     <option value="MOVING_AVERAGE">{t.catalog.costingMovingAverage}</option>
                     <option value="FIFO">{t.catalog.costingFifo}</option>
+                    <option value="STANDARD">{t.catalog.costingStandard}</option>
                   </select>
                   <button
                     type="button"
@@ -1058,6 +1064,11 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               ) : null}
             </dl>
           ) : null}
+
+          {selectedItem.costingMethod === "STANDARD" && canReadStandardCost && (
+            <StandardCostPanel key={selectedItem.itemId} tenantId={tenantId} entityId={entityId} itemId={selectedItem.itemId}
+              unit={selectedItem.baseUomCode} currency={detail.entity.functionalCurrencyCode} canPrepare={canPrepareStandardCost} canApprove={canApproveStandardCost} />
+          )}
 
           <div className="grid grid-cols-1 divide-y divide-hairline lg:grid-cols-2 lg:divide-x lg:divide-y-0">
             <div className="space-y-4 p-4">
