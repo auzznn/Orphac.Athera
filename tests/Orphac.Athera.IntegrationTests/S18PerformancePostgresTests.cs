@@ -67,7 +67,7 @@ public sealed class S18PerformancePostgresTests
         using var approverClient = await S18ReleaseCandidatePostgresTests.SignInAndGetCsrfAsync(factory, world.ApproverEmail, world.Password);
         await TestAuthFlow.StepUpWithPasswordAsync(approverClient, world.Password);
         var baseUrl = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}";
-        var overviewUrl = $"{baseUrl}/reports/overview?periodId={world.PeriodNovId}";
+        var overviewUrl = $"{baseUrl}/reports/overview?fromPeriodId={world.PeriodNovId:D}&toPeriodId={world.PeriodNovId:D}";
 
         static async Task<long> TimedAsync(Func<Task<HttpResponseMessage>> send)
         {
@@ -91,7 +91,7 @@ public sealed class S18PerformancePostgresTests
             readTimes.Add(await TimedAsync(() => ctrlClient.GetAsync(overviewUrl)));
         }
 
-        async Task<long> JournalsInPeriodAsync()
+        async Task<long> JournalsInScopeAsync()
         {
             await using var db = fx.CreateMigratorDbContext();
             return await db.JournalEntries.LongCountAsync(
@@ -100,7 +100,7 @@ public sealed class S18PerformancePostgresTests
 
         var readStats = Stats(readTimes);
         _output.WriteLine(
-            $"S18_PERF_01 READ n=40 min={readStats.Min} median={readStats.Median} p95={readStats.P95} max={readStats.Max} ms (journals in period={await JournalsInPeriodAsync()})");
+            $"S18_PERF_01 READ n=40 min={readStats.Min} median={readStats.Median} p95={readStats.P95} max={readStats.Max} ms (entity journals={await JournalsInScopeAsync()})");
 
         // Submit 43 requests outside measurement, then time 3 warm-up + 40 measured approval decisions
         var requestIds = new List<Guid>();
@@ -137,7 +137,7 @@ public sealed class S18PerformancePostgresTests
 
         var postStats = Stats(postTimes);
         _output.WriteLine(
-            $"S18_PERF_01 POST n=40 min={postStats.Min} median={postStats.Median} p95={postStats.P95} max={postStats.Max} ms (journals in period={await JournalsInPeriodAsync()})");
+            $"S18_PERF_01 POST n=40 min={postStats.Min} median={postStats.Median} p95={postStats.P95} max={postStats.Max} ms (entity journals={await JournalsInScopeAsync()})");
 
         Assert.True(readStats.P95 < 2000, $"Read p95 {readStats.P95}ms exceeds 2000ms target");
         Assert.True(postStats.P95 < 3000, $"Post p95 {postStats.P95}ms exceeds 3000ms target");
