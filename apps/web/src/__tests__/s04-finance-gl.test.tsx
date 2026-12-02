@@ -397,6 +397,19 @@ describe("S04 Finance & GL UI", () => {
     expect(fetchJournalsMock).not.toHaveBeenCalled();
   });
 
+  it("does not link posted journal detail for an approver without journal-read permission", async () => {
+    currentPermissions = ["workspace.view", "finance.journal.approve"];
+    getJournalRequestMock.mockResolvedValue({
+      ...journalRequestDetailPayload,
+      status: "APPROVED", postedJournalId: "posted", postedJournalNumber: "GL-RESTRICTED",
+    });
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("button", { name: journalRequestDetailPayload.reference }));
+    await waitFor(() => expect(getJournalRequestMock).toHaveBeenCalled());
+    expect(await screen.findAllByText(/Disetujui|Approved/)).not.toHaveLength(0);
+    expect(screen.queryByRole("button", { name: /GL-RESTRICTED/ })).not.toBeInTheDocument();
+  });
+
   it("tracks live balanced/unbalanced variance cleanly and supports CoA & Tax tabs", async () => {
     currentPermissions = ["workspace.view", "finance.read", "finance.config.manage", "finance.journal.post"];
 

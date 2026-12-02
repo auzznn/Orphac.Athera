@@ -590,7 +590,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       });
       setSelectedJournalRequest(updated);
       setDecisionNote("");
-      if (updated.postedJournalId) {
+      if (updated.postedJournalId && detail && canLoadFinanceDataForPermissions(detail.effectivePermissions)) {
         setSelectedJournalId(updated.postedJournalId);
       }
       setReloadNonce((n) => n + 1);
@@ -934,6 +934,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const canOpenBooks = canLoadFinanceDataForPermissions(detail.effectivePermissions) ||
     detail.effectivePermissions.some((p) => ["finance.journal.approve", "finance.period.approve"].includes(p));
   const canPost = detail.effectivePermissions.includes("finance.journal.post");
+  const canReadJournalDetail = canLoadFinanceDataForPermissions(detail.effectivePermissions);
   const canApproveJournal = detail.effectivePermissions.includes("finance.journal.approve");
   const postableAccounts = accountsData.items.filter((a) => a.allowPosting && a.status === "ACTIVE");
   const headerAccounts = accountsData.items.filter((a) => a.accountCategory === "HEADER_GROUP");
@@ -1636,7 +1637,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       {t.finance.journalRequests.adjustmentPeriodTag}
                     </span>
                   ) : null}
-                  {selectedJournalRequest.postedJournalNumber ? (
+                  {canReadJournalDetail && selectedJournalRequest.postedJournalNumber ? (
                     <button
                       type="button"
                       onClick={() => selectedJournalRequest.postedJournalId && setSelectedJournalId(selectedJournalRequest.postedJournalId)}
