@@ -1,6 +1,6 @@
-# S38 — Tax periods and statutory reports (in progress)
+# S38 — Tax periods and statutory reports
 
-**Partial checkpoint; not ready for acceptance or release.** `7c2cc6a` added the tax-account manual-journal restriction and sample-only demo labels. `9ca463b` adds the immutable tax configuration snapshot, maker-checker decision API, and PostgreSQL exclusion constraint for explicitly dated versions. The Finance form now collects the end date and a user-defined evidence document type; checkers can review and decide other makers' proposals.
+**Engineering gate passed. Product Owner acceptance and release remain pending.** `7c2cc6a` added the tax-account manual-journal restriction and sample-only demo labels. `9ca463b` adds the immutable tax configuration snapshot, maker-checker decision API, and PostgreSQL exclusion constraint for explicitly dated versions. The Finance form now collects the end date and a user-defined evidence document type; checkers can review and decide other makers' proposals.
 
 ### Manual journal control checkpoint (`7c2cc6a`)
 
@@ -40,4 +40,15 @@
 - Finance components: `Test Files 1 passed (1); Tests 21 passed (21)`. Typecheck and generated API consistency exited 0.
 - Fresh Chromium report and download: `1 passed (12.0s)` after changing the test to locate the register by its combobox role and accessible name. The calendar scenario passed in the preceding run.
 
-Still outstanding: final visual checks and the full per-slice gate. An upgrade from a database that already has overlapping dates is deliberately rejected and needs audited remediation before rollout. An M46 downgrade after version rollover would likewise require audited remediation of effective intervals before reintroducing the older exclusion constraint. Filing remains manual; nothing is marked filed. OD-07 advisor verification, full self-review and Product Owner acceptance remain pending.
+### Part (e) — slice gate at `d76b057`
+
+| Check | Evidence |
+|---|---|
+| Full .NET solution | [146 unit and 221 PostgreSQL integration tests passed](final-solution.log), none skipped. |
+| Full Chromium on fresh PostgreSQL | [52 passed, 1 skipped](chromium.log). The skipped test is the opt-in local development console. The test used isolated ports 5257/3257 without restarting shared servers. |
+| Visual review | [Desktop PPN output register](tax-register-desktop.png): date filters, positive invoice and negative credit, evidence column and CSV action. [390px mobile locked period](tax-period-locked-mobile.png): period code, date range, locked status and decision reason. Screenshots captured during the Chromium checks. |
+| Web | [120 tests passed](web-tests.log) · [typecheck](typecheck.log) · [production build](web-build.log) · [lint](lint.log) (0 errors, 1 existing S21 warning). |
+| Contract and model | [Generated API consistency](api-check.log) · [EF model drift](final-ef-model-drift.log): no pending changes. |
+| Focused PostgreSQL | [Version race, both lock orders](version-race.log) · [calendar M48 round trip and runtime RLS](calendar-roundtrip.log) · [register reconciliation and CSV](register-tests.log). |
+
+[Product Owner acceptance script](UAT.md). An upgrade from a database that already has overlapping dates is deliberately rejected and needs audited remediation before rollout. An M46 downgrade after version rollover likewise requires audited remediation before reintroducing the older exclusion constraint. Filing remains manual; nothing is marked filed. OD-07 advisor verification and Product Owner acceptance remain separate from engineering verification.
