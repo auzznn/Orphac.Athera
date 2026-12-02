@@ -213,6 +213,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
         FifoCostLayerConfiguration.Configure(builder);
         FifoTransitBillConfiguration.Configure(builder);
         StandardCostVersionConfiguration.Configure(builder);
+        FixedAssetConfiguration.Configure(builder);
         LandedCostConfiguration.Configure(builder);
 
         // Version3 narrows columns the M19 tables already persist as text;
@@ -994,6 +995,10 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                 t.HasCheckConstraint("ck_gl_accounts_status", "status IN ('ACTIVE', 'INACTIVE')");
                 t.HasCheckConstraint("ck_gl_accounts_header_no_post", "account_category <> 'HEADER_GROUP' OR allow_posting = false");
                 t.HasCheckConstraint("ck_gl_accounts_no_self_parent", "parent_account_id IS NULL OR parent_account_id <> account_id");
+                t.HasCheckConstraint("ck_gl_fixed_asset_account_type", "account_category NOT IN ('FIXED_ASSET_CONTROL', 'FIXED_ASSET_CONTRA') OR " +
+                    "(account_type = 'ASSET' AND is_control_account AND NOT revalue_at_period_end AND " +
+                    "((account_category = 'FIXED_ASSET_CONTRA' AND normal_balance = 'CREDIT') OR " +
+                    "(account_category = 'FIXED_ASSET_CONTROL' AND normal_balance = 'DEBIT')))");
             });
 
             entity.HasKey(x => x.AccountId);

@@ -3476,6 +3476,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFixedAssets"];
+        put?: never;
+        post: operations["PrepareFixedAsset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFixedAssetSources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFixedAssetClasses"];
+        put?: never;
+        post: operations["CreateFixedAssetClass"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFixedAssetPolicies"];
+        put?: never;
+        post: operations["CreateFixedAssetPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets/{assetId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DecideFixedAsset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets/postings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFixedAssetPostings"];
+        put?: never;
+        post: operations["PrepareFixedAssetPosting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets/postings/{postingId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DecideFixedAssetPosting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets/{assetId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFixedAssetHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets/{assetId}/fiscal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFixedAssetFiscalSchedule"];
+        put?: never;
+        post: operations["RecordFixedAssetFiscalRow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/overview": {
         parameters: {
             query?: never;
@@ -5874,6 +6018,212 @@ export interface components {
         FiscalYearListResponse: {
             items: components["schemas"]["FiscalYearDto"][];
         };
+        FixedAssetClass: {
+            /** Format: uuid */
+            classId: string;
+            /** Format: uuid */
+            tenantId: string;
+            /** Format: uuid */
+            legalEntityId: string;
+            code: string;
+            name: string;
+            /** Format: int32 */
+            defaultLifeMonths: number | string;
+            /** Format: uuid */
+            costAccountId: string;
+            /** Format: uuid */
+            accumulatedDepreciationAccountId: string;
+            /** Format: uuid */
+            depreciationExpenseAccountId: string;
+            /** Format: uuid */
+            accumulatedImpairmentAccountId: string;
+            /** Format: uuid */
+            impairmentExpenseAccountId: string;
+            /** Format: uuid */
+            disposalClearingAccountId: string;
+            /** Format: uuid */
+            disposalGainAccountId: string;
+            /** Format: uuid */
+            disposalLossAccountId: string;
+        };
+        FixedAssetClassInput: {
+            code: string;
+            name: string;
+            /** Format: int32 */
+            defaultLifeMonths: number | string;
+            /** Format: uuid */
+            costAccountId: string;
+            /** Format: uuid */
+            accumulatedDepreciationAccountId: string;
+            /** Format: uuid */
+            depreciationExpenseAccountId: string;
+            /** Format: uuid */
+            accumulatedImpairmentAccountId: string;
+            /** Format: uuid */
+            impairmentExpenseAccountId: string;
+            /** Format: uuid */
+            disposalClearingAccountId: string;
+            /** Format: uuid */
+            disposalGainAccountId: string;
+            /** Format: uuid */
+            disposalLossAccountId: string;
+        };
+        FixedAssetDecisionInput: {
+            approve: boolean;
+            reason: null | string;
+        };
+        FixedAssetFiscalDto: {
+            /** Format: uuid */
+            fiscalRowId: string;
+            /** Format: int32 */
+            fiscalYear: number | string;
+            groupCode: string;
+            /** Format: double */
+            annualRatePercent: number | string;
+            /** Format: double */
+            amount: number | string;
+            evidenceReference: string;
+            reviewStatus: string;
+        };
+        FixedAssetFiscalInput: {
+            /** Format: int32 */
+            fiscalYear: number | string;
+            groupCode: string;
+            /** Format: double */
+            annualRatePercent: number | string;
+            /** Format: double */
+            amount: number | string;
+            evidenceReference: string;
+        };
+        FixedAssetHistoryRow: {
+            /** Format: uuid */
+            postingId: string;
+            kind: string;
+            /** Format: date */
+            postingDate: string;
+            /** Format: uuid */
+            journalId: null | string;
+            /** Format: uuid */
+            reversesPostingId: null | string;
+            /** Format: double */
+            depreciationDelta: number | string;
+            /** Format: double */
+            impairmentDelta: number | string;
+            disposal: boolean;
+            reason: string;
+        };
+        FixedAssetPolicy: {
+            /** Format: uuid */
+            policyId: string;
+            /** Format: uuid */
+            tenantId: string;
+            /** Format: uuid */
+            legalEntityId: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: double */
+            minimumCost: number | string;
+            /** Format: int32 */
+            minimumLifeMonths: number | string;
+            reason: string;
+            /** Format: uuid */
+            createdByUserId: string;
+            /** Format: date-time */
+            createdAtUtc: string;
+        };
+        FixedAssetPolicyInput: {
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: double */
+            minimumCost: number | string;
+            /** Format: int32 */
+            minimumLifeMonths: number | string;
+            reason: string;
+        };
+        FixedAssetPostingDto: {
+            /** Format: uuid */
+            postingId: string;
+            kind: string;
+            /** Format: uuid */
+            assetId: null | string;
+            /** Format: uuid */
+            reversesPostingId: null | string;
+            /** Format: date */
+            postingDate: string;
+            /** Format: double */
+            inputAmount: number | string;
+            /** Format: double */
+            impactAmount: number | string;
+            /** Format: int32 */
+            assetCount: number | string;
+            status: string;
+            /** Format: uuid */
+            preparedByUserId: string;
+            /** Format: uuid */
+            decisionByUserId: null | string;
+            /** Format: uuid */
+            journalId: null | string;
+            reason: string;
+        };
+        FixedAssetRegisterDto: {
+            /** Format: uuid */
+            assetId: string;
+            /** Format: uuid */
+            classId: string;
+            code: string;
+            name: string;
+            currencyCode: string;
+            /** Format: date */
+            readyOn: string;
+            /** Format: date */
+            postingDate: string;
+            /** Format: int32 */
+            lifeMonths: number | string;
+            /** Format: double */
+            cost: number | string;
+            /** Format: double */
+            accumulatedDepreciation: number | string;
+            /** Format: double */
+            accumulatedImpairment: number | string;
+            /** Format: double */
+            carryingAmount: number | string;
+            /** Format: date */
+            depreciatedThrough: null | string;
+            disposed: boolean;
+            status: string;
+            /** Format: uuid */
+            sourceJournalId: string;
+            /** Format: uuid */
+            sourceLineId: string;
+            /** Format: uuid */
+            sourceBillId: null | string;
+            /** Format: uuid */
+            capitalizationJournalId: null | string;
+            /** Format: uuid */
+            reversalJournalId: null | string;
+            /** Format: uuid */
+            preparedByUserId: string;
+            /** Format: uuid */
+            decisionByUserId: null | string;
+            reason: string;
+        };
+        FixedAssetSource: {
+            /** Format: uuid */
+            lineId: string;
+            /** Format: uuid */
+            journalId: string;
+            journalNumber: string;
+            /** Format: date */
+            postingDate: string;
+            /** Format: uuid */
+            supplierBillId: null | string;
+            supplierBillNumber: null | string;
+            accountCode: string;
+            description: null | string;
+            /** Format: double */
+            functionalAmount: number | string;
+            currencyCode: string;
+        };
         FulfillableSalesOrderDto: {
             /** Format: uuid */
             salesOrderId: string;
@@ -7888,6 +8238,39 @@ export interface components {
             /** Format: date */
             postingDate: string;
             idempotencyKey: string;
+        };
+        PrepareFixedAssetInput: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: uuid */
+            sourceLineId: string;
+            /** Format: uuid */
+            classId: string;
+            code: string;
+            name: string;
+            /** Format: date */
+            readyOn: string;
+            /** Format: date */
+            postingDate: string;
+            /** Format: int32 */
+            lifeMonths: null | number | string;
+            /** Format: uuid */
+            departmentId: null | string;
+            reason: string;
+        };
+        PrepareFixedAssetPostingInput: {
+            /** Format: uuid */
+            requestId: string;
+            kind: string;
+            /** Format: uuid */
+            assetId: null | string;
+            /** Format: uuid */
+            reversesPostingId: null | string;
+            /** Format: date */
+            postingDate: string;
+            /** Format: double */
+            amount: number | string;
+            reason: string;
         };
         PrepareLandedCostCorrectionRequest: {
             /** Format: date */
@@ -22993,6 +23376,365 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FxRevaluationRunDto"][];
+                };
+            };
+        };
+    };
+    ListFixedAssets: {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetRegisterDto"][];
+                };
+            };
+        };
+    };
+    PrepareFixedAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareFixedAssetInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetRegisterDto"];
+                };
+            };
+        };
+    };
+    ListFixedAssetSources: {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetSource"][];
+                };
+            };
+        };
+    };
+    ListFixedAssetClasses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetClass"][];
+                };
+            };
+        };
+    };
+    CreateFixedAssetClass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixedAssetClassInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetClass"];
+                };
+            };
+        };
+    };
+    ListFixedAssetPolicies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetPolicy"][];
+                };
+            };
+        };
+    };
+    CreateFixedAssetPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixedAssetPolicyInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetPolicy"];
+                };
+            };
+        };
+    };
+    DecideFixedAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixedAssetDecisionInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetRegisterDto"];
+                };
+            };
+        };
+    };
+    ListFixedAssetPostings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetPostingDto"][];
+                };
+            };
+        };
+    };
+    PrepareFixedAssetPosting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareFixedAssetPostingInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetPostingDto"];
+                };
+            };
+        };
+    };
+    DecideFixedAssetPosting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                postingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixedAssetDecisionInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetPostingDto"];
+                };
+            };
+        };
+    };
+    ListFixedAssetHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetHistoryRow"][];
+                };
+            };
+        };
+    };
+    ListFixedAssetFiscalSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetFiscalDto"][];
+                };
+            };
+        };
+    };
+    RecordFixedAssetFiscalRow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixedAssetFiscalInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetFiscalDto"];
                 };
             };
         };

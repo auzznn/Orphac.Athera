@@ -46,6 +46,8 @@ public static class GlAccountCategories
     public const string BankOutboundClearing = "BANK_OUTBOUND_CLEARING";
     public const string AccountsReceivable = "ACCOUNTS_RECEIVABLE";
     public const string InventoryAsset = "INVENTORY_ASSET";
+    public const string FixedAssetControl = "FIXED_ASSET_CONTROL";
+    public const string FixedAssetContra = "FIXED_ASSET_CONTRA";
     public const string TaxReceivable = "TAX_RECEIVABLE";
     public const string GrniAccrual = "GRNI_ACCRUAL";
     public const string AccountsPayable = "ACCOUNTS_PAYABLE";
@@ -65,6 +67,8 @@ public static class GlAccountCategories
         BankOutboundClearing,
         AccountsReceivable,
         InventoryAsset,
+        FixedAssetControl,
+        FixedAssetContra,
         TaxReceivable,
         GrniAccrual,
         AccountsPayable,
@@ -77,6 +81,8 @@ public static class GlAccountCategories
         OperatingExpense,
         General
     ];
+
+    public static bool IsFixedAssetControl(string category) => category is FixedAssetControl or FixedAssetContra;
 
     public static string Normalize(string? raw)
     {
@@ -259,6 +265,9 @@ public sealed class GlAccount
 
         var normalizedType = GlAccountTypes.Normalize(accountType);
         var normalizedCategory = GlAccountCategories.Normalize(accountCategory);
+        var fixedAsset = GlAccountCategories.IsFixedAssetControl(normalizedCategory);
+        if (fixedAsset && normalizedType != GlAccountTypes.Asset)
+            throw new ArgumentException("Fixed asset control and contra accounts must be asset accounts.", nameof(accountType));
         var effectiveAllowPosting = normalizedCategory != GlAccountCategories.HeaderGroup && allowPosting;
 
         return new GlAccount
@@ -270,10 +279,11 @@ public sealed class GlAccount
             Name = GuardValidation.RequireName(name, nameof(name), 200),
             AccountType = normalizedType,
             AccountCategory = normalizedCategory,
-            NormalBalance = GlAccountTypes.DeriveNormalBalance(normalizedType),
+            NormalBalance = normalizedCategory == GlAccountCategories.FixedAssetContra
+                ? GlNormalBalances.Credit : GlAccountTypes.DeriveNormalBalance(normalizedType),
             ParentAccountId = parentAccountId,
             AllowPosting = effectiveAllowPosting,
-            IsControlAccount = isControlAccount,
+            IsControlAccount = fixedAsset || isControlAccount,
             Status = MasterStatuses.Active,
             CreatedAtUtc = nowUtc,
             UpdatedAtUtc = nowUtc,
@@ -295,11 +305,14 @@ public sealed class GlAccount
         }
 
         var normalizedCategory = GlAccountCategories.Normalize(accountCategory);
+        var fixedAsset = GlAccountCategories.IsFixedAssetControl(AccountCategory);
+        if (normalizedCategory != AccountCategory && (fixedAsset || GlAccountCategories.IsFixedAssetControl(normalizedCategory)))
+            throw new ArgumentException("Create a dedicated account to use a fixed asset control category.", nameof(accountCategory));
         Name = GuardValidation.RequireName(name, nameof(name), 200);
         AccountCategory = normalizedCategory;
         ParentAccountId = parentAccountId;
         AllowPosting = normalizedCategory != GlAccountCategories.HeaderGroup && allowPosting;
-        IsControlAccount = isControlAccount;
+        IsControlAccount = fixedAsset || isControlAccount;
         UpdatedAtUtc = nowUtc;
         Version++;
     }
@@ -346,7 +359,7 @@ public sealed class GlAccount
                 throw new InvalidOperationException("fx_revaluation_non_monetary_account: Only monetary Asset or Liability accounts may be flagged for period-end FX revaluation (OD-18).");
             }
 
-            if (AccountCategory is GlAccountCategories.InventoryAsset or GlAccountCategories.HeaderGroup)
+            if (AccountCategory is GlAccountCategories.InventoryAsset or GlAccountCategories.HeaderGroup or GlAccountCategories.FixedAssetControl or GlAccountCategories.FixedAssetContra)
             {
                 throw new InvalidOperationException("fx_revaluation_non_monetary_account: Inventory and header accounts are non-monetary and cannot be revalued (OD-18).");
             }
@@ -655,6 +668,11 @@ public static class AccountMappingValidator
         if (!account.AllowPosting)
         {
             throw new InvalidOperationException($"account_not_postable: GL account '{account.AccountCode}' does not allow direct postings.");
+        }
+
+        if (GlAccountCategories.IsFixedAssetControl(account.AccountCategory))
+        {
+            throw new InvalidOperationException("fixed_asset_account_reserved: Configure this account through its fixed asset class.");
         }
 
         var allowed = GlMappingPurposes.GetAllowedAccountTypes(normalizedPurpose);

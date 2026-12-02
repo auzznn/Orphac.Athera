@@ -4287,3 +4287,44 @@ export async function acknowledgeStandardCostVariance(tenantId: string, entityId
     throw extractProblemError(error, response.status);
   }
 }
+
+export type FixedAssetRegisterDto = components["schemas"]["FixedAssetRegisterDto"];
+export type FixedAssetPostingDto = components["schemas"]["FixedAssetPostingDto"];
+export type FixedAssetClassDto = components["schemas"]["FixedAssetClass"];
+export type FixedAssetPolicyDto = components["schemas"]["FixedAssetPolicy"];
+export type FixedAssetSourceDto = components["schemas"]["FixedAssetSource"];
+export type FixedAssetHistoryDto = components["schemas"]["FixedAssetHistoryRow"];
+export type FixedAssetFiscalDto = components["schemas"]["FixedAssetFiscalDto"];
+
+export function fixedAssetsApi(tenantId: string, entityId: string) {
+  const base = "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets" as const;
+  const path = { tenantId, entityId };
+  const headers = async () => ({ "X-CSRF-Token": await ensureCsrfToken() });
+  return {
+    list: async (search?: string) => checked(await rawClient.GET(base, { params: { path, query: { search } }, cache: "no-store" })),
+    sources: async (search?: string) => checked(await rawClient.GET(`${base}/sources`, { params: { path, query: { search } }, cache: "no-store" })),
+    classes: async () => checked(await rawClient.GET(`${base}/classes`, { params: { path }, cache: "no-store" })),
+    policies: async () => checked(await rawClient.GET(`${base}/policies`, { params: { path }, cache: "no-store" })),
+    postings: async () => checked(await rawClient.GET(`${base}/postings`, { params: { path }, cache: "no-store" })),
+    history: async (assetId: string) => checked(await rawClient.GET(`${base}/{assetId}/history`, {
+      params: { path: { ...path, assetId } }, cache: "no-store",
+    })),
+    fiscal: async (assetId: string) => checked(await rawClient.GET(`${base}/{assetId}/fiscal`, {
+      params: { path: { ...path, assetId } }, cache: "no-store",
+    })),
+    createClass: async (body: components["schemas"]["FixedAssetClassInput"]) =>
+      checked(await rawClient.POST(`${base}/classes`, { params: { path }, headers: await headers(), body })),
+    createPolicy: async (body: components["schemas"]["FixedAssetPolicyInput"]) =>
+      checked(await rawClient.POST(`${base}/policies`, { params: { path }, headers: await headers(), body })),
+    prepare: async (body: components["schemas"]["PrepareFixedAssetInput"]) =>
+      checked(await rawClient.POST(base, { params: { path }, headers: await headers(), body })),
+    preparePosting: async (body: components["schemas"]["PrepareFixedAssetPostingInput"]) =>
+      checked(await rawClient.POST(`${base}/postings`, { params: { path }, headers: await headers(), body })),
+    decide: async (assetId: string, body: components["schemas"]["FixedAssetDecisionInput"]) =>
+      checked(await rawClient.POST(`${base}/{assetId}/decision`, { params: { path: { ...path, assetId } }, headers: await headers(), body })),
+    decidePosting: async (postingId: string, body: components["schemas"]["FixedAssetDecisionInput"]) =>
+      checked(await rawClient.POST(`${base}/postings/{postingId}/decision`, { params: { path: { ...path, postingId } }, headers: await headers(), body })),
+    createFiscalRow: async (assetId: string, body: components["schemas"]["FixedAssetFiscalInput"]) =>
+      checked(await rawClient.POST(`${base}/{assetId}/fiscal`, { params: { path: { ...path, assetId } }, headers: await headers(), body })),
+  };
+}

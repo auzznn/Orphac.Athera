@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Orphac.Athera.Modules.FixedAssets;
 using Orphac.Athera.Modules.Audit;
 using Orphac.Athera.Modules.Identity;
 using Orphac.Athera.Modules.Integration;
@@ -88,12 +89,13 @@ public static class GlPostingKernel
             "INVENTORY" => command.SourceDocumentType is StockMovementTypes.OperationalIssue or "INVENTORY_ADJUSTMENT"
                 or "STOCK_COUNT" or "TRANSFER_ORDER" or StandardCostService.SourceDocumentType,
             "FULFILLMENT" => command.SourceDocumentType == "SALES_SHIPMENT",
+            FixedAssetService.SourceModule => command.SourceDocumentType is FixedAssetKinds.Depreciate or FixedAssetKinds.Reverse,
             _ => false
         };
         if (!eligible || command.Lines.Any(line => line.DebitAmount != 0m || line.CreditAmount != 0m) ||
             command.ReversalOfJournalId.HasValue || command.UseAdjustmentPeriod)
         {
-            throw new ArgumentException("Quantity-only validation requires a stock movement without journal amounts.", nameof(command));
+            throw new ArgumentException("Zero-amount validation requires an eligible subledger posting without journal amounts.", nameof(command));
         }
 
         return PostJournalCoreAsync(db, command with { Lines = [] }, ct, validateOnly: true, quantityOnly: true);
@@ -253,6 +255,16 @@ public static class GlPostingKernel
             }
         }
 
+        if (cmd.ReversalOfJournalId is { } originalId && normalizedSourceModule != FixedAssetService.SourceModule)
+        {
+            await FixedAssetService.LockSourceJournalAsync(db, originalId, ct);
+            if (await db.Set<FixedAsset>().AnyAsync(asset => asset.TenantId == cmd.TenantId &&
+                asset.LegalEntityId == cmd.LegalEntityId && asset.SourceJournalId == originalId &&
+                asset.Status == FixedAssetStatuses.Posted, ct))
+                return GlPostingOutcome.Fail(409, "fixed_asset_source_reversal_blocked",
+                    "Reverse the linked fixed asset capitalization before reversing this journal.");
+        }
+
         // Acquire PostgreSQL FOR UPDATE lock on the target financial period so period closes and
         // concurrent duplicate source submissions serialize cleanly within this legal entity/period.
         var matchingPeriods = await db.FinancialPeriods
@@ -386,6 +398,10 @@ public static class GlPostingKernel
                     "foreign_or_missing_account",
                     $"GL account '{accountId}' does not exist in this legal entity.");
             }
+
+            if (GlAccountCategories.IsFixedAssetControl(acc.AccountCategory) && normalizedSourceModule != FixedAssetService.SourceModule)
+                return GlPostingOutcome.Fail(409, "fixed_asset_control_posting_blocked",
+                    $"GL account '{acc.AccountCode}' accepts postings from the fixed asset register.");
 
             if (acc.AccountCode == OpeningBalanceService.OpeningEquityAccountCode && normalizedSourceModule != GlSourceModules.OpeningBalance &&
                 !(normalizedSourceModule == GlSourceModules.Reversal && cmd.ReversalOfJournalId.HasValue &&

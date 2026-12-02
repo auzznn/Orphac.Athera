@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { FixedAssetsPanel } from "@/components/fixed-assets/FixedAssetsPanel";
 import { CurrencyRatesPanel } from "@/components/CurrencyRatesPanel";
 import { StandardCostPanel } from "@/components/inventory/StandardCostPanel";
 import { LandedCostPanel } from "@/components/inventory/LandedCostPanel";
@@ -72,7 +73,7 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { useSessionUser } from "@/components/AppShell";
 import { formatIdr, formatJakartaDateTime } from "@/lib/i18n/messages";
 
-type FinanceTab = "journals" | "coa" | "tax" | "opening" | "costing";
+type FinanceTab = "journals" | "coa" | "tax" | "opening" | "costing" | "fixed-assets";
 
 interface DraftLine {
   key: string;
@@ -88,6 +89,8 @@ const ACCOUNT_CATEGORIES = [
   "BANK_OUTBOUND_CLEARING",
   "ACCOUNTS_RECEIVABLE",
   "INVENTORY_ASSET",
+  "FIXED_ASSET_CONTROL",
+  "FIXED_ASSET_CONTRA",
   "TAX_RECEIVABLE",
   "GRNI_ACCRUAL",
   "ACCOUNTS_PAYABLE",
@@ -836,7 +839,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   }
 
   function handleTabKeyDown(e: React.KeyboardEvent, current: FinanceTab) {
-    const order: FinanceTab[] = ["journals", "coa", "tax", "opening", "costing"];
+    const order: FinanceTab[] = ["journals", "coa", "tax", "opening", "costing", "fixed-assets"];
     const idx = order.indexOf(current);
     let nextTab: FinanceTab | null = null;
     if (e.key === "ArrowRight") {
@@ -1048,7 +1051,30 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         >
           <span>{locale === "id-ID" ? "Biaya Persediaan" : "Inventory Costing"}</span>
         </button>
+        <button
+          id="tab-btn-fixed-assets"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "fixed-assets"}
+          aria-controls="panel-fixed-assets"
+          onClick={() => setActiveTab("fixed-assets")}
+          onKeyDown={(event) => handleTabKeyDown(event, "fixed-assets")}
+          className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${
+            activeTab === "fixed-assets"
+              ? "border-b-2 border-cobalt text-ink"
+              : "border-b-2 border-transparent text-pebble hover:text-ink"
+          }`}
+        >
+          <span>{locale === "id-ID" ? "Aset Tetap" : "Fixed Assets"}</span>
+        </button>
       </div>
+
+      {activeTab === "fixed-assets" && (
+        <div id="panel-fixed-assets" role="tabpanel" aria-labelledby="tab-btn-fixed-assets">
+          <FixedAssetsPanel key={entityId} tenantId={tenantId} entityId={entityId} actor={user.userId}
+            currency={detail.entity.functionalCurrencyCode} permissions={detail.effectivePermissions} accounts={accountsData.items} />
+        </div>
+      )}
 
       {activeTab === "costing" && (
         <div id="panel-costing" role="tabpanel" aria-labelledby="tab-btn-costing" className="space-y-4">
@@ -2018,7 +2044,9 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   >
                     {ACCOUNT_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
-                        {t.finance.accountCategoryLabels[cat] ?? cat}
+                        {cat === "FIXED_ASSET_CONTROL" ? (locale === "id-ID" ? "Akun kontrol aset tetap" : "Fixed asset control")
+                          : cat === "FIXED_ASSET_CONTRA" ? (locale === "id-ID" ? "Akun kontra aset tetap" : "Fixed asset contra")
+                          : t.finance.accountCategoryLabels[cat] ?? cat}
                       </option>
                     ))}
                   </select>

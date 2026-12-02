@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Orphac.Athera.Modules.AccountsPayable;
 using Orphac.Athera.Modules.Audit;
 using Orphac.Athera.Modules.GeneralLedger;
+using Orphac.Athera.Modules.FixedAssets;
 using Orphac.Athera.Modules.Persistence;
 using Orphac.Athera.Modules.Procurement;
 
@@ -97,6 +98,8 @@ public static class LandedCostService
             throw new InvalidOperationException("four_eyes_violation: The approver must differ from the preparer.");
 
         var charge = await LoadChargeAsync(db, tenantId, entityId, voucher.SourceBillId, ct);
+        await FixedAssetService.LockSourceJournalAsync(db, charge.Bill.PostedJournalId!.Value, ct);
+        await EnsureSourceNotCapitalizedAsync(db, tenantId, entityId, voucher.SourceBillId, ct);
         if (charge.Amount != Math.Abs(voucher.Amount))
             throw new InvalidOperationException("landed_cost_source_amount_changed: Source charge differs from the recorded amount.");
         var receipts = await LoadReceiptsAsync(db, tenantId, entityId, lines.Select(line => line.ReceiptLineId).ToArray(), ct);
@@ -166,6 +169,7 @@ public static class LandedCostService
         if (bill?.PostedJournalId is not { } journalId || bill.ExpenseAccountId is null || bill.OpeningRunLineId is not null)
             throw new InvalidOperationException("landed_cost_source_invalid: Use a posted non-PO expense bill in this entity.");
 
+        await EnsureSourceNotCapitalizedAsync(db, tenantId, entityId, billId, ct);
         var journalDate = await db.JournalEntries.Where(journal => journal.TenantId == tenantId &&
             journal.LegalEntityId == entityId && journal.JournalId == journalId).Select(journal => journal.PostingDate).SingleAsync(ct);
         var amount = await db.JournalLines.Where(line => line.TenantId == tenantId && line.LegalEntityId == entityId &&
@@ -173,6 +177,14 @@ public static class LandedCostService
             .Select(line => line.DebitAmount - line.CreditAmount).SingleOrDefaultAsync(ct);
         if (amount <= 0m) throw new InvalidOperationException("landed_cost_source_amount_invalid: The posted charge does not have a positive expense amount.");
         return new SourceCharge(bill, amount, journalDate);
+    }
+
+    private static async Task EnsureSourceNotCapitalizedAsync(AtheraDbContext db, Guid tenantId, Guid entityId,
+        Guid billId, CancellationToken ct)
+    {
+        if (await db.Set<FixedAsset>().AnyAsync(asset => asset.TenantId == tenantId && asset.LegalEntityId == entityId &&
+            asset.SourceBillId == billId && asset.Status == FixedAssetStatuses.Posted, ct))
+            throw new InvalidOperationException("landed_cost_source_capitalized: The source charge already belongs to a fixed asset.");
     }
 
     private static Task<Dictionary<Guid, EligibleReceipt>> LoadReceiptsAsync(AtheraDbContext db, Guid tenantId, Guid entityId,

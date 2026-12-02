@@ -6,6 +6,7 @@ using Orphac.Athera.Modules.AccountsPayable;
 using Orphac.Athera.Modules.Audit;
 using Orphac.Athera.Modules.Integration;
 using Orphac.Athera.Modules.Persistence;
+using Orphac.Athera.Modules.FixedAssets;
 using Orphac.Athera.Modules.Receivables;
 
 namespace Orphac.Athera.Modules.GeneralLedger;
@@ -688,6 +689,10 @@ public static class AccountingReportsService
         if (await StandardCostCloseReview.CheckAsync(db, period, ct) is { Status: CloseChecklistStatuses.Pending })
             return PeriodCloseOutcome.Fail(409, "standard_cost_variance_review_required", "Review standard cost variances",
                 "Acknowledge the current standard cost variances before closing the period.");
+
+        if (await FixedAssetService.HasMissingDepreciationAsync(db, period, ct))
+            return PeriodCloseOutcome.Fail(409, "fixed_asset_depreciation_required", "Fixed asset depreciation required",
+                "Post depreciation due through this period before closing.");
 
         var grniRow = snap.Reconciliations.FirstOrDefault(r => r.PurposeCode == GlMappingPurposes.GrniClearing);
         period.Close(actorUserId, note, nowUtc);

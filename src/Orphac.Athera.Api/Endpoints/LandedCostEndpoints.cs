@@ -6,6 +6,7 @@ using Orphac.Athera.Api.Security;
 using Orphac.Athera.Modules.Identity;
 using Orphac.Athera.Modules.AccountsPayable;
 using Orphac.Athera.Modules.Inventory;
+using Orphac.Athera.Modules.FixedAssets;
 using Orphac.Athera.Modules.Persistence;
 using Orphac.Athera.Modules.Platform;
 
@@ -79,7 +80,9 @@ public static partial class ReportsEndpoints
                     bill.Status == SupplierBillStatuses.Posted && bill.ExpenseAccountId != null && bill.OpeningRunLineId == null &&
                     (billTerm == "" || bill.BillNumber!.ToUpper().Contains(billTerm) || bill.SupplierInvoiceNumber.ToUpper().Contains(billTerm)) &&
                     !db.Set<LandedCostVoucher>().Any(voucher => voucher.TenantId == tenantId &&
-                        voucher.LegalEntityId == entityId && voucher.SourceBillId == bill.SupplierBillId))
+                        voucher.LegalEntityId == entityId && voucher.SourceBillId == bill.SupplierBillId) &&
+                    !db.Set<FixedAsset>().Any(asset => asset.TenantId == tenantId && asset.LegalEntityId == entityId &&
+                        asset.SourceBillId == bill.SupplierBillId && asset.Status == FixedAssetStatuses.Posted))
                     .OrderByDescending(bill => bill.InvoiceDate).ThenBy(bill => bill.SupplierBillId).Take(100)
                     .Select(bill => new LandedCostBillChoice(bill.SupplierBillId, bill.BillNumber!, bill.SupplierInvoiceNumber, bill.InvoiceDate))
                     .ToListAsync(innerCt);

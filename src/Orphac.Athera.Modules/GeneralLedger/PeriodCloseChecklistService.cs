@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Orphac.Athera.Modules.Billing;
 using Orphac.Athera.Modules.Persistence;
+using Orphac.Athera.Modules.FixedAssets;
 
 namespace Orphac.Athera.Modules.GeneralLedger;
 
@@ -197,6 +198,9 @@ public static class PeriodCloseChecklistService
 
         var standardCostReview = await StandardCostCloseReview.CheckAsync(db, period, ct);
         if (standardCostReview is not null) items.Insert(5, standardCostReview);
+        if (await FixedAssetService.HasMissingDepreciationAsync(db, period, ct))
+            items.Insert(5, new CloseChecklistItem("FIXED_ASSET_DEPRECIATION", true, CloseChecklistStatuses.Pending,
+                "Post depreciation due through this period.", null, null));
 
         var canClose = period.Status == FinancialPeriodStatuses.Open
             && items.Where(i => i.Required).All(i => i.Status is CloseChecklistStatuses.Done or CloseChecklistStatuses.NotApplicable);
