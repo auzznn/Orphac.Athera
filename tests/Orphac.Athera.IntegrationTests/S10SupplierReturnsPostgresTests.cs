@@ -48,9 +48,10 @@ public sealed class S10SupplierReturnsPostgresTests
         string Password);
 
     [Theory]
-    [InlineData("3")]
-    [InlineData("3.25")]
-    public async Task S38_PG_ZeroVatSupplierCreditOffsetsRegisterBase(string price)
+    [InlineData("3", false)]
+    [InlineData("3.25", false)]
+    [InlineData("1.65", true)]
+    public async Task S38_PG_ZeroVatSupplierCreditOffsetsRegisterBase(string price, bool withLegacyPartial)
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
@@ -61,32 +62,45 @@ public sealed class S10SupplierReturnsPostgresTests
         using var checker = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
         var date = new DateOnly(2026, 11, 9);
         var (accrual, billId, lineId) = await AcceptAndPostBillAsync(buyer, clerk, checker, world.TenantAId, world.EntityA1Id,
-            world.SupplierPkpId, world.ItemSealId, world.PcsUomId, 1m,
+            world.SupplierPkpId, world.ItemSealId, world.PcsUomId, withLegacyPartial ? 2m : 1m,
             decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture), world.PpnInputId, null, date,
             "SJ-S38-CREDIT", "INV-S38-CREDIT", "s38-credit");
         var root = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}";
-        using var created = await clerk.PostAsJsonAsync($"{root}/returns", new CreateSupplierReturnRequest(
-            SupplierReturnCaseTypes.ValuedBilledReturn, ReturnResolutionModes.ApCreditNote, accrual.PurchaseOrderId,
-            accrual.GoodsReceiptId, accrual.ReceiptAccrualId, billId, date,
-            SupplierReturnReasonCodes.DamagedOrDefective, null, null, "Return full quantity",
-            [new ReturnLineInputRequest(accrual.GoodsReceiptLineId, accrual.ValuedAcceptanceLineId, accrual.ReceiptAccrualLineId, lineId, 1m)]));
-        Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync());
-        var draft = (await created.Content.ReadFromJsonAsync<SupplierReturnDetailResponse>(JsonOptions))!;
-        var path = $"{root}/returns/{draft.ReturnHeader.SupplierReturnId}";
-        Assert.Equal(HttpStatusCode.OK, (await clerk.PostAsJsonAsync($"{path}/submit", new { })).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await checker.PostAsJsonAsync($"{path}/decision",
-            new DecideSupplierReturnRequest(ApprovalDecisions.Approved, "Approved full credit"))).StatusCode);
-        using var executed = await checker.PostAsJsonAsync($"{path}/execute", new ExecuteSupplierReturnRequest(date, "s38-credit-execute"));
-        Assert.True(executed.IsSuccessStatusCode, await executed.Content.ReadAsStringAsync());
-        var credit = (await executed.Content.ReadFromJsonAsync<SupplierReturnDetailResponse>(JsonOptions))!.SupplierCredit!;
+        async Task<Guid> ReturnUnit(string key)
+        {
+            using var created = await clerk.PostAsJsonAsync($"{root}/returns", new CreateSupplierReturnRequest(
+                SupplierReturnCaseTypes.ValuedBilledReturn, ReturnResolutionModes.ApCreditNote, accrual.PurchaseOrderId,
+                accrual.GoodsReceiptId, accrual.ReceiptAccrualId, billId, date,
+                SupplierReturnReasonCodes.DamagedOrDefective, null, null, "Return full quantity",
+                [new ReturnLineInputRequest(accrual.GoodsReceiptLineId, accrual.ValuedAcceptanceLineId, accrual.ReceiptAccrualLineId, lineId, 1m)]));
+            Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync());
+            var draft = (await created.Content.ReadFromJsonAsync<SupplierReturnDetailResponse>(JsonOptions))!;
+            var path = $"{root}/returns/{draft.ReturnHeader.SupplierReturnId}";
+            Assert.Equal(HttpStatusCode.OK, (await clerk.PostAsJsonAsync($"{path}/submit", new { })).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await checker.PostAsJsonAsync($"{path}/decision",
+                new DecideSupplierReturnRequest(ApprovalDecisions.Approved, "Approved full credit"))).StatusCode);
+            using var executed = await checker.PostAsJsonAsync($"{path}/execute", new ExecuteSupplierReturnRequest(date, key));
+            Assert.True(executed.IsSuccessStatusCode, await executed.Content.ReadAsStringAsync());
+            return (await executed.Content.ReadFromJsonAsync<SupplierReturnDetailResponse>(JsonOptions))!.SupplierCredit!.SupplierCreditId;
+        }
+
+        if (withLegacyPartial)
+        {
+            var prior = await ReturnUnit("s38-credit-legacy");
+            await using var legacy = fx.CreateMigratorDbContext();
+            Assert.Equal(1, await legacy.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE tax.tax_determinations SET taxable_base_amount = 1.65 WHERE source_document_id = {prior}"));
+        }
+        var creditId = await ReturnUnit("s38-credit-execute");
         var report = $"{root}/finance/tax-registers/PPN_INPUT";
         const string dates = "From=2026-11-09&To=2026-11-09";
         var page = (await checker.GetFromJsonAsync<TaxRegisterPage>($"{report}?{dates}", JsonOptions))!;
-        var reversal = Assert.Single(page.Items, row => row.SourceId == credit.SupplierCreditId);
+        var reversal = Assert.Single(page.Items, row => row.SourceId == creditId);
         Assert.Equal(billId, reversal.OriginalSourceId);
-        Assert.Equal(-3m, decimal.Parse(reversal.BaseAmount, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(withLegacyPartial ? -1.35m : -3m, decimal.Parse(reversal.BaseAmount, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(0m, page.Items.Sum(row => decimal.Parse(row.BaseAmount, System.Globalization.CultureInfo.InvariantCulture)));
         Assert.Equal(0m, decimal.Parse(reversal.TaxAmount, System.Globalization.CultureInfo.InvariantCulture));
-        Assert.Contains(credit.SupplierCreditId.ToString("D"), await checker.GetStringAsync($"{report}/export.csv?{dates}"));
+        Assert.Contains(creditId.ToString("D"), await checker.GetStringAsync($"{report}/export.csv?{dates}"));
     }
 
     [Fact]
