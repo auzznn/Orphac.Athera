@@ -667,7 +667,8 @@ public static class BillingAndReceivablesCoordinator
             receivable.ReceivableId,
             effectiveEvidence,
             cmd.ActorUserId,
-            cmd.NowUtc);
+            cmd.NowUtc,
+            lines.Sum(line => BillingTaxCalculator.ComputeOutputTax(line.LineSubtotalAmount, taxCode).TaxableBase));
 
         // Update SO & SO line billed counters
         var so = await db.SalesOrders
@@ -853,6 +854,7 @@ public static class BillingAndReceivablesCoordinator
         var cnLines = new List<CustomerInvoiceLine>(reqByOrigLine.Count);
         decimal totalSub = 0m;
         decimal totalTax = 0m;
+        decimal totalTaxableBase = 0m;
         var lineNum = 1;
 
         foreach (var (origLineId, creditQty) in reqByOrigLine)
@@ -872,7 +874,8 @@ public static class BillingAndReceivablesCoordinator
             }
 
             var lineSub = decimal.Round(creditQty * origLine.UnitPrice, 2, MidpointRounding.AwayFromZero);
-            var (_, lineTax, effRate) = BillingTaxCalculator.ComputeOutputTax(lineSub, taxCode);
+            var (lineTaxableBase, lineTax, effRate) = BillingTaxCalculator.ComputeOutputTax(lineSub, taxCode);
+            totalTaxableBase += lineTaxableBase;
 
             cnLines.Add(CustomerInvoiceLine.Create(
                 Guid.NewGuid(),
@@ -1001,7 +1004,8 @@ public static class BillingAndReceivablesCoordinator
             receivable.ReceivableId,
             evidenceRef,
             cmd.ActorUserId,
-            cmd.NowUtc);
+            cmd.NowUtc,
+            totalTaxableBase);
 
         receivable.ApplyCredit(grandCredit, cmd.NowUtc);
 

@@ -85,9 +85,9 @@ public static class TaxRegister
             where i.TenantId == tenant && i.LegalEntityId == entity && i.InvoiceDate >= start && i.InvoiceDate <= end
                 && i.Status == CustomerInvoiceStatuses.Posted && i.TaxCodeId != null
                 && (i.DocumentType == InvoiceDocumentTypes.Invoice || i.DocumentType == InvoiceDocumentTypes.CreditNote)
-            let taxBase = version.NominalRatePercent == 0m ? i.SubtotalAmount : db.CustomerInvoiceLines
+            let taxBase = i.TaxableBaseAmountSnapshot ?? (version.NominalRatePercent == 0m ? i.SubtotalAmount : db.CustomerInvoiceLines
                 .Where(l => l.TenantId == i.TenantId && l.LegalEntityId == i.LegalEntityId && l.InvoiceId == i.InvoiceId)
-                .Sum(l => Math.Round(l.LineSubtotalAmount * version.TaxableBaseRatioNumerator / version.TaxableBaseRatioDenominator, 2))
+                .Sum(l => Math.Round(l.LineSubtotalAmount * version.TaxableBaseRatioNumerator / version.TaxableBaseRatioDenominator, 2)))
             let requiresEvidence = i.RequiresTaxEvidenceSnapshot || (i.DocumentType == InvoiceDocumentTypes.CreditNote
                 && db.CustomerInvoices.Any(original => original.TenantId == i.TenantId
                     && original.LegalEntityId == i.LegalEntityId && original.InvoiceId == i.OriginalInvoiceId

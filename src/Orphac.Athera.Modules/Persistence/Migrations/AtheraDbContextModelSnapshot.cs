@@ -3016,6 +3016,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("tax_treatment_class_snapshot");
 
+                    b.Property<decimal?>("TaxableBaseAmountSnapshot")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("taxable_base_amount_snapshot");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");

@@ -897,6 +897,30 @@ public sealed class S14BillingPostgresTests
     }
 
     [Fact]
+    public async Task S38_PG_OutputRegisterUsesPostedBaseAtHalfCentBoundary()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedS14WorldAsync(fx, requiresOutputEvidence: false, unitPrice: 7.07m, outputBaseDenominator: 14);
+        using var factory = fx.CreateApiFactory();
+        using var client = await SignInAndGetCsrfAsync(factory, world.FinanceControllerEmail, world.Password);
+        var root = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}";
+        var date = new DateOnly(2026, 11, 19);
+        using var draft = await client.PostAsJsonAsync($"{root}/billing/invoices", new CreateCustomerInvoiceRequest(
+            world.ApprovedSoId, world.PpnOut11Id, date, date.AddDays(30), null, "s38-output-base", null,
+            [new CreateCustomerInvoiceLineRequest(world.DispatchedShipmentLineId, 1m)]));
+        Assert.True(draft.IsSuccessStatusCode, await draft.Content.ReadAsStringAsync());
+        var invoice = (await draft.Content.ReadFromJsonAsync<CustomerInvoiceDto>(JsonOptions))!;
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"{root}/billing/invoices/{invoice.InvoiceId}/post", new PostCustomerInvoiceRequest(null))).StatusCode);
+        await using var db = fx.CreateMigratorDbContext();
+        var posted = await db.CustomerInvoices.SingleAsync(i => i.InvoiceId == invoice.InvoiceId);
+        Assert.Equal(0.50m, posted.TaxableBaseAmountSnapshot);
+        var page = (await client.GetFromJsonAsync<TaxRegisterPage>(
+            $"{root}/finance/tax-registers/PPN_OUTPUT?From=2026-11-19&To=2026-11-19", JsonOptions))!;
+        Assert.Equal(0.50m, decimal.Parse(Assert.Single(page.Items).BaseAmount, System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
     public async Task S38_PG_ZeroTaxCustomerCreditReportsRequiredEvidenceAsSupplied()
     {
         await using var fx = new PostgresTestDatabaseFixture();

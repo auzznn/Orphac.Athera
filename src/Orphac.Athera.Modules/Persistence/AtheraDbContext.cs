@@ -5851,6 +5851,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.TaxRatePercentSnapshot).HasColumnName("tax_rate_percent_snapshot").HasColumnType("numeric(9,4)").IsRequired();
             entity.Property(x => x.RequiresTaxEvidenceSnapshot).HasColumnName("requires_tax_evidence_snapshot").IsRequired();
             entity.Property(x => x.TaxEvidenceDocumentTypeSnapshot).HasColumnName("tax_evidence_document_type_snapshot").HasMaxLength(80);
+            entity.Property(x => x.TaxableBaseAmountSnapshot).HasColumnName("taxable_base_amount_snapshot").HasColumnType("numeric(18,2)");
             entity.Property(x => x.TaxEvidenceReference).HasColumnName("tax_evidence_reference").HasMaxLength(120);
             entity.Property(x => x.TaxDeterminationSummary).HasColumnName("tax_determination_summary").HasMaxLength(240).IsRequired();
             entity.Property(x => x.GlJournalId).HasColumnName("gl_journal_id");
