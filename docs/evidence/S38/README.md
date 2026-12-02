@@ -80,3 +80,8 @@ Independent PostgreSQL rerun at `3687fa0` (S09/S10/S14/S38): `Passed!  - Failed:
 
 - On `c5dc85a`, a 25%/75% legacy invoice split at a half-cent boundary offset the base but left VAT of `0.01`. The final credit now reverses the posted VAT remainder on each original line; earlier installments use cumulative rounding to limit drift. The PostgreSQL regression checks exact net zero for both register totals and a final credit within one cent of base times the pinned rate.
 - Focused solution run (S14/S38): `Passed!  - Failed:     0, Passed:     3, Skipped:     0` unit; `Passed!  - Failed:     0, Passed:    22, Skipped:     0` PostgreSQL.
+
+### PR #8 review follow-up (round 5)
+
+- On `d9e2a20`, a 25%/25%/50% credit split rejected its final credit at `3.57` against `3.56` open; a 20%/20%/60% split posted but left `0.01` open. Both PostgreSQL tests now verify zero open receivable and exact offsets for subtotal, taxable base and VAT.
+- Focused solution run (S14/S38): `Passed!  - Failed:     0, Passed:     3, Skipped:     0` unit; `Passed!  - Failed:     0, Passed:    24, Skipped:     0` PostgreSQL.

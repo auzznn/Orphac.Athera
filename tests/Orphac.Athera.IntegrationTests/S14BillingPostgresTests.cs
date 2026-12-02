@@ -976,6 +976,48 @@ public sealed class S14BillingPostgresTests
         Assert.Equal(credit.TaxAmount, Assert.Single(credit.Lines).LineTaxAmount);
     }
 
+    [Theory]
+    [InlineData(25, 353)]
+    [InlineData(20, 424)]
+    public async Task S38_PG_ThreeCreditsFullyReverseInvoiceDespiteSubtotalRounding(int partialPercent, int finalSubtotalCents)
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedS14WorldAsync(fx, requiresOutputEvidence: false, unitPrice: 7.07m, outputBaseDenominator: 14);
+        using var factory = fx.CreateApiFactory();
+        using var client = await SignInAndGetCsrfAsync(factory, world.FinanceControllerEmail, world.Password);
+        var root = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}";
+        var date = new DateOnly(2026, 11, 19);
+        using var draft = await client.PostAsJsonAsync($"{root}/billing/invoices", new CreateCustomerInvoiceRequest(
+            world.ApprovedSoId, world.PpnOut11Id, date, date.AddDays(30), null, "s38-split-subtotal", null,
+            [new CreateCustomerInvoiceLineRequest(world.DispatchedShipmentLineId, 1m)]));
+        Assert.True(draft.IsSuccessStatusCode, await draft.Content.ReadAsStringAsync());
+        var invoice = (await draft.Content.ReadFromJsonAsync<CustomerInvoiceDto>(JsonOptions))!;
+        using var posted = await client.PostAsJsonAsync($"{root}/billing/invoices/{invoice.InvoiceId}/post", new PostCustomerInvoiceRequest(null));
+        Assert.True(posted.IsSuccessStatusCode, await posted.Content.ReadAsStringAsync());
+
+        var partialQty = partialPercent / 100m;
+        var credits = new List<CustomerInvoiceDto>();
+        foreach (var qty in new[] { partialQty, partialQty, 1m - 2m * partialQty })
+        {
+            using var result = await client.PostAsJsonAsync($"{root}/billing/credit-notes", new CreateCreditNoteRequest(
+                invoice.InvoiceId, date, $"NR-SPLIT-{credits.Count}", $"s38-split-credit-{credits.Count}", null,
+                [new CreateCreditNoteLineRequest(invoice.Lines[0].InvoiceLineId, qty)]));
+            Assert.True(result.IsSuccessStatusCode, await result.Content.ReadAsStringAsync());
+            credits.Add((await result.Content.ReadFromJsonAsync<CustomerInvoiceDto>(JsonOptions))!);
+        }
+
+        await using var db = fx.CreateMigratorDbContext();
+        Assert.Equal(0m, (await db.CustomerReceivables.SingleAsync(r => r.InvoiceId == invoice.InvoiceId)).OpenAmount);
+        Assert.Equal(invoice.SubtotalAmount, credits.Sum(c => c.SubtotalAmount));
+        Assert.Equal(finalSubtotalCents / 100m, Assert.Single(credits[^1].Lines).LineSubtotalAmount);
+        var page = (await client.GetFromJsonAsync<TaxRegisterPage>(
+            $"{root}/finance/tax-registers/PPN_OUTPUT?From=2026-11-19&To=2026-11-19", JsonOptions))!;
+        Assert.Equal(4, page.TotalCount);
+        Assert.Equal(0m, page.Items.Sum(row => decimal.Parse(row.BaseAmount, System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.Equal(0m, page.Items.Sum(row => decimal.Parse(row.TaxAmount, System.Globalization.CultureInfo.InvariantCulture)));
+    }
+
     [Fact]
     public async Task S38_PG_ZeroTaxCustomerCreditReportsRequiredEvidenceAsSupplied()
     {
