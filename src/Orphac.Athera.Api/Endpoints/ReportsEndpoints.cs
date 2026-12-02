@@ -39,6 +39,7 @@ public static partial class ReportsEndpoints
         MapCurrencyEndpoints(app);
         MapFxRevaluationEndpoints(app);
         MapFixedAssetEndpoints(app);
+        MapRecognitionEndpoints(app);
         var group = app.MapGroup("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/reports")
             .RequireAuthorization();
 
@@ -568,15 +569,13 @@ public static partial class ReportsEndpoints
             AtheraDbContext db,
             HttpContext httpContext,
             CancellationToken ct) =>
-            await ExecuteAsync(tenantId, entityId, ClosePermissions, userManager, scopeExecutor, httpContext, async (scope, actorUserId, innerCt) =>
+            await ExecuteAsync(tenantId, entityId, ClosePermissions, userManager, scopeExecutor, httpContext, async (_, _, innerCt) =>
             {
-                var res = await PeriodCloseChecklistService.AcknowledgeDispatchedUninvoicedAsync(db, tenantId, entityId, periodId, request.Note, actorUserId, scope.EvaluatedAtUtc, innerCt);
-                Abort(res.Ok, res.Status, res.Code, res.Detail);
-                return Results.NoContent();
+                var exists = await db.FinancialPeriods.AsNoTracking().AnyAsync(p => p.TenantId == tenantId && p.LegalEntityId == entityId && p.PeriodId == periodId, innerCt);
+                Abort(exists, 404, "period_not_found", "The requested financial period does not exist in this entity.");
+                throw new ReportsProblemException(409, "recognition_required", "Prepare and approve the period recognition run in Finance.");
             }, ct))
         .WithName("AcknowledgeDispatchedUninvoiced")
-        .Produces(StatusCodes.Status204NoContent)
-        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
         .Produces<ProblemDetails>(StatusCodes.Status409Conflict);

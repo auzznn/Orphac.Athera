@@ -7,6 +7,7 @@ using Orphac.Athera.Modules.Audit;
 using Orphac.Athera.Modules.Integration;
 using Orphac.Athera.Modules.Persistence;
 using Orphac.Athera.Modules.FixedAssets;
+using Orphac.Athera.Modules.Recognition;
 using Orphac.Athera.Modules.Receivables;
 
 namespace Orphac.Athera.Modules.GeneralLedger;
@@ -620,6 +621,7 @@ public static class AccountingReportsService
         DateTimeOffset nowUtc,
         CancellationToken ct)
     {
+        await RecognitionService.LockEntityAsync(db, legalEntityId, ct);
         var period = await LockPeriodAsync(db, tenantId, legalEntityId, periodId, ct);
         if (period is null)
         {
@@ -658,16 +660,9 @@ public static class AccountingReportsService
                 $"Found {variances.Count} control variance(s) totaling {totalVar:N2} IDR. Resolve variances before closing.");
         }
 
-        var dispatched = await PeriodCloseChecklistService.DispatchedUninvoicedAsync(db, tenantId, legalEntityId, period.EndDate, ct);
-        if (dispatched.Count > 0)
-        {
-            var ack = await PeriodCloseChecklistService.CurrentAcknowledgementAsync(db, period, ct);
-            if (ack is null || ack.EvidenceHash != PeriodCloseChecklistService.HashLines(dispatched))
-            {
-                return PeriodCloseOutcome.Fail(409, "dispatched_uninvoiced_unacknowledged", "Dispatched-uninvoiced lines not acknowledged",
-                    $"{dispatched.Count} dispatched line(s) are not invoiced by {period.EndDate:yyyy-MM-dd}; acknowledge the current list in the close checklist.");
-            }
-        }
+        if (await RecognitionService.HasPendingAsync(db, period, ct))
+            return PeriodCloseOutcome.Fail(409, "recognition_required", "Revenue and expense recognition required",
+                "Post the remaining dispatch accruals and schedule releases before closing the period.");
 
         // S30 period-end FX revaluation close gate (OD-18): required whenever open FX monetary balances exist.
         if (period.PeriodNumber <= 12)

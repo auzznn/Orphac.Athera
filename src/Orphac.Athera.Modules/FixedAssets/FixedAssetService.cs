@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Orphac.Athera.Modules.Recognition;
 using Orphac.Athera.Modules.AccountsPayable;
 using Orphac.Athera.Modules.Audit;
 using Orphac.Athera.Modules.GeneralLedger;
@@ -244,6 +245,8 @@ public sealed partial class FixedAssetService(
                 (journal.SourceModule == "ACCOUNTS_PAYABLE" && journal.SourceDocumentType == "NON_PO_EXPENSE_BILL"
                     && bill != null && line.AccountId == bill.ExpenseAccountId && line.LineNumber == 1)) &&
             !Journals.Any(reversal => reversal.ReversalOfJournalId == journal.JournalId) &&
+            !db.Set<RecognitionRequest>().Any(r => r.TenantId == tenantId && r.LegalEntityId == entityId &&
+                r.SourceLineId == line.LineId && r.Status == RecognitionStatuses.Posted) &&
             (bill == null || !db.Set<LandedCostVoucher>().Any(voucher => voucher.TenantId == tenantId &&
                 voucher.LegalEntityId == entityId && voucher.SourceBillId == bill.SupplierBillId &&
                 voucher.CorrectsVoucherId == null && voucher.Status == "POSTED" &&

@@ -48,6 +48,9 @@ public static class GlAccountCategories
     public const string InventoryAsset = "INVENTORY_ASSET";
     public const string FixedAssetControl = "FIXED_ASSET_CONTROL";
     public const string FixedAssetContra = "FIXED_ASSET_CONTRA";
+    public const string UnbilledReceivable = "UNBILLED_RECEIVABLE";
+    public const string DeferredRevenue = "DEFERRED_REVENUE";
+    public const string PrepaidExpense = "PREPAID_EXPENSE";
     public const string TaxReceivable = "TAX_RECEIVABLE";
     public const string GrniAccrual = "GRNI_ACCRUAL";
     public const string AccountsPayable = "ACCOUNTS_PAYABLE";
@@ -69,6 +72,9 @@ public static class GlAccountCategories
         InventoryAsset,
         FixedAssetControl,
         FixedAssetContra,
+        UnbilledReceivable,
+        DeferredRevenue,
+        PrepaidExpense,
         TaxReceivable,
         GrniAccrual,
         AccountsPayable,
@@ -83,6 +89,8 @@ public static class GlAccountCategories
     ];
 
     public static bool IsFixedAssetControl(string category) => category is FixedAssetControl or FixedAssetContra;
+
+    public static bool IsRecognitionControl(string category) => category is UnbilledReceivable or DeferredRevenue or PrepaidExpense;
 
     public static string Normalize(string? raw)
     {
@@ -139,6 +147,9 @@ public static class GlMappingPurposes
     public const string FxRealizedLoss = "FX_REALIZED_LOSS";
     public const string FxUnrealizedGain = "FX_UNREALIZED_GAIN";
     public const string FxUnrealizedLoss = "FX_UNREALIZED_LOSS";
+    public const string UnbilledReceivable = GlAccountCategories.UnbilledReceivable;
+    public const string DeferredRevenue = GlAccountCategories.DeferredRevenue;
+    public const string PrepaidExpense = GlAccountCategories.PrepaidExpense;
 
     private static readonly Dictionary<string, IReadOnlyList<string>> AllowedTypes = new(StringComparer.Ordinal)
     {
@@ -163,6 +174,9 @@ public static class GlMappingPurposes
         [FxRealizedLoss] = [GlAccountTypes.Expense],
         [FxUnrealizedGain] = [GlAccountTypes.Revenue, GlAccountTypes.Expense],
         [FxUnrealizedLoss] = [GlAccountTypes.Expense],
+        [UnbilledReceivable] = [GlAccountTypes.Asset],
+        [DeferredRevenue] = [GlAccountTypes.Liability],
+        [PrepaidExpense] = [GlAccountTypes.Asset],
     };
 
     public static readonly IReadOnlyList<string> All = AllowedTypes.Keys.ToList();
@@ -266,6 +280,9 @@ public sealed class GlAccount
         var normalizedType = GlAccountTypes.Normalize(accountType);
         var normalizedCategory = GlAccountCategories.Normalize(accountCategory);
         var fixedAsset = GlAccountCategories.IsFixedAssetControl(normalizedCategory);
+        var recognition = GlAccountCategories.IsRecognitionControl(normalizedCategory);
+        if (recognition && !GlMappingPurposes.GetAllowedAccountTypes(normalizedCategory).Contains(normalizedType))
+            throw new ArgumentException("Recognition control account type must match its category.", nameof(accountType));
         if (fixedAsset && normalizedType != GlAccountTypes.Asset)
             throw new ArgumentException("Fixed asset control and contra accounts must be asset accounts.", nameof(accountType));
         var effectiveAllowPosting = normalizedCategory != GlAccountCategories.HeaderGroup && allowPosting;
@@ -283,7 +300,7 @@ public sealed class GlAccount
                 ? GlNormalBalances.Credit : GlAccountTypes.DeriveNormalBalance(normalizedType),
             ParentAccountId = parentAccountId,
             AllowPosting = effectiveAllowPosting,
-            IsControlAccount = fixedAsset || isControlAccount,
+            IsControlAccount = fixedAsset || recognition || isControlAccount,
             Status = MasterStatuses.Active,
             CreatedAtUtc = nowUtc,
             UpdatedAtUtc = nowUtc,
@@ -306,13 +323,16 @@ public sealed class GlAccount
 
         var normalizedCategory = GlAccountCategories.Normalize(accountCategory);
         var fixedAsset = GlAccountCategories.IsFixedAssetControl(AccountCategory);
+        var recognition = GlAccountCategories.IsRecognitionControl(AccountCategory);
+        if (normalizedCategory != AccountCategory && (recognition || GlAccountCategories.IsRecognitionControl(normalizedCategory)))
+            throw new ArgumentException("Create a dedicated account to use a recognition control category.", nameof(accountCategory));
         if (normalizedCategory != AccountCategory && (fixedAsset || GlAccountCategories.IsFixedAssetControl(normalizedCategory)))
             throw new ArgumentException("Create a dedicated account to use a fixed asset control category.", nameof(accountCategory));
         Name = GuardValidation.RequireName(name, nameof(name), 200);
         AccountCategory = normalizedCategory;
         ParentAccountId = parentAccountId;
         AllowPosting = normalizedCategory != GlAccountCategories.HeaderGroup && allowPosting;
-        IsControlAccount = fixedAsset || isControlAccount;
+        IsControlAccount = fixedAsset || recognition || isControlAccount;
         UpdatedAtUtc = nowUtc;
         Version++;
     }
@@ -359,7 +379,8 @@ public sealed class GlAccount
                 throw new InvalidOperationException("fx_revaluation_non_monetary_account: Only monetary Asset or Liability accounts may be flagged for period-end FX revaluation (OD-18).");
             }
 
-            if (AccountCategory is GlAccountCategories.InventoryAsset or GlAccountCategories.HeaderGroup or GlAccountCategories.FixedAssetControl or GlAccountCategories.FixedAssetContra)
+            if (AccountCategory is GlAccountCategories.InventoryAsset or GlAccountCategories.HeaderGroup or GlAccountCategories.FixedAssetControl or GlAccountCategories.FixedAssetContra
+                or GlAccountCategories.DeferredRevenue or GlAccountCategories.PrepaidExpense)
             {
                 throw new InvalidOperationException("fx_revaluation_non_monetary_account: Inventory and header accounts are non-monetary and cannot be revalued (OD-18).");
             }
@@ -674,6 +695,10 @@ public static class AccountMappingValidator
         {
             throw new InvalidOperationException("fixed_asset_account_reserved: Configure this account through its fixed asset class.");
         }
+
+        if ((GlAccountCategories.IsRecognitionControl(account.AccountCategory) || GlAccountCategories.IsRecognitionControl(normalizedPurpose))
+            && account.AccountCategory != normalizedPurpose)
+            throw new InvalidOperationException("recognition_account_reserved: Recognition mappings require the matching reserved account category.");
 
         var allowed = GlMappingPurposes.GetAllowedAccountTypes(normalizedPurpose);
         if (!allowed.Contains(account.AccountType, StringComparer.Ordinal))

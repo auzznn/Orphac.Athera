@@ -24,7 +24,6 @@ import {
   AccountLedgerDrilldownResponse,
   AgingBucketTotalsDto,
   ApiProblemError,
-  acknowledgeDispatchedUninvoiced,
   acknowledgeStandardCostVariance,
   cancelReopenRequest,
   CloseChecklistDto,
@@ -90,7 +89,6 @@ export default function AccountingReportsPage() {
   const [drawerPeriod, setDrawerPeriod] = useState<ReportPeriodDto | null>(null);
   const [drawerNote, setDrawerNote] = useState("");
   const [checklist, setChecklist] = useState<CloseChecklistDto | null>(null);
-  const [ackNote, setAckNote] = useState("");
   const [varianceNote, setVarianceNote] = useState("");
   const [ackBusy, setAckBusy] = useState(false);
   const [reopenRequests, setReopenRequests] = useState<ReopenRequestDto[]>([]);
@@ -226,7 +224,6 @@ export default function AccountingReportsPage() {
     setSuccessMessage(null);
     setErrorMessage(null);
     setChecklist(null);
-    setAckNote("");
     setVarianceNote("");
     if (action === "close") {
       fetchCloseChecklist(tenantId, entityId, period.periodId)
@@ -246,9 +243,9 @@ export default function AccountingReportsPage() {
     reloadRequests();
   }, [reloadRequests]);
 
-  const handleAcknowledge = async (standardCost = false) => {
+  const handleAcknowledge = async () => {
     if (!drawerPeriod) return;
-    const note = standardCost ? varianceNote : ackNote;
+    const note = varianceNote;
     if (!note.trim()) {
       setErrorMessage(tr.close.ackNoteRequired);
       return;
@@ -256,13 +253,8 @@ export default function AccountingReportsPage() {
     setAckBusy(true);
     setErrorMessage(null);
     try {
-      if (standardCost) {
-        await acknowledgeStandardCostVariance(tenantId, entityId, drawerPeriod.periodId, note.trim());
-        setVarianceNote("");
-      } else {
-        await acknowledgeDispatchedUninvoiced(tenantId, entityId, drawerPeriod.periodId, note.trim());
-        setAckNote("");
-      }
+      await acknowledgeStandardCostVariance(tenantId, entityId, drawerPeriod.periodId, note.trim());
+      setVarianceNote("");
       setChecklist(await fetchCloseChecklist(tenantId, entityId, drawerPeriod.periodId));
     } catch (err) {
       setErrorMessage(resolveError(err));
@@ -777,6 +769,15 @@ export default function AccountingReportsPage() {
                 </ol>
               )}
 
+              {checklist?.items.some((item) => item.code === "RECOGNITION_POSTED" && item.status === "PENDING") && (
+                <p className="text-sm text-ink">
+                  {locale === "id-ID" ? "Bukukan pengakuan yang jatuh tempo sebelum menutup periode." : "Post recognition due before closing the period."}
+                  {" "}<Link className="font-semibold underline underline-offset-4" href={`/w/${tenantId}/${entityId}/finance?tab=recognition`}>
+                    {locale === "id-ID" ? "Buka Pengakuan" : "Open Recognition"}
+                  </Link>
+                </p>
+              )}
+
               {checklist && checklist.dispatchedUninvoicedLines.length > 0 && (
                 <div className="space-y-2 rounded-sm border border-hairline p-3">
                   <h4 className="text-xs font-semibold text-ink">{tr.close.dispatchedTitle}</h4>
@@ -806,28 +807,6 @@ export default function AccountingReportsPage() {
                       </tbody>
                     </table>
                   </div>
-                  {checklist.items.find((i) => i.code === "DISPATCHED_UNINVOICED_REVIEWED")?.status === "PENDING" && (
-                    <div className="flex flex-wrap items-end gap-2">
-                      <label className="min-w-[240px] flex-1 text-xs font-medium text-ink">
-                        {tr.close.ackNoteLabel}
-                        <input
-                          id="dispatched-ack-note"
-                          type="text"
-                          value={ackNote}
-                          onChange={(e) => setAckNote(e.target.value)}
-                          className="mt-1 min-h-9 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => void handleAcknowledge()}
-                        disabled={ackBusy}
-                        className="min-h-9 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50"
-                      >
-                        {ackBusy ? tr.close.ackBusy : tr.close.ackButton}
-                      </button>
-                    </div>
-                  )}
                 </div>
               )}
 
@@ -865,7 +844,7 @@ export default function AccountingReportsPage() {
                         <input type="text" maxLength={300} value={varianceNote} onChange={(event) => setVarianceNote(event.target.value)}
                           className="mt-1 min-h-9 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink" />
                       </label>
-                      <button type="button" disabled={ackBusy} onClick={() => void handleAcknowledge(true)}
+                      <button type="button" disabled={ackBusy} onClick={() => void handleAcknowledge()}
                         className="min-h-9 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50">
                         {ackBusy ? tr.close.ackBusy : locale === "id-ID" ? "Catat tinjauan" : "Record variance review"}
                       </button>

@@ -214,6 +214,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
         FifoTransitBillConfiguration.Configure(builder);
         StandardCostVersionConfiguration.Configure(builder);
         FixedAssetConfiguration.Configure(builder);
+        RecognitionConfiguration.Configure(builder);
         LandedCostConfiguration.Configure(builder);
 
         // Version3 narrows columns the M19 tables already persist as text;
@@ -999,6 +1000,12 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                     "(account_type = 'ASSET' AND is_control_account AND NOT revalue_at_period_end AND " +
                     "((account_category = 'FIXED_ASSET_CONTRA' AND normal_balance = 'CREDIT') OR " +
                     "(account_category = 'FIXED_ASSET_CONTROL' AND normal_balance = 'DEBIT')))");
+                t.HasCheckConstraint("ck_gl_recognition_account_type", """
+                    account_category NOT IN ('UNBILLED_RECEIVABLE','DEFERRED_REVENUE','PREPAID_EXPENSE') OR
+                    (is_control_account AND ((account_category = 'DEFERRED_REVENUE' AND account_type = 'LIABILITY' AND normal_balance = 'CREDIT' AND NOT revalue_at_period_end)
+                    OR (account_category = 'PREPAID_EXPENSE' AND account_type = 'ASSET' AND normal_balance = 'DEBIT' AND NOT revalue_at_period_end)
+                    OR (account_category = 'UNBILLED_RECEIVABLE' AND account_type = 'ASSET' AND normal_balance = 'DEBIT')))
+                    """);
             });
 
             entity.HasKey(x => x.AccountId);

@@ -179,6 +179,8 @@ public static class FxRevaluationService
             .ToListAsync(ct);
 
         var monetaryTargets = new Dictionary<Guid, string>();
+        var unbilledTargets = accountsById.Values.Where(x => x.AccountCategory == GlAccountCategories.UnbilledReceivable)
+            .Select(x => x.AccountId).ToHashSet();
         foreach (var b in fxBankAccountMap)
         {
             if (!excludedAccountIds.Contains(b.GlAccountId))
@@ -200,9 +202,9 @@ public static class FxRevaluationService
             }
         }
 
-        if (monetaryTargets.Count > 0)
+        if (monetaryTargets.Count > 0 || unbilledTargets.Count > 0)
         {
-            var targetIds = monetaryTargets.Keys.ToList();
+            var targetIds = monetaryTargets.Keys.Concat(unbilledTargets).Distinct().ToList();
             var monLines = await (
                 from jl in db.JournalLines.AsNoTracking()
                 join je in db.JournalEntries.AsNoTracking()
@@ -222,7 +224,7 @@ public static class FxRevaluationService
                 })
                 .ToListAsync(ct);
 
-            foreach (var (accId, ccy) in monetaryTargets.OrderBy(kv => kv.Key))
+            foreach (var (accId, ccy) in monetaryTargets.Where(x => !unbilledTargets.Contains(x.Key)).OrderBy(kv => kv.Key))
             {
                 var accLines = monLines.Where(l => l.AccountId == accId).ToList();
                 var txNetDr = accLines
@@ -232,6 +234,16 @@ public static class FxRevaluationService
                 if (txNetDr == 0m && funcNetDr == 0m) continue;
                 var acc = accountsById.GetValueOrDefault(accId);
                 rawItems.Add((FxRevaluationItemCategories.MonetaryAccount, accId, null, acc?.AccountCode ?? accId.ToString("D"), null, ccy, txNetDr, funcNetDr));
+            }
+            foreach (var lines in monLines.Where(x => unbilledTargets.Contains(x.AccountId) &&
+                         x.TransactionCurrencyCode != null && x.TransactionCurrencyCode != funcCcy)
+                     .GroupBy(x => (x.AccountId, Currency: x.TransactionCurrencyCode!)))
+            {
+                var foreign = lines.Sum(x => (x.TransactionDebitAmount ?? 0m) - (x.TransactionCreditAmount ?? 0m));
+                var functional = lines.Sum(x => x.DebitAmount - x.CreditAmount);
+                if (foreign != 0m || functional != 0m)
+                    rawItems.Add((FxRevaluationItemCategories.MonetaryAccount, lines.Key.AccountId, null,
+                        accountsById[lines.Key.AccountId].AccountCode, null, lines.Key.Currency, foreign, functional));
             }
         }
 

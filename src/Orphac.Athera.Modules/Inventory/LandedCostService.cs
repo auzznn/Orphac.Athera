@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Orphac.Athera.Modules.Recognition;
 using Orphac.Athera.Modules.AccountsPayable;
 using Orphac.Athera.Modules.Audit;
 using Orphac.Athera.Modules.GeneralLedger;
@@ -185,6 +186,9 @@ public static class LandedCostService
         if (await db.Set<FixedAsset>().AnyAsync(asset => asset.TenantId == tenantId && asset.LegalEntityId == entityId &&
             asset.SourceBillId == billId && asset.Status == FixedAssetStatuses.Posted, ct))
             throw new InvalidOperationException("landed_cost_source_capitalized: The source charge already belongs to a fixed asset.");
+        if (await db.Set<RecognitionRequest>().AnyAsync(row => row.TenantId == tenantId && row.LegalEntityId == entityId &&
+            row.SourceBillId == billId && row.Status == RecognitionStatuses.Posted, ct))
+            throw new InvalidOperationException("landed_cost_source_deferred: The source charge already belongs to a recognition arrangement.");
     }
 
     private static Task<Dictionary<Guid, EligibleReceipt>> LoadReceiptsAsync(AtheraDbContext db, Guid tenantId, Guid entityId,

@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Orphac.Athera.Modules.FixedAssets;
+using Orphac.Athera.Modules.Recognition;
 using Orphac.Athera.Modules.Audit;
 using Orphac.Athera.Modules.Identity;
 using Orphac.Athera.Modules.Integration;
@@ -263,6 +264,12 @@ public static class GlPostingKernel
                 asset.Status == FixedAssetStatuses.Posted, ct))
                 return GlPostingOutcome.Fail(409, "fixed_asset_source_reversal_blocked",
                     "Reverse the linked fixed asset capitalization before reversing this journal.");
+
+            if (normalizedSourceModule != RecognitionService.Module && await db.Set<RecognitionRequest>().AnyAsync(row =>
+                    row.TenantId == cmd.TenantId && row.LegalEntityId == cmd.LegalEntityId &&
+                    row.Status == RecognitionStatuses.Posted && row.SourceJournalId == originalId, ct))
+                return GlPostingOutcome.Fail(409, "recognition_source_reversal_blocked",
+                    "Reverse the linked recognition arrangement before reversing its source journal.");
         }
 
         // Acquire PostgreSQL FOR UPDATE lock on the target financial period so period closes and
@@ -402,6 +409,11 @@ public static class GlPostingKernel
             if (GlAccountCategories.IsFixedAssetControl(acc.AccountCategory) && normalizedSourceModule != FixedAssetService.SourceModule)
                 return GlPostingOutcome.Fail(409, "fixed_asset_control_posting_blocked",
                     $"GL account '{acc.AccountCode}' accepts postings from the fixed asset register.");
+
+            if (GlAccountCategories.IsRecognitionControl(acc.AccountCategory) && normalizedSourceModule != RecognitionService.Module &&
+                !(normalizedSourceModule == GlSourceModules.FxRevaluation && acc.AccountCategory == GlAccountCategories.UnbilledReceivable))
+                return GlPostingOutcome.Fail(409, "recognition_control_posting_blocked",
+                    $"GL account '{acc.AccountCode}' accepts postings from the recognition subledger.");
 
             if (acc.AccountCode == OpeningBalanceService.OpeningEquityAccountCode && normalizedSourceModule != GlSourceModules.OpeningBalance &&
                 !(normalizedSourceModule == GlSourceModules.Reversal && cmd.ReversalOfJournalId.HasValue &&

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Orphac.Athera.Api.Contracts;
+using Orphac.Athera.Api.Endpoints;
 using Orphac.Athera.IntegrationTests.Infrastructure;
 using Orphac.Athera.Modules.Approval;
 using Orphac.Athera.Modules.Billing;
@@ -15,6 +16,7 @@ using Orphac.Athera.Modules.Identity;
 using Orphac.Athera.Modules.Inventory;
 using Orphac.Athera.Modules.Partners;
 using Orphac.Athera.Modules.Platform;
+using Orphac.Athera.Modules.Recognition;
 using Orphac.Athera.Modules.Sales;
 using Orphac.Athera.Modules.Tax;
 
@@ -423,12 +425,14 @@ public sealed class S14BillingPostgresTests
         Assert.Equal(450_000m, overviewAfter.Stats.PostedRevenueNetTotal);
     }
 
-    [Fact]
-    public async Task S21_API_06_DispatchedUninvoicedChecklistNeedsCurrentAcknowledgement()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task S34_PG_01_DispatchRecognitionBlocksCloseAndInvoiceClearsExactlyOnce(bool foreignCurrency)
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        var world = await SeedS14WorldAsync(fx);
+        var world = await SeedS14WorldAsync(fx, foreignCurrency);
         using var factory = fx.CreateApiFactory();
         using var salesClient = await SignInAndGetCsrfAsync(factory, world.SalesOfficerEmail, world.Password);
         using var financeClient = await SignInAndGetCsrfAsync(factory, world.FinanceControllerEmail, world.Password);
@@ -437,6 +441,17 @@ public sealed class S14BillingPostgresTests
         await using (var db = fx.CreateMigratorDbContext())
         {
             novId = await db.FinancialPeriods.Where(p => p.LegalEntityId == world.EntityA1Id && p.PeriodCode == "2026-11").Select(p => p.PeriodId).SingleAsync();
+            var seedTime = DateTimeOffset.UtcNow.AddMinutes(-1);
+            db.EntityAccessGrants.AddRange(
+                EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, world.SalesOfficerId, PermissionCodes.FinanceJournalPost, seedTime, null, seedTime),
+                EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, world.FinanceControllerId, PermissionCodes.FinanceJournalApprove, seedTime, null, seedTime));
+            db.FinancialPeriods.Add(FinancialPeriod.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, "2026-12", 2026, 12,
+                new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31), FinancialPeriodStatuses.Open, seedTime));
+            var unbilled = GlAccount.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, "1250", "Unbilled receivable",
+                GlAccountTypes.Asset, GlAccountCategories.UnbilledReceivable, null, true, true, seedTime);
+            db.GlAccounts.Add(unbilled);
+            db.AccountMappings.Add(AccountMapping.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id,
+                GlMappingPurposes.UnbilledReceivable, unbilled, null, world.FinanceControllerId, seedTime));
             // Map the remaining controls to empty accounts so the close gate reaches the dispatched-uninvoiced rule.
             foreach (var (purpose, code, type, category) in new[]
             {
@@ -476,47 +491,113 @@ public sealed class S14BillingPostgresTests
             await tx.CommitAsync();
         }
 
+        var recognition = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/finance/recognition";
         var checklist = (await financeClient.GetFromJsonAsync<CloseChecklistDto>($"{reports}/periods/{novId:D}/checklist", JsonOptions))!;
         Assert.Equal("DONE", checklist.Items.Single(i => i.Code == "CONTROL_RECONCILIATIONS").Status);
         var line = Assert.Single(checklist.DispatchedUninvoicedLines);
         Assert.Equal(world.DispatchedShipmentLineId, line.ShipmentLineId);
         Assert.Equal(0m, line.InvoicedQuantity);
-        Assert.Equal("PENDING", checklist.Items.Single(i => i.Code == "DISPATCHED_UNINVOICED_REVIEWED").Status);
+        Assert.Equal("PENDING", checklist.Items.Single(i => i.Code == "RECOGNITION_POSTED").Status);
         Assert.False(checklist.CanClose);
-        Assert.Equal(["PRIOR_PERIODS_CLOSED", "AR_LOCKED", "AP_LOCKED", "DISPATCHED_UNINVOICED_REVIEWED", "FX_REVALUATION", "BALANCE_PROJECTION", "TRIAL_BALANCE", "CONTROL_RECONCILIATIONS"],
-            checklist.Items.Select(i => i.Code).ToList());
 
-        var unacknowledged = await financeClient.PostAsJsonAsync($"{reports}/periods/{novId:D}/close", new ClosePeriodRequest("Nov"));
-        Assert.Equal(HttpStatusCode.Conflict, unacknowledged.StatusCode);
-        var unackBody = await unacknowledged.Content.ReadAsStringAsync();
-        Assert.True(unackBody.Contains("dispatched_uninvoiced_unacknowledged"), unackBody);
+        using var blocked = await financeClient.PostAsJsonAsync($"{reports}/periods/{novId:D}/close", new ClosePeriodRequest("Nov"));
+        Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode);
+        Assert.Contains("recognition_required", await blocked.Content.ReadAsStringAsync());
+        using var obsolete = await financeClient.PostAsJsonAsync($"{reports}/periods/{novId:D}/checklist/dispatched-uninvoiced",
+            new AcknowledgeCloseTaskRequest("Invoice follows in December"));
+        Assert.Equal(HttpStatusCode.Conflict, obsolete.StatusCode);
 
-        var noNote = await financeClient.PostAsJsonAsync($"{reports}/periods/{novId:D}/checklist/dispatched-uninvoiced", new AcknowledgeCloseTaskRequest(" "));
-        Assert.Equal(HttpStatusCode.BadRequest, noNote.StatusCode);
-        var ack = await financeClient.PostAsJsonAsync($"{reports}/periods/{novId:D}/checklist/dispatched-uninvoiced", new AcknowledgeCloseTaskRequest("Invoice follows on 2 Dec"));
-        Assert.Equal(HttpStatusCode.NoContent, ack.StatusCode);
-        var done = (await financeClient.GetFromJsonAsync<CloseChecklistDto>($"{reports}/periods/{novId:D}/checklist", JsonOptions))!.Items.Single(i => i.Code == "DISPATCHED_UNINVOICED_REVIEWED");
-        Assert.Equal("DONE", done.Status);
-        Assert.Equal("Budi Finance", done.CompletedByDisplayName);
+        await TestAuthFlow.StepUpWithPasswordAsync(financeClient, world.Password);
+        var approval = new ReportsEndpoints.RecognitionDecisionInput(true, null);
+        var stale = await Prepare("Initial dispatch estimate");
+        await PostInvoice(new DateOnly(2026, 11, 19), 2m, "same-month");
+        using var staleResponse = await financeClient.PostAsJsonAsync($"{recognition}/{stale.RequestId:D}/decision", approval);
+        Assert.Equal(HttpStatusCode.Conflict, staleResponse.StatusCode);
+        Assert.Contains("recognition_snapshot_changed", await staleResponse.Content.ReadAsStringAsync());
 
-        // Billing part of the line changes the list, so the earlier acknowledgement no longer counts.
-        var billing = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/billing";
-        var draft = await salesClient.PostAsJsonAsync($"{billing}/invoices", new CreateCustomerInvoiceRequest(
-            world.ApprovedSoId, world.PpnOut11Id, new DateOnly(2026, 11, 19), new DateOnly(2026, 12, 19), null, "s21-inv-1", "Partial",
-            [new CreateCustomerInvoiceLineRequest(world.DispatchedShipmentLineId, 2m)]));
-        var inv = (await draft.Content.ReadFromJsonAsync<CustomerInvoiceDto>(JsonOptions))!;
-        Assert.Equal(HttpStatusCode.OK, (await salesClient.PostAsync($"{billing}/invoices/{inv.InvoiceId}/submit", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await financeClient.PostAsJsonAsync($"{billing}/invoices/{inv.InvoiceId}/post", new PostCustomerInvoiceRequest("FP-010.001-26.00000021"))).StatusCode);
+        // One December invoice has already posted when November finance approves the accrual.
+        await PostInvoice(new DateOnly(2026, 12, 1), 1m, "already-billed");
+        var run = await Prepare("November dispatch cutoff");
+        var approvalResponses = await Task.WhenAll(
+            financeClient.PostAsJsonAsync($"{recognition}/{run.RequestId:D}/decision", approval),
+            financeClient.PostAsJsonAsync($"{recognition}/{run.RequestId:D}/decision", approval));
+        foreach (var response in approvalResponses)
+        {
+            using (response)
+            {
+                Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+                Assert.Equal("POSTED", (await response.Content.ReadFromJsonAsync<ReportsEndpoints.RecognitionRegisterDto>(JsonOptions))!.Status);
+            }
+        }
 
-        var changed = (await financeClient.GetFromJsonAsync<CloseChecklistDto>($"{reports}/periods/{novId:D}/checklist", JsonOptions))!;
-        Assert.Equal(2m, Assert.Single(changed.DispatchedUninvoicedLines).InvoicedQuantity);
-        var item = changed.Items.Single(i => i.Code == "DISPATCHED_UNINVOICED_REVIEWED");
-        Assert.Equal("PENDING", item.Status);
-        Assert.Equal("changed_since_acknowledgement", item.Detail);
+        var done = (await financeClient.GetFromJsonAsync<CloseChecklistDto>($"{reports}/periods/{novId:D}/checklist", JsonOptions))!;
+        Assert.Equal("DONE", done.Items.Single(i => i.Code == "RECOGNITION_POSTED").Status);
+        using var close = await financeClient.PostAsJsonAsync($"{reports}/periods/{novId:D}/close", new ClosePeriodRequest("Nov"));
+        if (foreignCurrency)
+        {
+            Assert.Equal(HttpStatusCode.Conflict, close.StatusCode);
+            Assert.Contains("fx_revaluation_required", await close.Content.ReadAsStringAsync());
+            await using var db = fx.CreateMigratorDbContext();
+            var preview = await FxRevaluationService.PreviewAsync(db, world.TenantAId, world.EntityA1Id, novId, CancellationToken.None);
+            var unbilled = Assert.Single(preview!.Lines, x => x.AccountCode == "1250");
+            Assert.Equal("USD", unbilled.CurrencyCode);
+            Assert.Equal(300_000m, unbilled.ForeignOpenAmount);
+            Assert.Equal(60_000_000m, unbilled.UnrealizedGainLoss);
+        }
+        else
+        {
+            Assert.True(close.IsSuccessStatusCode, await close.Content.ReadAsStringAsync());
+        }
 
-        Assert.Equal(HttpStatusCode.NoContent, (await financeClient.PostAsJsonAsync($"{reports}/periods/{novId:D}/checklist/dispatched-uninvoiced", new AcknowledgeCloseTaskRequest("Remaining 2 PCS invoiced in December"))).StatusCode);
-        var close = await financeClient.PostAsJsonAsync($"{reports}/periods/{novId:D}/close", new ClosePeriodRequest("Nov"));
-        Assert.True(close.StatusCode == HttpStatusCode.OK, await close.Content.ReadAsStringAsync());
+        var finalInvoice = await PostInvoice(new DateOnly(2026, 12, 2), 1m, "last-invoice");
+        using var replay = await financeClient.PostAsJsonAsync($"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/billing/invoices/{finalInvoice.InvoiceId:D}/post",
+            new PostCustomerInvoiceRequest("FP-S34-last-invoice"));
+        Assert.True(replay.IsSuccessStatusCode, await replay.Content.ReadAsStringAsync());
+
+        await using (var verification = fx.CreateMigratorDbContext())
+        {
+            var accrual = await verification.Set<DispatchAccrual>().SingleAsync(a => a.RequestId == run.RequestId);
+            Assert.Equal(2m, accrual.Quantity);
+            var posted = await verification.Set<InvoiceAccrualClearance>().Where(c => c.AccrualId == accrual.AccrualId).ToListAsync();
+            Assert.Equal(2, posted.Count);
+            Assert.Equal(accrual.FunctionalAmount, posted.Sum(x => x.FunctionalAmount));
+            Assert.Equal(2m, posted.Sum(x => x.Quantity));
+            var movements = await verification.JournalLines.Where(j => j.AccountId == accrual.UnbilledAccountId).ToListAsync();
+            Assert.Equal(accrual.FunctionalAmount, movements.Sum(x => x.DebitAmount));
+            Assert.Equal(accrual.FunctionalAmount, movements.Sum(x => x.CreditAmount));
+            Assert.Equal(foreignCurrency ? "USD" : "IDR", accrual.Currency);
+            if (foreignCurrency)
+            {
+                var gains = await (from movement in verification.JournalLines
+                    join account in verification.GlAccounts on movement.AccountId equals account.AccountId
+                    where account.LegalEntityId == world.EntityA1Id && account.AccountCode == "4151"
+                    select movement.CreditAmount).SumAsync();
+                Assert.Equal(195_000_000m, gains);
+            }
+        }
+
+        async Task<ReportsEndpoints.RecognitionRegisterDto> Prepare(string note)
+        {
+            using var response = await salesClient.PostAsJsonAsync(recognition, new RecognitionInput(Guid.NewGuid(), RecognitionKinds.PeriodRun,
+                null, novId, null, null, null, null, note));
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+            return (await response.Content.ReadFromJsonAsync<ReportsEndpoints.RecognitionRegisterDto>(JsonOptions))!;
+        }
+
+        async Task<CustomerInvoiceDto> PostInvoice(DateOnly invoiceDate, decimal qty, string reference)
+        {
+            var billing = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/billing";
+            using var draft = await salesClient.PostAsJsonAsync($"{billing}/invoices", new CreateCustomerInvoiceRequest(
+                world.ApprovedSoId, world.PpnOut11Id, invoiceDate, invoiceDate.AddDays(30), null, $"s34-{reference}", "Dispatch recognition test",
+                [new CreateCustomerInvoiceLineRequest(world.DispatchedShipmentLineId, qty)]));
+            Assert.True(draft.IsSuccessStatusCode, await draft.Content.ReadAsStringAsync());
+            var invoice = (await draft.Content.ReadFromJsonAsync<CustomerInvoiceDto>(JsonOptions))!;
+            using var submitted = await salesClient.PostAsync($"{billing}/invoices/{invoice.InvoiceId:D}/submit", null);
+            Assert.True(submitted.IsSuccessStatusCode, await submitted.Content.ReadAsStringAsync());
+            using var post = await financeClient.PostAsJsonAsync($"{billing}/invoices/{invoice.InvoiceId:D}/post", new PostCustomerInvoiceRequest($"FP-S34-{reference}"));
+            Assert.True(post.IsSuccessStatusCode, await post.Content.ReadAsStringAsync());
+            return invoice;
+        }
     }
 
     private static async Task<HttpClient> SignInAndGetCsrfAsync(WebApplicationFactory<Program> factory, string email, string password)
@@ -533,7 +614,7 @@ public sealed class S14BillingPostgresTests
         return client;
     }
 
-    private static async Task<S14SeedWorld> SeedS14WorldAsync(PostgresTestDatabaseFixture fx)
+    private static async Task<S14SeedWorld> SeedS14WorldAsync(PostgresTestDatabaseFixture fx, bool foreignCurrency = false)
     {
         const string pw = "Pass!word1234";
         var (salesId, salesEmail, _) = await fx.CreateTestUserAsync("sales.a1.s14@test.local", "Nadia Sales", pw);
@@ -606,6 +687,37 @@ public sealed class S14BillingPostgresTests
             AccountMapping.Create(Guid.NewGuid(), tenantAId, entityA1Id, GlMappingPurposes.SalesRevenueDefault, revAcct, "Sales Rev 4100", financeId, now),
             AccountMapping.Create(Guid.NewGuid(), tenantAId, entityA1Id, GlMappingPurposes.CogsDefault, cogsAcct, "COGS 5100", financeId, now));
 
+        if (foreignCurrency)
+        {
+            db.Currencies.AddRange(CurrencyRecord.Create(tenantAId, "IDR", "Indonesian Rupiah", "Rp", 2, now),
+                CurrencyRecord.Create(tenantAId, "USD", "US Dollar", "$", 2, now));
+            foreach (var (rateDay, rate) in new[] { (new DateOnly(2026, 11, 18), 15_000m), (new DateOnly(2026, 11, 19), 15_000m),
+                         (new DateOnly(2026, 11, 30), 15_200m), (new DateOnly(2026, 12, 1), 15_500m), (new DateOnly(2026, 12, 2), 15_800m) })
+            {
+                foreach (var category in new[] { ExchangeRateTypes.Accounting, ExchangeRateTypes.Tax })
+                {
+                    var quote = ExchangeRate.CreateDraft(Guid.NewGuid(), tenantAId, "USD", "IDR", category, rateDay,
+                        rate, "Synthetic approved rate", salesId, now);
+                    quote.Approve(financeId, now.AddSeconds(1));
+                    db.ExchangeRates.Add(quote);
+                }
+            }
+
+            foreach (var (code, type, purpose) in new[]
+            {
+                ("4151", GlAccountTypes.Revenue, GlMappingPurposes.FxRealizedGain),
+                ("5350", GlAccountTypes.Expense, GlMappingPurposes.FxRealizedLoss),
+                ("4152", GlAccountTypes.Revenue, GlMappingPurposes.FxUnrealizedGain),
+                ("5351", GlAccountTypes.Expense, GlMappingPurposes.FxUnrealizedLoss)
+            })
+            {
+                var account = GlAccount.Create(Guid.NewGuid(), tenantAId, entityA1Id, code, purpose, type,
+                    GlAccountCategories.General, null, true, false, now);
+                db.GlAccounts.Add(account);
+                db.AccountMappings.Add(AccountMapping.Create(Guid.NewGuid(), tenantAId, entityA1Id, purpose, account, null, financeId, now));
+            }
+        }
+
         db.FinancialPeriods.AddRange(
             FinancialPeriod.Create(Guid.NewGuid(), tenantAId, entityA1Id, "2026-10", 2026, 10, new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31), FinancialPeriodStatuses.Closed, now),
             FinancialPeriod.Create(Guid.NewGuid(), tenantAId, entityA1Id, "2026-11", 2026, 11, new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30), FinancialPeriodStatuses.Open, now));
@@ -652,7 +764,7 @@ public sealed class S14BillingPostgresTests
             var draft = await SalesOrderCoordinator.CreateDraftAsync(
                 db,
                 new CreateSoDraftCommand(
-                    tenantAId, entityA1Id, "IDR", "IDR", cust.PartnerId,
+                    tenantAId, entityA1Id, "IDR", foreignCurrency ? "USD" : "IDR", cust.PartnerId,
                     new DateOnly(2026, 11, 18), new DateOnly(2026, 11, 25),
                     "Gudang Bekasi Timur", 30, "PO-CUST-S14", false, null,
                     [new SoLineInput("SO-L001", itemValve.ItemId, pcs.UomId, 10m, 150_000m, 0m, ppnOut11.TaxCodeId, null, null)],

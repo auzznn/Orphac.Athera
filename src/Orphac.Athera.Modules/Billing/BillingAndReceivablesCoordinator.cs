@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Orphac.Athera.Modules.Recognition;
 using Orphac.Athera.Modules.Audit;
 using Orphac.Athera.Modules.Fulfillment;
 using Orphac.Athera.Modules.GeneralLedger;
@@ -412,6 +413,7 @@ public static class BillingAndReceivablesCoordinator
         PostCustomerInvoiceCommand cmd,
         CancellationToken ct)
     {
+        await RecognitionService.LockEntityAsync(db, cmd.LegalEntityId, ct);
         var invoice = await db.CustomerInvoices
             .FromSqlInterpolated($"""
                 SELECT * FROM billing.customer_invoices
@@ -615,6 +617,16 @@ public static class BillingAndReceivablesCoordinator
                 journalOutcome.ErrorCode ?? "gl_posting_failed",
                 "GL posting rejected",
                 journalOutcome.ErrorDetail ?? "Failed to post customer invoice journal entry.");
+        }
+
+        try
+        {
+            await RecognitionService.ClearPostedInvoiceAsync(db, invoice, lines, revenueAccountId, entityFunc,
+                journalOutcome.Journal.JournalId, cmd.ActorUserId, cmd.NowUtc, ct);
+        }
+        catch (RecognitionException e)
+        {
+            return BillingOutcome<InvoicePostingResult>.Fail(e.Status, e.Code, "Invoice accrual clearing failed", e.Message);
         }
 
         var arSeq = await InventoryValuationService.IncrementEntityYearSequenceAsync(

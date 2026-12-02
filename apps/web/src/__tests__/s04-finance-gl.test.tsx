@@ -329,6 +329,7 @@ const closeFiscalYearMock = vi.hoisted(() => vi.fn());
 const setSoftLocksMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => mockRouter,
   useParams: () => mockParams,
 }));

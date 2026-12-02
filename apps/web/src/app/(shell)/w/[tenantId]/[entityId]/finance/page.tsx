@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { RecognitionPanel } from "@/components/recognition/RecognitionPanel";
 import { FixedAssetsPanel } from "@/components/fixed-assets/FixedAssetsPanel";
 import { CurrencyRatesPanel } from "@/components/CurrencyRatesPanel";
 import { StandardCostPanel } from "@/components/inventory/StandardCostPanel";
@@ -9,7 +10,7 @@ import { DimensionsPanel } from "@/components/DimensionsPanel";
 import { OpeningBalances } from "@/components/OpeningBalances";
 import { RecurringAllocationsPanel } from "@/components/RecurringAllocationsPanel";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
@@ -73,7 +74,7 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { useSessionUser } from "@/components/AppShell";
 import { formatIdr, formatJakartaDateTime } from "@/lib/i18n/messages";
 
-type FinanceTab = "journals" | "coa" | "tax" | "opening" | "costing" | "fixed-assets";
+type FinanceTab = "journals" | "coa" | "tax" | "opening" | "costing" | "fixed-assets" | "recognition";
 
 interface DraftLine {
   key: string;
@@ -91,6 +92,9 @@ const ACCOUNT_CATEGORIES = [
   "INVENTORY_ASSET",
   "FIXED_ASSET_CONTROL",
   "FIXED_ASSET_CONTRA",
+  "UNBILLED_RECEIVABLE",
+  "DEFERRED_REVENUE",
+  "PREPAID_EXPENSE",
   "TAX_RECEIVABLE",
   "GRNI_ACCRUAL",
   "ACCOUNTS_PAYABLE",
@@ -175,7 +179,8 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const [submittedRequestNotice, setSubmittedRequestNotice] = useState(false);
   const [reversalRequestNotice, setReversalRequestNotice] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<FinanceTab>("journals");
+  const query = useSearchParams();
+  const [activeTab, setActiveTab] = useState<FinanceTab>(query.get("tab") === "recognition" ? "recognition" : "journals");
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<ApiProblemError | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -839,7 +844,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   }
 
   function handleTabKeyDown(e: React.KeyboardEvent, current: FinanceTab) {
-    const order: FinanceTab[] = ["journals", "coa", "tax", "opening", "costing", "fixed-assets"];
+    const order: FinanceTab[] = ["journals", "coa", "tax", "opening", "costing", "fixed-assets", "recognition"];
     const idx = order.indexOf(current);
     let nextTab: FinanceTab | null = null;
     if (e.key === "ArrowRight") {
@@ -1067,7 +1072,21 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         >
           <span>{locale === "id-ID" ? "Aset Tetap" : "Fixed Assets"}</span>
         </button>
+        <button id="tab-btn-recognition" type="button" role="tab" aria-selected={activeTab === "recognition"}
+          aria-controls="panel-recognition" onClick={() => setActiveTab("recognition")}
+          onKeyDown={(event) => handleTabKeyDown(event, "recognition")}
+          className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${activeTab === "recognition"
+            ? "border-b-2 border-cobalt text-ink" : "border-b-2 border-transparent text-pebble hover:text-ink"}`}>
+          {locale === "id-ID" ? "Pengakuan" : "Recognition"}
+        </button>
       </div>
+
+      {activeTab === "recognition" && (
+        <div id="panel-recognition" role="tabpanel" aria-labelledby="tab-btn-recognition">
+          <RecognitionPanel key={entityId} tenantId={tenantId} entityId={entityId} actor={user.userId}
+            currency={detail.entity.functionalCurrencyCode} permissions={detail.effectivePermissions} periods={periodsData.items} />
+        </div>
+      )}
 
       {activeTab === "fixed-assets" && (
         <div id="panel-fixed-assets" role="tabpanel" aria-labelledby="tab-btn-fixed-assets">

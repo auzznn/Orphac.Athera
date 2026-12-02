@@ -1,11 +1,11 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Orphac.Athera.Modules.Billing;
 using Orphac.Athera.Modules.Persistence;
 using Orphac.Athera.Modules.FixedAssets;
+using Orphac.Athera.Modules.Recognition;
 
 namespace Orphac.Athera.Modules.GeneralLedger;
 
@@ -26,7 +26,7 @@ public static class CloseChecklistItemCodes
     public const string PriorPeriodsClosed = "PRIOR_PERIODS_CLOSED";
     public const string ArLocked = "AR_LOCKED";
     public const string ApLocked = "AP_LOCKED";
-    public const string DispatchedUninvoiced = PeriodCloseTaskCodes.DispatchedUninvoicedReviewed;
+    public const string Recognition = "RECOGNITION_POSTED";
     public const string FxRevaluation = "FX_REVALUATION";
     public const string BalanceProjection = "BALANCE_PROJECTION";
     public const string TrialBalance = "TRIAL_BALANCE";
@@ -129,13 +129,6 @@ public static class PeriodCloseChecklistService
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
     }
 
-    public static async Task<PeriodCloseTask?> CurrentAcknowledgementAsync(AtheraDbContext db, FinancialPeriod period, CancellationToken ct) =>
-        await db.PeriodCloseTasks.AsNoTracking()
-            .Where(t => t.TenantId == period.TenantId && t.LegalEntityId == period.LegalEntityId && t.PeriodId == period.PeriodId
-                && t.CloseCycle == period.ReopenCount && t.TaskCode == PeriodCloseTaskCodes.DispatchedUninvoicedReviewed)
-            .OrderByDescending(t => t.CompletedAtUtc)
-            .FirstOrDefaultAsync(ct);
-
     public static async Task<CloseChecklist?> BuildAsync(AtheraDbContext db, Guid tenantId, Guid legalEntityId, Guid periodId, CancellationToken ct)
     {
         var period = await db.FinancialPeriods.AsNoTracking()
@@ -145,7 +138,11 @@ public static class PeriodCloseChecklistService
         var earlierOpen = await EarlierOpenPeriodsAsync(db, period, ct);
         var dispatched = await DispatchedUninvoicedAsync(db, tenantId, legalEntityId, period.EndDate, ct);
         var hash = HashLines(dispatched);
-        var ack = await CurrentAcknowledgementAsync(db, period, ct);
+        var recognitionRequired = await RecognitionService.HasPendingAsync(db, period, ct);
+        var recognitionPosted = await db.Set<RecognitionRequest>().AsNoTracking().Where(r => r.TenantId == tenantId &&
+            r.LegalEntityId == legalEntityId && r.PeriodId == periodId && r.Kind == RecognitionKinds.PeriodRun &&
+            r.Status == RecognitionStatuses.Posted).OrderByDescending(r => r.DecidedAtUtc)
+            .Select(r => new { r.DecidedAtUtc, r.DecidedByUserId }).FirstOrDefaultAsync(ct);
         var projectionOk = await ProjectionMatchesAsync(db, tenantId, legalEntityId, periodId, ct);
         var snap = await AccountingReportsService.BuildSnapshotAsync(db, tenantId, legalEntityId, periodId, period.EndDate, ct);
         var variances = snap.Reconciliations.Count(r => r.Status != "RECONCILED");
@@ -183,12 +180,9 @@ public static class PeriodCloseChecklistService
                 earlierOpen.Count == 0 ? string.Empty : string.Join(", ", earlierOpen.Select(p => p.PeriodCode)), null, null),
             new(CloseChecklistItemCodes.ArLocked, false, period.ArLocked || period.AllLocked ? CloseChecklistStatuses.Done : CloseChecklistStatuses.Optional, string.Empty, null, null),
             new(CloseChecklistItemCodes.ApLocked, false, period.ApLocked || period.AllLocked ? CloseChecklistStatuses.Done : CloseChecklistStatuses.Optional, string.Empty, null, null),
-            dispatched.Count == 0
-                ? new(CloseChecklistItemCodes.DispatchedUninvoiced, true, CloseChecklistStatuses.NotApplicable, string.Empty, null, null)
-                : ack is not null && ack.EvidenceHash == hash
-                    ? new(CloseChecklistItemCodes.DispatchedUninvoiced, true, CloseChecklistStatuses.Done, ack.Note, ack.CompletedByUserId, ack.CompletedAtUtc)
-                    : new(CloseChecklistItemCodes.DispatchedUninvoiced, true, CloseChecklistStatuses.Pending,
-                        ack is null ? string.Empty : "changed_since_acknowledgement", null, null),
+            new(CloseChecklistItemCodes.Recognition, true, recognitionRequired ? CloseChecklistStatuses.Pending :
+                recognitionPosted is not null ? CloseChecklistStatuses.Done : CloseChecklistStatuses.NotApplicable, string.Empty,
+                recognitionRequired ? null : recognitionPosted?.DecidedByUserId, recognitionRequired ? null : recognitionPosted?.DecidedAtUtc),
             fxRevalItem,
             new(CloseChecklistItemCodes.BalanceProjection, true, Gate(projectionOk), string.Empty, null, null),
             new(CloseChecklistItemCodes.TrialBalance, true, Gate(snap.TrialBalance.IsBalanced), string.Empty, null, null),
@@ -205,40 +199,6 @@ public static class PeriodCloseChecklistService
         var canClose = period.Status == FinancialPeriodStatuses.Open
             && items.Where(i => i.Required).All(i => i.Status is CloseChecklistStatuses.Done or CloseChecklistStatuses.NotApplicable);
         return new CloseChecklist(period, items, dispatched, hash, canClose);
-    }
-
-    public static async Task<(bool Ok, int Status, string Code, string Detail)> AcknowledgeDispatchedUninvoicedAsync(
-        AtheraDbContext db, Guid tenantId, Guid legalEntityId, Guid periodId, string? note, Guid actorUserId, DateTimeOffset nowUtc, CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(note))
-            return (false, 400, "close_task_note_required", "A note is required to acknowledge dispatched-but-uninvoiced lines.");
-        var period = await db.FinancialPeriods.AsNoTracking()
-            .SingleOrDefaultAsync(p => p.TenantId == tenantId && p.LegalEntityId == legalEntityId && p.PeriodId == periodId, ct);
-        if (period is null) return (false, 404, "period_not_found", "The requested financial period does not exist in this entity.");
-        if (period.Status != FinancialPeriodStatuses.Open)
-            return (false, 409, "period_not_open", $"Financial period '{period.PeriodCode}' is '{period.Status}'.");
-
-        var lines = await DispatchedUninvoicedAsync(db, tenantId, legalEntityId, period.EndDate, ct);
-        if (lines.Count == 0)
-            return (false, 409, "close_task_not_applicable", "There are no dispatched-but-uninvoiced lines to acknowledge for this period.");
-
-        var hash = HashLines(lines);
-        var evidence = JsonSerializer.Serialize(new
-        {
-            asOf = period.EndDate,
-            lineCount = lines.Count,
-            totalUninvoicedCogs = lines.Sum(l => l.UninvoicedCogsAmount),
-            lines
-        });
-        var task = PeriodCloseTask.Create(tenantId, legalEntityId, periodId, period.ReopenCount,
-            PeriodCloseTaskCodes.DispatchedUninvoicedReviewed, hash, evidence, note.Trim(), actorUserId, nowUtc);
-        db.PeriodCloseTasks.Add(task);
-        db.AuditEvents.Add(Audit.AuditEvent.Append(Guid.NewGuid(), tenantId, legalEntityId, actorUserId,
-            "GL_CLOSE_TASK_COMPLETED", "FinancialPeriod", periodId.ToString("D"),
-            $"Acknowledged {lines.Count} dispatched-but-uninvoiced line(s) for {period.PeriodCode}: {note.Trim()}",
-            JsonSerializer.Serialize(new { period.PeriodCode, task.TaskId, task.TaskCode, task.EvidenceHash, task.CloseCycle }), nowUtc));
-        await db.SaveChangesAsync(ct);
-        return (true, 200, string.Empty, string.Empty);
     }
 
     /// <summary>Gapless per entity and fiscal year: journals of the period without a number continue the year's sequence.</summary>

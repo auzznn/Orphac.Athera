@@ -3620,6 +3620,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListRecognitionRequests"];
+        put?: never;
+        post: operations["PrepareRecognitionRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListRecognitionSources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition/periods/{periodId}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetRecognitionPeriodPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition/{requestId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DecideRecognitionRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/overview": {
         parameters: {
             query?: never;
@@ -8917,6 +8981,86 @@ export interface components {
             notes: null | string;
             /** @default false */
             flagForInspection: boolean;
+        };
+        RecognitionDecisionInput: {
+            approve: boolean;
+            reason: null | string;
+        };
+        RecognitionInput: {
+            /** Format: uuid */
+            requestId: string;
+            kind: string;
+            /** Format: uuid */
+            sourceLineId: null | string;
+            /** Format: uuid */
+            periodId: null | string;
+            /** Format: uuid */
+            reversesRequestId: null | string;
+            /** Format: date */
+            beginsOn: null | string;
+            /** Format: date */
+            endsOn: null | string;
+            /** Format: date */
+            postingDate: null | string;
+            evidence: string;
+        };
+        RecognitionPeriodPreview: {
+            /** Format: uuid */
+            periodId: string;
+            periodCode: string;
+            /** Format: date */
+            postingDate: string;
+            /** Format: int32 */
+            dispatchCount: number | string;
+            /** Format: int32 */
+            scheduleCount: number | string;
+            /** Format: double */
+            goodsAmount: number | string;
+            /** Format: double */
+            scheduleAmount: number | string;
+        };
+        RecognitionRegisterDto: {
+            /** Format: uuid */
+            requestId: string;
+            kind: string;
+            status: string;
+            /** Format: uuid */
+            periodId: string;
+            /** Format: date */
+            postingDate: string;
+            /** Format: uuid */
+            sourceJournalId: null | string;
+            /** Format: date */
+            beginsOn: null | string;
+            /** Format: date */
+            endsOn: null | string;
+            /** Format: double */
+            amount: number | string;
+            /** Format: double */
+            recognizedAmount: number | string;
+            /** Format: uuid */
+            reversesRequestId: null | string;
+            /** Format: uuid */
+            journalId: null | string;
+            /** Format: uuid */
+            reversalJournalId: null | string;
+            /** Format: uuid */
+            preparedByUserId: string;
+            evidence: string;
+        };
+        RecognitionSource: {
+            /** Format: uuid */
+            lineId: string;
+            /** Format: uuid */
+            journalId: string;
+            reference: string;
+            /** Format: date */
+            postingDate: string;
+            accountCode: string;
+            description: null | string;
+            kind: string;
+            /** Format: double */
+            amount: number | string;
         };
         ReconcileBankStatementLineRequest: {
             /** Format: uuid */
@@ -23739,6 +23883,133 @@ export interface operations {
             };
         };
     };
+    ListRecognitionRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionRegisterDto"][];
+                };
+            };
+        };
+    };
+    PrepareRecognitionRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecognitionInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionRegisterDto"];
+                };
+            };
+        };
+    };
+    ListRecognitionSources: {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionSource"][];
+                };
+            };
+        };
+    };
+    GetRecognitionPeriodPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionPeriodPreview"];
+                };
+            };
+        };
+    };
+    DecideRecognitionRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecognitionDecisionInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionRegisterDto"];
+                };
+            };
+        };
+    };
     GetAccountingReportsOverview: {
         parameters: {
             query?: {
@@ -24230,22 +24501,6 @@ export interface operations {
             };
         };
         responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
             /** @description Forbidden */
             403: {
                 headers: {

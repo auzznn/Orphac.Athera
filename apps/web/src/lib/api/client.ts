@@ -3795,25 +3795,6 @@ export async function fetchCloseChecklist(tenantId: string, entityId: string, pe
   return data;
 }
 
-export async function acknowledgeDispatchedUninvoiced(tenantId: string, entityId: string, periodId: string, note: string): Promise<void> {
-  const csrf = await ensureCsrfToken();
-  const { data, error, response } = await rawClient.POST(
-    "/api/workspaces/{tenantId}/entities/{entityId}/reports/periods/{periodId}/checklist/dispatched-uninvoiced",
-    {
-      params: { path: { tenantId, entityId, periodId } },
-      headers: { "X-CSRF-Token": csrf },
-      body: { note },
-      cache: "no-store",
-    },
-  );
-  if (error) {
-    const status = (response as Response).status;
-    handleCsrfFailure(status);
-    throw extractProblemError(error, status);
-  }
-  
-}
-
 export async function listReopenRequests(tenantId: string, entityId: string, status?: string): Promise<ReopenRequestListResponse> {
   const { data, error, response } = await rawClient.GET(
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/reopen-requests",
@@ -4326,5 +4307,30 @@ export function fixedAssetsApi(tenantId: string, entityId: string) {
       checked(await rawClient.POST(`${base}/postings/{postingId}/decision`, { params: { path: { ...path, postingId } }, headers: await headers(), body })),
     createFiscalRow: async (assetId: string, body: components["schemas"]["FixedAssetFiscalInput"]) =>
       checked(await rawClient.POST(`${base}/{assetId}/fiscal`, { params: { path: { ...path, assetId } }, headers: await headers(), body })),
+  };
+}
+
+export type RecognitionRegisterDto = components["schemas"]["RecognitionRegisterDto"];
+export type RecognitionSourceDto = components["schemas"]["RecognitionSource"];
+export type RecognitionPeriodPreviewDto = components["schemas"]["RecognitionPeriodPreview"];
+export type RecognitionInputDto = components["schemas"]["RecognitionInput"];
+
+export function recognitionApi(tenantId: string, entityId: string) {
+  const path = { tenantId, entityId };
+  return {
+    list: async () => checked(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition",
+      { params: { path }, cache: "no-store" })),
+    sources: async (search: string) => checked(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition/sources",
+      { params: { path, query: { search: search || undefined } }, cache: "no-store" })),
+    preview: async (periodId: string) => checked(await rawClient.GET(
+      "/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition/periods/{periodId}/preview",
+      { params: { path: { ...path, periodId } }, cache: "no-store" })),
+    prepare: async (body: RecognitionInputDto) => checked(await rawClient.POST(
+      "/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition",
+      { params: { path }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body, cache: "no-store" })),
+    decide: async (requestId: string, approve: boolean, reason: string | null) => checked(await rawClient.POST(
+      "/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition/{requestId}/decision",
+      { params: { path: { ...path, requestId } }, headers: { "X-CSRF-Token": await ensureCsrfToken() },
+        body: { approve, reason }, cache: "no-store" })),
   };
 }
