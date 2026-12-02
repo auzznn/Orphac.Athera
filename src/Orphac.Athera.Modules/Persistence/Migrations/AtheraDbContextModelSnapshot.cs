@@ -15449,6 +15449,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("character varying(300)")
                         .HasColumnName("statutory_reference_note");
 
+                    b.Property<DateOnly?>("SupersededOn")
+                        .HasColumnType("date")
+                        .HasColumnName("superseded_on");
+
                     b.Property<Guid?>("TaxAccountId")
                         .HasColumnType("uuid")
                         .HasColumnName("tax_account_id");

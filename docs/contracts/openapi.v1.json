@@ -50307,6 +50307,13 @@
               "null",
               "string"
             ]
+          },
+          "supersededOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },

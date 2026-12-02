@@ -153,8 +153,7 @@ public static class BillingAndReceivablesCoordinator
                 404, "billing_customer_not_found", "Customer not found", "The sales order customer partner could not be found.");
         }
 
-        var taxCode = await db.TaxCodes.AsNoTracking()
-            .FirstOrDefaultAsync(t => t.TenantId == cmd.TenantId && t.LegalEntityId == cmd.LegalEntityId && t.TaxCodeId == cmd.TaxCodeId, ct);
+        var taxCode = await TaxVersionResolver.ResolveAsync(db, cmd.TenantId, cmd.LegalEntityId, cmd.TaxCodeId, cmd.InvoiceDate, ct);
         var taxCheck = ValidateOutputTaxCode(taxCode, cmd.InvoiceDate);
         if (taxCheck is not null)
         {
@@ -448,12 +447,17 @@ public static class BillingAndReceivablesCoordinator
                 $"Only DRAFT or SUBMITTED customer invoices can be posted (current status: '{invoice.Status}').");
         }
 
-        var taxCode = await db.TaxCodes.AsNoTracking()
-            .FirstOrDefaultAsync(t => t.TenantId == cmd.TenantId && t.LegalEntityId == cmd.LegalEntityId && t.TaxCodeId == invoice.TaxCodeId, ct);
+        await TaxVersionResolver.LockEntityAsync(db, cmd.LegalEntityId, ct);
+        var taxCode = await TaxVersionResolver.ResolveAsync(db, cmd.TenantId, cmd.LegalEntityId, invoice.TaxCodeId!.Value, invoice.InvoiceDate, ct);
         var taxCheck = ValidateOutputTaxCode(taxCode, invoice.InvoiceDate);
         if (taxCheck is not null)
         {
             return BillingOutcome<InvoicePostingResult>.Fail(taxCheck.Value.Status, taxCheck.Value.Code, taxCheck.Value.Title, taxCheck.Value.Detail);
+        }
+        if (taxCode!.TaxCodeId != invoice.TaxCodeId)
+        {
+            return BillingOutcome<InvoicePostingResult>.Fail(409, "billing_tax_version_changed",
+                "Tax version changed", "Cancel and recreate the unposted invoice to review amounts under the newly effective tax version.");
         }
 
         var effectiveEvidence = !string.IsNullOrWhiteSpace(cmd.TaxEvidenceReference)
@@ -1067,10 +1071,10 @@ public static class BillingAndReceivablesCoordinator
             return (409, "billing_tax_direction_invalid", "Invalid tax direction", $"Tax code '{taxCode.Code}' is '{taxCode.Direction}'; customer invoices require an OUTPUT tax code.");
         }
 
-        if (docDate < taxCode.EffectiveFrom || (taxCode.EffectiveTo.HasValue && docDate > taxCode.EffectiveTo.Value))
+        if (!taxCode.IsEffectiveOn(docDate))
         {
             return (409, "billing_tax_code_not_effective", "Tax code not effective on invoice date",
-                $"Tax code '{taxCode.Code}' is effective from {taxCode.EffectiveFrom:yyyy-MM-dd} to {(taxCode.EffectiveTo.HasValue ? taxCode.EffectiveTo.Value.ToString("yyyy-MM-dd") : "open")}.");
+                $"No approved version of tax code '{taxCode.Code}' is effective on {docDate:yyyy-MM-dd}.");
         }
 
         return null;

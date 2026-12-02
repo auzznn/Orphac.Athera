@@ -519,7 +519,7 @@ public sealed class S04FinancialKernelPostgresTests
         // 2. Create 12% DPP 11/12 & PPh23 requiring NPWP
         var ppnRes = await finA1.PostAsJsonAsync($"{baseA1}/tax-codes", new CreateTaxCodeRequest(
             "PPN-12-DPP1112", "PPN 12% DPP 11/12", TaxFamilies.Ppn, TaxDirections.Input, TaxTreatmentClasses.SpecialDpp1112,
-            12m, 11, 12, true, false, world.CashA1Id, new DateOnly(2025, 1, 1), new DateOnly(2026, 12, 31), "Configurable PMK 131 template", "Faktur"));
+            12m, 11, 12, true, false, world.CashA1Id, new DateOnly(2025, 1, 1), null, "Configurable PMK 131 template", "Faktur"));
         Assert.Equal(HttpStatusCode.Created, ppnRes.StatusCode);
         var ppnDto = (await ppnRes.Content.ReadFromJsonAsync<TaxCodeDto>(JsonOptions))!;
         Assert.Equal(TaxCode.PendingApproval, ppnDto.Status);
@@ -552,17 +552,41 @@ public sealed class S04FinancialKernelPostgresTests
 
         using var overlapping = await finA1.PostAsJsonAsync($"{baseA1}/tax-codes", new CreateTaxCodeRequest(
             ppnDto.Code, "Overlapping test version", ppnDto.TaxFamily, ppnDto.Direction, ppnDto.TreatmentClass,
-            1m, 1, 1, false, false, world.CashA1Id, new DateOnly(2026, 12, 31), null, null));
+            1m, 1, 1, false, false, world.CashA1Id, ppnDto.EffectiveFrom, null, null));
         Assert.Equal(HttpStatusCode.Created, overlapping.StatusCode);
         var overlappingDto = (await overlapping.Content.ReadFromJsonAsync<TaxCodeDto>(JsonOptions))!;
         using var overlapDecision = await checker.PostAsJsonAsync($"{baseA1}/tax-codes/{overlappingDto.TaxCodeId:D}/decision", decision);
         Assert.Equal(HttpStatusCode.Conflict, overlapDecision.StatusCode);
         Assert.Contains("tax_code_overlap", await overlapDecision.Content.ReadAsStringAsync());
 
+        var cutover = new DateOnly(2026, 12, 31);
+        using var replacement = await finA1.PostAsJsonAsync($"{baseA1}/tax-codes", new CreateTaxCodeRequest(
+            ppnDto.Code, "Replacement test version", ppnDto.TaxFamily, ppnDto.Direction, ppnDto.TreatmentClass,
+            1m, 1, 1, false, false, world.CashA1Id, cutover, null, null));
+        Assert.Equal(HttpStatusCode.Created, replacement.StatusCode);
+        var replacementDto = (await replacement.Content.ReadFromJsonAsync<TaxCodeDto>(JsonOptions))!;
+        using var beforeCutoverApproval = await finA1.PostAsJsonAsync($"{baseA1}/tax-codes/evaluate-preview",
+            new EvaluateTaxPreviewRequest(ppnDto.TaxCodeId, 1_000_000m, cutover, true, true));
+        Assert.Equal(HttpStatusCode.OK, beforeCutoverApproval.StatusCode);
+        Assert.Equal(ppnDto.TaxCodeId, (await beforeCutoverApproval.Content.ReadFromJsonAsync<EvaluateTaxPreviewResponse>(JsonOptions))!.TaxCodeId);
+        using var approveReplacement = await checker.PostAsJsonAsync($"{baseA1}/tax-codes/{replacementDto.TaxCodeId:D}/decision", decision);
+        Assert.True(approveReplacement.IsSuccessStatusCode, await approveReplacement.Content.ReadAsStringAsync());
+        await using var migDb = fx.CreateMigratorDbContext();
+        var approvalEvent = await migDb.AuditEvents.SingleAsync(a => a.TenantId == world.TenantAId
+            && a.EventType == "TAX_CODE_APPROVED" && a.SubjectId == replacementDto.TaxCodeId.ToString("D"));
+        using var approvalPayload = JsonDocument.Parse(approvalEvent.PayloadJson);
+        Assert.Equal(ppnDto.TaxCodeId, approvalPayload.RootElement.GetProperty("SupersededTaxCodeId").GetGuid());
+        Assert.Equal("2026-12-31", approvalPayload.RootElement.GetProperty("SupersededOn").GetString());
+        using var afterCutoverApproval = await finA1.PostAsJsonAsync($"{baseA1}/tax-codes/evaluate-preview",
+            new EvaluateTaxPreviewRequest(ppnDto.TaxCodeId, 1_000_000m, cutover, true, true));
+        Assert.Equal(HttpStatusCode.OK, afterCutoverApproval.StatusCode);
+        Assert.Equal(replacementDto.TaxCodeId, (await afterCutoverApproval.Content.ReadFromJsonAsync<EvaluateTaxPreviewResponse>(JsonOptions))!.TaxCodeId);
+
         var evalPpn = await finA1.PostAsJsonAsync($"{baseA1}/tax-codes/evaluate-preview", new EvaluateTaxPreviewRequest(
             ppnDto!.TaxCodeId, 1_000_000m, new DateOnly(2026, 11, 18), true, true));
         Assert.Equal(HttpStatusCode.OK, evalPpn.StatusCode);
         var evalPpnBody = await evalPpn.Content.ReadFromJsonAsync<EvaluateTaxPreviewResponse>(JsonOptions);
+        Assert.Equal(ppnDto.TaxCodeId, evalPpnBody!.TaxCodeId);
         Assert.Equal(916_667m, evalPpnBody!.TaxableBaseAmount);
         Assert.Equal(110_000m, evalPpnBody.TaxAmount);
         Assert.Equal(11.00m, evalPpnBody.EffectiveRatePercent);

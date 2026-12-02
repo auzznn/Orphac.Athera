@@ -2983,7 +2983,9 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       </div>
                       <div className="mt-0.5 text-pebble">{tc.name}</div>
                       <div className="mt-1 text-pebble">
-                        {tc.effectiveFrom} — {tc.effectiveTo ?? (locale === "id-ID" ? "Tanpa batas" : "Open-ended")}
+                        {tc.effectiveFrom} — {tc.supersededOn
+                          ? (locale === "id-ID" ? `Diganti mulai ${tc.supersededOn}` : `Replaced from ${tc.supersededOn}`)
+                          : tc.effectiveTo ?? (locale === "id-ID" ? "Tanpa batas" : "Open-ended")}
                         {tc.evidenceDocumentType ? ` · ${tc.evidenceDocumentType}` : ""}
                         {" · "}{tc.status === "PENDING_APPROVAL"
                           ? (locale === "id-ID" ? "Menunggu persetujuan" : "Pending approval")

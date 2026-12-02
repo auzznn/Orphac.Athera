@@ -423,11 +423,13 @@ describe("S04 Finance & GL UI", () => {
       status: "PENDING_APPROVAL", proposedByUserId: "different-maker", effectiveTo: "2027-01-31",
       evidenceDocumentType: "Faktur" };
     const ownProposal = { ...proposal, taxCodeId: "own", name: "Own version", proposedByUserId: mockUser.userId };
-    fetchTaxCodesMock.mockResolvedValue({ ...taxPayload, items: [...taxPayload.items, proposal, ownProposal] });
+    const predecessor = { ...taxPayload.items[0]!, supersededOn: "2027-01-01" };
+    fetchTaxCodesMock.mockResolvedValue({ ...taxPayload, items: [predecessor, proposal, ownProposal] });
     decideTaxCodeMock.mockResolvedValue({ ...proposal, status: "ACTIVE" });
     render(<LocaleProvider><FinancePage /></LocaleProvider>);
     fireEvent.click(await screen.findByRole("tab", { name: /Periode Fiskal & Pajak/ }));
     expect(await screen.findAllByText(/2027-01-31 · Faktur/)).toHaveLength(2);
+    expect(screen.getByText(/Diganti mulai 2027-01-01/)).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /New tax version/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Tinjau versi/ }));
     fireEvent.change(screen.getByRole("textbox", { name: /Alasan keputusan/ }), { target: { value: "Checked documents" } });

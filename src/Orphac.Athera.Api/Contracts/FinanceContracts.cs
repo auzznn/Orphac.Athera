@@ -135,7 +135,8 @@ public sealed record TaxCodeDto(
     Guid? ProposedByUserId = null,
     Guid? DecidedByUserId = null,
     DateTimeOffset? DecidedAtUtc = null,
-    string? DecisionNote = null);
+    string? DecisionNote = null,
+    DateOnly? SupersededOn = null);
 
 public sealed record TaxCodeListResponse(
     IReadOnlyList<TaxCodeDto> Items,

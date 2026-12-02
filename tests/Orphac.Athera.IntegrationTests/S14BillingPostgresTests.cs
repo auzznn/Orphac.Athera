@@ -301,6 +301,35 @@ public sealed class S14BillingPostgresTests
         Assert.Equal("POSTED", postedInv1.Status);
         Assert.NotNull(postedInv1.GlJournalNumber);
         Assert.NotNull(postedInv1.ArReceivableId);
+        Assert.Equal(world.PpnOut11Id, postedInv1.TaxCodeId);
+
+        var taxPath = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/finance/tax-codes";
+        await TestAuthFlow.StepUpWithPasswordAsync(financeClient, world.Password);
+        var replacement = new CreateTaxCodeRequest("PPN-OUT-11", "Synthetic replacement",
+            TaxFamilies.Ppn, TaxDirections.Output, TaxTreatmentClasses.StandardTaxable,
+            1m, 1, 1, false, false, null, draftReq.InvoiceDate, null, null);
+        using var retroactive = await salesClient.PostAsJsonAsync(taxPath, replacement);
+        Assert.Equal(HttpStatusCode.Created, retroactive.StatusCode);
+        var retroactiveId = (await retroactive.Content.ReadFromJsonAsync<TaxCodeDto>(JsonOptions))!.TaxCodeId;
+        var approveTax = new DecideTaxCodeRequest(true, "Checked synthetic test configuration");
+        using var denied = await financeClient.PostAsJsonAsync($"{taxPath}/{retroactiveId:D}/decision", approveTax);
+        Assert.Equal(HttpStatusCode.Conflict, denied.StatusCode);
+        Assert.Contains("tax_code_rollover_posted_conflict", await denied.Content.ReadAsStringAsync());
+
+        var nextDate = draftReq.InvoiceDate.AddDays(1);
+        using var successor = await salesClient.PostAsJsonAsync(taxPath, replacement with { EffectiveFrom = nextDate });
+        Assert.Equal(HttpStatusCode.Created, successor.StatusCode);
+        var successorId = (await successor.Content.ReadFromJsonAsync<TaxCodeDto>(JsonOptions))!.TaxCodeId;
+        using var rollover = await financeClient.PostAsJsonAsync($"{taxPath}/{successorId:D}/decision", approveTax);
+        Assert.Equal(HttpStatusCode.OK, rollover.StatusCode);
+        using var newDraft = await salesClient.PostAsJsonAsync($"{baseUrl}/invoices",
+            draftReq with { InvoiceDate = nextDate, IdempotencyKey = "rollover-test-draft" });
+        Assert.Equal(HttpStatusCode.Created, newDraft.StatusCode);
+        var selected = (await newDraft.Content.ReadFromJsonAsync<CustomerInvoiceDto>(JsonOptions))!;
+        Assert.Equal(successorId, selected.TaxCodeId);
+        Assert.Equal(3_000m, selected.TaxAmount);
+        Assert.Equal(HttpStatusCode.OK,
+            (await salesClient.PostAsync($"{baseUrl}/invoices/{selected.InvoiceId}/cancel", null)).StatusCode);
 
         // 6. Second partial invoice (remaining 2 PCS) using PPN-OUT-EXEMPT (0% tax) in CLOSED period (2026-10-15) -> post blocked with atomic rollback
         var exemptClosedDraft = await financeClient.PostAsJsonAsync($"{baseUrl}/invoices", new CreateCustomerInvoiceRequest(
@@ -351,6 +380,8 @@ public sealed class S14BillingPostgresTests
         Assert.Equal(HttpStatusCode.OK, exemptPostOk.StatusCode);
 
         var finalOverview = (await financeClient.GetFromJsonAsync<BillingOverviewResponse>($"{baseUrl}/overview", JsonOptions))!;
+        Assert.Equal(world.PpnOut11Id, finalOverview.Invoices.Single(i => i.InvoiceId == inv1.InvoiceId).TaxCodeId);
+        Assert.Equal(33_000m, finalOverview.Invoices.Single(i => i.InvoiceId == inv1.InvoiceId).TaxAmount);
         Assert.Empty(finalOverview.BillableShipmentLines);
         Assert.Equal(2, finalOverview.Receivables.Count);
         Assert.Equal(633_000m, finalOverview.Stats.OpenReceivablesTotal);
@@ -645,12 +676,12 @@ public sealed class S14BillingPostgresTests
             TenantMembership.Create(Guid.NewGuid(), tenantAId, procId, now),
             TenantMembership.Create(Guid.NewGuid(), tenantBId, foreignId, now));
 
-        foreach (var p in new[] { PermissionCodes.WorkspaceView, PermissionCodes.SalesRead, PermissionCodes.SalesManage, PermissionCodes.InventoryRead, PermissionCodes.InventoryManage })
+        foreach (var p in new[] { PermissionCodes.WorkspaceView, PermissionCodes.SalesRead, PermissionCodes.SalesManage, PermissionCodes.InventoryRead, PermissionCodes.InventoryManage, PermissionCodes.FinanceConfigManage })
         {
             db.EntityAccessGrants.Add(EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, salesId, p, now, null, now));
         }
 
-        foreach (var p in new[] { PermissionCodes.WorkspaceView, PermissionCodes.FinanceRead, PermissionCodes.FinanceJournalPost, PermissionCodes.SalesRead, PermissionCodes.SalesApprove, PermissionCodes.InventoryRead, PermissionCodes.InventoryManage })
+        foreach (var p in new[] { PermissionCodes.WorkspaceView, PermissionCodes.FinanceRead, PermissionCodes.FinanceJournalPost, PermissionCodes.SalesRead, PermissionCodes.SalesApprove, PermissionCodes.InventoryRead, PermissionCodes.InventoryManage, PermissionCodes.FinancePeriodApprove })
         {
             db.EntityAccessGrants.Add(EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, financeId, p, now, null, now));
         }

@@ -766,6 +766,16 @@ public sealed class SupplierBillLine
     {
     }
 
+    internal void PinTaxVersions(MatchLineSourceInput tax)
+    {
+        PpnTaxCodeId = tax.PpnTaxCodeId;
+        PpnTaxCodeSnapshot = tax.PpnTaxCodeSnapshot;
+        PpnTaxAmount = tax.PpnTaxAmount;
+        WithholdingTaxCodeId = tax.WithholdingTaxCodeId;
+        WithholdingTaxCodeSnapshot = tax.WithholdingTaxCodeSnapshot;
+        WithholdingTaxAmount = tax.WithholdingTaxAmount;
+    }
+
     public static SupplierBillLine Create(
         Guid supplierBillLineId,
         Guid tenantId,

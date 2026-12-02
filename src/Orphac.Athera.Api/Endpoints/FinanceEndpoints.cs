@@ -1055,6 +1055,7 @@ public static class FinanceEndpoints
                 return await ExecuteFinanceScopeAsync(tenantId, entityId, [PermissionCodes.FinancePeriodApprove],
                     userManager, scopeExecutor, httpContext, async (scope, actor, innerCt) =>
                     {
+                        await TaxVersionResolver.LockEntityAsync(db, entityId, innerCt);
                         var code = await db.TaxCodes.SingleOrDefaultAsync(t => t.TenantId == tenantId &&
                             t.LegalEntityId == entityId && t.TaxCodeId == taxCodeId, innerCt);
                         if (code is null)
@@ -1070,12 +1071,18 @@ public static class FinanceEndpoints
                             a.AllowPosting && a.Status == MasterStatuses.Active, innerCt))
                             return EndpointSupport.Conflict(httpContext, "invalid_tax_account", "Tax account must still be active and postable.");
 
+                        var predecessor = request.Approve ? await db.TaxCodes.AsNoTracking()
+                            .Where(t => t.TenantId == tenantId && t.LegalEntityId == entityId && t.Code == code.Code
+                                && t.Status == MasterStatuses.Active && t.EffectiveTo == null && t.SupersededOn == null
+                                && t.EffectiveFrom < code.EffectiveFrom)
+                            .Select(t => (Guid?)t.TaxCodeId).SingleOrDefaultAsync(innerCt) : null;
                         code.Decide(actor, request.Approve, request.Note, scope.EvaluatedAtUtc);
                         var dto = ToTaxCodeDto(code);
                         EndpointSupport.RecordAuditAndOutbox(db, tenantId, entityId, actor,
                             request.Approve ? "TAX_CODE_APPROVED" : "TAX_CODE_REJECTED", "TAX_CODE", taxCodeId.ToString("D"),
                             $"Decided tax code version {code.Code}: {code.Status}.", "finance.tax_code.decided.v1",
-                            $"tax:code:decision:{taxCodeId:D}", dto, scope.EvaluatedAtUtc);
+                            $"tax:code:decision:{taxCodeId:D}", new { Version = dto, SupersededTaxCodeId = predecessor,
+                                SupersededOn = predecessor.HasValue ? code.EffectiveFrom : (DateOnly?)null }, scope.EvaluatedAtUtc);
                         await db.SaveChangesAsync(innerCt);
                         return Results.Ok(dto);
                     }, ct);
@@ -1084,6 +1091,12 @@ public static class FinanceEndpoints
                 { SqlState: PostgresErrorCodes.ExclusionViolation, ConstraintName: "ex_tax_code_active_dates" })
             {
                 return EndpointSupport.Conflict(httpContext, "tax_code_overlap", "The effective dates overlap another active version of this code.");
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException pg &&
+                pg.MessageText.StartsWith("tax_code_rollover_posted_conflict:", StringComparison.Ordinal))
+            {
+                return EndpointSupport.Conflict(httpContext, "tax_code_rollover_posted_conflict",
+                    "A posted transaction already uses the open version on or after the proposed start.");
             }
             catch (Exception ex)
             {
@@ -1126,11 +1139,7 @@ public static class FinanceEndpoints
                     TaxCode? taxCode = null;
                     if (request.TaxCodeId is { } tid && tid != Guid.Empty)
                     {
-                        taxCode = await db.TaxCodes
-                            .AsNoTracking()
-                            .SingleOrDefaultAsync(
-                                t => t.TenantId == tenantId && t.LegalEntityId == entityId && t.TaxCodeId == tid,
-                                innerCt);
+                        taxCode = await TaxVersionResolver.ResolveAsync(db, tenantId, entityId, tid, request.TransactionDate, innerCt);
                         if (taxCode is null)
                         {
                             return EndpointSupport.NotFound(httpContext, "foreign_or_missing_tax_code", "Tax code not found in this legal entity.");
@@ -2167,5 +2176,6 @@ public static class FinanceEndpoints
             t.ProposedByUserId,
             t.DecidedByUserId,
             t.DecidedAtUtc,
-            t.DecisionNote);
+            t.DecisionNote,
+            t.SupersededOn);
 }

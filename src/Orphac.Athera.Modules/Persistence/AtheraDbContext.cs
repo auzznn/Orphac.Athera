@@ -2021,6 +2021,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.EffectiveFrom).HasColumnName("effective_from").IsRequired();
             entity.Property(x => x.EffectiveTo).HasColumnName("effective_to");
             entity.Property(x => x.EvidenceDocumentType).HasColumnName("evidence_document_type").HasMaxLength(80);
+            entity.Property(x => x.SupersededOn).HasColumnName("superseded_on");
             entity.Property(x => x.ProposedByUserId).HasColumnName("proposed_by_user_id");
             entity.Property(x => x.DecidedByUserId).HasColumnName("decided_by_user_id");
             entity.Property(x => x.DecidedAtUtc).HasColumnName("decided_at_utc");

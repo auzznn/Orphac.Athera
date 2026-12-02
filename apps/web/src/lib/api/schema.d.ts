@@ -11640,6 +11640,8 @@ export interface components {
             /** Format: date-time */
             decidedAtUtc?: null | string;
             decisionNote?: null | string;
+            /** Format: date */
+            supersededOn?: null | string;
         };
         TaxCodeListResponse: {
             items: components["schemas"]["TaxCodeDto"][];

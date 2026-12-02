@@ -862,6 +862,7 @@ public static class SupplierBillCoordinator
             var lockedInv = await InventoryValuationService.EnsureAndLockItemTargetsAsync(
                 db, cmd.TenantId, cmd.LegalEntityId, expectedCurrency, itemUomPairs, cmd.NowUtc, ct, cmd.PostingDate);
 
+            await TaxVersionResolver.LockEntityAsync(db, cmd.LegalEntityId, ct);
             // Re-evaluate live 3-way match, DQ capacity, tax dates & DEC-P2P-013 stock coverage against locked rows.
             var draftInputs = billLines.Select(l => new BillLineDraftInput(
                 l.ReceiptAccrualLineId, l.BilledBaseQuantity, l.InvoiceUnitPriceBase, l.PpnTaxCodeId, l.WithholdingTaxCodeId, l.LineNotes)).ToList();
@@ -1214,6 +1215,9 @@ public static class SupplierBillCoordinator
                 db, "ap.payable_sequences", cmd.TenantId, cmd.LegalEntityId, cmd.PostingDate.Year, ct);
             var payableNumber = $"AP-{cmd.PostingDate.Year}-{paySeq.ToString("D5", CultureInfo.InvariantCulture)}";
 
+            for (var i = 0; i < billLines.Count; i++)
+                billLines[i].PinTaxVersions(eval.SourceInputs[i]);
+            await db.SaveChangesAsync(ct);
             bill.MarkPosted(journalId, idempKey, cmd.ActorUserId, cmd.NowUtc);
             var payable = PayableItem.Create(
                 Guid.NewGuid(),
@@ -1470,9 +1474,7 @@ public static class SupplierBillCoordinator
             .Concat(lines.Where(l => l.WithholdingTaxCodeId.HasValue).Select(l => l.WithholdingTaxCodeId!.Value))
             .Distinct()
             .ToList();
-        var taxCodesMap = await db.TaxCodes.AsNoTracking()
-            .Where(t => t.TenantId == tenantId && t.LegalEntityId == entityId && allTaxIds.Contains(t.TaxCodeId))
-            .ToDictionaryAsync(t => t.TaxCodeId, ct);
+        var taxCodesMap = await TaxVersionResolver.ResolveAsync(db, tenantId, entityId, allTaxIds, invoiceDate, ct);
 
         var hasNpwp = !string.IsNullOrWhiteSpace(partner.TaxRegistrationNpwp);
         var sourceInputs = new List<MatchLineSourceInput>(lines.Count);

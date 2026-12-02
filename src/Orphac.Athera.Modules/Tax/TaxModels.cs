@@ -123,6 +123,7 @@ public sealed class TaxCode
     public Guid? TaxAccountId { get; private set; }
     public DateOnly EffectiveFrom { get; private set; }
     public DateOnly? EffectiveTo { get; private set; }
+    public DateOnly? SupersededOn { get; private set; }
     public string ReviewStatus { get; private set; } = TaxReviewStatuses.UnreviewedConfigurable;
     public string? StatutoryReferenceNote { get; private set; }
     public string Status { get; private set; } = MasterStatuses.Active;
@@ -248,7 +249,8 @@ public sealed class TaxCode
     }
 
     public bool IsEffectiveOn(DateOnly date) =>
-        Status == MasterStatuses.Active && date >= EffectiveFrom && (EffectiveTo is null || date <= EffectiveTo.Value);
+        Status == MasterStatuses.Active && date >= EffectiveFrom && (EffectiveTo is null || date <= EffectiveTo.Value)
+        && (SupersededOn is null || date < SupersededOn.Value);
 }
 
 public sealed record TaxDeterminationEnvelope(

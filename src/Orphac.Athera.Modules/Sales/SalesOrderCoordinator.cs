@@ -853,11 +853,7 @@ public static class SalesOrderCoordinator
             .ToDictionaryAsync(u => u.UomId, ct);
 
         var taxCodeIds = inputs.Where(x => x.TaxCodeId.HasValue).Select(x => x.TaxCodeId!.Value).Distinct().ToList();
-        var taxCodes = taxCodeIds.Count == 0
-            ? new Dictionary<Guid, TaxCode>()
-            : await db.TaxCodes.AsNoTracking()
-                .Where(t => t.TenantId == tenantId && t.LegalEntityId == entityId && taxCodeIds.Contains(t.TaxCodeId))
-                .ToDictionaryAsync(t => t.TaxCodeId, ct);
+        var taxCodes = await TaxVersionResolver.ResolveAsync(db, tenantId, entityId, taxCodeIds, orderDate, ct);
 
         var lines = new List<SalesOrderLine>(inputs.Count);
         var usedKeys = new HashSet<string>(StringComparer.Ordinal);
@@ -1013,7 +1009,7 @@ public static class SalesOrderCoordinator
                 uomSnapshot.ConvertedBaseQuantity,
                 input.UnitPrice,
                 input.DiscountAmount,
-                input.TaxCodeId,
+                input.TaxCodeId is { } selectedTaxId ? taxCodes[selectedTaxId].TaxCodeId : null,
                 taxCodeSnap,
                 taxTreatmentSnap,
                 taxRateSnap,
