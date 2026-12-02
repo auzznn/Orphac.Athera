@@ -5,7 +5,7 @@ const canonical: BankCsvProfile = {
   delimiter: ",", dateFormat: "yyyy-MM-dd", decimalSeparator: ".",
   dateColumn: "ValueDate", directionColumn: "Direction", amountColumn: "Amount",
   referenceColumn: "BankReference", debitValue: "DEBIT", creditValue: "CREDIT",
-  counterpartyColumn: null, descriptionColumn: null,
+  counterpartyColumn: "Counterparty", descriptionColumn: "Description",
 };
 
 export function BankCsvProfileForm({ tenantId, entityId, bankAccountId, indonesian }: {

@@ -193,9 +193,22 @@ public sealed class S11SupplierSettlementAndBankReconciliationUnitTests
         var line = Assert.Single(profile.Parse(header + "REF-1;12,3456;25/11/2026;D"));
         Assert.Equal(12.3456m, line.Amount);
         Assert.Equal("DEBIT", line.Direction);
+        Assert.Equal("DEBIT REF-1", line.Description);
         Assert.Throws<ArgumentException>(() => profile.Parse(header + "REF-1;1.200,00;25/11/2026;D"));
         Assert.Throws<ArgumentException>(() => profile.Parse(header + "\"REF-1;12,34;25/11/2026;D"));
         Assert.Throws<ArgumentException>(() => profile.Parse(header.Replace("Direction", "Date")));
+    }
+
+    [Fact]
+    public void S40_SavedCanonicalCsvAllowsMissingOptionalColumnsAndSynthesizesOnlyMissingDescription()
+    {
+        var profile = new BankCsvProfile(",", "yyyy-MM-dd", ".", "ValueDate", "Direction", "Amount", "BankReference",
+            "DEBIT", "CREDIT", "Counterparty", "Description");
+        const string header = "ValueDate,Direction,Amount,BankReference";
+        const string row = "2026-11-25,DEBIT,1,REF-1";
+        Assert.Equal("DEBIT REF-1", Assert.Single(profile.Parse($"{header}\n{row}")).Description);
+        Assert.Equal("DEBIT REF-1", Assert.Single(profile.Parse($"{header},Description\n{row},")).Description);
+        Assert.Equal("Bank fee", Assert.Single(profile.Parse($"{header},Description\n{row},Bank fee")).Description);
     }
 
     [Fact]

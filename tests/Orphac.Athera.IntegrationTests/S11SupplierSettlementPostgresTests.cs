@@ -98,8 +98,10 @@ public sealed class S11SupplierSettlementPostgresTests
         Assert.Equal("interest; November", (await probe.BankStatementLines.SingleAsync(l => l.BankReference == "FIRST")).Description);
     }
 
-    [Fact]
-    public async Task S40_PG_OnlyApprovedOrderedMatchingRulesClassifyStatementLines()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task S40_PG_OnlyApprovedOrderedMatchingRulesClassifyStatementLines(bool explicitOptionalMapping)
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
@@ -121,13 +123,19 @@ public sealed class S11SupplierSettlementPostgresTests
         await TestAuthFlow.StepUpWithPasswordAsync(checker, world.Password);
         var path = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}/payments";
         var rulePath = $"{path}/bank-accounts/{world.JktBankAccountId:D}/matching-rules";
+        var profilePath = $"{path}/bank-accounts/{world.JktBankAccountId:D}/csv-profile";
+        var profile = new BankCsvProfile(",", "yyyy-MM-dd", ".", "ValueDate", "Direction", "Amount", "BankReference",
+            "DEBIT", "CREDIT", explicitOptionalMapping ? "Counterparty" : null, explicitOptionalMapping ? "Description" : null);
+        Assert.Equal(HttpStatusCode.OK, (await checker.PutAsJsonAsync(profilePath, new BankCsvProfileDto(profile))).StatusCode);
         var firstRule = new BankMatchingRule("DEBIT", "monthly fee", BankMatchingRule.Charge);
         var secondRule = new BankMatchingRule("DEBIT", "fee", BankMatchingRule.Payment);
         var import = new ImportBankStatementRequest(world.JktBankAccountId, "RULE-STMT", new DateOnly(2026, 11, 19),
-            100m, 90m, "Date,Direction,Amount,BankReference,Counterparty,Description\n2026-11-19,DEBIT,10,RULE-LINE,,MONTHLY FEE", null);
+            100m, 90m, "ValueDate,Direction,Amount,BankReference,Counterparty,Description\n2026-11-19,DEBIT,10,RULE-LINE,Example Bank,MONTHLY FEE", null);
         using var imported = await checker.PostAsJsonAsync($"{path}/bank-statements", import);
         Assert.True(imported.StatusCode == HttpStatusCode.Created, await imported.Content.ReadAsStringAsync());
         var line = await probe.BankStatementLines.SingleAsync(l => l.BankReference == "RULE-LINE");
+        Assert.Equal("Example Bank", line.CounterpartyName);
+        Assert.Equal("MONTHLY FEE", line.Description);
         var suggestion = $"{path}/bank-statement-lines/{line.BankStatementLineId:D}/matching-rule";
 
         async Task<BankMatchingRuleRevision> Propose(params BankMatchingRule[] rules)

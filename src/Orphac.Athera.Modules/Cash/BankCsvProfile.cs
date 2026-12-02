@@ -52,8 +52,16 @@ public sealed record BankCsvProfile(
             var direction = Find(DirectionColumn);
             var amount = Find(AmountColumn);
             var reference = Find(ReferenceColumn);
-            int? counterparty = string.IsNullOrWhiteSpace(CounterpartyColumn) ? null : Find(CounterpartyColumn);
-            int? description = string.IsNullOrWhiteSpace(DescriptionColumn) ? null : Find(DescriptionColumn);
+            var required = new[] { date, direction, amount, reference };
+            int? FindOptional(string? name, string canonical, string? other)
+            {
+                if (!string.IsNullOrWhiteSpace(name) && !string.Equals(name.Trim(), canonical, StringComparison.OrdinalIgnoreCase))
+                    return Find(name);
+                return columns.TryGetValue(canonical, out var index) && !required.Contains(index) &&
+                    !string.Equals(other?.Trim(), canonical, StringComparison.OrdinalIgnoreCase) ? index : null;
+            }
+            var counterparty = FindOptional(CounterpartyColumn, "Counterparty", DescriptionColumn);
+            var description = FindOptional(DescriptionColumn, "Description", CounterpartyColumn);
             var numberFormat = new NumberFormatInfo { NumberDecimalSeparator = DecimalSeparator };
             var lines = new List<BankStatementLineInput>();
             while (!parser.EndOfData)
