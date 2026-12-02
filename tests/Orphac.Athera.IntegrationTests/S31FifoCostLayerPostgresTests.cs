@@ -21,6 +21,7 @@ public sealed class S31FifoCostLayerPostgresTests
         var itemId = Guid.NewGuid();
         Guid approverId;
         Guid adjustmentId;
+        Guid poolId;
         Guid receiptId;
 
         await using (var db = fixture.CreateMigratorDbContext())
@@ -34,6 +35,9 @@ public sealed class S31FifoCostLayerPostgresTests
             await db.SaveChangesAsync();
             var layout = await InventoryAvailabilityService.EnsureDefaultWarehouseAndLocationsAsync(
                 db, world.TenantAId, world.EntityA1Id, now, CancellationToken.None);
+            var inventory = await InventoryValuationService.EnsureAndLockItemTargetsAsync(db, world.TenantAId,
+                world.EntityA1Id, "IDR", [(itemId, uomId)], now, CancellationToken.None);
+            poolId = inventory.PoolsByItem[itemId].ValuationPoolId;
             var location = layout.ResolveForStatus(StockStatuses.Unrestricted);
             var created = await InventoryOperationsService.CreateAdjustmentAsync(db, world.TenantAId, world.EntityA1Id,
                 InventoryAdjustmentKinds.BonusGoods, itemId, location.WarehouseId, location.LocationId, 2m, null, 0m,
@@ -49,10 +53,20 @@ public sealed class S31FifoCostLayerPostgresTests
             await using var transaction = await db.Database.BeginTransactionAsync();
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT set_config('app.tenant_id', {world.TenantAId.ToString()}, true)");
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT set_config('app.actor_user_id', {approverId.ToString()}, true)");
-            var inventory = await InventoryValuationService.EnsureAndLockItemTargetsAsync(db, world.TenantAId,
-                world.EntityA1Id, "IDR", [(itemId, uomId)], now, CancellationToken.None);
-            var book = await FifoLayerBook.LoadAsync(db, world.TenantAId, world.EntityA1Id,
-                inventory.PoolsByItem[itemId].ValuationPoolId, CancellationToken.None);
+            var book = await FifoLayerBook.LoadAsync(db, world.TenantAId, world.EntityA1Id, poolId, CancellationToken.None);
+            await using (var competingDb = new AtheraDbContext(runtimeOptions))
+            {
+                await using var competingTransaction = await competingDb.Database.BeginTransactionAsync();
+                await competingDb.Database.ExecuteSqlInterpolatedAsync($"SELECT set_config('app.tenant_id', {world.TenantAId.ToString()}, true)");
+                var lockError = await Assert.ThrowsAsync<PostgresException>(() => competingDb.Database.ExecuteSqlInterpolatedAsync($"""
+                    SELECT valuation_pool_id FROM inventory.valuation_pools
+                    WHERE tenant_id = {world.TenantAId} AND legal_entity_id = {world.EntityA1Id} AND valuation_pool_id = {poolId}
+                    FOR UPDATE NOWAIT
+                    """));
+                Assert.Equal(PostgresErrorCodes.LockNotAvailable, lockError.SqlState);
+                await competingTransaction.RollbackAsync();
+            }
+
             var posted = await InventoryOperationsService.ApproveAdjustmentAsync(db, world.TenantAId, world.EntityA1Id,
                 adjustmentId, approverId, now, CancellationToken.None);
             Assert.Null(posted.Error);

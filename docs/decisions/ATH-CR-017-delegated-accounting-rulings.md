@@ -86,7 +86,7 @@ Effect: CR-015 no longer blocks engineering. Real business data stays blocked un
 
 Opening GRNI must identify a historical unvalued receipt line linked to the approved PO and revision. Record the supplier delivery note and quantity against that PO before submitting the opening. An independent opening approver values the remaining quantity at the documented PO cost at cutover. A mismatch in supplier, item, quantity, value or receipt evidence blocks approval. The resulting receipt accrual is the source for ordinary three-way matching. Exclude these quantities and values from the paid inventory opening. Owner acceptance remains pending.
 
-## 7. Stage 4 clarification — 2026-12-02
+## 8. Stage 4 clarification — 2026-12-02
 
 Delegated accounting ruling under the Product Owner's acting CFO authorization. Product Owner acceptance remains pending.
 
