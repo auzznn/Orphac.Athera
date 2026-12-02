@@ -380,6 +380,14 @@ describe("S04 Finance & GL UI", () => {
     closeFiscalYearMock.mockReset();
   });
 
+  it("denies the Finance page to an entity member without a finance grant", async () => {
+    currentPermissions = ["workspace.view"];
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Izin Entitas Tidak Mencukupi|Insufficient Entity Permission/);
+    expect(fetchAccountsMock).not.toHaveBeenCalled();
+    expect(fetchJournalsMock).not.toHaveBeenCalled();
+  });
+
   it("opens consolidation review for a period approver without loading finance registers", async () => {
     currentPermissions = ["workspace.view", "finance.period.approve"];
     fetchAccountsMock.mockRejectedValueOnce({ status: 403 });

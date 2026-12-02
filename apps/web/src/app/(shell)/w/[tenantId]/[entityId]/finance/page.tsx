@@ -321,6 +321,8 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
     fetchEntityWorkspaceDetail(tenantId, entityId).then((entityRes) => {
       const permissions = entityRes.effectivePermissions;
       const canLoadFinanceData = canLoadFinanceDataForPermissions(permissions);
+      if (!canLoadFinanceData && !permissions.includes("finance.journal.approve") && !permissions.includes("finance.period.approve"))
+        throw { status: 403, errorCode: "finance_access_denied", title: "", detail: "" } satisfies ApiProblemError;
       return Promise.all([
         entityRes,
         canLoadFinanceData ? fetchGlAccounts(tenantId, entityId) : { items: [] },
