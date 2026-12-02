@@ -88,6 +88,10 @@ public static class TaxRegister
             let taxBase = version.NominalRatePercent == 0m ? i.SubtotalAmount : db.CustomerInvoiceLines
                 .Where(l => l.TenantId == i.TenantId && l.LegalEntityId == i.LegalEntityId && l.InvoiceId == i.InvoiceId)
                 .Sum(l => Math.Round(l.LineSubtotalAmount * version.TaxableBaseRatioNumerator / version.TaxableBaseRatioDenominator, 2))
+            let requiresEvidence = i.RequiresTaxEvidenceSnapshot || (i.DocumentType == InvoiceDocumentTypes.CreditNote
+                && db.CustomerInvoices.Any(original => original.TenantId == i.TenantId
+                    && original.LegalEntityId == i.LegalEntityId && original.InvoiceId == i.OriginalInvoiceId
+                    && original.TaxAmount > 0m))
             select new TaxRegisterRow
             {
                 RowId = i.InvoiceId, Register = PpnOutput, TaxDate = i.InvoiceDate, SourceType = i.DocumentType,
@@ -96,7 +100,7 @@ public static class TaxRegister
                 Treatment = i.TaxTreatmentClassSnapshot, Currency = i.CurrencyCode,
                 BaseAmount = i.DocumentType == InvoiceDocumentTypes.CreditNote ? -taxBase : taxBase,
                 TaxAmount = i.DocumentType == InvoiceDocumentTypes.CreditNote ? -i.TaxAmount : i.TaxAmount,
-                EvidenceStatus = !i.RequiresTaxEvidenceSnapshot && (i.DocumentType != InvoiceDocumentTypes.CreditNote || i.TaxAmount == 0m) ? NotRequired
+                EvidenceStatus = !requiresEvidence ? NotRequired
                     : i.TaxEvidenceReference == null || i.TaxEvidenceReference == "" ? RequiredMissing : Supplied,
                 EvidenceDocumentType = i.TaxEvidenceDocumentTypeSnapshot, EvidenceReference = i.TaxEvidenceReference
             };

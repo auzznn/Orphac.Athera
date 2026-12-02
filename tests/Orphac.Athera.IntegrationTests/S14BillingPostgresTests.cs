@@ -896,7 +896,39 @@ public sealed class S14BillingPostgresTests
         return client;
     }
 
-    private static async Task<S14SeedWorld> SeedS14WorldAsync(PostgresTestDatabaseFixture fx, bool foreignCurrency = false)
+    [Fact]
+    public async Task S38_PG_ZeroTaxCustomerCreditReportsRequiredEvidenceAsSupplied()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedS14WorldAsync(fx, requiresOutputEvidence: false, unitPrice: 3m);
+        using var factory = fx.CreateApiFactory();
+        using var client = await SignInAndGetCsrfAsync(factory, world.FinanceControllerEmail, world.Password);
+        var root = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}";
+        var date = new DateOnly(2026, 11, 19);
+        using var draft = await client.PostAsJsonAsync($"{root}/billing/invoices", new CreateCustomerInvoiceRequest(
+            world.ApprovedSoId, world.PpnOut11Id, date, date.AddDays(30), null, "s38-credit-evidence-invoice", null,
+            [new CreateCustomerInvoiceLineRequest(world.DispatchedShipmentLineId, 4m)]));
+        Assert.True(draft.IsSuccessStatusCode, await draft.Content.ReadAsStringAsync());
+        var inv = (await draft.Content.ReadFromJsonAsync<CustomerInvoiceDto>(JsonOptions))!;
+        Assert.True(inv.TaxAmount > 0m);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"{root}/billing/invoices/{inv.InvoiceId}/post", new PostCustomerInvoiceRequest(null))).StatusCode);
+        var request = new CreateCreditNoteRequest(inv.InvoiceId, date, null, "s38-credit-evidence", null,
+            [new CreateCreditNoteLineRequest(inv.Lines[0].InvoiceLineId, 0.01m)]);
+        using var blocked = await client.PostAsJsonAsync($"{root}/billing/credit-notes", request);
+        Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode);
+        Assert.Contains("billing_credit_tax_evidence_required", await blocked.Content.ReadAsStringAsync());
+        using var issued = await client.PostAsJsonAsync($"{root}/billing/credit-notes", request with { TaxEvidenceReference = "NR-S38" });
+        Assert.True(issued.IsSuccessStatusCode, await issued.Content.ReadAsStringAsync());
+        var credit = (await issued.Content.ReadFromJsonAsync<CustomerInvoiceDto>(JsonOptions))!;
+        Assert.Equal(0m, credit.TaxAmount);
+        var page = (await client.GetFromJsonAsync<TaxRegisterPage>(
+            $"{root}/finance/tax-registers/EVIDENCE?From=2026-11-19&To=2026-11-19&EvidenceStatus=SUPPLIED", JsonOptions))!;
+        Assert.Equal("NR-S38", Assert.Single(page.Items, r => r.SourceId == credit.InvoiceId).EvidenceReference);
+    }
+
+    private static async Task<S14SeedWorld> SeedS14WorldAsync(PostgresTestDatabaseFixture fx, bool foreignCurrency = false,
+        bool requiresOutputEvidence = true, decimal unitPrice = 150_000m, int outputBaseDenominator = 1)
     {
         const string pw = "Pass!word1234";
         var (salesId, salesEmail, _) = await fx.CreateTestUserAsync("sales.a1.s14@test.local", "Nadia Sales", pw);
@@ -1007,7 +1039,7 @@ public sealed class S14BillingPostgresTests
         var ppnOut11 = TaxCode.Create(
             Guid.NewGuid(), tenantAId, entityA1Id, "PPN-OUT-11", "PPN Keluaran 11%",
             TaxFamilies.Ppn, TaxDirections.Output, TaxTreatmentClasses.StandardTaxable,
-            11m, 1, 1, true, false, ppnOutAcct.AccountId, new DateOnly(2025, 1, 1), null,
+            11m, 1, outputBaseDenominator, requiresOutputEvidence, false, ppnOutAcct.AccountId, new DateOnly(2025, 1, 1), null,
             TaxReviewStatuses.UnreviewedConfigurable, "OD-07", now);
         var ppnOutExempt = TaxCode.Create(
             Guid.NewGuid(), tenantAId, entityA1Id, "PPN-OUT-EXEMPT", "PPN Dibebaskan 0%",
@@ -1049,7 +1081,7 @@ public sealed class S14BillingPostgresTests
                     tenantAId, entityA1Id, "IDR", foreignCurrency ? "USD" : "IDR", cust.PartnerId,
                     new DateOnly(2026, 11, 18), new DateOnly(2026, 11, 25),
                     "Gudang Bekasi Timur", 30, "PO-CUST-S14", false, null,
-                    [new SoLineInput("SO-L001", itemValve.ItemId, pcs.UomId, 10m, 150_000m, 0m, ppnOut11.TaxCodeId, null, null)],
+                    [new SoLineInput("SO-L001", itemValve.ItemId, pcs.UomId, 10m, unitPrice, 0m, ppnOut11.TaxCodeId, null, null)],
                     salesId, now),
                 CancellationToken.None);
             Assert.True(draft.Succeeded);

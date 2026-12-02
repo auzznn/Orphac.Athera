@@ -805,7 +805,8 @@ public static class BillingAndReceivablesCoordinator
             return BillingOutcome<InvoicePostingResult>.Fail(409, periodBlock, "Tax period blocks credit note", TaxPeriod.BlockDetail(periodBlock));
 
         var evidenceRef = GuardValidation.NormalizeOptional(cmd.TaxEvidenceReference, 120, nameof(cmd.TaxEvidenceReference));
-        if ((originalInvoice.TaxAmount > 0m || BillingTaxCalculator.RequiresEvidence(taxCode)) && string.IsNullOrWhiteSpace(evidenceRef))
+        var requiresCreditEvidence = originalInvoice.TaxAmount > 0m || BillingTaxCalculator.RequiresEvidence(taxCode);
+        if (requiresCreditEvidence && string.IsNullOrWhiteSpace(evidenceRef))
         {
             return BillingOutcome<InvoicePostingResult>.Fail(
                 409, "billing_credit_tax_evidence_required", "Nota Retur / tax evidence required (OD-07)",
@@ -985,7 +986,7 @@ public static class BillingAndReceivablesCoordinator
             taxCode.Code,
             taxCode.TreatmentClass,
             originalInvoice.TaxRatePercentSnapshot,
-            originalInvoice.RequiresTaxEvidenceSnapshot,
+            requiresCreditEvidence,
             evidenceRef,
             $"Nota Kredit atas {originalInvoice.InvoiceNumber} · Ref {evidenceRef ?? "-"}",
             idempKey,
