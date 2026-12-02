@@ -347,7 +347,19 @@ public static class BillingEndpoints
                 if (invoice is null) return EndpointSupport.NotFound(http, "billing_invoice_not_found", "Customer invoice not found.");
                 var lines = await db.CustomerInvoiceLines.AsNoTracking().Where(l => l.TenantId == tenantId
                     && l.LegalEntityId == entityId && l.InvoiceId == invoiceId).OrderBy(l => l.LineNumber).ToListAsync(inner);
-                return Results.Ok(MapInvoiceDto(invoice, lines));
+                var credited = invoice.DocumentType != InvoiceDocumentTypes.Invoice
+                    ? null
+                    : await (from credit in db.CustomerInvoices.AsNoTracking()
+                        join line in db.CustomerInvoiceLines.AsNoTracking()
+                            on new { credit.TenantId, credit.LegalEntityId, credit.InvoiceId }
+                            equals new { line.TenantId, line.LegalEntityId, line.InvoiceId }
+                        where credit.TenantId == tenantId && credit.LegalEntityId == entityId
+                            && credit.OriginalInvoiceId == invoiceId && credit.DocumentType == InvoiceDocumentTypes.CreditNote
+                            && credit.Status == CustomerInvoiceStatuses.Posted && line.OriginalInvoiceLineId != null
+                        group line by line.OriginalInvoiceLineId!.Value into g
+                        select new { Id = g.Key, Quantity = g.Sum(l => l.BilledBaseQuantity) })
+                        .ToDictionaryAsync(row => row.Id, row => row.Quantity, inner);
+                return Results.Ok(MapInvoiceDto(invoice, lines, credited));
             }, ct);
             return result.IsAllowed ? result.Value! : EndpointSupport.MapScopeDenial(http, result.DenialReason, result.ErrorCode);
         }).WithName("GetCustomerInvoice").Produces<CustomerInvoiceDto>().ProducesProblem(403).ProducesProblem(404);
@@ -699,7 +711,8 @@ public static class BillingEndpoints
         .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
     }
 
-    private static CustomerInvoiceDto MapInvoiceDto(CustomerInvoice inv, IReadOnlyList<CustomerInvoiceLine> lines) =>
+    private static CustomerInvoiceDto MapInvoiceDto(CustomerInvoice inv, IReadOnlyList<CustomerInvoiceLine> lines,
+        IReadOnlyDictionary<Guid, decimal>? credited = null) =>
         new(
             inv.InvoiceId,
             inv.InvoiceNumber,
@@ -746,8 +759,10 @@ public static class BillingEndpoints
                 l.ItemNameSnapshot,
                 l.BaseUomCodeSnapshot,
                 l.BilledBaseQuantity,
-                0m,
-                inv.DocumentType == InvoiceDocumentTypes.Invoice ? l.BilledBaseQuantity : 0m,
+                credited?.GetValueOrDefault(l.InvoiceLineId) ?? 0m,
+                inv.DocumentType == InvoiceDocumentTypes.Invoice
+                    ? Math.Max(0m, l.BilledBaseQuantity - (credited?.GetValueOrDefault(l.InvoiceLineId) ?? 0m))
+                    : 0m,
                 l.UnitPrice,
                 l.LineSubtotalAmount,
                 l.TaxCodeSnapshot,

@@ -669,6 +669,11 @@ public sealed class S14BillingPostgresTests
         Assert.Equal(166_500m, cnDto.GrandTotalAmount);
         Assert.NotNull(cnDto.GlJournalNumber);
 
+        var detail = (await financeClient.GetFromJsonAsync<CustomerInvoiceDto>($"{baseUrl}/invoices/{inv.InvoiceId}", JsonOptions))!;
+        var creditedLine = Assert.Single(detail.Lines);
+        Assert.Equal(1m, creditedLine.AlreadyCreditedBaseQuantity);
+        Assert.Equal(3m, creditedLine.RemainingCreditableBaseQuantity);
+
         var register = baseUrl.Replace("/billing", "/finance/tax-registers/PPN_OUTPUT", StringComparison.Ordinal);
         const string dates = "From=2026-11-19&To=2026-11-19";
         var firstPage = (await financeClient.GetFromJsonAsync<TaxRegisterPage>($"{register}?{dates}&pageSize=1", JsonOptions))!;
