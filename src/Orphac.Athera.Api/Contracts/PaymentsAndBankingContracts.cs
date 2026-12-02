@@ -219,7 +219,8 @@ public sealed record BankPaymentMatchDto(
     string? ReversalGlJournalNumber,
     string? ReversalReason,
     string? MatchedByEmail,
-    DateTimeOffset MatchedAtUtc);
+    DateTimeOffset MatchedAtUtc,
+    bool StatementFrozen = false);
 
 public sealed record ClearingReconciliationProofDto(
     decimal GlOutboundClearingCreditNetBalance,
@@ -244,7 +245,9 @@ public sealed record PaymentsOverviewResponse(
     IReadOnlyList<BankStatementLineDto> StatementLines,
     IReadOnlyList<BankPaymentMatchDto> Matches,
     ClearingReconciliationProofDto ClearingProof,
-    DateTimeOffset ServerTimestampUtc);
+    DateTimeOffset ServerTimestampUtc,
+    bool HasMoreStatements,
+    bool HasMoreStatementLines);
 
 public sealed record SupplierPaymentDetailResponse(
     SupplierPaymentSummaryDto Payment,

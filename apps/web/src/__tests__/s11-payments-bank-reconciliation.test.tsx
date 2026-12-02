@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import PaymentsPage from "@/app/(shell)/w/[tenantId]/[entityId]/payments/page";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
@@ -216,6 +216,8 @@ const overviewFixture: PaymentsOverviewResponse = {
     glMainOperatingBankNetBalance: 0,
   },
   serverTimestampUtc: "2026-11-15T04:00:00Z",
+  hasMoreStatements: false,
+  hasMoreStatementLines: false,
 };
 
 const pendingDetailFixture: SupplierPaymentDetailResponse = {
@@ -370,6 +372,42 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
     expect(screen.queryByRole("button", { name: "Rekonsiliasi dan bekukan" })).not.toBeInTheDocument();
   });
 
+  it("pages statements and lines independently and keeps the selected pages on refresh", async () => {
+    activePermissions.push("finance.period.approve", "finance.journal.post");
+    const olderStatement = { ...overviewFixture.bankStatements[0], bankStatementId: "old-stmt", statementNumber: "OSTMT" };
+    const olderLine = { ...overviewFixture.statementLines[0], bankStatementId: "old-stmt", bankStatementLineId: "old-line",
+      statementNumber: "OSTMT", bankReference: "OLINE" };
+    overviewMock.mockImplementation(async (_tenant, _entity, { statementPage, linePage }) => ({
+      ...overviewFixture,
+      bankStatements: statementPage ? [olderStatement] : overviewFixture.bankStatements,
+      statementLines: linePage ? [olderLine] : overviewFixture.statementLines,
+      hasMoreStatements: statementPage === 0,
+      hasMoreStatementLines: linePage === 0,
+    }));
+    closeStatementMock.mockResolvedValue({});
+    render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: /rekonsiliasi/i }));
+    const statementNav = screen.getByRole("navigation", { name: "Halaman rekening koran" });
+    fireEvent.click(within(statementNav).getByRole("button", { name: "Berikutnya" }));
+    expect(await within(statementNav).findByText("Halaman 2")).toBeVisible();
+    expect(screen.getByText(/OSTMT/)).toBeVisible();
+    expect(screen.getByText(/TRF-BCA-20261115-01/)).toBeVisible();
+    const lineNav = screen.getByRole("navigation", { name: "Halaman baris rekening koran" });
+    fireEvent.click(within(lineNav).getByRole("button", { name: "Berikutnya" }));
+    expect(await screen.findByText(/OLINE/)).toBeVisible();
+    expect(within(lineNav).getByRole("button", { name: "Berikutnya" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Alasan rekonsiliasi"), { target: { value: "Reviewed older statement" } });
+    fireEvent.click(screen.getByRole("button", { name: "Rekonsiliasi dan bekukan" }));
+    await waitFor(() => {
+      expect(closeStatementMock).toHaveBeenCalledWith(TENANT_ID, ENTITY_ID, "old-stmt", "Reviewed older statement");
+      expect(overviewMock).toHaveBeenLastCalledWith(TENANT_ID, ENTITY_ID, { statementPage: 1, linePage: 1 });
+    });
+    await waitFor(() => expect(within(lineNav).getByRole("button", { name: "Sebelumnya" })).toBeEnabled());
+    fireEvent.click(within(lineNav).getByRole("button", { name: "Sebelumnya" }));
+    expect(await screen.findByText(/TRF-BCA-20261115-01/)).toBeVisible();
+    expect(within(statementNav).getByText("Halaman 2")).toBeVisible();
+  });
+
   it("renders clearing KPIs with 1120 reconciled proof and enforces OD-02 self-release SoD notice", async () => {
     render(
       <LocaleProvider>
@@ -443,6 +481,7 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
       reversalReason: null,
       matchedByEmail: "budi.santoso@demo.athera.local",
       matchedAtUtc: "2026-11-15T05:00:00Z",
+      statementFrozen: false,
     };
     reconcileMock.mockResolvedValueOnce(matchResponse);
 

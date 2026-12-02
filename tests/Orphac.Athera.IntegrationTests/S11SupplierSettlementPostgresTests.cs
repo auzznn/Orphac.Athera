@@ -219,7 +219,39 @@ public sealed class S11SupplierSettlementPostgresTests
         Assert.Equal(HttpStatusCode.Conflict, premature.StatusCode);
         Assert.Contains("bank_statement_lines_unresolved", await premature.Content.ReadAsStringAsync());
         var lines = await db.BankStatementLines.AsNoTracking().ToListAsync();
-        foreach (var line in lines)
+        for (var i = 1; i <= 51; i++)
+        {
+            var newerDate = date.AddDays(i);
+            var reference = $"S40-NEWER-{i}";
+            var newer = BankStatement.RecordImport(Guid.NewGuid(), world.TenantAId, world.EntityA1Id,
+                reference, bank, reference, newerDate, 15m + 3m * (i - 1), 15m + 3m * i, 0m, 3m, 3,
+                "MANUAL_STAGE", reference, world.ControllerId, now);
+            db.BankStatements.Add(newer);
+            for (var j = 1; j <= 3; j++)
+                db.BankStatementLines.Add(BankStatementLine.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id,
+                    newer.BankStatementId, bank.BankAccountId, j, newerDate, "CREDIT", 1m, $"{reference}-{j}", null, "Interest", now));
+            await db.SaveChangesAsync();
+        }
+        var recent = (await checker.GetFromJsonAsync<PaymentsOverviewResponse>($"{path}/overview", JsonOptions))!;
+        Assert.True(recent.HasMoreStatements);
+        Assert.True(recent.HasMoreStatementLines);
+        Assert.Equal(50, recent.BankStatements.Count);
+        Assert.Equal(150, recent.StatementLines.Count);
+        Assert.DoesNotContain(recent.BankStatements, s => s.BankStatementId == statement.BankStatementId);
+        Assert.DoesNotContain(recent.StatementLines, l => l.BankStatementId == statement.BankStatementId);
+        var olderPath = $"{path}/overview?statementPage=1&linePage=1";
+        var older = (await checker.GetFromJsonAsync<PaymentsOverviewResponse>(olderPath, JsonOptions))!;
+        Assert.False(older.HasMoreStatements);
+        Assert.False(older.HasMoreStatementLines);
+        Assert.Equal(statement.BankStatementId, older.BankStatements.Last().BankStatementId);
+        Assert.Equal(lines.Select(l => l.BankStatementLineId).Order(), older.StatementLines
+            .Where(l => l.BankStatementId == statement.BankStatementId).Select(l => l.BankStatementLineId).Order());
+        var otherEntity = (await checker.GetFromJsonAsync<PaymentsOverviewResponse>(
+            olderPath.Replace(world.EntityA1Id.ToString("D"), world.EntityA2Id.ToString("D")), JsonOptions))!;
+        Assert.Empty(otherEntity.BankStatements);
+        Assert.Empty(otherEntity.StatementLines);
+        Assert.Equal(HttpStatusCode.BadRequest, (await checker.GetAsync($"{path}/overview?linePage=-1")).StatusCode);
+        foreach (var line in older.StatementLines.Where(l => l.BankStatementId == statement.BankStatementId))
         {
             var charge = line.Direction == BankStatementLineDirections.Debit;
             var entryPath = $"{path}/bank-statement-lines/{line.BankStatementLineId:D}/entries";
@@ -251,6 +283,8 @@ public sealed class S11SupplierSettlementPostgresTests
         using var finalized = await checker.PostAsJsonAsync(closePath, closeRequest);
         Assert.True(finalized.IsSuccessStatusCode, await finalized.Content.ReadAsStringAsync());
         Assert.Equal("15.0000", (await finalized.Content.ReadFromJsonAsync<BankStatementCloseDto>(JsonOptions))!.LedgerBalance);
+        var refreshed = (await checker.GetFromJsonAsync<PaymentsOverviewResponse>(olderPath, JsonOptions))!;
+        Assert.NotNull(refreshed.BankStatements.Last().Reconciliation);
         using var replay = await checker.PostAsJsonAsync(closePath, closeRequest);
         Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
         Assert.Equal(1, await db.AuditEvents.CountAsync(a => a.EventType == "CASH_BANK_STATEMENT_RECONCILED"));

@@ -94,6 +94,8 @@ internal static partial class PaymentsAndBankingEndpoints
         app.MapGet("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/payments/overview", async (
             Guid tenantId,
             Guid entityId,
+            int? statementPage,
+            int? linePage,
             UserManager<ApplicationUser> userManager,
             TenantScopeExecutor scopeExecutor,
             AtheraDbContext db,
@@ -110,7 +112,12 @@ internal static partial class PaymentsAndBankingEndpoints
                 httpContext,
                 async (_, _, innerCt) =>
                 {
-                    var overview = await BuildOverviewAsync(db, tenantId, entityId, innerCt);
+                    var statements = statementPage ?? 0;
+                    var lines = linePage ?? 0;
+                    if (statements < 0 || statements > int.MaxValue / StatementPageSize ||
+                        lines < 0 || lines > int.MaxValue / StatementLinePageSize)
+                        return EndpointSupport.BadRequest(httpContext, "invalid_bank_page", "The bank statement or line page is out of range.");
+                    var overview = await BuildOverviewAsync(db, tenantId, entityId, innerCt, statements, lines);
                     return Results.Ok(overview);
                 },
                 ct);
@@ -118,6 +125,7 @@ internal static partial class PaymentsAndBankingEndpoints
         .RequireAuthorization()
         .WithName("GetPaymentsOverview")
         .Produces<PaymentsOverviewResponse>(StatusCodes.Status200OK)
+        .ProducesProblem(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound);
@@ -742,11 +750,16 @@ internal static partial class PaymentsAndBankingEndpoints
         return app;
     }
 
+    private const int StatementPageSize = 50;
+    private const int StatementLinePageSize = 150;
+
     private static async Task<PaymentsOverviewResponse> BuildOverviewAsync(
         AtheraDbContext db,
         Guid tenantId,
         Guid entityId,
-        CancellationToken ct)
+        CancellationToken ct,
+        int statementPage = 0,
+        int linePage = 0)
     {
         var accountsRaw = await db.GlAccounts.AsNoTracking()
             .Where(a => a.TenantId == tenantId && a.LegalEntityId == entityId && a.Status == MasterStatuses.Active && a.AllowPosting)
@@ -805,15 +818,24 @@ internal static partial class PaymentsAndBankingEndpoints
             .Where(s => s.TenantId == tenantId && s.LegalEntityId == entityId)
             .OrderByDescending(s => s.StatementDate)
             .ThenByDescending(s => s.ImportedAtUtc)
-            .Take(50)
+            .ThenBy(s => s.BankStatementId)
+            .Skip(statementPage * StatementPageSize)
+            .Take(StatementPageSize + 1)
             .ToListAsync(ct);
 
         var statementLinesRaw = await db.BankStatementLines.AsNoTracking()
             .Where(l => l.TenantId == tenantId && l.LegalEntityId == entityId)
             .OrderByDescending(l => l.ValueDate)
             .ThenBy(l => l.LineNumber)
-            .Take(150)
+            .ThenBy(l => l.BankStatementLineId)
+            .Skip(linePage * StatementLinePageSize)
+            .Take(StatementLinePageSize + 1)
             .ToListAsync(ct);
+
+        var hasMoreStatements = statementsRaw.Count > StatementPageSize;
+        if (hasMoreStatements) statementsRaw.RemoveAt(StatementPageSize);
+        var hasMoreStatementLines = statementLinesRaw.Count > StatementLinePageSize;
+        if (hasMoreStatementLines) statementLinesRaw.RemoveAt(StatementLinePageSize);
 
         var matchesRaw = await db.BankPaymentMatches.AsNoTracking()
             .Where(m => m.TenantId == tenantId && m.LegalEntityId == entityId)
@@ -874,10 +896,28 @@ internal static partial class PaymentsAndBankingEndpoints
         var paymentDtos = paymentsRaw.Select(p => ToPaymentSummaryDto(p, jrnNums, emails)).ToList();
         var bankCodeMap = bankAccountsRaw.ToDictionary(b => b.BankAccountId, b => b.AccountCode);
         var stmtNumMap = statementsRaw.ToDictionary(s => s.BankStatementId, s => s.StatementNumber);
+        var otherStatementIds = statementLinesRaw.Select(l => l.BankStatementId)
+            .Concat(matchesRaw.Select(m => m.BankStatementId))
+            .Except(stmtNumMap.Keys).ToList();
+        if (otherStatementIds.Count > 0)
+        {
+            var otherStatements = await db.BankStatements.AsNoTracking()
+                .Where(s => s.TenantId == tenantId && s.LegalEntityId == entityId && otherStatementIds.Contains(s.BankStatementId))
+                .Select(s => new { s.BankStatementId, s.StatementNumber }).ToListAsync(ct);
+            foreach (var s in otherStatements) stmtNumMap.Add(s.BankStatementId, s.StatementNumber);
+        }
         var stmtLineRefMap = statementLinesRaw.ToDictionary(l => l.BankStatementLineId, l => l.BankReference);
+        var otherLineIds = matchesRaw.Select(m => m.BankStatementLineId).Except(stmtLineRefMap.Keys).ToList();
+        if (otherLineIds.Count > 0)
+        {
+            var otherLines = await db.BankStatementLines.AsNoTracking()
+                .Where(l => l.TenantId == tenantId && l.LegalEntityId == entityId && otherLineIds.Contains(l.BankStatementLineId))
+                .Select(l => new { l.BankStatementLineId, l.BankReference }).ToListAsync(ct);
+            foreach (var l in otherLines) stmtLineRefMap.Add(l.BankStatementLineId, l.BankReference);
+        }
         var payNumMap = paymentsRaw.ToDictionary(p => p.SupplierPaymentId, p => p.PaymentNumber ?? p.DraftCode);
 
-        var statementIds = statementsRaw.Select(s => s.BankStatementId).ToList();
+        var statementIds = statementsRaw.Select(s => s.BankStatementId).Union(matchesRaw.Select(m => m.BankStatementId)).ToList();
         var closes = await db.BankStatementCloses.AsNoTracking()
             .Where(s => s.TenantId == tenantId && s.LegalEntityId == entityId && statementIds.Contains(s.BankStatementId))
             .ToDictionaryAsync(s => s.BankStatementId, ct);
@@ -921,7 +961,8 @@ internal static partial class PaymentsAndBankingEndpoints
             m.ReversalGlJournalId is { } rj ? jrnNums.GetValueOrDefault(rj) : null,
             m.ReversalReason,
             emails.GetValueOrDefault(m.MatchedByUserId),
-            m.MatchedAtUtc)).ToList();
+            m.MatchedAtUtc,
+            closes.ContainsKey(m.BankStatementId))).ToList();
 
         var clearingGlAccountIds = accountsRaw
             .Where(a => a.AccountCategory == GlAccountCategories.BankOutboundClearing)
@@ -977,7 +1018,9 @@ internal static partial class PaymentsAndBankingEndpoints
                 discrepancy,
                 discrepancy == 0m,
                 decimal.Round(glCashNet, 4, MidpointRounding.AwayFromZero)),
-            DateTimeOffset.UtcNow);
+            DateTimeOffset.UtcNow,
+            hasMoreStatements,
+            hasMoreStatementLines);
     }
 
     private static async Task<SupplierPaymentDetailResponse?> BuildPaymentDetailAsync(
@@ -1017,6 +1060,11 @@ internal static partial class PaymentsAndBankingEndpoints
             : await db.BankStatements.AsNoTracking()
                 .Where(s => s.TenantId == tenantId && s.LegalEntityId == entityId && stmtIds.Contains(s.BankStatementId))
                 .ToDictionaryAsync(s => s.BankStatementId, s => s.StatementNumber, ct);
+        var frozenStatements = stmtIds.Count == 0
+            ? []
+            : await db.BankStatementCloses.AsNoTracking()
+                .Where(s => s.TenantId == tenantId && s.LegalEntityId == entityId && stmtIds.Contains(s.BankStatementId))
+                .Select(s => s.BankStatementId).ToListAsync(ct);
         var lineRefs = lineIds.Count == 0
             ? new Dictionary<Guid, string>()
             : await db.BankStatementLines.AsNoTracking()
@@ -1093,7 +1141,8 @@ internal static partial class PaymentsAndBankingEndpoints
                 m.ReversalGlJournalId is { } rj ? jrnNums.GetValueOrDefault(rj) : null,
                 m.ReversalReason,
                 emails.GetValueOrDefault(m.MatchedByUserId),
-                m.MatchedAtUtc)).ToList(),
+                m.MatchedAtUtc,
+                frozenStatements.Contains(m.BankStatementId))).ToList(),
             idempotentReplay);
     }
 

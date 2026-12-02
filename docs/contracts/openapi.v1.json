@@ -11722,6 +11722,30 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "statementPage",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "linePage",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
           }
         ],
         "responses": {
@@ -11731,6 +11755,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PaymentsOverviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -25719,6 +25753,10 @@
           "matchedAtUtc": {
             "type": "string",
             "format": "date-time"
+          },
+          "statementFrozen": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -41223,7 +41261,9 @@
           "statementLines",
           "matches",
           "clearingProof",
-          "serverTimestampUtc"
+          "serverTimestampUtc",
+          "hasMoreStatements",
+          "hasMoreStatementLines"
         ],
         "type": "object",
         "properties": {
@@ -41278,6 +41318,12 @@
           "serverTimestampUtc": {
             "type": "string",
             "format": "date-time"
+          },
+          "hasMoreStatements": {
+            "type": "boolean"
+          },
+          "hasMoreStatementLines": {
+            "type": "boolean"
           }
         }
       },

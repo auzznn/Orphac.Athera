@@ -5092,6 +5092,8 @@ export interface components {
             matchedByEmail: null | string;
             /** Format: date-time */
             matchedAtUtc: string;
+            /** @default false */
+            statementFrozen: boolean;
         };
         BankStatementCloseDto: {
             /** Format: uuid */
@@ -9170,6 +9172,8 @@ export interface components {
             clearingProof: components["schemas"]["ClearingReconciliationProofDto"];
             /** Format: date-time */
             serverTimestampUtc: string;
+            hasMoreStatements: boolean;
+            hasMoreStatementLines: boolean;
         };
         PeriodCloseReviewDto: {
             /** Format: uuid */
@@ -20532,7 +20536,10 @@ export interface operations {
     };
     GetPaymentsOverview: {
         parameters: {
-            query?: never;
+            query?: {
+                statementPage?: number | string;
+                linePage?: number | string;
+            };
             header?: never;
             path: {
                 tenantId: string;
@@ -20549,6 +20556,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentsOverviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Unauthorized */
