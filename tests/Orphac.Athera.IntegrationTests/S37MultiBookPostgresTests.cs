@@ -78,6 +78,9 @@ public sealed class S37MultiBookPostgresTests
             var overview = await W.OverviewAsync(maker, w, periodId, periodId);
             Assert.Equal(10m, overview.TrialBalance.TotalPeriodDebit);
             Assert.Equal(10m, overview.TrialBalance.TotalPeriodCredit);
+            var payments = await maker.GetFromJsonAsync<PaymentsOverviewResponse>(
+                $"/api/workspaces/{w.TenantAId:D}/entities/{w.EntityA1Id:D}/payments/overview", TestAuthFlow.JsonOptions);
+            Assert.Equal(-10m, payments!.ClearingProof.GlMainOperatingBankNetBalance);
             await using var db = fx.CreateMigratorDbContext();
             Assert.True(await PeriodCloseChecklistService.ProjectionMatchesAsync(db, w.TenantAId, w.EntityA1Id, periodId, CancellationToken.None));
         }

@@ -727,6 +727,7 @@ public static class ReceivingEndpoints
             .CountAsync(j =>
                 j.TenantId == tenantId &&
                 j.LegalEntityId == entityId &&
+                j.AccountingBookId == null &&
                 j.SourceDocumentId == receiptIdStr,
                 ct);
 

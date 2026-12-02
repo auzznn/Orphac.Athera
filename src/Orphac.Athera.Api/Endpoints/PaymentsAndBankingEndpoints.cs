@@ -902,16 +902,23 @@ internal static class PaymentsAndBankingEndpoints
             .Select(a => a.AccountId)
             .ToList();
 
+        var commercialLines =
+            from line in db.JournalLines.AsNoTracking()
+            join journal in db.JournalEntries.AsNoTracking()
+                on new { line.TenantId, line.LegalEntityId, line.JournalId }
+                equals new { journal.TenantId, journal.LegalEntityId, journal.JournalId }
+            where line.TenantId == tenantId && line.LegalEntityId == entityId && journal.AccountingBookId == null
+            select line;
         var glClearingCreditNet = clearingGlAccountIds.Count == 0
             ? 0m
-            : await db.JournalLines.AsNoTracking()
-                .Where(l => l.TenantId == tenantId && l.LegalEntityId == entityId && clearingGlAccountIds.Contains(l.AccountId))
+            : await commercialLines
+                .Where(l => clearingGlAccountIds.Contains(l.AccountId))
                 .SumAsync(l => (decimal?)(l.CreditAmount - l.DebitAmount), ct) ?? 0m;
 
         var glCashNet = cashGlAccountIds.Count == 0
             ? 0m
-            : await db.JournalLines.AsNoTracking()
-                .Where(l => l.TenantId == tenantId && l.LegalEntityId == entityId && cashGlAccountIds.Contains(l.AccountId))
+            : await commercialLines
+                .Where(l => cashGlAccountIds.Contains(l.AccountId))
                 .SumAsync(l => (decimal?)(l.DebitAmount - l.CreditAmount), ct) ?? 0m;
 
         var subledgerOpenClearing = await db.SupplierPayments.AsNoTracking()
