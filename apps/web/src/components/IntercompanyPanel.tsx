@@ -35,7 +35,9 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState("");
   const [problem, setProblem] = useState("");
-  const showProblem = (error: unknown) => setProblem((error as ApiProblemError).detail ?? (error as Error).message);
+  const [registerProblem, setRegisterProblem] = useState("");
+  const problemText = (error: unknown) => (error as ApiProblemError).detail ?? (error as Error).message;
+  const showProblem = (error: unknown) => setProblem(problemText(error));
   const current = entities.find((e) => e.legalEntityId === entityId);
   const has = (entity: string, permission: string) => entities.some((e) => e.legalEntityId === entity && e.permissions.includes(permission));
   const name = (id?: string) => entities.find((e) => e.legalEntityId === id)?.name ?? id ?? "—";
@@ -44,11 +46,19 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
 
   useEffect(() => {
     let live = true;
-    Promise.all([api.list(), fetchTenantEntities(tenantId)])
-      .then(([data, workspaces]) => { if (live) { setRegister(data); setEntities(workspaces.entities); } })
+    fetchTenantEntities(tenantId)
+      .then((workspaces) => { if (live) setEntities(workspaces.entities); })
       .catch((error) => { if (live) showProblem(error); });
     return () => { live = false; };
-  }, [api, tenantId, version]);
+  }, [tenantId]);
+
+  useEffect(() => {
+    let live = true;
+    api.list()
+      .then((data) => { if (live) { setRegister(data); setRegisterProblem(""); } })
+      .catch((error) => { if (live) { setRegister(undefined); setRegisterProblem(problemText(error)); } });
+    return () => { live = false; };
+  }, [api, version]);
 
   const mode = form?.mode;
   useEffect(() => {
@@ -224,7 +234,8 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
 
     <section className={box} aria-labelledby="intercompany-journals">
       <h3 id="intercompany-journals" className="font-semibold">{tr("Pasangan jurnal", "Journal pairs")}</h3>
-      {!register ? <p className="mt-2 text-sm text-pebble">{tr("Memuat register…", "Loading register…")}</p> :
+      {registerProblem ? <p role="alert" className="mt-2 text-sm text-danger">{registerProblem}</p> :
+        !register ? <p className="mt-2 text-sm text-pebble">{tr("Memuat register…", "Loading register…")}</p> :
         register.journals.length === 0 ? <p className="mt-2 text-sm text-pebble">{tr("Belum ada pasangan jurnal.", "No journal pairs yet.")}</p> :
         <ul className="mt-2 divide-y divide-hairline">{register.journals.map((row) => {
           const { requestId, receivableEntityId, payableEntityId } = row;
