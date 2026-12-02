@@ -921,9 +921,10 @@ public sealed class S14BillingPostgresTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task S38_PG_FullCreditOfLegacyInvoiceUsesSameRegisterBase(bool splitCredit)
+    [InlineData("0", "0.51")]
+    [InlineData("0.1", "0.46")]
+    [InlineData("0.25", "0.38")]
+    public async Task S38_PG_FullCreditOfLegacyInvoiceUsesSameRegisterBase(string firstQuantity, string expectedFinalBase)
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
@@ -943,30 +944,36 @@ public sealed class S14BillingPostgresTests
             await migrations.Database.MigrateAsync("20261202120839_M48_TaxPeriods");
             await migrations.Database.MigrateAsync();
         }
+        var firstQty = decimal.Parse(firstQuantity, System.Globalization.CultureInfo.InvariantCulture);
+        var splitCredit = firstQty > 0m;
         CustomerInvoiceDto? partial = null;
         if (splitCredit)
         {
             using var first = await client.PostAsJsonAsync($"{root}/billing/credit-notes", new CreateCreditNoteRequest(
                 invoice.InvoiceId, date, "NR-LEGACY-PARTIAL", "s38-partial-legacy-credit", null,
-                [new CreateCreditNoteLineRequest(invoice.Lines[0].InvoiceLineId, 0.1m)]));
+                [new CreateCreditNoteLineRequest(invoice.Lines[0].InvoiceLineId, firstQty)]));
             Assert.True(first.IsSuccessStatusCode, await first.Content.ReadAsStringAsync());
             partial = (await first.Content.ReadFromJsonAsync<CustomerInvoiceDto>(JsonOptions))!;
         }
         using var issued = await client.PostAsJsonAsync($"{root}/billing/credit-notes", new CreateCreditNoteRequest(
             invoice.InvoiceId, date, "NR-LEGACY-S38", "s38-full-legacy-credit", null,
-            [new CreateCreditNoteLineRequest(invoice.Lines[0].InvoiceLineId, splitCredit ? 0.9m : 1m)]));
+            [new CreateCreditNoteLineRequest(invoice.Lines[0].InvoiceLineId, 1m - firstQty)]));
         Assert.True(issued.IsSuccessStatusCode, await issued.Content.ReadAsStringAsync());
         var credit = (await issued.Content.ReadFromJsonAsync<CustomerInvoiceDto>(JsonOptions))!;
         await using var db = fx.CreateMigratorDbContext();
-        var finalBase = splitCredit ? 0.46m : 0.51m;
+        var finalBase = decimal.Parse(expectedFinalBase, System.Globalization.CultureInfo.InvariantCulture);
         Assert.Equal(finalBase, (await db.CustomerInvoices.SingleAsync(i => i.InvoiceId == credit.InvoiceId)).TaxableBaseAmountSnapshot);
         var page = (await client.GetFromJsonAsync<TaxRegisterPage>(
             $"{root}/finance/tax-registers/PPN_OUTPUT?From=2026-11-19&To=2026-11-19", JsonOptions))!;
         Assert.Equal(splitCredit ? 3 : 2, page.TotalCount);
         Assert.Equal(-finalBase, decimal.Parse(Assert.Single(page.Items, r => r.SourceId == credit.InvoiceId).BaseAmount, System.Globalization.CultureInfo.InvariantCulture));
         if (partial is not null)
-            Assert.Equal(-0.05m, decimal.Parse(Assert.Single(page.Items, r => r.SourceId == partial.InvoiceId).BaseAmount, System.Globalization.CultureInfo.InvariantCulture));
+            Assert.Equal(finalBase - 0.51m, decimal.Parse(Assert.Single(page.Items, r => r.SourceId == partial.InvoiceId).BaseAmount, System.Globalization.CultureInfo.InvariantCulture));
         Assert.Equal(0m, page.Items.Sum(row => decimal.Parse(row.BaseAmount, System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.Equal(0m, page.Items.Sum(row => decimal.Parse(row.TaxAmount, System.Globalization.CultureInfo.InvariantCulture)));
+        var pinnedRate = await db.TaxCodes.Where(t => t.TaxCodeId == world.PpnOut11Id).Select(t => t.NominalRatePercent).SingleAsync();
+        Assert.InRange(Math.Abs(credit.TaxAmount - finalBase * pinnedRate / 100m), 0m, 0.01m);
+        Assert.Equal(credit.TaxAmount, Assert.Single(credit.Lines).LineTaxAmount);
     }
 
     [Fact]

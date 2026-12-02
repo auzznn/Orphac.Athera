@@ -75,3 +75,8 @@ Independent PostgreSQL rerun at `3687fa0` (S09/S10/S14/S38): `Passed!  - Failed:
 - Rejection of a withholding reapproval no longer blocks resubmission: each bill submission gets its own source revision ID. PostgreSQL coverage follows rejection through resubmission, independent approval, and posting.
 - The register always uses a posted output base when present. New split credits reserve the still-unreversed base, and the final credit posts the remainder. For a legacy invoice without a snapshot, posting and the register share the legacy fallback. At the tested half-cent boundary, the legacy invoice reports 0.51 and the two posted credits reverse 0.05 and 0.46. This does not rewrite historical snapshots or change posted VAT.
 - Focused solution run (S09/S14/S38): `Passed!  - Failed:     0, Passed:    10` unit; `Passed!  - Failed:     0, Passed:    31` PostgreSQL.
+
+### PR #8 review follow-up (round 4)
+
+- On `c5dc85a`, a 25%/75% legacy invoice split at a half-cent boundary offset the base but left VAT of `0.01`. The final credit now reverses the posted VAT remainder on each original line; earlier installments use cumulative rounding to limit drift. The PostgreSQL regression checks exact net zero for both register totals and a final credit within one cent of base times the pinned rate.
+- Focused solution run (S14/S38): `Passed!  - Failed:     0, Passed:     3, Skipped:     0` unit; `Passed!  - Failed:     0, Passed:    22, Skipped:     0` PostgreSQL.

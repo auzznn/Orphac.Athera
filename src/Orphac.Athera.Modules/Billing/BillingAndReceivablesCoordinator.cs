@@ -829,12 +829,12 @@ public static class BillingAndReceivablesCoordinator
                 && hdr.Status == CustomerInvoiceStatuses.Posted
                 && l.OriginalInvoiceLineId.HasValue
                 && origLineIds.Contains(l.OriginalInvoiceLineId.Value)
-            select new { LineId = l.OriginalInvoiceLineId!.Value, l.BilledBaseQuantity })
+            select new { LineId = l.OriginalInvoiceLineId!.Value, l.BilledBaseQuantity, l.LineTaxAmount })
             .ToListAsync(ct);
 
         var creditedByOrigLine = priorCreditedRows
             .GroupBy(x => x.LineId)
-            .ToDictionary(g => g.Key, g => decimal.Round(g.Sum(x => x.BilledBaseQuantity), 6, MidpointRounding.AwayFromZero));
+            .ToDictionary(g => g.Key, g => (Quantity: g.Sum(x => x.BilledBaseQuantity), Tax: g.Sum(x => x.LineTaxAmount)));
 
         var reqByOrigLine = cmd.Lines
             .GroupBy(x => x.OriginalInvoiceLineId)
@@ -854,7 +854,6 @@ public static class BillingAndReceivablesCoordinator
         var cnLines = new List<CustomerInvoiceLine>(reqByOrigLine.Count);
         decimal totalSub = 0m;
         decimal totalTax = 0m;
-        decimal totalTaxableBase = 0m;
         var lineNum = 1;
 
         foreach (var (origLineId, creditQty) in reqByOrigLine)
@@ -865,7 +864,8 @@ public static class BillingAndReceivablesCoordinator
                     404, "billing_original_line_not_found", "Original invoice line not found", "Referenced invoice line does not belong to the original invoice.");
             }
 
-            var remainingCreditable = decimal.Round(origLine.BilledBaseQuantity - creditedByOrigLine.GetValueOrDefault(origLineId, 0m), 6, MidpointRounding.AwayFromZero);
+            var prior = creditedByOrigLine.GetValueOrDefault(origLineId);
+            var remainingCreditable = origLine.BilledBaseQuantity - prior.Quantity;
             if (creditQty > remainingCreditable)
             {
                 return BillingOutcome<InvoicePostingResult>.Fail(
@@ -874,8 +874,9 @@ public static class BillingAndReceivablesCoordinator
             }
 
             var lineSub = decimal.Round(creditQty * origLine.UnitPrice, 2, MidpointRounding.AwayFromZero);
-            var (lineTaxableBase, lineTax, effRate) = BillingTaxCalculator.ComputeOutputTax(lineSub, taxCode);
-            totalTaxableBase += lineTaxableBase;
+            var (_, cumulativeTax, effRate) = BillingTaxCalculator.ComputeOutputTax((prior.Quantity + creditQty) * origLine.UnitPrice, taxCode);
+            var targetTax = creditQty == remainingCreditable ? origLine.LineTaxAmount : Math.Min(cumulativeTax, origLine.LineTaxAmount);
+            var lineTax = Math.Max(0m, targetTax - prior.Tax);
 
             cnLines.Add(CustomerInvoiceLine.Create(
                 Guid.NewGuid(),
@@ -912,10 +913,12 @@ public static class BillingAndReceivablesCoordinator
         var reversedBase = await registerDocs
             .Where(d => d.Invoice.OriginalInvoiceId == originalInvoice.InvoiceId && d.Invoice.DocumentType == InvoiceDocumentTypes.CreditNote)
             .SumAsync(d => d.TaxableBase, ct);
-        var remainingBase = Math.Max(0m, originalBase - reversedBase);
-        var fullyCredited = origLines.Values.All(line => line.BilledBaseQuantity ==
-            creditedByOrigLine.GetValueOrDefault(line.InvoiceLineId) + reqByOrigLine.GetValueOrDefault(line.InvoiceLineId));
-        totalTaxableBase = fullyCredited ? remainingBase : Math.Min(totalTaxableBase, remainingBase);
+        decimal CumulativeQuantity(CustomerInvoiceLine line) =>
+            creditedByOrigLine.GetValueOrDefault(line.InvoiceLineId).Quantity + reqByOrigLine.GetValueOrDefault(line.InvoiceLineId);
+        var fullyCredited = origLines.Values.All(line => line.BilledBaseQuantity == CumulativeQuantity(line));
+        var targetBase = fullyCredited ? originalBase : Math.Min(originalBase, origLines.Values.Sum(line =>
+            BillingTaxCalculator.ComputeOutputTax(CumulativeQuantity(line) * line.UnitPrice, taxCode).TaxableBase));
+        var totalTaxableBase = Math.Max(0m, targetBase - reversedBase);
 
         var grandCredit = decimal.Round(totalSub + totalTax, 2, MidpointRounding.AwayFromZero);
         if (grandCredit > receivable.OpenAmount)
