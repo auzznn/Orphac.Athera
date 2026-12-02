@@ -145,7 +145,7 @@ export default function LoginPage() {
             ) : null}
 
             {challengePending ? (
-              <form onSubmit={handleMfaSubmit} className="mt-6 space-y-4" noValidate>
+              <form method="post" onSubmit={handleMfaSubmit} className="mt-6 space-y-4" noValidate>
                 <p className="text-sm leading-relaxed text-pebble">
                   {t.login.mfaChallengeBody}
                 </p>
@@ -226,7 +226,7 @@ export default function LoginPage() {
                 </button>
               </form>
             ) : (
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+            <form method="post" onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-ink">
                   {t.login.emailLabel}
