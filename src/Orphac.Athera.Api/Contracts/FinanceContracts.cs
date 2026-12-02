@@ -183,7 +183,8 @@ public sealed record EvaluateTaxPreviewResponse(
     string EvidenceStatus,
     bool IsBlocked,
     string? BlockedReason,
-    string GovernanceDisclaimer);
+    string GovernanceDisclaimer,
+    string? EvidenceDocumentType = null);
 
 public sealed record JournalLineInputDto(
     Guid AccountId,

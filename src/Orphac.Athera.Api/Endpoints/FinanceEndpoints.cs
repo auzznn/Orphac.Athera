@@ -1171,7 +1171,8 @@ public static class FinanceEndpoints
                             env.EvidenceStatus,
                             env.IsBlocked,
                             env.BlockedReason,
-                            env.GovernanceDisclaimer));
+                            env.GovernanceDisclaimer,
+                            env.EvidenceDocumentType));
                     }
                     catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
                     {

@@ -2992,6 +2992,11 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("character varying(240)")
                         .HasColumnName("tax_determination_summary");
 
+                    b.Property<string>("TaxEvidenceDocumentTypeSnapshot")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("tax_evidence_document_type_snapshot");
+
                     b.Property<string>("TaxEvidenceReference")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
@@ -15553,6 +15558,11 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<decimal>("EffectiveRatePercent")
                         .HasColumnType("numeric(7,4)")
                         .HasColumnName("effective_rate_percent");
+
+                    b.Property<string>("EvidenceDocumentType")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("evidence_document_type");
 
                     b.Property<string>("EvidenceStatus")
                         .IsRequired()

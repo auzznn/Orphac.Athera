@@ -1063,7 +1063,9 @@ internal static class PayablesEndpoints
             t.EvidenceStatus,
             t.DocumentaryEvidenceRef,
             t.CounterpartyNpwpSnapshot,
-            t.TransactionDate)).ToList();
+            t.TransactionDate,
+            t.EvidenceDocumentType,
+            t.TaxCodeId)).ToList();
 
         var payableDto = payable is null
             ? null

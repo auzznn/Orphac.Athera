@@ -6032,6 +6032,7 @@ export interface components {
             /** Format: date-time */
             postedAtUtc: null | string;
             lines: components["schemas"]["CustomerInvoiceLineDto"][];
+            taxEvidenceDocumentTypeSnapshot?: null | string;
         };
         CustomerInvoiceLineDto: {
             /** Format: uuid */
@@ -6556,6 +6557,7 @@ export interface components {
             isBlocked: boolean;
             blockedReason: null | string;
             governanceDisclaimer: string;
+            evidenceDocumentType?: null | string;
         };
         ExchangeRateDto: {
             /** Format: uuid */
@@ -11673,6 +11675,9 @@ export interface components {
             counterpartyNpwpSnapshot: null | string;
             /** Format: date */
             transactionDate: string;
+            evidenceDocumentType?: null | string;
+            /** Format: uuid */
+            taxCodeId?: null | string;
         };
         TemplateLineInput: {
             /** Format: uuid */

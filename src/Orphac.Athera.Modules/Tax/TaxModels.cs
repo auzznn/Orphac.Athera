@@ -268,7 +268,8 @@ public sealed record TaxDeterminationEnvelope(
     string EvidenceStatus,
     bool IsBlocked,
     string? BlockedReason,
-    string GovernanceDisclaimer);
+    string GovernanceDisclaimer,
+    string? EvidenceDocumentType = null);
 
 /// <summary>
 /// Evaluates explicit effective-dated tax rules using decimal math (`OD-07` explicit selection only).
@@ -347,7 +348,8 @@ public static class TaxDeterminationEvaluator
             evidenceStatus,
             isBlocked,
             blockedReason,
-            Od07Disclaimer);
+            Od07Disclaimer,
+            taxCode.EvidenceDocumentType);
     }
 }
 
@@ -385,6 +387,7 @@ public sealed class TaxDetermination
     public decimal TaxAmount { get; private set; }
     public string ReviewStatus { get; private set; } = TaxReviewStatuses.UnreviewedConfigurable;
     public string EvidenceStatus { get; private set; } = TaxEvidenceStatuses.NotRequired;
+    public string? EvidenceDocumentType { get; private set; }
     public string? DocumentaryEvidenceRef { get; private set; }
     public string? CounterpartyNpwpSnapshot { get; private set; }
     public DateOnly TransactionDate { get; private set; }
@@ -452,7 +455,12 @@ public sealed class TaxDetermination
             EffectiveRatePercent = envelope.EffectiveRatePercent,
             TaxAmount = envelope.TaxAmount,
             ReviewStatus = envelope.ReviewStatus,
-            EvidenceStatus = envelope.EvidenceStatus,
+            EvidenceStatus = envelope.EvidenceStatus == TaxEvidenceStatuses.NotRequired
+                ? TaxEvidenceStatuses.NotRequired
+                : string.IsNullOrWhiteSpace(documentaryEvidenceRef)
+                    ? TaxEvidenceStatuses.EvidencePendingReview
+                    : TaxEvidenceStatuses.EvidenceProvided,
+            EvidenceDocumentType = envelope.EvidenceDocumentType,
             DocumentaryEvidenceRef = GuardValidation.NormalizeOptional(documentaryEvidenceRef, 120, nameof(documentaryEvidenceRef)),
             CounterpartyNpwpSnapshot = GuardValidation.NormalizeOptional(counterpartyNpwpSnapshot, 64, nameof(counterpartyNpwpSnapshot)),
             TransactionDate = transactionDate,

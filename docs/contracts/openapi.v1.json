@@ -28956,6 +28956,12 @@
             "items": {
               "$ref": "#/components/schemas/CustomerInvoiceLineDto"
             }
+          },
+          "taxEvidenceDocumentTypeSnapshot": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -30958,6 +30964,12 @@
           },
           "governanceDisclaimer": {
             "type": "string"
+          },
+          "evidenceDocumentType": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -50441,6 +50453,19 @@
           "transactionDate": {
             "type": "string",
             "format": "date"
+          },
+          "evidenceDocumentType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "taxCodeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

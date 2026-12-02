@@ -331,7 +331,9 @@ public sealed record TaxDeterminationDto(
     string EvidenceStatus,
     string? DocumentaryEvidenceRef,
     string? CounterpartyNpwpSnapshot,
-    DateOnly TransactionDate);
+    DateOnly TransactionDate,
+    string? EvidenceDocumentType = null,
+    Guid? TaxCodeId = null);
 
 public sealed record PayableItemDto(
     Guid PayableItemId,

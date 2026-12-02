@@ -305,7 +305,8 @@ public static class BillingAndReceivablesCoordinator
             idempKey,
             cmd.Notes,
             cmd.ActorUserId,
-            cmd.NowUtc);
+            cmd.NowUtc,
+            taxCode.EvidenceDocumentType);
 
         db.CustomerInvoices.Add(invoice);
         db.CustomerInvoiceLines.AddRange(createdLines);
@@ -977,13 +978,14 @@ public static class BillingAndReceivablesCoordinator
             taxCode.Code,
             taxCode.TreatmentClass,
             originalInvoice.TaxRatePercentSnapshot,
-            BillingTaxCalculator.RequiresEvidence(taxCode),
+            originalInvoice.RequiresTaxEvidenceSnapshot,
             evidenceRef,
             $"Nota Kredit atas {originalInvoice.InvoiceNumber} · Ref {evidenceRef ?? "-"}",
             idempKey,
             cmd.Notes,
             cmd.ActorUserId,
-            cmd.NowUtc);
+            cmd.NowUtc,
+            originalInvoice.TaxEvidenceDocumentTypeSnapshot);
 
         creditNote.MarkPosted(
             journalOutcome.Journal.JournalId,

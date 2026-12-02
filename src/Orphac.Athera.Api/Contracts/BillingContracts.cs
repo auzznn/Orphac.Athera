@@ -95,7 +95,8 @@ public sealed record CustomerInvoiceDto(
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? SubmittedAtUtc,
     DateTimeOffset? PostedAtUtc,
-    IReadOnlyList<CustomerInvoiceLineDto> Lines);
+    IReadOnlyList<CustomerInvoiceLineDto> Lines,
+    string? TaxEvidenceDocumentTypeSnapshot = null);
 
 public sealed record CustomerReceivableDto(
     Guid ReceivableId,

@@ -1423,7 +1423,8 @@ public static class SupplierReturnCoordinator
                             TaxEvidenceStatuses.EvidenceProvided,
                             IsBlocked: false,
                             BlockedReason: null,
-                            TaxDeterminationEvaluator.Od07Disclaimer);
+                            TaxDeterminationEvaluator.Od07Disclaimer,
+                            ppnCode.EvidenceDocumentType);
 
                         var creditLineId = Guid.NewGuid();
                         creditLines.Add(SupplierCreditLine.Record(

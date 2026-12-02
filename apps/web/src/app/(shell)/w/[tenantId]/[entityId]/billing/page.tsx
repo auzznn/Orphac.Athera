@@ -1071,6 +1071,9 @@ export default function BillingPage() {
                             <div className="font-code whitespace-nowrap font-semibold text-ink">
                               {inv.taxCodeSnapshot} ({inv.taxRatePercentSnapshot}%)
                             </div>
+                            {inv.taxEvidenceDocumentTypeSnapshot ? (
+                              <div className="text-xs text-pebble">{inv.taxEvidenceDocumentTypeSnapshot}</div>
+                            ) : null}
                             {inv.taxEvidenceReference ? (
                               <div className="font-code text-xs text-pebble">
                                 {bt.invoicesPanel.evidencePrefix} {inv.taxEvidenceReference}

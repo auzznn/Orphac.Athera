@@ -4541,6 +4541,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.TaxAmount).HasColumnName("tax_amount").HasColumnType("numeric(18,4)").IsRequired();
             entity.Property(x => x.ReviewStatus).HasColumnName("review_status").HasMaxLength(32).IsRequired();
             entity.Property(x => x.EvidenceStatus).HasColumnName("evidence_status").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.EvidenceDocumentType).HasColumnName("evidence_document_type").HasMaxLength(80);
             entity.Property(x => x.DocumentaryEvidenceRef).HasColumnName("documentary_evidence_ref").HasMaxLength(120);
             entity.Property(x => x.CounterpartyNpwpSnapshot).HasColumnName("counterparty_npwp_snapshot").HasMaxLength(64);
             entity.Property(x => x.TransactionDate).HasColumnName("transaction_date").IsRequired();
@@ -5822,6 +5823,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.TaxTreatmentClassSnapshot).HasColumnName("tax_treatment_class_snapshot").HasMaxLength(40).IsRequired();
             entity.Property(x => x.TaxRatePercentSnapshot).HasColumnName("tax_rate_percent_snapshot").HasColumnType("numeric(9,4)").IsRequired();
             entity.Property(x => x.RequiresTaxEvidenceSnapshot).HasColumnName("requires_tax_evidence_snapshot").IsRequired();
+            entity.Property(x => x.TaxEvidenceDocumentTypeSnapshot).HasColumnName("tax_evidence_document_type_snapshot").HasMaxLength(80);
             entity.Property(x => x.TaxEvidenceReference).HasColumnName("tax_evidence_reference").HasMaxLength(120);
             entity.Property(x => x.TaxDeterminationSummary).HasColumnName("tax_determination_summary").HasMaxLength(240).IsRequired();
             entity.Property(x => x.GlJournalId).HasColumnName("gl_journal_id");

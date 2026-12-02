@@ -615,6 +615,14 @@ public sealed partial class S09SupplierInvoicePostgresTests
             new PostSupplierBillRequest(new DateOnly(2026, 11, 10), "idem-post-main-01"));
         Assert.Equal(HttpStatusCode.Created, postRes.StatusCode);
         var postedBill = (await postRes.Content.ReadFromJsonAsync<SupplierBillDetailResponse>(JsonOptions))!;
+        var inputTax = Assert.Single(postedBill.TaxDeterminations, t => t.TaxRole == TaxDeterminationRoles.PpnInput);
+        Assert.Equal(world.PpnInputId, inputTax.TaxCodeId);
+        Assert.Equal("Faktur test", inputTax.EvidenceDocumentType);
+        Assert.Equal(TaxEvidenceStatuses.EvidenceProvided, inputTax.EvidenceStatus);
+        Assert.Equal("010.001-26.00000001", inputTax.DocumentaryEvidenceRef);
+        var withholding = Assert.Single(postedBill.TaxDeterminations, t => t.TaxRole == TaxDeterminationRoles.PphWithholding);
+        Assert.Equal("Bukti Potong test", withholding.EvidenceDocumentType);
+        Assert.Equal("BUPOT-001", withholding.DocumentaryEvidenceRef);
         Assert.Equal(SupplierBillStatuses.Posted, postedBill.Bill.Status);
         Assert.NotNull(postedBill.Bill.PostedJournalId);
         Assert.NotNull(postedBill.PayableItem);
@@ -690,7 +698,12 @@ public sealed partial class S09SupplierInvoicePostgresTests
         Assert.Equal(-120_000m, zeroBill1.Bill.TotalPnlVarianceAmount);
         Assert.Equal(HttpStatusCode.OK, (await apClerk.PostAsJsonAsync($"{apBase}/bills/{zeroBill1.Bill.SupplierBillId:D}/submit", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await controller.PostAsJsonAsync($"{apBase}/bills/{zeroBill1.Bill.SupplierBillId:D}/decision", new DecideSupplierBillRequest(ApprovalDecisions.Approved, "Neg var OK", true, false, null))).StatusCode);
-        Assert.Equal(HttpStatusCode.Created, (await controller.PostAsJsonAsync($"{apBase}/bills/{zeroBill1.Bill.SupplierBillId:D}/post", new PostSupplierBillRequest(new DateOnly(2026, 11, 10), "idem-post-zero-1"))).StatusCode);
+        using var postWithoutEvidence = await controller.PostAsJsonAsync($"{apBase}/bills/{zeroBill1.Bill.SupplierBillId:D}/post", new PostSupplierBillRequest(new DateOnly(2026, 11, 10), "idem-post-zero-1"));
+        Assert.Equal(HttpStatusCode.Created, postWithoutEvidence.StatusCode);
+        var noEvidence = Assert.Single((await postWithoutEvidence.Content.ReadFromJsonAsync<SupplierBillDetailResponse>(JsonOptions))!.TaxDeterminations);
+        Assert.Equal("Faktur test", noEvidence.EvidenceDocumentType);
+        Assert.Equal(TaxEvidenceStatuses.EvidencePendingReview, noEvidence.EvidenceStatus);
+        Assert.Null(noEvidence.DocumentaryEvidenceRef);
 
         // Second partial bill (40 @ 50k exact) submits, approves, and completes clearing
         var zeroBill2Res = await apClerk.PostAsJsonAsync($"{apBase}/bills", new CreateSupplierBillRequest(
@@ -1206,8 +1219,12 @@ public sealed partial class S09SupplierInvoicePostgresTests
             AccountMapping.Create(Guid.NewGuid(), tenantAId, entityA1Id, GlMappingPurposes.PpnInputTax, ppnAcc, "PPN-In", controllerId, now),
             AccountMapping.Create(Guid.NewGuid(), tenantAId, entityA1Id, GlMappingPurposes.PphWithholdingPayable, pphAcc, "PPh23", controllerId, now));
 
-        var ppnCode = TaxCode.Create(Guid.NewGuid(), tenantAId, entityA1Id, "PPN-IN-11", "PPN Masukan 11%", TaxFamilies.Ppn, TaxDirections.Input, TaxTreatmentClasses.StandardTaxable, 11m, 1, 1, false, false, ppnAcc.AccountId, new DateOnly(2026, 1, 1), null, TaxReviewStatuses.UnreviewedConfigurable, null, now);
-        var pph23Code = TaxCode.Create(Guid.NewGuid(), tenantAId, entityA1Id, "PPH23-SVC-2", "PPh 23 Jasa 2%", TaxFamilies.Pph, TaxDirections.Withholding, TaxTreatmentClasses.WithholdingDeduction, 2m, 1, 1, false, true, pphAcc.AccountId, new DateOnly(2026, 1, 1), null, TaxReviewStatuses.UnreviewedConfigurable, null, now);
+        var ppnCode = TaxCode.Create(Guid.NewGuid(), tenantAId, entityA1Id, "PPN-IN-11", "PPN Masukan 11%", TaxFamilies.Ppn, TaxDirections.Input, TaxTreatmentClasses.StandardTaxable, 11m, 1, 1, true, false, ppnAcc.AccountId, new DateOnly(2026, 1, 1), null, TaxReviewStatuses.UnreviewedConfigurable, null, now);
+        var pph23Code = TaxCode.Create(Guid.NewGuid(), tenantAId, entityA1Id, "PPH23-SVC-2", "PPh 23 Jasa 2%", TaxFamilies.Pph, TaxDirections.Withholding, TaxTreatmentClasses.WithholdingDeduction, 2m, 1, 1, true, true, pphAcc.AccountId, new DateOnly(2026, 1, 1), null, TaxReviewStatuses.UnreviewedConfigurable, null, now);
+        ppnCode.Propose(apClerkId, "Faktur test");
+        ppnCode.Decide(controllerId, true, "Synthetic test configuration", now);
+        pph23Code.Propose(apClerkId, "Bukti Potong test");
+        pph23Code.Decide(controllerId, true, "Synthetic test configuration", now);
         db.TaxCodes.AddRange(ppnCode, pph23Code);
 
         var supPkp = Partner.Create(Guid.NewGuid(), tenantAId, "SUP-A", "PT Sumber Makmur PKP", "Sumber Makmur", true, false, "01.123.456.7-011.000", TaxPkpStatuses.Pkp, EntityScopeModes.AllEntities, now);

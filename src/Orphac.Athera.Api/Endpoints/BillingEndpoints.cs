@@ -270,7 +270,7 @@ public static class BillingEndpoints
                                     l.LineTaxAmount,
                                     l.LineTotalAmount,
                                     l.OriginalInvoiceLineId);
-                            }).ToList());
+                            }).ToList(), inv.TaxEvidenceDocumentTypeSnapshot);
                     }).ToList();
 
                     var receivables = await db.CustomerReceivables.AsNoTracking()
@@ -735,7 +735,7 @@ public static class BillingEndpoints
                 l.TaxRatePercent,
                 l.LineTaxAmount,
                 l.LineTotalAmount,
-                l.OriginalInvoiceLineId)).ToList());
+                l.OriginalInvoiceLineId)).ToList(), inv.TaxEvidenceDocumentTypeSnapshot);
 
     private sealed class BillingAbortException : Exception { }
 }
