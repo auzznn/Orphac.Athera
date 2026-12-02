@@ -829,12 +829,13 @@ public static class BillingAndReceivablesCoordinator
                 && hdr.Status == CustomerInvoiceStatuses.Posted
                 && l.OriginalInvoiceLineId.HasValue
                 && origLineIds.Contains(l.OriginalInvoiceLineId.Value)
-            select new { LineId = l.OriginalInvoiceLineId!.Value, l.BilledBaseQuantity, l.LineTaxAmount })
+            select new { LineId = l.OriginalInvoiceLineId!.Value, l.BilledBaseQuantity, l.LineSubtotalAmount, l.LineTaxAmount })
             .ToListAsync(ct);
 
         var creditedByOrigLine = priorCreditedRows
             .GroupBy(x => x.LineId)
-            .ToDictionary(g => g.Key, g => (Quantity: g.Sum(x => x.BilledBaseQuantity), Tax: g.Sum(x => x.LineTaxAmount)));
+            .ToDictionary(g => g.Key, g => (Quantity: g.Sum(x => x.BilledBaseQuantity),
+                Subtotal: g.Sum(x => x.LineSubtotalAmount), Tax: g.Sum(x => x.LineTaxAmount)));
 
         var reqByOrigLine = cmd.Lines
             .GroupBy(x => x.OriginalInvoiceLineId)
@@ -873,10 +874,16 @@ public static class BillingAndReceivablesCoordinator
                     $"Line {origLine.ItemCodeSnapshot} only has {remainingCreditable:0.######} {origLine.BaseUomCodeSnapshot} remaining creditable (requested {creditQty:0.######}).");
             }
 
-            var lineSub = decimal.Round(creditQty * origLine.UnitPrice, 2, MidpointRounding.AwayFromZero);
-            var (_, cumulativeTax, effRate) = BillingTaxCalculator.ComputeOutputTax((prior.Quantity + creditQty) * origLine.UnitPrice, taxCode);
-            var targetTax = creditQty == remainingCreditable ? origLine.LineTaxAmount : Math.Min(cumulativeTax, origLine.LineTaxAmount);
-            var lineTax = Math.Max(0m, targetTax - prior.Tax);
+            var exhaustsLine = creditQty == remainingCreditable;
+            var cumulativeSubtotal = decimal.Round((prior.Quantity + creditQty) * origLine.UnitPrice, 2, MidpointRounding.AwayFromZero);
+            var lineSub = AllocateCreditRemainder(origLine.LineSubtotalAmount, prior.Subtotal,
+                Math.Min(cumulativeSubtotal, origLine.LineSubtotalAmount - 0.01m), exhaustsLine);
+            if (lineSub <= 0m)
+                return BillingOutcome<InvoicePostingResult>.Fail(409, "billing_credit_subtotal_not_positive",
+                    "Credit line subtotal must be positive", "The requested quantity does not have a positive credit subtotal at the invoice currency precision.");
+
+            var (_, cumulativeTax, effRate) = BillingTaxCalculator.ComputeOutputTax(cumulativeSubtotal, taxCode);
+            var lineTax = AllocateCreditRemainder(origLine.LineTaxAmount, prior.Tax, cumulativeTax, exhaustsLine);
 
             cnLines.Add(CustomerInvoiceLine.Create(
                 Guid.NewGuid(),
@@ -916,9 +923,9 @@ public static class BillingAndReceivablesCoordinator
         decimal CumulativeQuantity(CustomerInvoiceLine line) =>
             creditedByOrigLine.GetValueOrDefault(line.InvoiceLineId).Quantity + reqByOrigLine.GetValueOrDefault(line.InvoiceLineId);
         var fullyCredited = origLines.Values.All(line => line.BilledBaseQuantity == CumulativeQuantity(line));
-        var targetBase = fullyCredited ? originalBase : Math.Min(originalBase, origLines.Values.Sum(line =>
-            BillingTaxCalculator.ComputeOutputTax(CumulativeQuantity(line) * line.UnitPrice, taxCode).TaxableBase));
-        var totalTaxableBase = Math.Max(0m, targetBase - reversedBase);
+        var cumulativeBase = origLines.Values.Sum(line =>
+            BillingTaxCalculator.ComputeOutputTax(CumulativeQuantity(line) * line.UnitPrice, taxCode).TaxableBase);
+        var totalTaxableBase = AllocateCreditRemainder(originalBase, reversedBase, cumulativeBase, fullyCredited);
 
         var grandCredit = decimal.Round(totalSub + totalTax, 2, MidpointRounding.AwayFromZero);
         if (grandCredit > receivable.OpenAmount)
@@ -1086,6 +1093,9 @@ public static class BillingAndReceivablesCoordinator
         await db.SaveChangesAsync(ct);
         return BillingOutcome<InvoicePostingResult>.Created(new InvoicePostingResult(creditNote, cnLines, receivable));
     }
+
+    private static decimal AllocateCreditRemainder(decimal original, decimal alreadyCredited, decimal cumulative, bool exhaustsQuantity) =>
+        Math.Max(0m, (exhaustsQuantity ? original : Math.Min(original, cumulative)) - alreadyCredited);
 
     private static (int Status, string Code, string Title, string Detail)? ValidateOutputTaxCode(TaxCode? taxCode, DateOnly docDate)
     {
