@@ -220,10 +220,14 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const [postingDate, setPostingDate] = useState("2026-11-18");
   const [sourceEventKey, setSourceEventKey] = useState("");
   const [memo, setMemo] = useState("");
-  const [draftLines, setDraftLines] = useState<DraftLine[]>([
-    { key: "line-1", accountId: "", description: "", debit: "250000", credit: "0" },
-    { key: "line-2", accountId: "", description: "", debit: "0", credit: "250000" },
-  ]);
+  const [draftLines, setDraftLines] = useState<DraftLine[]>(defaultDraftLines);
+
+  function defaultDraftLines(): DraftLine[] {
+    return [
+      { key: "line-1", accountId: "", description: "", debit: "250000", credit: "0" },
+      { key: "line-2", accountId: "", description: "", debit: "0", credit: "250000" },
+    ];
+  }
   const [composerError, setComposerError] = useState<{
     field: "date" | "sourceKey" | "memo" | "form";
     message: string;
@@ -1173,6 +1177,9 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 setSelectedJournalRequest(null); setSelectedJournalRequestId(null);
                 setSubmittedRequestNotice(false); setReversalRequestNotice(false);
                 setSourceEventKey(""); setMemo(""); setAutoReverseOn(""); setUseAdjustmentPeriod(false);
+                setPostingDate("2026-11-18"); setDraftLines(defaultDraftLines()); setComposerError(null);
+                setReversalDate("2026-11-18"); setReversalReason(""); setReversalError(null);
+                setDecisionNote(""); setDecisionError(null);
                 setSearchText(""); setKindFilter(""); setPeriodFilter(""); setJournalRequestStatusFilter("");
                 setJournalsError(null); setJournalRequestsError(null);
               }

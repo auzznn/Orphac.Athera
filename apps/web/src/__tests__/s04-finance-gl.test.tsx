@@ -328,6 +328,7 @@ const fetchJournalsMock = vi.hoisted(() => vi.fn());
 const fetchFiscalYearsMock = vi.hoisted(() => vi.fn());
 const closeFiscalYearMock = vi.hoisted(() => vi.fn());
 const setSoftLocksMock = vi.hoisted(() => vi.fn());
+const listJournalRequestsMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -354,7 +355,11 @@ vi.mock("@/lib/api/client", async () => {
     fetchTaxCodes: async () => taxPayload,
     fetchJournals: fetchJournalsMock,
     fetchJournalDetail: async () => journalDetailPayload,
-    listJournalRequests: async () => journalRequestsPayload,
+    listJournalRequests: listJournalRequestsMock,
+    accountingBookApi: () => ({
+      list: async () => ({ items: [{ bookId: "fiscal", code: "FISCAL", name: "Fiscal" }] }),
+      periods: async () => ({ items: [] }),
+    }),
     getJournalRequest: getJournalRequestMock,
     submitJournalRequest: submitJournalRequestMock,
   };
@@ -364,6 +369,13 @@ async function pageSubmitBalancedRequest() {
   fireEvent.change(document.getElementById("journal-source-key")!, { target: { value: "JRN-MANUAL-TEST-001" } });
   fireEvent.change(document.getElementById("journal-memo")!, { target: { value: "Biaya operasional kantor" } });
   fireEvent.click(screen.getByRole("button", { name: /Ajukan jurnal|Submit journal for approval/ }));
+}
+
+async function openFiscalBook() {
+  fireEvent.click(await screen.findByRole("tab", { name: /^Multi-buku$|^Multi-book$/ }));
+  await screen.findByRole("option", { name: /FISCAL/ });
+  fireEvent.change(screen.getByRole("combobox", { name: /Accounting book|Buku akuntansi/i }), { target: { value: "fiscal" } });
+  fireEvent.click(screen.getByRole("button", { name: /Open journal workspace|Buka ruang kerja jurnal/ }));
 }
 
 describe("S04 Finance & GL UI", () => {
@@ -378,6 +390,7 @@ describe("S04 Finance & GL UI", () => {
     fetchFiscalYearsMock.mockReset();
     fetchFiscalYearsMock.mockResolvedValue(fiscalYearsPayload);
     closeFiscalYearMock.mockReset();
+    listJournalRequestsMock.mockReset().mockResolvedValue(journalRequestsPayload);
   });
 
   it("denies the Finance page to an entity member without a finance grant", async () => {
@@ -408,6 +421,17 @@ describe("S04 Finance & GL UI", () => {
     await waitFor(() => expect(getJournalRequestMock).toHaveBeenCalled());
     expect(await screen.findAllByText(/Disetujui|Approved/)).not.toHaveLength(0);
     expect(screen.queryByRole("button", { name: /GL-RESTRICTED/ })).not.toBeInTheDocument();
+  });
+
+  it("resets the journal draft when switching from commercial to an adjustment book", async () => {
+    currentPermissions = ["workspace.view", "finance.read", "finance.journal.post"];
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    await screen.findByText("Permintaan jurnal");
+    const amount = () => document.querySelector("#draft-debit-0")!;
+    fireEvent.change(amount(), { target: { value: "314159" } });
+    await openFiscalBook();
+    await screen.findByRole("heading", { name: /FISCAL/ });
+    expect(amount()).not.toHaveValue(314159);
   });
 
   it("tracks live balanced/unbalanced variance cleanly and supports CoA & Tax tabs", async () => {
