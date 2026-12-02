@@ -1,0 +1,22 @@
+# S31 continuation handover
+
+December 2, 2026. Stage 4 is in progress. The last completed stage is Stage 3 at S30.
+
+## Accounting ruling
+
+Moving average remains the default and historical valuation basis. FIFO is the additional approved basis; lot and unit identification remain traceability controls. Receipt-sourced FIFO invoice differences capitalize only eligible open receipt stock. The detailed decision is in ATH-CR-017 section 7.
+
+## Checkpoint
+
+- FIFO arithmetic and the locked layer book are in `src/Orphac.Athera.Modules/Inventory/FifoCosting.cs`, `FifoCostLayer.cs`, and `FifoLayerBook.cs`.
+- Migration `20261202014234_M36_FifoCostLayerStorage` adds tenant-scoped projection and append-only activity tables, validates the receipt link, and protects populated layers from downgrade. Existing valuation entries and pools do not need to be converted.
+- The test harness posts a real, approved stock receipt under `athera_app` and writes its layer in the same PostgreSQL transaction. The operational posting routes still require S31 wiring. There is no selectable FIFO method in this checkpoint.
+
+## Resume S31
+
+1. Add the costing method to Catalog and serialize method selection and the first valued posting on the item row across entities. Backfill the method lock from immutable valuation history. Load the correct layer book after acquiring the item method and valuation pool locks. Add Catalog policy display and selection.
+2. Wire receipt and opening balance posts, adjustments, stock counts, operational issues and sales dispatch into the same booked valuation. Current positive-money journal and storage checks need a scoped quantity-only path for zero-cost FIFO issues.
+3. Wire receipt-linked supplier returns and three-way bill matching to the originating valuation entry. Reuse the same projection for previews and live posting. Record coverage even on equal-price bills. Preserve the source, ages, cost, and billable coverage of layers between transfer dispatch and receipt, including amounts booked to Inventory In Transit. Complete audited value-adjustment handling and dated-entry validation.
+4. Verify ledger and subledger equality, concurrent issue and method locking, source replay, cross-entity and cross-tenant denial, and focused browser flows. Apply the S31 T1 gate in the delivery plan. Begin S32 after S31 passes.
+
+Product Owner acceptance remains pending.

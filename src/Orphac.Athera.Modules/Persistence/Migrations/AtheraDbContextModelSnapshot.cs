@@ -8463,6 +8463,134 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.FifoCostLayer", b =>
+                {
+                    b.Property<Guid>("CostLayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cost_layer_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<long>("ReceiptSequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("receipt_sequence");
+
+                    b.Property<Guid>("ReceiptValuationEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receipt_valuation_entry_id");
+
+                    b.Property<decimal>("RemainingQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("remaining_quantity");
+
+                    b.Property<decimal>("RemainingValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("remaining_value");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("UnbilledQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("unbilled_quantity");
+
+                    b.Property<Guid>("ValuationPoolId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("valuation_pool_id");
+
+                    b.HasKey("CostLayerId");
+
+                    b.HasIndex("ReceiptValuationEntryId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ValuationPoolId", "ReceiptSequence")
+                        .HasDatabaseName("ix_cost_layers_pool_sequence")
+                        .HasFilter("remaining_quantity > 0");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ValuationPoolId", "ReceiptValuationEntryId");
+
+                    b.ToTable("cost_layers", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_cost_layers_balance", "remaining_quantity >= 0 AND remaining_value >= 0 AND unbilled_quantity BETWEEN 0 AND remaining_quantity AND (remaining_quantity > 0 OR remaining_value = 0)");
+
+                            t.HasCheckConstraint("ck_cost_layers_sequence", "receipt_sequence > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.FifoCostLayerActivity", b =>
+                {
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<Guid>("CostLayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cost_layer_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<decimal>("QuantityDelta")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("quantity_delta");
+
+                    b.Property<Guid?>("SupplierBillLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_bill_line_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("UnbilledQuantityDelta")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("unbilled_quantity_delta");
+
+                    b.Property<Guid?>("ValuationEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("valuation_entry_id");
+
+                    b.Property<Guid>("ValuationPoolId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("valuation_pool_id");
+
+                    b.Property<decimal>("ValueDelta")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("value_delta");
+
+                    b.HasKey("ActivityId");
+
+                    b.HasIndex("CostLayerId", "SupplierBillLineId")
+                        .IsUnique()
+                        .HasFilter("supplier_bill_line_id IS NOT NULL");
+
+                    b.HasIndex("CostLayerId", "ValuationEntryId")
+                        .IsUnique()
+                        .HasFilter("valuation_entry_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "SupplierBillLineId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ValuationPoolId", "CostLayerId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ValuationPoolId", "ValuationEntryId")
+                        .HasDatabaseName("IX_cost_layer_activity_tenant_id_legal_entity_id_valuation_po~1");
+
+                    b.ToTable("cost_layer_activity", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_cost_layer_activity_source", "(valuation_entry_id IS NOT NULL AND supplier_bill_line_id IS NULL AND quantity_delta < 0 AND value_delta <= 0 AND unbilled_quantity_delta BETWEEN quantity_delta AND 0) OR (valuation_entry_id IS NULL AND supplier_bill_line_id IS NOT NULL AND quantity_delta = 0 AND unbilled_quantity_delta < 0)");
+                        });
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.Inventory.InventoryAdjustment", b =>
                 {
                     b.Property<Guid>("AdjustmentId")
@@ -15500,6 +15628,45 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "LegalEntityId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.FifoCostLayer", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Inventory.ValuationPool", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ValuationPoolId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "ValuationPoolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Inventory.ValuationEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ValuationPoolId", "ReceiptValuationEntryId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "ValuationPoolId", "ValuationEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.FifoCostLayerActivity", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.AccountsPayable.SupplierBillLine", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "SupplierBillLineId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "SupplierBillLineId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.Inventory.FifoCostLayer", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ValuationPoolId", "CostLayerId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "ValuationPoolId", "CostLayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Inventory.ValuationEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ValuationPoolId", "ValuationEntryId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "ValuationPoolId", "ValuationEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Orphac.Athera.Modules.Inventory.InvoicePriceAdjustment", b =>

@@ -106,6 +106,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<InventoryTransferOrder> InventoryTransferOrders => Set<InventoryTransferOrder>();
     public DbSet<MovementLine> MovementLines => Set<MovementLine>();
     public DbSet<ValuationPool> ValuationPools => Set<ValuationPool>();
+    internal DbSet<FifoCostLayer> FifoCostLayers => Set<FifoCostLayer>();
+    internal DbSet<FifoCostLayerActivity> FifoCostLayerActivities => Set<FifoCostLayerActivity>();
     public DbSet<ValuationEntry> ValuationEntries => Set<ValuationEntry>();
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
     public DbSet<WarehouseLocation> WarehouseLocations => Set<WarehouseLocation>();
@@ -205,6 +207,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        FifoCostLayerConfiguration.Configure(builder);
 
         // Version3 narrows columns the M19 tables already persist as text;
         // keep the existing types rather than shrinking live columns.

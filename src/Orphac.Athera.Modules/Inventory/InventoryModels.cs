@@ -763,6 +763,25 @@ public sealed class ValuationPool
         return result;
     }
 
+    internal OperationalIssueStepResult ApplyLayerIssue(decimal quantity, decimal carryingAmount, DateTimeOffset nowUtc)
+    {
+        if (Status != ValuationPoolStatuses.Active || quantity <= 0m || quantity > ValuedBaseQuantity ||
+            carryingAmount < 0m || carryingAmount > CarryingValueAmount ||
+            (quantity == ValuedBaseQuantity && carryingAmount != CarryingValueAmount))
+        {
+            throw new InvalidOperationException("fifo_layer_issue_invalid: The issue violates the valuation pool balance.");
+        }
+
+        var remainingQuantity = ValuedBaseQuantity - quantity;
+        var remainingValue = CarryingValueAmount - carryingAmount;
+        var displayCost = remainingQuantity == 0m ? 0m : decimal.Round(remainingValue / remainingQuantity, 6, MidpointRounding.AwayFromZero);
+        var unitCost = decimal.Round(carryingAmount / quantity, 6, MidpointRounding.AwayFromZero);
+        var step = new ValuationStepResult(ValuedBaseQuantity, CarryingValueAmount, MovingAverageUnitCost,
+            remainingQuantity, remainingValue, displayCost, LastEntrySequence + 1L);
+        ApplyRemovalStep(step, nowUtc);
+        return new OperationalIssueStepResult(quantity, carryingAmount, unitCost, step);
+    }
+
     private void ApplyRemovalStep(ValuationStepResult step, DateTimeOffset nowUtc)
     {
         ValuedBaseQuantity = step.NewBaseQuantity;

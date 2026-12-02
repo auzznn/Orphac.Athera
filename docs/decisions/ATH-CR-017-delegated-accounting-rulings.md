@@ -85,3 +85,10 @@ Effect: CR-015 no longer blocks engineering. Real business data stays blocked un
 ### 2026-12-01 · OD-11 historical GRNI (delegated accounting ruling)
 
 Opening GRNI must identify a historical unvalued receipt line linked to the approved PO and revision. Record the supplier delivery note and quantity against that PO before submitting the opening. An independent opening approver values the remaining quantity at the documented PO cost at cutover. A mismatch in supplier, item, quantity, value or receipt evidence blocks approval. The resulting receipt accrual is the source for ordinary three-way matching. Exclude these quantities and values from the paid inventory opening. Owner acceptance remains pending.
+
+## 7. Stage 4 clarification — 2026-12-02
+
+Delegated accounting ruling under the Product Owner's acting CFO authorization. Product Owner acceptance remains pending.
+
+- **OD-19 / S31:** Moving average remains the default. FIFO is the approved layered posting method. Lot and specific unit identification are stock provenance and traceability controls. Separate lot and specific-identification valuation methods require a subsequent accounting ruling with a defined use case and fiscal treatment. FIFO order is based on the recorded valuation posting sequence. Block a FIFO posting dated before the most recent posted valuation for that pool.
+- **DEC-P2P-013 / FIFO:** Capitalize a supplier invoice difference only against evidenced remaining stock attributable to the invoiced receipt. Assign available coverage proportionately across outstanding billable units on a partial bill and take the remaining eligible coverage on the final bill, subject to source chronology and per-layer valuation floors. Recognize the uncovered amount in the approved price-difference P&L account. Preserve receipt provenance and carrying cost while stock is in transit. A supplier return removes evidenced source-layer cost and keeps commercial settlement distinct from the inventory credit.

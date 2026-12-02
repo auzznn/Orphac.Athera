@@ -1,0 +1,122 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Orphac.Athera.IntegrationTests.Infrastructure;
+using Orphac.Athera.Modules.Catalog;
+using Orphac.Athera.Modules.Inventory;
+using Orphac.Athera.Modules.Persistence;
+using Orphac.Athera.Modules.Platform;
+
+namespace Orphac.Athera.IntegrationTests;
+
+public sealed class S31FifoCostLayerPostgresTests
+{
+    [Fact]
+    public async Task S31_PG_01_CostLayerStorageUsesSourceForeignKeysAndRuntimeTenantIsolation()
+    {
+        await using var fixture = new PostgresTestDatabaseFixture();
+        await fixture.InitializeAsync();
+        var world = await S20FiscalYearsPostgresTests.SeedWorldAsync(fixture);
+        var now = DateTimeOffset.UtcNow;
+        var uomId = Guid.NewGuid();
+        var itemId = Guid.NewGuid();
+        Guid approverId;
+        Guid adjustmentId;
+        Guid receiptId;
+
+        await using (var db = fixture.CreateMigratorDbContext())
+        {
+            approverId = await db.Users.Where(user => user.Email == world.ApproverEmail).Select(user => user.Id).SingleAsync();
+            db.UnitsOfMeasure.Add(UnitOfMeasure.Create(uomId, world.TenantAId, "EA", "Each", 0, now));
+            db.Items.Add(Item.Create(itemId, world.TenantAId, "S31-EA", "S31 Test Item",
+                ItemKinds.StockedGood, uomId, null, null, EntityScopeModes.AllEntities, now));
+
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            await db.SaveChangesAsync();
+            var layout = await InventoryAvailabilityService.EnsureDefaultWarehouseAndLocationsAsync(
+                db, world.TenantAId, world.EntityA1Id, now, CancellationToken.None);
+            var location = layout.ResolveForStatus(StockStatuses.Unrestricted);
+            var created = await InventoryOperationsService.CreateAdjustmentAsync(db, world.TenantAId, world.EntityA1Id,
+                InventoryAdjustmentKinds.BonusGoods, itemId, location.WarehouseId, location.LocationId, 2m, null, 0m,
+                null, null, new DateOnly(2026, 7, 1), "S31 test receipt", world.ControllerId, now, CancellationToken.None);
+            Assert.Null(created.Error);
+            adjustmentId = created.Adjustment!.AdjustmentId;
+            await transaction.CommitAsync();
+        }
+
+        var runtimeOptions = new DbContextOptionsBuilder<AtheraDbContext>().UseAtheraNpgsql(fixture.RuntimeConnectionString).Options;
+        await using (var db = new AtheraDbContext(runtimeOptions))
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT set_config('app.tenant_id', {world.TenantAId.ToString()}, true)");
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT set_config('app.actor_user_id', {approverId.ToString()}, true)");
+            var inventory = await InventoryValuationService.EnsureAndLockItemTargetsAsync(db, world.TenantAId,
+                world.EntityA1Id, "IDR", [(itemId, uomId)], now, CancellationToken.None);
+            var book = await FifoLayerBook.LoadAsync(db, world.TenantAId, world.EntityA1Id,
+                inventory.PoolsByItem[itemId].ValuationPoolId, CancellationToken.None);
+            var posted = await InventoryOperationsService.ApproveAdjustmentAsync(db, world.TenantAId, world.EntityA1Id,
+                adjustmentId, approverId, now, CancellationToken.None);
+            Assert.Null(posted.Error);
+            receiptId = posted.Adjustment!.PostedValuationEntryId!.Value;
+            var receipt = await db.ValuationEntries.SingleAsync(entry => entry.ValuationEntryId == receiptId);
+            await transaction.CreateSavepointAsync("before_invalid_receipt");
+            var invalid = await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO inventory.cost_layers (cost_layer_id, tenant_id, legal_entity_id, valuation_pool_id,
+                    receipt_valuation_entry_id, receipt_sequence, remaining_quantity, remaining_value, unbilled_quantity)
+                VALUES ({Guid.NewGuid()}, {receipt.TenantId}, {receipt.LegalEntityId}, {receipt.ValuationPoolId},
+                    {receiptId}, {receipt.PoolSequenceNumber + 1}, 2, 0, 0)
+                """));
+            Assert.Equal(PostgresErrorCodes.CheckViolation, invalid.SqlState);
+            await transaction.RollbackToSavepointAsync("before_invalid_receipt");
+
+            book.RecordReceipt(receipt, 0m);
+            await db.SaveChangesAsync();
+            Assert.Equal(2m, (await db.FifoCostLayers.SingleAsync()).RemainingQuantity);
+            Assert.Equal(0m, Assert.Single(book.QuoteIssue(1m)).Value);
+            await transaction.CommitAsync();
+        }
+
+        await using (var db = new AtheraDbContext(runtimeOptions))
+        {
+            Assert.Empty(await db.FifoCostLayers.ToListAsync());
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT set_config('app.tenant_id', {world.TenantBId.ToString()}, true)");
+            Assert.Empty(await db.FifoCostLayers.ToListAsync());
+            Assert.Equal(0, await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE inventory.cost_layers SET remaining_quantity = 1 WHERE receipt_valuation_entry_id = {receiptId}
+                """));
+            await transaction.RollbackAsync();
+        }
+    }
+
+    [Fact]
+    public async Task S31_PG_02_EmptyLayerMigrationRoundTripsWithForcedRlsAndImmutableActivity()
+    {
+        await using var fixture = new PostgresTestDatabaseFixture();
+        await fixture.InitializeAsync();
+        await using var db = fixture.CreateMigratorDbContext();
+        await db.Database.MigrateAsync("20261201152919_M35_PeriodEndRevaluation");
+
+        await using var conn = new NpgsqlConnection(fixture.MigratorConnectionString);
+        await conn.OpenAsync();
+        await using var absent = new NpgsqlCommand("""
+            SELECT to_regclass('inventory.cost_layers') IS NULL
+                AND to_regclass('inventory.cost_layer_activity') IS NULL
+            """, conn);
+        Assert.True((bool)(await absent.ExecuteScalarAsync())!);
+
+        await db.Database.MigrateAsync();
+        await using var controls = new NpgsqlCommand("""
+            SELECT count(*) = 2
+              AND NOT has_table_privilege('athera_app', 'inventory.cost_layer_activity', 'UPDATE')
+              AND NOT has_table_privilege('athera_app', 'inventory.cost_layer_activity', 'DELETE')
+              AND NOT has_column_privilege('athera_app', 'inventory.cost_layers', 'receipt_valuation_entry_id', 'UPDATE')
+              AND has_column_privilege('athera_app', 'inventory.cost_layers', 'remaining_value', 'UPDATE')
+            FROM pg_class AS table_metadata
+            JOIN pg_namespace AS schema_metadata ON schema_metadata.oid = table_metadata.relnamespace
+            WHERE schema_metadata.nspname = 'inventory'
+              AND table_metadata.relname IN ('cost_layers', 'cost_layer_activity')
+              AND table_metadata.relrowsecurity AND table_metadata.relforcerowsecurity
+            """, conn);
+        Assert.True((bool)(await controls.ExecuteScalarAsync())!);
+    }
+}
