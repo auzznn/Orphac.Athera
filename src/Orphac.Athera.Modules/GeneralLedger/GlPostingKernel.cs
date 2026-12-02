@@ -504,6 +504,8 @@ public static class GlPostingKernel
             (l.ProjectId, DimensionTypes.Project)
         }).Where(x => x.Id.HasValue).Select(x => (Id: x.Id!.Value, x.ExpectedType)).Distinct().ToList();
 
+        var isIntercompanyCorrection = normalizedSourceModule == GlSourceModules.Intercompany
+            && cmd.EntryKind == JournalEntryKinds.Reversal && cmd.ReversalOfJournalId.HasValue;
         if (dimRefs.Count > 0)
         {
             var dimIds = dimRefs.Select(x => x.Id).Distinct().ToList();
@@ -514,7 +516,7 @@ public static class GlPostingKernel
                 .Where(e => e.TenantId == cmd.TenantId && e.LegalEntityId == cmd.LegalEntityId && dimIds.Contains(e.DimensionValueId))
                 .ToDictionaryAsync(e => e.DimensionValueId, ct);
 
-            var allowInactive = normalizedSourceModule is GlSourceModules.Reversal or GlSourceModules.YearEnd;
+            var allowInactive = isIntercompanyCorrection || normalizedSourceModule is GlSourceModules.Reversal or GlSourceModules.YearEnd;
             foreach (var (dimId, expectedType) in dimRefs)
             {
                 if (!dimById.TryGetValue(dimId, out var dim))
@@ -539,7 +541,7 @@ public static class GlPostingKernel
             }
         }
 
-        if (entityFlags?.RequireDepartmentOnPnl == true
+        if (entityFlags?.RequireDepartmentOnPnl == true && !isIntercompanyCorrection
             && normalizedSourceModule is not (GlSourceModules.YearEnd or GlSourceModules.Reversal or GlSourceModules.OpeningBalance))
         {
             foreach (var line in cmd.Lines)

@@ -30,8 +30,15 @@ public sealed class S35IntercompanyPostgresTests
         using var reviewer = await TestAuthFlow.SignInAsync(api, w.ApproverEmail, W.Password);
         await TestAuthFlow.StepUpWithPasswordAsync(maker, W.Password);
         var route = W.Finance(w) + "/intercompany";
+        var departmentId = Guid.NewGuid();
+        await using (var db = fixture.CreateMigratorDbContext())
+        {
+            db.DimensionValues.Add(DimensionValue.Create(departmentId, w.TenantAId, DimensionTypes.Department,
+                "S35", "Shared operations", null, DateTimeOffset.UtcNow));
+            await db.SaveChangesAsync();
+        }
         var input = new IntercompanyJournalInput(Guid.NewGuid(), w.EntityA1Id, w.EntityA2Id, w.RevenueId, w.A2RevenueId,
-            date, "IDR", 125.2301m, "Shared operating allocation", null, null);
+            date, "IDR", 125.2301m, "Shared operating allocation", departmentId, null);
         using var created = await maker.PostAsJsonAsync(route + "/journals", input);
         Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync());
         var approval = $"{route}/journals/{input.RequestId:D}/approve";
@@ -85,6 +92,11 @@ public sealed class S35IntercompanyPostgresTests
                 Assert.Equal(j.TotalDebit, j.TotalCredit);
             });
             Assert.Equal(2, await db.OutboxMessages.CountAsync(x => x.Topic == "finance.intercompany.journal_posted.v1"));
+            var department = await db.DimensionValues.SingleAsync(d => d.DimensionValueId == departmentId);
+            department.Update(department.Name, null, "INACTIVE", DateTimeOffset.UtcNow);
+            var entity = await db.LegalEntities.SingleAsync(e => e.LegalEntityId == w.EntityA2Id);
+            entity.SetRequireDepartmentOnPnl(true, DateTimeOffset.UtcNow);
+            await db.SaveChangesAsync();
         }
 
         var correctionId = Guid.NewGuid();
@@ -95,6 +107,7 @@ public sealed class S35IntercompanyPostgresTests
         Assert.True(corrected.IsSuccessStatusCode, await corrected.Content.ReadAsStringAsync());
         await using var final = fixture.CreateMigratorDbContext();
         Assert.Equal(2, await final.JournalEntries.CountAsync(j => j.SourceModule == GlSourceModules.Intercompany && j.ReversalOfJournalId != null));
+        Assert.Equal(2, await final.JournalLines.CountAsync(l => l.DepartmentId == departmentId));
         Assert.Equal(0, await W.ProjectionMismatchCountAsync(fixture));
     }
 
