@@ -1,0 +1,4 @@
+Test run for /home/ubuntu/repos/Orphac-Athera/tests/Orphac.Athera.IntegrationTests/bin/Debug/net10.0/Orphac.Athera.IntegrationTests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    39, Skipped:     0, Total:    39, Duration: 5 m 38 s - Orphac.Athera.IntegrationTests.dll (net10.0)

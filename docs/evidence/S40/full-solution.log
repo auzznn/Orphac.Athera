@@ -1,0 +1,14 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Orphac.Athera.Modules -> /home/ubuntu/repos/Orphac-Athera/src/Orphac.Athera.Modules/bin/Debug/net10.0/Orphac.Athera.Modules.dll
+  Orphac.Athera.Api -> /home/ubuntu/repos/Orphac-Athera/src/Orphac.Athera.Api/bin/Debug/net10.0/Orphac.Athera.Api.dll
+  Orphac.Athera.UnitTests -> /home/ubuntu/repos/Orphac-Athera/tests/Orphac.Athera.UnitTests/bin/Debug/net10.0/Orphac.Athera.UnitTests.dll
+  Orphac.Athera.IntegrationTests -> /home/ubuntu/repos/Orphac-Athera/tests/Orphac.Athera.IntegrationTests/bin/Debug/net10.0/Orphac.Athera.IntegrationTests.dll
+Test run for /home/ubuntu/repos/Orphac-Athera/tests/Orphac.Athera.UnitTests/bin/Debug/net10.0/Orphac.Athera.UnitTests.dll (.NETCoreApp,Version=v10.0)
+Test run for /home/ubuntu/repos/Orphac-Athera/tests/Orphac.Athera.IntegrationTests/bin/Debug/net10.0/Orphac.Athera.IntegrationTests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   147, Skipped:     0, Total:   147, Duration: 390 ms - Orphac.Athera.UnitTests.dll (net10.0)
+
+Passed!  - Failed:     0, Passed:   238, Skipped:     0, Total:   238, Duration: 18 m 13 s - Orphac.Athera.IntegrationTests.dll (net10.0)

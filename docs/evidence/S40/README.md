@@ -1,9 +1,23 @@
 # S40 — Bank statement formats and matching rules
 
-**In progress — part (a) only.** See the [design](../../design/slices/S40-design.md) and [delegated rulings](../../decisions/ATH-CR-017-delegated-accounting-rulings.md).
+**Engineering gate passed for `10628a5`; Owner acceptance pending.** See the [design](../../design/slices/S40-design.md), [delegated rulings](../../decisions/ATH-CR-017-delegated-accounting-rulings.md), and [Owner UAT script](UAT.md).
 
-The focused bank, receivables, release, opening and FX regression run passed 12 unit tests and 19 of 20 PostgreSQL tests. The USD statement fixture had a closing balance of 4,000 despite an opening of 5,000, a debit of 1,000 and a credit of 1,110. Corrected the fixture to 5,110; its isolated PostgreSQL rerun passed. The combined run was not repeated. M49 model drift: no changes.
+| Check | Captured output |
+| --- | --- |
+| [Full solution](full-solution.log), `dotnet test Orphac.Athera.sln` | `Passed! - Failed: 0, Passed: 147, Skipped: 0, Total: 147` unit; `Passed! - Failed: 0, Passed: 238, Skipped: 0, Total: 238` PostgreSQL |
+| Focused banking PostgreSQL (`S40_PG\|S11_API_01`) | `Passed! - Failed: 0, Passed: 6, Skipped: 0, Total: 6` |
+| S38 PostgreSQL rerun on S40 (`S09\|S10\|S14\|S38`) | `Passed! - Failed: 0, Passed: 39, Skipped: 0, Total: 39` |
+| Full web suite | `Test Files 34 passed (34)`; `Tests 123 passed (123)` |
+| Typecheck and generated-client consistency | `tsc --noEmit` and the regenerated declaration diff exited 0 |
+| Lint | `✖ 1 problem (0 errors, 1 warning)` — existing S21 `lockAp` |
+| Production web build | `✓ Compiled successfully in 2.1s`; exited 0 |
+| EF model drift | `No changes have been made to the model since the last migration.` |
+| Chromium on fresh PostgreSQL | `PostgreSQL migrations applied successfully.` · `1 skipped`, `53 passed (4.2m)` |
 
-Web: 120 tests passed; typecheck, generated-client consistency and production build passed. Lint: zero errors and the existing S21 unused-variable warning. Fresh PostgreSQL Chromium: S11 and S15 passed, including saving and using a mapped CSV format, resetting it and hiding the editor from the read-only entity.
+The first full Chromium run exposed four older fixtures submitting manual journals against bank account 1110. The S04/S19, S33, S34, and S37 specs now use appropriate non-bank accounts, without weakening the posting guard. The green run used an isolated database and ports 5259/3259. The opt-in development console was skipped as expected.
 
-MT940 and CAMT.053 are not implemented; suitable representative fixtures are needed. Matching rules, independent approval, charge/interest posting, reconciliation freeze, bank manual-journal restriction, and the full slice gate and visual review remain outstanding.
+The full solution rerun uses fresh PostgreSQL test databases. The S11 round-trip assertion now counts the additional forced-RLS relations; the S18 fixture seeds initial capital through the opening-balance posting kernel rather than a prohibited manual bank journal, and retains the separate closed-period rejection check.
+
+Visually reviewed: [desktop pending approval](bank-entry-pending-desktop.png) and [390px reconciled and frozen statement](bank-statement-frozen-mobile.png).
+
+MT940 and CAMT.053 remain deferred pending representative fixtures and variant acceptance criteria. S41 provider connectivity remains gated.
