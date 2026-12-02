@@ -1,0 +1,29 @@
+
+> @orphac-athera/web@0.1.0 e2e:fresh
+> ../../scripts/dev/e2e-fresh-db.sh s35-intercompany.spec.ts s04-finance-gl.spec.ts
+
+Certificate already exists at /home/ubuntu/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261202082915_26696
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (18ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test s35-intercompany.spec.ts s04-finance-gl.spec.ts
+
+
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/s04-finance-gl.spec.ts:41:3 › S04 Financial Configuration and Immutable Posting Kernel › S19-E2E-01 preparer submits, approver approves with step-up, reversal follows the same four-eyes flow (17.0s)
+  ✓  2 [chromium] › e2e/s04-finance-gl.spec.ts:128:3 › S04 Financial Configuration and Immutable Posting Kernel › S04-E2E-02 U2 on NUSA-SBY sees read-only GL, U1 gets 403 on NUSA-JKT finance and 404 on SMDR (3.7s)
+  ✓  3 [chromium] › e2e/s35-intercompany.spec.ts:21:1 › S35 prepares and posts a journal pair after independent step-up (5.7s)
+
+  3 passed (37.3s)
