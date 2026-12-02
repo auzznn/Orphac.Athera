@@ -609,6 +609,22 @@ public sealed class S11SupplierSettlementPostgresTests
         var part1Line = ov2.StatementLines.Single(l => l.BankReference == "TRF-PART-01");
         var part2Line = ov2.StatementLines.Single(l => l.BankReference == "TRF-PART-02");
 
+        await using (var history = fx.CreateMigratorDbContext())
+        {
+            var line = await history.BankStatementLines.SingleAsync(l => l.BankStatementLineId == part2Line.BankStatementLineId);
+            var journalId = released.Payment.ReleaseJournalId!.Value;
+            var laterDate = new DateOnly(2026, 11, 16);
+            var now = DateTimeOffset.UtcNow;
+            for (var i = 0; i < 101; i++)
+            {
+                var match = BankPaymentMatch.Record(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, $"HISTORY-{i}", line,
+                    released.Payment.SupplierPaymentId, laterDate, 1m, $"history-{i}", journalId, world.ControllerId, now);
+                match.MarkReversed(journalId, "Historical fixture", world.ControllerId, now);
+                history.BankPaymentMatches.Add(match);
+            }
+            await history.SaveChangesAsync();
+        }
+
         // Reconcile tranche 1 (500,000 -> PARTIALLY_RECONCILED, 610,000 remains in 1120)
         var rec1 = await controller.PostAsJsonAsync($"{payBase}/reconcile", new ReconcileBankStatementLineRequest(
             part1Line.BankStatementLineId, released.Payment.SupplierPaymentId, new DateOnly(2026, 11, 14), null, "idem-rec-1"));
@@ -616,6 +632,9 @@ public sealed class S11SupplierSettlementPostgresTests
         var match1 = (await rec1.Content.ReadFromJsonAsync<BankPaymentMatchDto>(JsonOptions))!;
 
         var ovAfterRec1 = (await (await controller.GetAsync($"{payBase}/overview")).Content.ReadFromJsonAsync<PaymentsOverviewResponse>(JsonOptions))!;
+        Assert.Equal(100, ovAfterRec1.Matches.Count);
+        Assert.DoesNotContain(ovAfterRec1.Matches, m => m.BankPaymentMatchId == match1.BankPaymentMatchId);
+        Assert.Equal("TRF-PART-01", match1.BankReference);
         Assert.Equal(610_000m, ovAfterRec1.ClearingProof.GlOutboundClearingCreditNetBalance);
         Assert.Equal(610_000m, ovAfterRec1.ClearingProof.SubledgerOpenClearingBalance);
         Assert.True(ovAfterRec1.ClearingProof.IsReconciled);

@@ -676,8 +676,7 @@ internal static partial class PaymentsAndBankingEndpoints
                         throw new AbortedPaymentEndpointException(outcome.FailureHttpStatus, outcome.ErrorCode!, outcome.ErrorDetail!);
                     }
 
-                    var overview = await BuildOverviewAsync(db, tenantId, entityId, innerCt);
-                    var matchDto = overview.Matches.Single(m => m.BankPaymentMatchId == outcome.Match.BankPaymentMatchId);
+                    var matchDto = await LoadBankMatchAsync(db, tenantId, entityId, outcome.Match.BankPaymentMatchId, innerCt);
                     return (Results.Ok(matchDto), !outcome.IdempotentReplay);
                 },
                 ct);
@@ -732,8 +731,7 @@ internal static partial class PaymentsAndBankingEndpoints
                         throw new AbortedPaymentEndpointException(outcome.FailureHttpStatus, outcome.ErrorCode!, outcome.ErrorDetail!);
                     }
 
-                    var overview = await BuildOverviewAsync(db, tenantId, entityId, innerCt);
-                    var matchDto = overview.Matches.Single(m => m.BankPaymentMatchId == outcome.Match.BankPaymentMatchId);
+                    var matchDto = await LoadBankMatchAsync(db, tenantId, entityId, outcome.Match.BankPaymentMatchId, innerCt);
                     return (Results.Ok(matchDto), true);
                 },
                 ct);
@@ -748,6 +746,31 @@ internal static partial class PaymentsAndBankingEndpoints
         .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
 
         return app;
+    }
+
+    private static Task<BankPaymentMatchDto> LoadBankMatchAsync(
+        AtheraDbContext db, Guid tenantId, Guid entityId, Guid matchId, CancellationToken ct)
+    {
+        var journals = db.JournalEntries.Where(j => j.TenantId == tenantId && j.LegalEntityId == entityId);
+        return (
+            from match in db.BankPaymentMatches
+            join statement in db.BankStatements on new { match.TenantId, match.LegalEntityId, match.BankStatementId }
+                equals new { statement.TenantId, statement.LegalEntityId, statement.BankStatementId }
+            join line in db.BankStatementLines on new { match.TenantId, match.LegalEntityId, match.BankStatementLineId }
+                equals new { line.TenantId, line.LegalEntityId, line.BankStatementLineId }
+            join payment in db.SupplierPayments on new { match.TenantId, match.LegalEntityId, match.SupplierPaymentId }
+                equals new { payment.TenantId, payment.LegalEntityId, payment.SupplierPaymentId }
+            where match.TenantId == tenantId && match.LegalEntityId == entityId && match.BankPaymentMatchId == matchId
+            select new BankPaymentMatchDto(match.BankPaymentMatchId, match.MatchNumber, match.BankAccountId,
+                statement.BankAccountCodeSnapshot, match.BankStatementId, statement.StatementNumber,
+                match.BankStatementLineId, line.BankReference, match.SupplierPaymentId, payment.PaymentNumber ?? payment.DraftCode,
+                match.PostingDate, match.MatchedAmount, match.Status, match.ClearingGlJournalId,
+                journals.Where(j => j.JournalId == match.ClearingGlJournalId).Select(j => j.JournalNumber).FirstOrDefault() ?? "-",
+                match.ReversalGlJournalId,
+                journals.Where(j => j.JournalId == match.ReversalGlJournalId).Select(j => j.JournalNumber).FirstOrDefault(),
+                match.ReversalReason, db.Users.Where(u => u.Id == match.MatchedByUserId).Select(u => u.Email ?? u.UserName).FirstOrDefault(),
+                match.MatchedAtUtc, db.BankStatementCloses.Any(s => s.TenantId == tenantId && s.LegalEntityId == entityId &&
+                    s.BankStatementId == match.BankStatementId))).SingleAsync(ct);
     }
 
     private const int StatementPageSize = 50;
