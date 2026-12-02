@@ -16,6 +16,55 @@ namespace Orphac.Athera.IntegrationTests;
 public sealed class S30FxRevaluationPostgresTests
 {
     [Fact]
+    public async Task S30_PG_02_IntercompanyRevaluationPreservesFourDecimalLedgerPrecision()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var w = await W.SeedWorldAsync(fx);
+        var now = DateTimeOffset.UtcNow;
+        var date = new DateOnly(2026, 1, 2);
+        var periodId = Guid.NewGuid();
+        var accountId = Guid.NewGuid();
+        await using var db = fx.CreateMigratorDbContext();
+        var approver = await db.Users.SingleAsync(u => u.Email == w.ApproverEmail);
+        var rate = ExchangeRate.CreateDraft(Guid.NewGuid(), w.TenantAId, "USD", "IDR", ExchangeRateTypes.Accounting,
+            date, 1m, "test", w.ControllerId, now);
+        rate.Approve(approver.Id, now);
+        db.AddRange(
+            CurrencyRecord.Create(w.TenantAId, "IDR", "Indonesian Rupiah", "Rp", 2, now),
+            CurrencyRecord.Create(w.TenantAId, "USD", "US Dollar", "$", 2, now),
+            rate,
+            FinancialPeriod.Create(periodId, w.TenantAId, w.EntityA1Id, "2026-01", 2026, 1,
+                date.AddDays(-1), date.AddDays(29), FinancialPeriodStatuses.Open, now),
+            GlAccount.Create(accountId, w.TenantAId, w.EntityA1Id, "1495", "Due from affiliate", GlAccountTypes.Asset,
+                GlAccountCategories.IntercompanyDueFrom, null, true, true, now));
+        await db.SaveChangesAsync();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var post = await GlPostingKernel.PostJournalAsync(db, new GlPostJournalCommand(
+            w.TenantAId, w.EntityA1Id, "IDR", date, "USD", "Affiliate balance", GlSourceModules.Intercompany,
+            "TEST", "affiliate-1", "affiliate-1",
+            [
+                new(accountId, null, 125.235m, 0m, TransactionCurrencyCode: "USD", ExchangeRate: 1m,
+                    TransactionDebitAmount: 125.235m, TransactionCreditAmount: 0m),
+                new(w.RevenueId, null, 0m, 125.235m)
+            ], w.ControllerId, now), default);
+        Assert.True(post.Succeeded, post.ErrorDetail);
+        var unchanged = await FxRevaluationService.PreviewAsync(db, w.TenantAId, w.EntityA1Id, periodId, default);
+        var line = Assert.Single(unchanged!.Lines);
+        Assert.Equal(0m, line.UnrealizedGainLoss);
+        Assert.Equal(125.235m, line.HistoricalFunctionalAmount);
+        Assert.Equal(125.235m, line.RevaluedFunctionalAmount);
+        var closingRate = ExchangeRate.CreateDraft(Guid.NewGuid(), w.TenantAId, "USD", "IDR", ExchangeRateTypes.Accounting,
+            date.AddDays(1), 1.00001m, "test close", w.ControllerId, now);
+        closingRate.Approve(approver.Id, now);
+        db.ExchangeRates.Add(closingRate);
+        await db.SaveChangesAsync();
+        var changed = await FxRevaluationService.PreviewAsync(db, w.TenantAId, w.EntityA1Id, periodId, default);
+        Assert.Equal(0.0013m, changed!.TotalUnrealizedGain);
+        Assert.Equal(0.0013m, changed.NetUnrealizedAmount);
+    }
+
+    [Fact]
     public async Task S30_PG_01_RevaluesOpenMonetaryItemsExcludesNonMonetaryAutoReversesGatesCloseSupersedesOnReopenRlsAndM35RoundTrip()
     {
         await using var fx = new PostgresTestDatabaseFixture();

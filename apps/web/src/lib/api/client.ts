@@ -4315,6 +4315,33 @@ export type RecognitionSourceDto = components["schemas"]["RecognitionSource"];
 export type RecognitionPeriodPreviewDto = components["schemas"]["RecognitionPeriodPreview"];
 export type RecognitionInputDto = components["schemas"]["RecognitionInput"];
 
+export type IntercompanyJournalDto = components["schemas"]["IntercompanyJournalRequest"];
+export type IntercompanyJournalInputDto = components["schemas"]["IntercompanyJournalInput"];
+export type IntercompanyOrderInputDto = components["schemas"]["IntercompanyOrderInput"];
+export type IntercompanyRegisterDto = components["schemas"]["IntercompanyRegister"];
+
+export function intercompanyApi(tenantId: string, entityId: string) {
+  const path = { tenantId, entityId };
+  const auth = async () => ({ "X-CSRF-Token": await ensureCsrfToken() });
+  return {
+    list: async (page: number) => checked(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany",
+      { params: { path, query: { page } }, cache: "no-store" })),
+    hierarchy: async (parentEntityId: string) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/hierarchy",
+      { params: { path }, headers: await auth(), body: { parentEntityId } })),
+    pair: async (body: IntercompanyOrderInputDto) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/orders",
+      { params: { path }, headers: await auth(), body })),
+    prepare: async (body: IntercompanyJournalInputDto) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/journals",
+      { params: { path }, headers: await auth(), body })),
+    approve: async (requestId: string) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/journals/{requestId}/approve",
+      { params: { path: { ...path, requestId } }, headers: await auth() })),
+    withdraw: async (requestId: string) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/journals/{requestId}/withdraw",
+      { params: { path: { ...path, requestId } }, headers: await auth() })),
+    correct: async (originalId: string, body: components["schemas"]["IntercompanyCorrectionInput"]) => checked(await rawClient.POST(
+      "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/journals/{originalId}/corrections",
+      { params: { path: { ...path, originalId } }, headers: await auth(), body })),
+  };
+}
+
 export function recognitionApi(tenantId: string, entityId: string) {
   const path = { tenantId, entityId };
   return {

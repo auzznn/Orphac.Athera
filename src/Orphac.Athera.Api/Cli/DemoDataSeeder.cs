@@ -222,6 +222,9 @@ public static partial class DemoDataSeeder
         await EnsureGrantAsync(db, nusaId, nusaSbyId, u2Id, PermissionCodes.InventoryRead, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaSbyId, u2Id, PermissionCodes.ApRead, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaSbyId, u2Id, PermissionCodes.SalesRead, nowUtc, ct);
+        await EnsureGrantAsync(db, nusaId, nusaSbyId, u2Id, PermissionCodes.FinanceJournalApprove, nowUtc, ct);
+        foreach (var permission in new[] { PermissionCodes.WorkspaceView, PermissionCodes.FinanceRead, PermissionCodes.FinanceJournalPost })
+            await EnsureGrantAsync(db, nusaId, nusaSbyId, u4Id, permission, nowUtc, ct);
         await EnsureGrantAsync(db, smdrId, smdrBdgId, u2Id, PermissionCodes.PartnersManage, nowUtc, ct);
         await EnsureGrantAsync(db, smdrId, smdrBdgId, u2Id, PermissionCodes.CatalogManage, nowUtc, ct);
         await EnsureGrantAsync(db, smdrId, smdrBdgId, u2Id, PermissionCodes.FinanceConfigManage, nowUtc, ct);
@@ -919,6 +922,7 @@ public static partial class DemoDataSeeder
         var ar = await EnsureGlAccountAsync(db, tenantId, entityId, "1200", "Piutang Usaha (AR Control)", GlAccountTypes.Asset, GlAccountCategories.AccountsReceivable, hAsset.AccountId, true, true, nowUtc, ct);
         var unbilled = await EnsureGlAccountAsync(db, tenantId, entityId, "1250", "Piutang Belum Ditagih", GlAccountTypes.Asset, GlAccountCategories.UnbilledReceivable, hAsset.AccountId, true, true, nowUtc, ct);
         var prepaid = await EnsureGlAccountAsync(db, tenantId, entityId, "1450", "Beban Dibayar di Muka", GlAccountTypes.Asset, GlAccountCategories.PrepaidExpense, hAsset.AccountId, true, true, nowUtc, ct);
+        var dueFrom = await EnsureGlAccountAsync(db, tenantId, entityId, "1495", "Piutang Antar Entitas", GlAccountTypes.Asset, GlAccountCategories.IntercompanyDueFrom, hAsset.AccountId, true, true, nowUtc, ct);
         var inv = await EnsureGlAccountAsync(db, tenantId, entityId, "1300", "Persediaan Barang Dagang", GlAccountTypes.Asset, GlAccountCategories.InventoryAsset, hAsset.AccountId, true, true, nowUtc, ct);
         var ppnIn = await EnsureGlAccountAsync(db, tenantId, entityId, "1410", "PPN Masukan", GlAccountTypes.Asset, GlAccountCategories.TaxReceivable, hAsset.AccountId, true, false, nowUtc, ct);
 
@@ -927,6 +931,7 @@ public static partial class DemoDataSeeder
         var ppnOut = await EnsureGlAccountAsync(db, tenantId, entityId, "2210", "PPN Keluaran", GlAccountTypes.Liability, GlAccountCategories.TaxPayable, hLiab.AccountId, true, false, nowUtc, ct);
         var pph23 = await EnsureGlAccountAsync(db, tenantId, entityId, "2220", "Utang PPh 23 Dipotong", GlAccountTypes.Liability, GlAccountCategories.WithholdingTaxPayable, hLiab.AccountId, true, false, nowUtc, ct);
         var deferred = await EnsureGlAccountAsync(db, tenantId, entityId, "2250", "Pendapatan Diterima di Muka", GlAccountTypes.Liability, GlAccountCategories.DeferredRevenue, hLiab.AccountId, true, true, nowUtc, ct);
+        var dueTo = await EnsureGlAccountAsync(db, tenantId, entityId, "2495", "Utang Antar Entitas", GlAccountTypes.Liability, GlAccountCategories.IntercompanyDueTo, hLiab.AccountId, true, true, nowUtc, ct);
 
         var capital = await EnsureGlAccountAsync(db, tenantId, entityId, "3100", "Modal Disetor", GlAccountTypes.Equity, GlAccountCategories.EquityCapital, hEquity.AccountId, true, false, nowUtc, ct);
         var retainedEarnings = await EnsureGlAccountAsync(db, tenantId, entityId, "3200", "Laba Ditahan", GlAccountTypes.Equity, GlAccountCategories.EquityCapital, hEquity.AccountId, true, false, nowUtc, ct);
@@ -946,6 +951,8 @@ public static partial class DemoDataSeeder
         await EnsureMappingAsync(db, tenantId, entityId, GlMappingPurposes.ArTradeControl, ar, actorUserId, nowUtc, ct);
         await EnsureMappingAsync(db, tenantId, entityId, GlMappingPurposes.UnbilledReceivable, unbilled, actorUserId, nowUtc, ct);
         await EnsureMappingAsync(db, tenantId, entityId, GlMappingPurposes.PrepaidExpense, prepaid, actorUserId, nowUtc, ct);
+        await EnsureMappingAsync(db, tenantId, entityId, GlMappingPurposes.IntercompanyDueFrom, dueFrom, actorUserId, nowUtc, ct);
+        await EnsureMappingAsync(db, tenantId, entityId, GlMappingPurposes.IntercompanyDueTo, dueTo, actorUserId, nowUtc, ct);
         await EnsureMappingAsync(db, tenantId, entityId, GlMappingPurposes.DeferredRevenue, deferred, actorUserId, nowUtc, ct);
         await EnsureMappingAsync(db, tenantId, entityId, GlMappingPurposes.PurchasePriceVariance, ppv, actorUserId, nowUtc, ct);
         await EnsureMappingAsync(db, tenantId, entityId, GlMappingPurposes.PpnInputTax, ppnIn, actorUserId, nowUtc, ct);

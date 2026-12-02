@@ -3684,6 +3684,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListIntercompanyRegister"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetIntercompanyCalendarMonth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/hierarchy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LinkIntercompanyHierarchy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LinkIntercompanyOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/journals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PrepareIntercompanyJournal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/journals/{requestId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApproveIntercompanyJournal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/journals/{requestId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WithdrawIntercompanyJournal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/journals/{originalId}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PrepareIntercompanyCorrection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/overview": {
         parameters: {
             query?: never;
@@ -5953,6 +6081,18 @@ export interface components {
         EmailCodeRequest: {
             code: string;
         };
+        EntityHierarchyLink: {
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            childEntityId?: string;
+            /** Format: uuid */
+            parentEntityId?: string;
+            /** Format: uuid */
+            createdByUserId?: string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+        };
         EntityMemberDto: {
             /** Format: uuid */
             userId: string;
@@ -6775,6 +6915,171 @@ export interface components {
             disposition: components["schemas"]["InspectionDispositionDto"];
             movementNumber: string;
             wasIdempotentReplay: boolean;
+        };
+        IntercompanyCorrectionInput: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: date */
+            postingDate: string;
+            reason: string;
+        };
+        IntercompanyHierarchyInput: {
+            /** Format: uuid */
+            parentEntityId: string;
+        };
+        IntercompanyJournalInput: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: uuid */
+            receivableEntityId: string;
+            /** Format: uuid */
+            payableEntityId: string;
+            /** Format: uuid */
+            receivableOffsetAccountId: string;
+            /** Format: uuid */
+            payableOffsetAccountId: string;
+            /** Format: date */
+            postingDate: string;
+            transactionCurrency: string;
+            /** Format: double */
+            transactionAmount: number | string;
+            reason: string;
+            /** Format: uuid */
+            receivableDepartmentId: null | string;
+            /** Format: uuid */
+            payableDepartmentId: null | string;
+        };
+        IntercompanyJournalRequest: {
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            requestId?: string;
+            /** Format: uuid */
+            receivableEntityId?: string;
+            /** Format: uuid */
+            payableEntityId?: string;
+            /** Format: uuid */
+            receivableOffsetAccountId?: string;
+            /** Format: uuid */
+            payableOffsetAccountId?: string;
+            /** Format: uuid */
+            dueFromAccountId?: string;
+            /** Format: uuid */
+            dueToAccountId?: string;
+            /** Format: uuid */
+            reversesRequestId?: null | string;
+            /** Format: date */
+            postingDate?: string;
+            transactionCurrency?: string;
+            /** Format: double */
+            transactionAmount?: number | string;
+            receivableFunctionalCurrency?: string;
+            payableFunctionalCurrency?: string;
+            /** Format: double */
+            receivableRate?: number | string;
+            /** Format: double */
+            payableRate?: number | string;
+            /** Format: uuid */
+            receivableRateId?: null | string;
+            /** Format: uuid */
+            payableRateId?: null | string;
+            /** Format: uuid */
+            receivableDepartmentId?: null | string;
+            /** Format: uuid */
+            payableDepartmentId?: null | string;
+            reason?: string;
+            /** Format: uuid */
+            preparedByUserId?: string;
+            /** Format: date-time */
+            preparedAtUtc?: string;
+            /** Format: uuid */
+            receivableJournalId?: null | string;
+            /** Format: uuid */
+            payableJournalId?: null | string;
+            /** Format: uuid */
+            approvedByUserId?: null | string;
+            /** Format: date-time */
+            approvedAtUtc?: null | string;
+            /** Format: date-time */
+            withdrawnAtUtc?: null | string;
+        };
+        IntercompanyOrderInput: {
+            /** Format: uuid */
+            pairId: string;
+            /** Format: uuid */
+            buyerEntityId: string;
+            /** Format: uuid */
+            sellerEntityId: string;
+            /** Format: uuid */
+            purchaseOrderId: string;
+            /** Format: uuid */
+            purchaseRevisionId: string;
+            /** Format: uuid */
+            salesOrderId: string;
+            /** Format: uuid */
+            salesRevisionId: string;
+        };
+        IntercompanyOrderPair: {
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            pairId?: string;
+            /** Format: uuid */
+            buyerEntityId?: string;
+            /** Format: uuid */
+            sellerEntityId?: string;
+            /** Format: uuid */
+            purchaseOrderId?: string;
+            /** Format: uuid */
+            purchaseRevisionId?: string;
+            /** Format: uuid */
+            salesOrderId?: string;
+            /** Format: uuid */
+            salesRevisionId?: string;
+            /** Format: uuid */
+            createdByUserId?: string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+        };
+        IntercompanyOrderRegisterRow: {
+            /** Format: uuid */
+            pairId: string;
+            /** Format: uuid */
+            buyerEntityId: string;
+            /** Format: uuid */
+            sellerEntityId: string;
+            /** Format: uuid */
+            purchaseOrderId: string;
+            purchaseOrderNumber: string;
+            /** Format: uuid */
+            purchaseRevisionId: string;
+            /** Format: int32 */
+            purchaseRevisionNumber: number | string;
+            /** Format: uuid */
+            salesOrderId: string;
+            salesOrderNumber: string;
+            /** Format: uuid */
+            salesRevisionId: string;
+            /** Format: int32 */
+            salesRevisionNumber: number | string;
+            /** Format: uuid */
+            createdByUserId: string;
+            /** Format: date-time */
+            createdAtUtc: string;
+            /** Format: uuid */
+            tenantId: string;
+        };
+        IntercompanyRegister: {
+            hierarchy: components["schemas"]["EntityHierarchyLink"][];
+            journals: components["schemas"]["IntercompanyJournalRequest"][];
+            orders: components["schemas"]["IntercompanyOrderRegisterRow"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int32 */
+            journalCount: number | string;
+            correctedRequestIds: string[];
         };
         InventoryAdjustment: {
             /** Format: uuid */
@@ -10947,6 +11252,13 @@ export interface components {
             branchId?: null | string;
             /** Format: uuid */
             projectId?: null | string;
+        };
+        TenantCalendarMonth: {
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            periodCode?: null | string;
         };
         TenantEntitiesResponse: {
             tenant: components["schemas"]["TenantSummaryDto"];
@@ -24006,6 +24318,214 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecognitionRegisterDto"];
+                };
+            };
+        };
+    };
+    ListIntercompanyRegister: {
+        parameters: {
+            query?: {
+                page?: number | string;
+                pageSize?: number | string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntercompanyRegister"];
+                };
+            };
+        };
+    };
+    GetIntercompanyCalendarMonth: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantCalendarMonth"];
+                };
+            };
+        };
+    };
+    LinkIntercompanyHierarchy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntercompanyHierarchyInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityHierarchyLink"];
+                };
+            };
+        };
+    };
+    LinkIntercompanyOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntercompanyOrderInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntercompanyOrderPair"];
+                };
+            };
+        };
+    };
+    PrepareIntercompanyJournal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntercompanyJournalInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntercompanyJournalRequest"];
+                };
+            };
+        };
+    };
+    ApproveIntercompanyJournal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntercompanyJournalRequest"];
+                };
+            };
+        };
+    };
+    WithdrawIntercompanyJournal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntercompanyJournalRequest"];
+                };
+            };
+        };
+    };
+    PrepareIntercompanyCorrection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                originalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntercompanyCorrectionInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntercompanyJournalRequest"];
                 };
             };
         };
