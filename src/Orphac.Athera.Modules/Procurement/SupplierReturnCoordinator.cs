@@ -1308,6 +1308,21 @@ public static class SupplierReturnCoordinator
                 var valEntries = new List<ValuationEntry>(returnLines.Count);
                 var creditLines = new List<SupplierCreditLine>(returnLines.Count);
                 var glLines = new List<GlJournalLineInput>();
+                var originalBases = await db.TaxDeterminations.AsNoTracking()
+                    .Where(d => d.TenantId == cmd.TenantId && d.LegalEntityId == cmd.LegalEntityId
+                        && d.SourceModule == "ACCOUNTS_PAYABLE" && d.SourceDocumentType == "SUPPLIER_BILL"
+                        && d.SourceDocumentId == lockedBill.SupplierBillId && d.TaxRole == TaxDeterminationRoles.PpnInput)
+                    .ToDictionaryAsync(d => d.SourceDocumentLineId, d => d.TaxableBaseAmount, ct);
+                var previouslyCreditedQuantities = await (
+                    from credit in db.SupplierCredits.AsNoTracking()
+                    join line in db.SupplierCreditLines.AsNoTracking()
+                        on new { credit.TenantId, credit.LegalEntityId, credit.SupplierCreditId }
+                        equals new { line.TenantId, line.LegalEntityId, line.SupplierCreditId }
+                    where credit.TenantId == cmd.TenantId && credit.LegalEntityId == cmd.LegalEntityId
+                        && credit.SupplierBillId == lockedBill.SupplierBillId
+                    group line by line.SupplierBillLineId into g
+                    select new { LineId = g.Key, Quantity = g.Sum(l => l.CreditedBaseQuantity) })
+                    .ToDictionaryAsync(g => g.LineId, g => g.Quantity, ct);
 
                 glLines.Add(new GlJournalLineInput(
                     apAccId,
@@ -1412,9 +1427,13 @@ public static class SupplierReturnCoordinator
                             TaxCodeId: ppnCode.TaxCodeId));
                     }
 
-                    var dppAmount = ppnCode.TaxableBaseRatioDenominator > 0
-                        ? decimal.Round(evalLine.CreditSubtotalAmount * ppnCode.TaxableBaseRatioNumerator / ppnCode.TaxableBaseRatioDenominator, 4, MidpointRounding.AwayFromZero)
-                        : evalLine.CreditSubtotalAmount;
+                    if (!originalBases.TryGetValue(billLine.SupplierBillLineId, out var originalBase))
+                        throw new InvalidOperationException("ppn_tax_determination_missing: Posted bill line has no input VAT determination.");
+                    var priorQuantity = previouslyCreditedQuantities.GetValueOrDefault(billLine.SupplierBillLineId);
+                    var cumulativeQuantity = priorQuantity + evalLine.ReturnedBaseQuantity;
+                    var dppAmount = decimal.Round(originalBase * cumulativeQuantity / billLine.BilledBaseQuantity, 4, MidpointRounding.AwayFromZero)
+                        - decimal.Round(originalBase * priorQuantity / billLine.BilledBaseQuantity, 4, MidpointRounding.AwayFromZero);
+                    previouslyCreditedQuantities[billLine.SupplierBillLineId] = cumulativeQuantity;
                     var effRate = evalLine.CreditSubtotalAmount > 0m
                         ? decimal.Round(evalLine.PpnReversalAmount * 100m / evalLine.CreditSubtotalAmount, 4, MidpointRounding.AwayFromZero)
                         : ppnCode.NominalRatePercent;

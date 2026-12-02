@@ -47,8 +47,10 @@ public sealed class S10SupplierReturnsPostgresTests
         Guid Pph23Id,
         string Password);
 
-    [Fact]
-    public async Task S38_PG_ZeroVatSupplierCreditOffsetsRegisterBase()
+    [Theory]
+    [InlineData("3")]
+    [InlineData("3.25")]
+    public async Task S38_PG_ZeroVatSupplierCreditOffsetsRegisterBase(string price)
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
@@ -59,7 +61,8 @@ public sealed class S10SupplierReturnsPostgresTests
         using var checker = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
         var date = new DateOnly(2026, 11, 9);
         var (accrual, billId, lineId) = await AcceptAndPostBillAsync(buyer, clerk, checker, world.TenantAId, world.EntityA1Id,
-            world.SupplierPkpId, world.ItemSealId, world.PcsUomId, 1m, 3m, world.PpnInputId, null, date,
+            world.SupplierPkpId, world.ItemSealId, world.PcsUomId, 1m,
+            decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture), world.PpnInputId, null, date,
             "SJ-S38-CREDIT", "INV-S38-CREDIT", "s38-credit");
         var root = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}";
         using var created = await clerk.PostAsJsonAsync($"{root}/returns", new CreateSupplierReturnRequest(
