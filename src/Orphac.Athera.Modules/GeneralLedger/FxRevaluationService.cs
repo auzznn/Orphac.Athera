@@ -269,12 +269,14 @@ public static class FxRevaluationService
         foreach (var item in rawItems)
         {
             var acc = accountsById.GetValueOrDefault(item.AccountId);
+            var isIntercompany = acc is not null && GlAccountCategories.IsIntercompanyControl(acc.AccountCategory);
+            var scale = isIntercompany ? 4 : 2;
             var rate = ratesByCcy.GetValueOrDefault(item.Ccy);
             var revalued = rate.HasValue
-                ? FxConversion.ConvertToFunctional(item.ForeignAmt, rate.Value, 2)
+                ? FxConversion.ConvertToFunctional(item.ForeignAmt, rate.Value, scale)
                 : item.HistFunc;
             var delta = rate.HasValue
-                ? ComputeUnrealizedGainLoss(item.Category, item.HistFunc, revalued)
+                ? isIntercompany ? revalued - item.HistFunc : ComputeUnrealizedGainLoss(item.Category, item.HistFunc, revalued)
                 : 0m;
             previewLines.Add(new FxRevaluationPreviewLine(
                 item.Category,
@@ -286,15 +288,15 @@ public static class FxRevaluationService
                 item.PartnerId,
                 item.Ccy,
                 decimal.Round(item.ForeignAmt, 4, MidpointRounding.AwayFromZero),
-                decimal.Round(item.HistFunc, 2, MidpointRounding.AwayFromZero),
+                decimal.Round(item.HistFunc, scale, MidpointRounding.AwayFromZero),
                 rate,
                 revalued,
                 delta));
         }
 
-        var totalGain = decimal.Round(previewLines.Where(l => l.UnrealizedGainLoss > 0m).Sum(l => l.UnrealizedGainLoss), 2, MidpointRounding.AwayFromZero);
-        var totalLoss = decimal.Round(previewLines.Where(l => l.UnrealizedGainLoss < 0m).Sum(l => Math.Abs(l.UnrealizedGainLoss)), 2, MidpointRounding.AwayFromZero);
-        var net = decimal.Round(totalGain - totalLoss, 2, MidpointRounding.AwayFromZero);
+        var totalGain = previewLines.Where(l => l.UnrealizedGainLoss > 0m).Sum(l => l.UnrealizedGainLoss);
+        var totalLoss = previewLines.Where(l => l.UnrealizedGainLoss < 0m).Sum(l => Math.Abs(l.UnrealizedGainLoss));
+        var net = totalGain - totalLoss;
 
         if (previewLines.Any(l => l.UnrealizedGainLoss != 0m))
         {
@@ -403,7 +405,7 @@ public static class FxRevaluationService
             var glLines = new List<GlJournalLineInput>();
             foreach (var grp in nonZeroLines.GroupBy(l => new { l.AccountId, l.ItemCategory, l.CurrencyCode, l.ClosingRate }))
             {
-                var sumGainLoss = decimal.Round(grp.Sum(x => x.UnrealizedGainLoss), 2, MidpointRounding.AwayFromZero);
+                var sumGainLoss = grp.Sum(x => x.UnrealizedGainLoss);
                 if (sumGainLoss == 0m) continue;
 
                 // Asset / Monetary account: gain = Dr account; AP Liability: gain = Dr AP (liability decreased), loss = Cr AP (liability increased)!
