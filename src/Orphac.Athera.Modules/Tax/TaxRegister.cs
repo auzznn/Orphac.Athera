@@ -39,6 +39,27 @@ public static class TaxRegister
     public const string Supplied = "SUPPLIED";
     public const string NotRequired = "NOT_REQUIRED";
 
+    internal sealed class OutputTaxDocument
+    {
+        public required CustomerInvoice Invoice { get; init; }
+        public decimal TaxableBase { get; init; }
+    }
+
+    internal static IQueryable<OutputTaxDocument> PostedOutputDocuments(AtheraDbContext db, Guid tenant, Guid entity) =>
+        from i in db.CustomerInvoices.AsNoTracking()
+        join version in db.TaxCodes.AsNoTracking()
+            on new { i.TenantId, i.LegalEntityId, i.TaxCodeId }
+            equals new { version.TenantId, version.LegalEntityId, TaxCodeId = (Guid?)version.TaxCodeId }
+        where i.TenantId == tenant && i.LegalEntityId == entity && i.Status == CustomerInvoiceStatuses.Posted
+            && (i.DocumentType == InvoiceDocumentTypes.Invoice || i.DocumentType == InvoiceDocumentTypes.CreditNote)
+        select new OutputTaxDocument
+        {
+            Invoice = i,
+            TaxableBase = i.TaxableBaseAmountSnapshot ?? (version.NominalRatePercent == 0m ? i.SubtotalAmount : db.CustomerInvoiceLines
+                .Where(l => l.TenantId == i.TenantId && l.LegalEntityId == i.LegalEntityId && l.InvoiceId == i.InvoiceId)
+                .Sum(l => Math.Round(l.LineSubtotalAmount * version.TaxableBaseRatioNumerator / version.TaxableBaseRatioDenominator, 2)))
+        };
+
     public static IOrderedQueryable<TaxRegisterRow> Query(AtheraDbContext db, Guid tenant, Guid entity, string register,
         DateOnly start, DateOnly end)
     {
@@ -78,21 +99,9 @@ public static class TaxRegister
                     : d.DocumentaryEvidenceRef == null || d.DocumentaryEvidenceRef == "" ? RequiredMissing : Supplied,
                 EvidenceDocumentType = d.EvidenceDocumentType, EvidenceReference = d.DocumentaryEvidenceRef
             };
-        var output = from i in db.CustomerInvoices.AsNoTracking()
-            join version in db.TaxCodes.AsNoTracking()
-                on new { i.TenantId, i.LegalEntityId, i.TaxCodeId }
-                equals new { version.TenantId, version.LegalEntityId, TaxCodeId = (Guid?)version.TaxCodeId }
-            where i.TenantId == tenant && i.LegalEntityId == entity && i.InvoiceDate >= start && i.InvoiceDate <= end
-                && i.Status == CustomerInvoiceStatuses.Posted && i.TaxCodeId != null
-                && (i.DocumentType == InvoiceDocumentTypes.Invoice || i.DocumentType == InvoiceDocumentTypes.CreditNote)
-            let legacyOriginal = i.DocumentType == InvoiceDocumentTypes.CreditNote
-                && db.CustomerInvoices.Any(original => original.TenantId == i.TenantId
-                    && original.LegalEntityId == i.LegalEntityId && original.InvoiceId == i.OriginalInvoiceId
-                    && original.TaxableBaseAmountSnapshot == null)
-            let legacyBase = version.NominalRatePercent == 0m ? i.SubtotalAmount : db.CustomerInvoiceLines
-                .Where(l => l.TenantId == i.TenantId && l.LegalEntityId == i.LegalEntityId && l.InvoiceId == i.InvoiceId)
-                .Sum(l => Math.Round(l.LineSubtotalAmount * version.TaxableBaseRatioNumerator / version.TaxableBaseRatioDenominator, 2))
-            let taxBase = legacyOriginal ? legacyBase : i.TaxableBaseAmountSnapshot ?? legacyBase
+        var output = from entry in PostedOutputDocuments(db, tenant, entity)
+            let i = entry.Invoice
+            where i.InvoiceDate >= start && i.InvoiceDate <= end
             let requiresEvidence = i.RequiresTaxEvidenceSnapshot || (i.DocumentType == InvoiceDocumentTypes.CreditNote
                 && db.CustomerInvoices.Any(original => original.TenantId == i.TenantId
                     && original.LegalEntityId == i.LegalEntityId && original.InvoiceId == i.OriginalInvoiceId
@@ -103,7 +112,7 @@ public static class TaxRegister
                 SourceId = i.InvoiceId, SourceNumber = i.InvoiceNumber, SourceLineId = null, OriginalSourceId = i.OriginalInvoiceId,
                 ReturnId = null, JournalId = i.GlJournalId, TaxVersionId = i.TaxCodeId, TaxCode = i.TaxCodeSnapshot,
                 Treatment = i.TaxTreatmentClassSnapshot, Currency = i.CurrencyCode,
-                BaseAmount = i.DocumentType == InvoiceDocumentTypes.CreditNote ? -taxBase : taxBase,
+                BaseAmount = i.DocumentType == InvoiceDocumentTypes.CreditNote ? -entry.TaxableBase : entry.TaxableBase,
                 TaxAmount = i.DocumentType == InvoiceDocumentTypes.CreditNote ? -i.TaxAmount : i.TaxAmount,
                 EvidenceStatus = !requiresEvidence ? NotRequired
                     : i.TaxEvidenceReference == null || i.TaxEvidenceReference == "" ? RequiredMissing : Supplied,

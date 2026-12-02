@@ -643,7 +643,7 @@ public static class SupplierBillCoordinator
                 "ACCOUNTS_PAYABLE",
                 "SUPPLIER_BILL",
                 bill.SupplierBillId,
-                bill.SupplierBillId,
+                Guid.NewGuid(),
                 nextRevNo,
                 $"Approve supplier bill {assignedBillNumber} ({bill.SupplierInvoiceNumber}) [{eval.Computation.OverallMatchStatus}]",
                 cmd.ActorUserId,
