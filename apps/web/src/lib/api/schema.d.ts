@@ -1876,6 +1876,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-accounts/{bankAccountId}/matching-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetBankMatchingRules"];
+        put?: never;
+        post: operations["ProposeBankMatchingRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-accounts/{bankAccountId}/matching-rules/{ruleSetId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DecideBankMatchingRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statement-lines/{lineId}/matching-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetBankMatchingRuleSuggestion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statement-lines/{lineId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetBankEntryProposals"];
+        put?: never;
+        post: operations["ProposeBankEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statement-lines/{lineId}/entries/{proposalId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DecideBankEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statements/{statementId}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReconcileBankStatement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-accounts/{bankAccountId}/csv-profile": {
         parameters: {
             query?: never;
@@ -4899,6 +4995,72 @@ export interface components {
         BankCsvProfileDto: {
             profile: null | components["schemas"]["BankCsvProfile"];
         };
+        BankEntryProposalDto: {
+            /** Format: uuid */
+            proposalId: string;
+            /** Format: uuid */
+            ruleSetId: string;
+            action: string;
+            /** Format: uuid */
+            bankGlAccountId: string;
+            /** Format: uuid */
+            offsetAccountId: string;
+            /** Format: uuid */
+            departmentId: null | string;
+            /** Format: uuid */
+            branchId: null | string;
+            /** Format: uuid */
+            projectId: null | string;
+            /** Format: uuid */
+            requestedByUserId: string;
+            status: string;
+            /** Format: uuid */
+            decidedByUserId: null | string;
+            decisionReason: null | string;
+            /** Format: uuid */
+            journalId: null | string;
+        };
+        BankEntryReviewDto: {
+            amount: string;
+            currencyCode: string;
+            suggestedAction: null | string;
+            accounts: components["schemas"]["PaymentsGlAccountOptionDto"][];
+            proposals: components["schemas"]["BankEntryProposalDto"][];
+        };
+        BankMatchingRule: {
+            direction: string;
+            descriptionContains: string;
+            action: string;
+        };
+        BankMatchingRuleDecision: {
+            approve: boolean;
+            reason: string;
+        };
+        BankMatchingRuleProposal: {
+            rules: components["schemas"]["BankMatchingRule"][];
+        };
+        BankMatchingRuleRevision: {
+            /** Format: uuid */
+            ruleSetId: string;
+            /** Format: int32 */
+            revision: number | string;
+            status: string;
+            /** Format: uuid */
+            requestedByUserId: string;
+            /** Format: uuid */
+            decidedByUserId: null | string;
+            decisionReason: null | string;
+            rules: components["schemas"]["BankMatchingRule"][];
+        };
+        BankMatchingRuleState: {
+            active: null | components["schemas"]["BankMatchingRuleRevision"];
+            pending: null | components["schemas"]["BankMatchingRuleRevision"];
+        };
+        BankMatchingRuleSuggestion: {
+            /** Format: int32 */
+            revision: null | number | string;
+            action: null | string;
+        };
         BankPaymentMatchDto: {
             /** Format: uuid */
             bankPaymentMatchId: string;
@@ -4931,6 +5093,16 @@ export interface components {
             /** Format: date-time */
             matchedAtUtc: string;
         };
+        BankStatementCloseDto: {
+            /** Format: uuid */
+            glAccountId: string;
+            ledgerBalance: string;
+            /** Format: uuid */
+            reconciledByUserId: string;
+            /** Format: date-time */
+            reconciledAtUtc: string;
+            reason: string;
+        };
         BankStatementDto: {
             /** Format: uuid */
             bankStatementId: string;
@@ -4956,6 +5128,7 @@ export interface components {
             importedByEmail: null | string;
             /** Format: date-time */
             importedAtUtc: string;
+            reconciliation?: null | components["schemas"]["BankStatementCloseDto"];
         };
         BankStatementLineDto: {
             /** Format: uuid */
@@ -9360,6 +9533,16 @@ export interface components {
             revenueLines: components["schemas"]["StatementAccountLineDto"][];
             expenseLines: components["schemas"]["StatementAccountLineDto"][];
         };
+        ProposeBankEntryRequest: {
+            /** Format: uuid */
+            offsetAccountId: string;
+            /** Format: uuid */
+            departmentId: null | string;
+            /** Format: uuid */
+            branchId: null | string;
+            /** Format: uuid */
+            projectId: null | string;
+        };
         PurchaseOrderDetailDto: {
             /** Format: uuid */
             purchaseOrderId: string;
@@ -9947,6 +10130,9 @@ export interface components {
             /** Format: double */
             matchedAmount: null | number | string;
             idempotencyKey: string;
+        };
+        ReconcileBankStatementRequest: {
+            reason: string;
         };
         RecordDockCheckRequest: {
             idempotencyKey: string;
@@ -19948,6 +20134,292 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetBankMatchingRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                bankAccountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankMatchingRuleState"];
+                };
+            };
+        };
+    };
+    ProposeBankMatchingRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                bankAccountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankMatchingRuleProposal"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankMatchingRuleRevision"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DecideBankMatchingRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                bankAccountId: string;
+                ruleSetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankMatchingRuleDecision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankMatchingRuleRevision"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetBankMatchingRuleSuggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankMatchingRuleSuggestion"];
+                };
+            };
+        };
+    };
+    GetBankEntryProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankEntryReviewDto"];
+                };
+            };
+        };
+    };
+    ProposeBankEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposeBankEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankEntryProposalDto"];
+                };
+            };
+        };
+    };
+    DecideBankEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                lineId: string;
+                proposalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankMatchingRuleDecision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankEntryProposalDto"];
+                };
+            };
+        };
+    };
+    ReconcileBankStatement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                statementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconcileBankStatementRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankStatementCloseDto"];
                 };
             };
         };

@@ -41,6 +41,10 @@ const createProposalMock = vi.fn();
 const simulateFileMock = vi.fn();
 const releaseMock = vi.fn();
 const reconcileMock = vi.fn();
+const loadRulesMock = vi.fn();
+const proposeRulesMock = vi.fn();
+const loadEntriesMock = vi.fn();
+const closeStatementMock = vi.fn();
 
 const overviewFixture: PaymentsOverviewResponse = {
   od06PolicyNotice: "OD-06 safe defaults active",
@@ -298,6 +302,9 @@ vi.mock("@/lib/api/client", async () => {
     reconcileBankStatementLine: (...args: unknown[]) => reconcileMock(...args),
     reverseBankPaymentMatch: vi.fn(),
     upsertBankAccount: vi.fn(),
+    bankMatchingRulesApi: () => ({ load: loadRulesMock, propose: proposeRulesMock }),
+    bankEntriesApi: () => ({ load: loadEntriesMock }),
+    reconcileBankStatement: (...args: unknown[]) => closeStatementMock(...args),
   };
 });
 
@@ -317,6 +324,50 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
     activePermissions = ["workspace.view", "ap.read", "ap.manage", "finance.read"];
     overviewMock.mockResolvedValue(overviewFixture);
     detailMock.mockResolvedValue(pendingDetailFixture);
+  });
+
+  it("proposes reordered matching rules without allowing their maker to approve them", async () => {
+    activePermissions.push("finance.config.manage", "finance.period.approve");
+    const first = { direction: "DEBIT", descriptionContains: "bank", action: "PAYMENT_REFERENCE" };
+    const second = { direction: "DEBIT", descriptionContains: "bank fee", action: "BANK_CHARGE" };
+    loadRulesMock.mockResolvedValue({ active: { revision: 1, rules: [first, second] }, pending: null });
+    proposeRulesMock.mockResolvedValue({ revision: 2, requestedByUserId: mockUser.userId, rules: [second, first] });
+    render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: "Rekening Bank & Bukti Kliring 1120" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Aturan pencocokan" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit urutan aturan" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Naik" })[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Usulkan revisi" }));
+    expect(await screen.findByText("Revisi menunggu 2")).toBeInTheDocument();
+    expect(proposeRulesMock).toHaveBeenCalledWith([second, first]);
+    expect(screen.queryByRole("button", { name: "Setujui revisi" })).not.toBeInTheDocument();
+  });
+
+  it("shows the exact proposed amount without allowing the maker to decide", async () => {
+    activePermissions.push("finance.journal.post", "finance.period.approve");
+    loadEntriesMock.mockResolvedValue({ amount: "900719925474099.1001", currencyCode: "IDR", accounts: [],
+      proposals: [{ proposalId: "pending", status: "PENDING", action: "BANK_CHARGE", requestedByUserId: mockUser.userId }] });
+    render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: /rekonsiliasi/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Biaya / bunga" }));
+    expect(await screen.findByText("IDR 900719925474099.1001")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Setujui dan posting" })).not.toBeInTheDocument();
+  });
+
+  it("shows frozen evidence after finalizing a statement", async () => {
+    activePermissions.push("finance.period.approve");
+    const reconciliation = { glAccountId: "gl", ledgerBalance: "497780000.0000", reconciledByUserId: "checker",
+      reconciledAtUtc: "2026-11-15T03:00:00Z", reason: "Reviewed bank ledger" };
+    closeStatementMock.mockImplementation(async () => {
+      overviewMock.mockResolvedValue({ ...overviewFixture, bankStatements: [{ ...overviewFixture.bankStatements[0], reconciliation }] });
+      return reconciliation;
+    });
+    render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: /rekonsiliasi/i }));
+    fireEvent.change(screen.getByLabelText("Alasan rekonsiliasi"), { target: { value: "Reviewed bank ledger" } });
+    fireEvent.click(screen.getByRole("button", { name: "Rekonsiliasi dan bekukan" }));
+    expect(await screen.findByText("Direkonsiliasi dan dibekukan")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Rekonsiliasi dan bekukan" })).not.toBeInTheDocument();
   });
 
   it("renders clearing KPIs with 1120 reconciled proof and enforces OD-02 self-release SoD notice", async () => {

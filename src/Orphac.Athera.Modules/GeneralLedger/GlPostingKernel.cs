@@ -418,6 +418,7 @@ public static class GlPostingKernel
                     && m.LegalEntityId == cmd.LegalEntityId
                     && requestedAccountIds.Contains(m.AccountId)
                     && (GlMappingPurposes.SubledgerControl.Contains(m.PurposeCode)
+                        || m.PurposeCode == GlMappingPurposes.BankMainOperating
                         || GlMappingPurposes.TaxControl.Contains(m.PurposeCode)))
                 .Select(m => m.AccountId)
                 .Union(db.TaxCodes
@@ -425,6 +426,10 @@ public static class GlPostingKernel
                         && (t.Status == MasterStatuses.Active || t.Status == MasterStatuses.Inactive)
                         && t.TaxAccountId.HasValue && requestedAccountIds.Contains(t.TaxAccountId.Value))
                     .Select(t => t.TaxAccountId!.Value))
+                .Union(db.BankAccounts.Where(b => b.TenantId == cmd.TenantId && b.LegalEntityId == cmd.LegalEntityId
+                        && requestedAccountIds.Contains(b.GlAccountId)).Select(b => b.GlAccountId))
+                .Union(db.BankAccounts.Where(b => b.TenantId == cmd.TenantId && b.LegalEntityId == cmd.LegalEntityId
+                        && requestedAccountIds.Contains(b.ClearingGlAccountId)).Select(b => b.ClearingGlAccountId))
                 .ToListAsync(ct)).ToHashSet()
             : [];
 

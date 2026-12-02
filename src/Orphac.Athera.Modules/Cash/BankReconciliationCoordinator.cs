@@ -381,6 +381,12 @@ public static class BankReconciliationCoordinator
                 return BankReconciliationOutcome.Fail(404, "statement_line_not_found", "Bank statement line was not found in this legal entity.");
             }
 
+            if (await BankStatementClose.IsFrozenAsync(db, line, ct))
+            {
+                await tx.RollbackToSavepointAsync(sp, ct);
+                return BankReconciliationOutcome.Fail(409, "bank_statement_frozen", "A reconciled statement cannot be changed.");
+            }
+
             var payment = await CashCoordinatorHelpers.LockPaymentForUpdateAsync(db, cmd.TenantId, cmd.LegalEntityId, cmd.SupplierPaymentId, ct);
             if (payment is null)
             {
@@ -628,6 +634,12 @@ public static class BankReconciliationCoordinator
                     """)
                 .ToListAsync(ct))
                 .Single();
+
+            if (await BankStatementClose.IsFrozenAsync(db, line, ct))
+            {
+                await tx.RollbackToSavepointAsync(sp, ct);
+                return BankReconciliationOutcome.Fail(409, "bank_statement_frozen", "A reconciled statement cannot be changed.");
+            }
 
             var payment = await CashCoordinatorHelpers.LockPaymentForUpdateAsync(db, cmd.TenantId, cmd.LegalEntityId, match.SupplierPaymentId, ct)
                 ?? throw new InvalidOperationException("linked_payment_missing");

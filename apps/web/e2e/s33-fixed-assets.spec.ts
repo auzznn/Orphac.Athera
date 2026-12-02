@@ -55,7 +55,7 @@ test("S33 posts an independently approved acquisition and monthly depreciation",
     await api(reviewer, "/api/auth/step-up", { method: "password", password, credential: null, code: null });
     const existing = await api<{ items: components["schemas"]["GlAccountDto"][] }>(reviewer, `${finance}/accounts`);
     const expense = existing.items.find((account) => account.accountCode === "5300")!;
-    const cash = existing.items.find((account) => account.accountCode === "1110")!;
+    const capital = existing.items.find((account) => account.accountCode === "3100")!;
     const revenue = existing.items.find((account) => account.accountCode === "4100")!;
     const create = (tag: string, name: string, category: string) => api<components["schemas"]["GlAccountDto"]>(
       reviewer, `${finance}/accounts`, { accountCode: `${tag}-${stamp}`, name, accountType: "ASSET", accountCategory: category,
@@ -75,7 +75,7 @@ test("S33 posts an independently approved acquisition and monthly depreciation",
     const source = await api<components["schemas"]["JournalRequestDetailDto"]>(page, `${finance}/journal-requests`, {
       reference: `S33-${stamp}`, postingDate: ready, currencyCode: "IDR", description: acquisition, autoReverseOn: null,
       lines: [{ accountId: expense.accountId, description: acquisition, debitAmount: 12_000_000, creditAmount: 0 },
-        { accountId: cash.accountId, description: "Cash paid", debitAmount: 0, creditAmount: 12_000_000 }],
+        { accountId: capital.accountId, description: "Owner-funded acquisition", debitAmount: 0, creditAmount: 12_000_000 }],
     });
     await api(reviewer, `${finance}/journal-requests/${source.journalRequestId}/decision`, { decision: "APPROVED", reason: null });
     await openRegister(page);

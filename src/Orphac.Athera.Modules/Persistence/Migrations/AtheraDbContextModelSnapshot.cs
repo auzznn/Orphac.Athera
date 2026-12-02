@@ -3504,6 +3504,171 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.Cash.BankEntryProposal", b =>
+                {
+                    b.Property<Guid>("ProposalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposal_id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("action");
+
+                    b.Property<Guid>("BankGlAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_gl_account_id");
+
+                    b.Property<Guid>("BankStatementLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_statement_line_id");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<DateTimeOffset?>("DecidedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at_utc");
+
+                    b.Property<Guid?>("DecidedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by_user_id");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("decision_reason");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
+                    b.Property<Guid?>("JournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("OffsetAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("offset_account_id");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at_utc");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_user_id");
+
+                    b.Property<Guid>("RuleSetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_set_id");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("ProposalId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "BankStatementLineId")
+                        .IsUnique()
+                        .HasFilter("status <> 'REJECTED'");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "JournalId");
+
+                    b.ToTable("bank_entry_proposals", "cash", t =>
+                        {
+                            t.HasCheckConstraint("ck_bank_entry_decision", "action IN ('BANK_CHARGE', 'BANK_INTEREST') AND\n((status = 'PENDING' AND decided_by_user_id IS NULL AND decided_at_utc IS NULL AND decision_reason IS NULL AND journal_id IS NULL)\nOR (status IN ('APPROVED', 'REJECTED') AND decided_by_user_id IS NOT NULL AND decided_by_user_id <> requested_by_user_id\n    AND decided_at_utc IS NOT NULL AND decision_reason IS NOT NULL AND length(trim(decision_reason)) > 0\n    AND (status = 'APPROVED') = (journal_id IS NOT NULL)))");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Cash.BankMatchingRuleSet", b =>
+                {
+                    b.Property<Guid>("RuleSetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_set_id");
+
+                    b.Property<Guid>("BankAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_account_id");
+
+                    b.Property<DateTimeOffset?>("DecidedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at_utc");
+
+                    b.Property<Guid?>("DecidedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by_user_id");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("decision_reason");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<DateTimeOffset>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at_utc");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_user_id");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<string>("RulesJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rules");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("RuleSetId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "BankAccountId")
+                        .IsUnique()
+                        .HasFilter("status = 'PENDING'");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "BankAccountId", "Revision")
+                        .IsUnique()
+                        .HasDatabaseName("IX_bank_matching_rule_sets_tenant_id_legal_entity_id_bank_acc~1");
+
+                    b.ToTable("bank_matching_rule_sets", "cash", t =>
+                        {
+                            t.HasCheckConstraint("ck_bank_rule_set_decision", "(status = 'PENDING' AND decided_by_user_id IS NULL AND decided_at_utc IS NULL AND decision_reason IS NULL)\nOR (status IN ('APPROVED', 'REJECTED') AND decided_by_user_id IS NOT NULL AND decided_by_user_id <> requested_by_user_id\n    AND decided_at_utc IS NOT NULL AND decision_reason IS NOT NULL AND length(trim(decision_reason)) > 0)");
+                        });
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.Cash.BankPaymentMatch", b =>
                 {
                     b.Property<Guid>("BankPaymentMatchId")
@@ -3736,6 +3901,49 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_bank_statements_totals", "line_count >= 1 AND total_debit_amount >= 0 AND total_credit_amount >= 0");
                         });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Cash.BankStatementClose", b =>
+                {
+                    b.Property<Guid>("BankStatementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_statement_id");
+
+                    b.Property<Guid>("GlAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("gl_account_id");
+
+                    b.Property<decimal>("LedgerBalance")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("ledger_balance");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("ReconciledAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reconciled_at_utc");
+
+                    b.Property<Guid>("ReconciledByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reconciled_by_user_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("BankStatementId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "BankStatementId");
+
+                    b.ToTable("bank_statement_closes", "cash");
                 });
 
             modelBuilder.Entity("Orphac.Athera.Modules.Cash.BankStatementLine", b =>
@@ -16453,6 +16661,32 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.Cash.BankEntryProposal", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Cash.BankStatementLine", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "BankStatementLineId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "BankStatementLineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "JournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Cash.BankMatchingRuleSet", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Cash.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "BankAccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "BankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.Cash.BankPaymentMatch", b =>
                 {
                     b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
@@ -16532,6 +16766,16 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId", "BankAccountId")
                         .HasPrincipalKey("TenantId", "LegalEntityId", "BankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Cash.BankStatementClose", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Cash.BankStatement", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "BankStatementId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "BankStatementId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

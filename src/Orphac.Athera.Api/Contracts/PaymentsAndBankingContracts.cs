@@ -174,7 +174,13 @@ public sealed record BankStatementDto(
     int LineCount,
     string SourceFormat,
     string? ImportedByEmail,
-    DateTimeOffset ImportedAtUtc);
+    DateTimeOffset ImportedAtUtc,
+    BankStatementCloseDto? Reconciliation = null);
+
+public sealed record ReconcileBankStatementRequest(string Reason);
+
+public sealed record BankStatementCloseDto(Guid GlAccountId, string LedgerBalance, Guid ReconciledByUserId,
+    DateTimeOffset ReconciledAtUtc, string Reason);
 
 public sealed record BankStatementLineDto(
     Guid BankStatementLineId,

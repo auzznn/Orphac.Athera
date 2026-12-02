@@ -36,6 +36,9 @@ import {
 import { useSessionUser } from "@/components/AppShell";
 import { PaymentStatusBadge, SupplierPaymentDetailSheet, todayJakartaDate } from "@/components/payments/SupplierPaymentDetailSheet";
 import { BankCsvProfileForm } from "@/components/payments/BankCsvProfileForm";
+import { BankMatchingRulesPanel } from "@/components/payments/BankMatchingRulesPanel";
+import { BankEntryPanel } from "@/components/payments/BankEntryPanel";
+import { BankStatementClosePanel } from "@/components/payments/BankStatementClosePanel";
 import { formatIdr, formatJakartaDateTime } from "@/lib/i18n/messages";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
@@ -232,6 +235,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
   const canRelease = perms.has("ap.approve") || perms.has("ap.post") || perms.has("finance.journal.post");
   const canReconcile = perms.has("finance.journal.post") || perms.has("ap.post");
   const canConfigureBank = perms.has("finance.config.manage");
+  const canApproveBankRules = perms.has("finance.period.approve");
   const isReadOnly = !canPrepare && !canRelease && !canReconcile && !canConfigureBank;
 
   const eligibleOpenPayables = useMemo(() => {
@@ -1278,6 +1282,17 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
           ) : null}
 
           {/* Bank Statement Lines Staging Table */}
+          {overview.bankStatements.length > 0 && (
+            <section className="rounded-md border border-hairline bg-surface text-xs">
+              <h2 className="border-b border-hairline bg-canvas px-4 py-2.5 font-semibold text-ink">
+                {locale === "id-ID" ? "Rekonsiliasi saldo akhir" : "Closing balance reconciliation"}
+              </h2>
+              {overview.bankStatements.map((statement) => (
+                <BankStatementClosePanel key={statement.bankStatementId} tenantId={tenantId} entityId={entityId}
+                  statement={statement} checker={canApproveBankRules} onChanged={() => loadData(true)} />
+              ))}
+            </section>
+          )}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
             <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.tables.statementLinesTitle}
@@ -1345,6 +1360,9 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                               <span>{pt.reconcilePanel.matchAction}</span>
                             </button>
                           ) : null}
+                          <BankEntryPanel tenantId={tenantId} entityId={entityId} lineId={line.bankStatementLineId}
+                            actor={user.userId} maker={perms.has("finance.journal.post")} checker={canApproveBankRules}
+                            onChanged={() => loadData(true)} />
                         </td>
                       </tr>
                     ))}
@@ -1406,7 +1424,9 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right">
-                          {canReconcile && m.status === "POSTED" ? (
+                          {canReconcile && m.status === "POSTED" && !overview.bankStatements.some(
+                            (statement) => statement.bankStatementId === m.bankStatementId && statement.reconciliation,
+                          ) ? (
                             <button
                               type="button"
                               id={`pay-reverse-match-${m.matchNumber}`}
@@ -1511,6 +1531,8 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                     </div>
                     {canConfigureBank ? <BankCsvProfileForm tenantId={tenantId} entityId={entityId}
                       bankAccountId={b.bankAccountId} indonesian={locale === "id-ID"} /> : null}
+                    {(canConfigureBank || canApproveBankRules) && <BankMatchingRulesPanel tenantId={tenantId} entityId={entityId}
+                      bankAccountId={b.bankAccountId} actor={user.userId} maker={canConfigureBank} checker={canApproveBankRules} />}
                   </div>
                 ))}
               </div>

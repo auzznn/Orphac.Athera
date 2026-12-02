@@ -16,7 +16,7 @@ using Orphac.Athera.Modules.Platform;
 
 namespace Orphac.Athera.Api.Endpoints;
 
-internal static class PaymentsAndBankingEndpoints
+internal static partial class PaymentsAndBankingEndpoints
 {
     private const string Od06DefaultNotice =
         "OD-06 safe defaults active (ATH-CR-008): generating simulated payment files never transfers funds or clears AP/Bank; four-eyes release with explicit reference posts Dr 2100 / Cr 1120, and exact bank statement matching posts Dr 1120 / Cr 1110.";
@@ -54,6 +54,9 @@ internal static class PaymentsAndBankingEndpoints
 
     public static IEndpointRouteBuilder MapPaymentsAndBankingEndpoints(this IEndpointRouteBuilder app)
     {
+        MapBankMatchingRules(app);
+        MapBankEntries(app);
+        MapBankStatementClose(app);
         const string profilePath = "/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/payments/bank-accounts/{bankAccountId:guid}/csv-profile";
         app.MapGet(profilePath, (Guid tenantId, Guid entityId, Guid bankAccountId, UserManager<ApplicationUser> users,
             TenantScopeExecutor executor, AtheraDbContext db, HttpContext http, CancellationToken ct) =>
@@ -874,7 +877,12 @@ internal static class PaymentsAndBankingEndpoints
         var stmtLineRefMap = statementLinesRaw.ToDictionary(l => l.BankStatementLineId, l => l.BankReference);
         var payNumMap = paymentsRaw.ToDictionary(p => p.SupplierPaymentId, p => p.PaymentNumber ?? p.DraftCode);
 
-        var stmtDtos = statementsRaw.Select(s => ToBankStatementDto(s, emails.GetValueOrDefault(s.ImportedByUserId))).ToList();
+        var statementIds = statementsRaw.Select(s => s.BankStatementId).ToList();
+        var closes = await db.BankStatementCloses.AsNoTracking()
+            .Where(s => s.TenantId == tenantId && s.LegalEntityId == entityId && statementIds.Contains(s.BankStatementId))
+            .ToDictionaryAsync(s => s.BankStatementId, ct);
+        var stmtDtos = statementsRaw.Select(s => ToBankStatementDto(s, emails.GetValueOrDefault(s.ImportedByUserId),
+            closes.GetValueOrDefault(s.BankStatementId))).ToList();
 
         var stmtLineDtos = statementLinesRaw.Select(l => new BankStatementLineDto(
             l.BankStatementLineId,
@@ -1240,11 +1248,11 @@ internal static class PaymentsAndBankingEndpoints
         }
     }
 
-    private static BankStatementDto ToBankStatementDto(BankStatement statement, string? email) =>
+    private static BankStatementDto ToBankStatementDto(BankStatement statement, string? email, BankStatementClose? close = null) =>
         new(statement.BankStatementId, statement.StatementNumber, statement.BankAccountId, statement.BankAccountCodeSnapshot,
             statement.StatementReference, statement.StatementDate, statement.CurrencyCode, statement.OpeningBalance,
             statement.ClosingBalance, statement.TotalDebitAmount, statement.TotalCreditAmount, statement.LineCount,
-            statement.SourceFormat, email, statement.ImportedAtUtc);
+            statement.SourceFormat, email, statement.ImportedAtUtc, close is null ? null : ToBankStatementClose(close));
 
     private static Task<BankAccount?> FindBankAsync(AtheraDbContext db, Guid tenantId, Guid entityId, Guid bankAccountId, CancellationToken ct) =>
         db.BankAccounts.SingleOrDefaultAsync(b => b.TenantId == tenantId && b.LegalEntityId == entityId && b.BankAccountId == bankAccountId, ct);

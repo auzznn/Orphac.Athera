@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Orphac.Athera.Api.Contracts;
 using Orphac.Athera.IntegrationTests.Infrastructure;
+using Orphac.Athera.Modules.Cash;
 using Orphac.Athera.Modules.GeneralLedger;
 using Orphac.Athera.Modules.Identity;
 using Orphac.Athera.Modules.Platform;
@@ -248,6 +249,66 @@ public sealed class S19ControlledManualJournalsPostgresTests
         insert.Parameters.AddWithValue("offset", world.EquityAccountId);
         await insert.ExecuteNonQueryAsync();
         await using var enforce = new NpgsqlCommand("SET CONSTRAINTS gl.trg_enforce_manual_tax_account_restriction IMMEDIATE", connection, transaction);
+        var blocked = await Assert.ThrowsAsync<PostgresException>(() => enforce.ExecuteNonQueryAsync());
+        Assert.Contains("control_account_manual_posting_blocked", blocked.MessageText);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task S40_PG_BankAccountsRejectStandardManualJournals(bool clearing)
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx);
+        var operatingId = Guid.NewGuid();
+        var clearingId = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        await using (var db = fx.CreateMigratorDbContext())
+        {
+            db.GlAccounts.AddRange(
+                GlAccount.Create(operatingId, world.TenantAId, world.EntityA1Id, "1187", "Bank operating",
+                    GlAccountTypes.Asset, GlAccountCategories.CashBank, null, true, false, now),
+                GlAccount.Create(clearingId, world.TenantAId, world.EntityA1Id, "1188", "Bank clearing",
+                    GlAccountTypes.Asset, GlAccountCategories.CashBank, null, true, false, now));
+            db.BankAccounts.Add(BankAccount.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id,
+                "S40", "Test bank", null, "123456", "Test holder", "IDR", operatingId, clearingId, world.PreparerId, now));
+            await db.SaveChangesAsync();
+        }
+
+        var bankAccountId = clearing ? clearingId : operatingId;
+        await using var factory = fx.CreateApiFactory();
+        using var preparer = await TestAuthFlow.SignInAsync(factory, world.PreparerEmail, world.Password);
+        using var response = await preparer.PostAsJsonAsync($"{FinanceBase(world)}/journal-requests",
+            new SubmitJournalRequestRequest("S40-BANK", new DateOnly(2026, 11, 10), "IDR", "Manual bank journal",
+                [new(bankAccountId, null, 50m, 0m, null, null, null), new(world.EquityAccountId, null, 0m, 50m, null, null, null)], null));
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Contains("control_account_manual_posting_blocked", await response.Content.ReadAsStringAsync());
+
+        await using var connection = new NpgsqlConnection(fx.RuntimeConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await SetTenantContextAsync(connection, transaction, world.TenantAId);
+        await using var insert = new NpgsqlCommand("""
+            INSERT INTO gl.journal_entries (
+                journal_id, tenant_id, legal_entity_id, period_id, journal_number, entry_kind, posting_date, currency_code,
+                description, source_module, source_document_type, source_document_id, source_event_key, payload_hash,
+                total_debit, total_credit, line_count, posted_by_user_id, posted_at_utc)
+            VALUES (@journal, @tenant, @entity, @period, 'BANK-TEST', 'STANDARD', '2026-11-10', 'IDR',
+                'Manual bank journal', 'GL_MANUAL', 'MANUAL_JOURNAL', 'bank-test', 'bank:test', 'hash', 50, 50, 2, @actor, now());
+            INSERT INTO gl.journal_lines (line_id, tenant_id, legal_entity_id, journal_id, line_number, account_id, debit_amount, credit_amount)
+            VALUES (gen_random_uuid(), @tenant, @entity, @journal, 1, @bank, 50, 0),
+                (gen_random_uuid(), @tenant, @entity, @journal, 2, @offset, 0, 50);
+            """, connection, transaction);
+        insert.Parameters.AddWithValue("journal", Guid.NewGuid());
+        insert.Parameters.AddWithValue("tenant", world.TenantAId);
+        insert.Parameters.AddWithValue("entity", world.EntityA1Id);
+        insert.Parameters.AddWithValue("period", world.PeriodNovId);
+        insert.Parameters.AddWithValue("actor", world.PreparerId);
+        insert.Parameters.AddWithValue("bank", bankAccountId);
+        insert.Parameters.AddWithValue("offset", world.EquityAccountId);
+        await insert.ExecuteNonQueryAsync();
+        await using var enforce = new NpgsqlCommand("SET CONSTRAINTS gl.trg_enforce_manual_bank_account_restriction IMMEDIATE", connection, transaction);
         var blocked = await Assert.ThrowsAsync<PostgresException>(() => enforce.ExecuteNonQueryAsync());
         Assert.Contains("control_account_manual_posting_blocked", blocked.MessageText);
     }
