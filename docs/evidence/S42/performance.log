@@ -1,0 +1,18 @@
+Command: dotnet test tests/Orphac.Athera.IntegrationTests --no-build --filter 'FullyQualifiedName~S18_PERF_01' --logger 'console;verbosity=detailed'
+Local PostgreSQL 18.7; synthetic fixture; 2,000 added posted journals, three warm-ups per action.
+The full solution run was active in the background during this focused sample; no isolated machine or production SLA is claimed.
+
+ S18_PERF_01 READ n=40 min=10 median=16 p95=1152 max=1327 ms (entity journals=2001)
+ S18_PERF_01 POST n=40 min=15 median=23 p95=45 max=87 ms (entity journals=2044)
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+
+Final full solution run, after updating the close fixture:
+ S18_PERF_01 READ n=40 min=15 median=28 p95=55 max=131 ms (entity journals=2001)
+ S18_PERF_01 POST n=40 min=28 median=35 p95=49 max=55 ms (entity journals=2044)
+
+Earlier full run (readiness gate failed on the incomplete close fixture; performance assertions passed):
+ S18_PERF_01 READ n=40 min=10 median=24.5 p95=1543 max=1734 ms (entity journals=2001)
+ S18_PERF_01 POST n=40 min=14 median=25 p95=37 max=67 ms (entity journals=2044)

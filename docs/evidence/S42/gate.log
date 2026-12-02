@@ -1,0 +1,47 @@
+S42 — local verification excerpts
+PostgreSQL 18.7; .NET 10.0.401; Node v22.23.5.
+
+dotnet test Orphac.Athera.sln --no-build --no-restore --logger 'console;verbosity=detailed'
+Test Run Successful.
+Total tests: 151
+     Passed: 151
+Test Run Successful.
+Total tests: 244
+     Passed: 244
+The first integration run (243/244) started from an earlier build of the S42 close fixture, before it supplied acquisition elimination evidence, and failed with consolidation_acquisition_missing. The final run used the rebuilt binaries, including both S42 tests.
+
+dotnet test tests/Orphac.Athera.IntegrationTests --filter 'FullyQualifiedName~S42_CLOSE'
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 29 s - Orphac.Athera.IntegrationTests.dll (net10.0)
+
+npm --prefix apps/web test
+ Test Files  34 passed (34)
+      Tests  127 passed (127)
+
+npm --prefix apps/web run typecheck
+> tsc --noEmit
+(exit 0)
+
+npm --prefix apps/web run lint
+36:11  warning  'lockAp' is assigned a value but never used  @typescript-eslint/no-unused-vars
+✖ 1 problem (0 errors, 1 warning)
+
+npm --prefix apps/web run api:check
+✨ openapi-typescript 7.13.0
+🚀 ../../docs/contracts/openapi.v1.json → .openapi.check.d.ts [492.9ms]
+(exit 0; generated client diff empty)
+
+npm --prefix apps/web run build
+✓ Compiled successfully in 593ms
+(exit 0)
+
+dotnet ef migrations has-pending-model-changes --project src/Orphac.Athera.Modules --startup-project src/Orphac.Athera.Api --no-build
+No changes have been made to the model since the last migration.
+
+ATHERA_API_PORT=5294 ATHERA_WEB_PORT=3294 scripts/dev/e2e-fresh-db.sh
+Fresh local database (retained for inspection): athera_e2e_20261202162923_432624
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+  ✓  51 [chromium] › e2e/s42-release-gate.spec.ts:31:1 › S42 locks the tax calendar and independently freezes a bank statement (4.7s)
+  1 skipped
+  54 passed (4.4m)
+The skipped development-console test is opt-in; the regular Chromium run leaves it disabled.

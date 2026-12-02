@@ -63,3 +63,4 @@
 | S37 | CODE_COMPLETE | PASS (Stage 6 gate) | PENDING | e970c59 | [S37 evidence](../evidence/S37/README.md) · [Design](../design/slices/S37-design.md) · [Delegated multi-book rulings](../decisions/ATH-CR-017-delegated-accounting-rulings.md#12-s37-multi-book) |
 | S38 | CODE_COMPLETE | PASS (full S38 slice gate) | PENDING | 7c2cc6a, 9ca463b, 757cd98, 8d9ee25, f061080, 58113f4, fcd36b4, d76b057 | [S38 evidence](../evidence/S38/README.md) · [Design](../design/slices/S38-design.md); OD-07 advisor verification remains separate |
 | S40 | CODE_COMPLETE | PASS (full S40 slice gate, including S38 PostgreSQL regression and fresh Chromium) | PENDING | 10628a5 | [S40 evidence](../evidence/S40/README.md) · [Design](../design/slices/S40-design.md) |
+| S42 | CODE_COMPLETE | PASS (local release-readiness engineering gate) | PENDING | a998b82 | [Unsigned dossier](../evidence/S42/README.md) · [Design](../design/slices/S42-design.md); no production authorization |
