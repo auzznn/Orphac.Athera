@@ -46,27 +46,27 @@ test.describe("S20 Fiscal years, period balances and statements", () => {
     await expect(detail.getByRole("button", { name: /Tutup tahun buku|Close fiscal year/ })).toBeDisabled();
     await panel.screenshot({ path: path.join(evidenceDir, "s20-fiscal-year-blockers-desktop.png") });
 
-    await page.locator("#new-fiscal-year").fill("2025");
+    await page.locator("#new-fiscal-year").fill("2028");
     await page.getByRole("button", { name: /Buat 13 periode|Create 13 periods/ }).click();
-    await expect(panel.getByRole("row", { name: /^2025/ })).toContainText("0 / 12");
-    await expect(page.getByRole("row", { name: /2025-13/ })).toContainText(/Penyesuaian|Adjustment/);
+    await expect(panel.getByRole("row", { name: /^2028/ })).toContainText("0 / 12");
+    await expect(page.getByRole("row", { name: /2028-13/ })).toContainText(/Penyesuaian|Adjustment/);
 
     for (let n = 1; n <= 12; n++) {
-      const row = page.getByRole("row", { name: new RegExp(`^2025-${String(n).padStart(2, "0")}\\b`) });
+      const row = page.getByRole("row", { name: new RegExp(`^2028-${String(n).padStart(2, "0")}\\b`) });
       await row.getByRole("button", { name: /^Tutup Periode$|^Close Period$/ }).click();
       await expect(row).toContainText(/Ditutup|Closed/);
     }
 
-    await panel.getByRole("button", { name: /Aksi 2025|Action 2025/ }).click();
+    await panel.getByRole("button", { name: /Aksi 2028|Action 2028/ }).click();
     await expect(detail).toContainText(/Siap ditutup|Ready to close/);
-    await page.locator("#fiscal-year-note").fill("Tutup buku 2025 (E2E)");
+    await page.locator("#fiscal-year-note").fill("Tutup buku 2028 (E2E)");
     await page.screenshot({ path: path.join(evidenceDir, "s20-fiscal-year-ready-desktop.png"), fullPage: true });
 
     const closeButton = detail.getByRole("button", { name: /Tutup tahun buku|Close fiscal year/ });
     await closeButton.click();
     await completeStepUp(page);
     await closeButton.click();
-    await expect(panel.getByRole("row", { name: /^2025/ })).toContainText(/Ditutup|Closed/, { timeout: 20_000 });
+    await expect(panel.getByRole("row", { name: /^2028/ })).toContainText(/Ditutup|Closed/, { timeout: 20_000 });
     await expect(detail).toContainText(/Ditutup oleh Budi Santoso|Closed by Budi Santoso/);
     await page.screenshot({ path: path.join(evidenceDir, "s20-fiscal-year-closed-desktop.png"), fullPage: true });
 
@@ -83,7 +83,7 @@ test.describe("S20 Fiscal years, period balances and statements", () => {
       await signInAs(sitiPage, "siti.rahayu@demo.athera.local");
       await sitiPage.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/reports`);
       await expect(sitiPage.getByLabel(/Ringkasan KPI Akuntansi|Accounting KPI Summary/i)).toBeVisible({ timeout: 15_000 });
-      const request = sitiPage.locator('[data-reopen-request="2025-13"]').first();
+      const request = sitiPage.locator('[data-reopen-request="2028-13"]').first();
       await expect(request).toBeVisible({ timeout: 15_000 });
       await expect(request).toContainText(/Tahun buku|Fiscal year/);
       await request.getByLabel(/Catatan keputusan|Decision note/).fill("Disetujui, koreksi auditor");
@@ -98,9 +98,9 @@ test.describe("S20 Fiscal years, period balances and statements", () => {
 
     await page.reload();
     await page.getByRole("tab", { name: /Periode Fiskal & Pajak|Periods & Tax Rules/ }).click();
-    await panel.getByRole("button", { name: /Aksi 2025|Action 2025/ }).click();
+    await panel.getByRole("button", { name: /Aksi 2028|Action 2028/ }).click();
     await expect(detail).toContainText(/Dibuka kembali|Reopened/, { timeout: 20_000 });
-    await expect(panel.getByRole("row", { name: /^2025/ })).toContainText(/Terbuka|Open/);
+    await expect(panel.getByRole("row", { name: /^2028/ })).toContainText(/Terbuka|Open/);
 
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
