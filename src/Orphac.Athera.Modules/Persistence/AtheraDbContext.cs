@@ -1998,7 +1998,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
                 t.HasCheckConstraint("ck_tax_codes_ratio", "taxable_base_ratio_numerator >= 1 AND taxable_base_ratio_denominator >= taxable_base_ratio_numerator");
                 t.HasCheckConstraint("ck_tax_codes_dates", "effective_to IS NULL OR effective_to >= effective_from");
                 t.HasCheckConstraint("ck_tax_codes_review", "review_status IN ('UNREVIEWED_CONFIGURABLE', 'REVIEWED_INTERNAL')");
-                t.HasCheckConstraint("ck_tax_codes_status", "status IN ('ACTIVE', 'INACTIVE')");
+                t.HasCheckConstraint("ck_tax_codes_status", "status IN ('ACTIVE', 'INACTIVE', 'PENDING_APPROVAL', 'REJECTED')");
             });
 
             entity.HasKey(x => x.TaxCodeId);
@@ -2020,6 +2020,11 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.TaxAccountId).HasColumnName("tax_account_id");
             entity.Property(x => x.EffectiveFrom).HasColumnName("effective_from").IsRequired();
             entity.Property(x => x.EffectiveTo).HasColumnName("effective_to");
+            entity.Property(x => x.EvidenceDocumentType).HasColumnName("evidence_document_type").HasMaxLength(80);
+            entity.Property(x => x.ProposedByUserId).HasColumnName("proposed_by_user_id");
+            entity.Property(x => x.DecidedByUserId).HasColumnName("decided_by_user_id");
+            entity.Property(x => x.DecidedAtUtc).HasColumnName("decided_at_utc");
+            entity.Property(x => x.DecisionNote).HasColumnName("decision_note").HasMaxLength(300);
             entity.Property(x => x.ReviewStatus).HasColumnName("review_status").HasMaxLength(32).IsRequired();
             entity.Property(x => x.StatutoryReferenceNote).HasColumnName("statutory_reference_note").HasMaxLength(300);
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
@@ -2027,7 +2032,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
             entity.Property(x => x.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken().IsRequired();
 
-            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.Code, x.EffectiveFrom }).IsUnique();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.Code, x.EffectiveFrom }).IsUnique().HasFilter("status = 'ACTIVE'");
 
             entity.HasOne<LegalEntity>()
                 .WithMany()

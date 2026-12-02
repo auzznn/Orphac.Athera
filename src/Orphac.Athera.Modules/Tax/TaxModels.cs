@@ -104,6 +104,9 @@ public static class TaxEvidenceStatuses
 /// </summary>
 public sealed class TaxCode
 {
+    public const string PendingApproval = "PENDING_APPROVAL";
+    public const string Rejected = "REJECTED";
+
     public Guid TaxCodeId { get; private set; }
     public Guid TenantId { get; private set; }
     public Guid LegalEntityId { get; private set; }
@@ -126,9 +129,42 @@ public sealed class TaxCode
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset UpdatedAtUtc { get; private set; }
     public long Version { get; private set; }
+    public string? EvidenceDocumentType { get; private set; }
+    public Guid? ProposedByUserId { get; private set; }
+    public Guid? DecidedByUserId { get; private set; }
+    public DateTimeOffset? DecidedAtUtc { get; private set; }
+    public string? DecisionNote { get; private set; }
 
     private TaxCode()
     {
+    }
+
+    public void Propose(Guid actor, string? evidenceDocumentType)
+    {
+        GuardValidation.RequireNonEmptyGuid(actor, nameof(actor));
+        EvidenceDocumentType = GuardValidation.NormalizeOptional(evidenceDocumentType, 80, nameof(evidenceDocumentType));
+        if (RequiresDocumentaryEvidence != (EvidenceDocumentType is not null))
+        {
+            throw new ArgumentException("Specify a document type exactly when evidence is required.", nameof(evidenceDocumentType));
+        }
+
+        ProposedByUserId = actor;
+        Status = PendingApproval;
+    }
+
+    public void Decide(Guid actor, bool approve, string note, DateTimeOffset nowUtc)
+    {
+        if (Status != PendingApproval || ProposedByUserId == actor)
+        {
+            throw new InvalidOperationException("Only an independent checker can decide a pending tax code.");
+        }
+
+        DecisionNote = GuardValidation.RequireName(note, nameof(note), 300);
+        Status = approve ? MasterStatuses.Active : Rejected;
+        DecidedByUserId = actor;
+        DecidedAtUtc = nowUtc;
+        UpdatedAtUtc = nowUtc;
+        Version++;
     }
 
     /// <summary>OD-07: internal attestation that an external advisor has reviewed this treatment. Insert-only evidence lives in tax.tax_code_attestations.</summary>

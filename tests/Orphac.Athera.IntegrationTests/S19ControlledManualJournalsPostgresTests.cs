@@ -36,6 +36,38 @@ public sealed class S19ControlledManualJournalsPostgresTests
         string Password);
 
     [Fact]
+    public async Task S38_ActiveTaxCodeSnapshotCannotBeRewrittenByRuntimeRole()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx);
+        var taxCodeId = Guid.NewGuid();
+        await using (var db = fx.CreateMigratorDbContext())
+        {
+            db.TaxCodes.Add(TaxCode.Create(taxCodeId, world.TenantAId, world.EntityA1Id,
+                "TEST-IMMUTABLE", "Synthetic test", TaxFamilies.Ppn, TaxDirections.Input,
+                TaxTreatmentClasses.StandardTaxable, 1m, 1, 1, false, false, null,
+                new DateOnly(2026, 1, 1), null, TaxReviewStatuses.UnreviewedConfigurable,
+                "Test fixture only", DateTimeOffset.UtcNow));
+            await db.SaveChangesAsync();
+        }
+
+        await using var connection = new NpgsqlConnection(fx.RuntimeConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await SetTenantContextAsync(connection, transaction, world.TenantAId);
+        await using var edit = new NpgsqlCommand("""
+            UPDATE tax.tax_codes SET nominal_rate_percent = 2
+            WHERE tenant_id = @tenant AND legal_entity_id = @entity AND tax_code_id = @id
+            """, connection, transaction);
+        edit.Parameters.AddWithValue("tenant", world.TenantAId);
+        edit.Parameters.AddWithValue("entity", world.EntityA1Id);
+        edit.Parameters.AddWithValue("id", taxCodeId);
+        var blocked = await Assert.ThrowsAsync<PostgresException>(() => edit.ExecuteNonQueryAsync());
+        Assert.Contains("tax_code_snapshot_immutable", blocked.MessageText);
+    }
+
+    [Fact]
     public async Task S38_M43RoundTripRetainsForcedTaxAndJournalRls()
     {
         await using var fx = new PostgresTestDatabaseFixture();
@@ -170,12 +202,19 @@ public sealed class S19ControlledManualJournalsPostgresTests
             db.TaxCodes.Add(TaxCode.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, "TEST-PPN", "Synthetic test", TaxFamilies.Ppn, TaxDirections.Input,
                 TaxTreatmentClasses.StandardTaxable, 1m, 1, 1, false, false, codeMapped, new DateOnly(2026, 1, 1), null,
                 TaxReviewStatuses.UnreviewedConfigurable, null, now));
+            var proposal = TaxCode.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, "TEST-PENDING", "Unapproved proposal", TaxFamilies.Ppn, TaxDirections.Input,
+                TaxTreatmentClasses.StandardTaxable, 1m, 1, 1, false, false, world.CashAccountId, new DateOnly(2026, 1, 1), null,
+                TaxReviewStatuses.UnreviewedConfigurable, null, now);
+            proposal.Propose(world.PreparerId, null);
+            db.TaxCodes.Add(proposal);
             await db.SaveChangesAsync();
         }
 
         await using var factory = fx.CreateApiFactory();
         using var preparer = await TestAuthFlow.SignInAsync(factory, world.PreparerEmail, world.Password);
         var finance = FinanceBase(world);
+        using var allowed = await preparer.PostAsJsonAsync($"{finance}/journal-requests", StandardRequest("S38-PENDING-TAX", world, 50m));
+        Assert.Equal(HttpStatusCode.Created, allowed.StatusCode);
         foreach (var account in new[] { taxMapped, codeMapped })
         {
             var request = new SubmitJournalRequestRequest($"S38-{account:N}", new DateOnly(2026, 11, 10), "IDR", "Manual tax attempt",

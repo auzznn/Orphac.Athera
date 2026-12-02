@@ -948,6 +948,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-codes/{taxCodeId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DecideTaxCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-codes/evaluate-preview": {
         parameters: {
             query?: never;
@@ -5862,6 +5878,7 @@ export interface components {
             /** Format: date */
             effectiveTo: null | string;
             statutoryReferenceNote: null | string;
+            evidenceDocumentType?: null | string;
         };
         CreateUomRequest: {
             uomCode: string;
@@ -6155,6 +6172,10 @@ export interface components {
         DecideSupplierReturnRequest: {
             decision: string;
             reason: string;
+        };
+        DecideTaxCodeRequest: {
+            approve: boolean;
+            note: string;
         };
         DeliveryTolerancePolicyDto: {
             /** Format: uuid */
@@ -11611,6 +11632,14 @@ export interface components {
             updatedAtUtc: string;
             /** Format: int64 */
             version: number | string;
+            evidenceDocumentType?: null | string;
+            /** Format: uuid */
+            proposedByUserId?: null | string;
+            /** Format: uuid */
+            decidedByUserId?: null | string;
+            /** Format: date-time */
+            decidedAtUtc?: null | string;
+            decisionNote?: null | string;
         };
         TaxCodeListResponse: {
             items: components["schemas"]["TaxCodeDto"][];
@@ -15585,6 +15614,79 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxCodeDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DecideTaxCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                taxCodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideTaxCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

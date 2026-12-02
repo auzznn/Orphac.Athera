@@ -504,6 +504,7 @@ public sealed class S04FinancialKernelPostgresTests
         await using var factory = fx.CreateApiFactory();
 
         using var finA1 = await CreateSignedInClientAsync(factory, world.FinanceA1Email, world.Password);
+        using var checker = await CreateSignedInClientAsync(factory, world.ApproverA1Email, world.Password);
         using var readA2 = await CreateSignedInClientAsync(factory, world.ReadA2Email, world.Password);
         using var nonFinA1 = await CreateSignedInClientAsync(factory, world.NonFinanceA1Email, world.Password);
 
@@ -518,15 +519,45 @@ public sealed class S04FinancialKernelPostgresTests
         // 2. Create 12% DPP 11/12 & PPh23 requiring NPWP
         var ppnRes = await finA1.PostAsJsonAsync($"{baseA1}/tax-codes", new CreateTaxCodeRequest(
             "PPN-12-DPP1112", "PPN 12% DPP 11/12", TaxFamilies.Ppn, TaxDirections.Input, TaxTreatmentClasses.SpecialDpp1112,
-            12m, 11, 12, true, false, world.CashA1Id, new DateOnly(2025, 1, 1), null, "Configurable PMK 131 template"));
+            12m, 11, 12, true, false, world.CashA1Id, new DateOnly(2025, 1, 1), new DateOnly(2026, 12, 31), "Configurable PMK 131 template", "Faktur"));
         Assert.Equal(HttpStatusCode.Created, ppnRes.StatusCode);
-        var ppnDto = await ppnRes.Content.ReadFromJsonAsync<TaxCodeDto>(JsonOptions);
+        var ppnDto = (await ppnRes.Content.ReadFromJsonAsync<TaxCodeDto>(JsonOptions))!;
+        Assert.Equal(TaxCode.PendingApproval, ppnDto.Status);
+        Assert.Equal("Faktur", ppnDto.EvidenceDocumentType);
 
         var pphRes = await finA1.PostAsJsonAsync($"{baseA1}/tax-codes", new CreateTaxCodeRequest(
             "PPH23-SVC-2", "PPh 23 Jasa 2%", TaxFamilies.Pph, TaxDirections.Withholding, TaxTreatmentClasses.WithholdingDeduction,
-            2m, 1, 1, true, true, world.EquityA1Id, new DateOnly(2025, 1, 1), null, "Configurable PPh 23 template"));
+            2m, 1, 1, true, true, world.EquityA1Id, new DateOnly(2025, 1, 1), null, "Configurable PPh 23 template", "Bukti Potong"));
         Assert.Equal(HttpStatusCode.Created, pphRes.StatusCode);
-        var pphDto = await pphRes.Content.ReadFromJsonAsync<TaxCodeDto>(JsonOptions);
+        var pphDto = (await pphRes.Content.ReadFromJsonAsync<TaxCodeDto>(JsonOptions))!;
+
+        var decision = new DecideTaxCodeRequest(true, "Checked test configuration");
+        var ppnDecision = $"{baseA1}/tax-codes/{ppnDto.TaxCodeId:D}/decision";
+        using var beforeApproval = await finA1.PostAsJsonAsync($"{baseA1}/tax-codes/evaluate-preview",
+            new EvaluateTaxPreviewRequest(ppnDto.TaxCodeId, 1_000_000m, new DateOnly(2026, 11, 18), true, true));
+        Assert.Equal(HttpStatusCode.BadRequest, beforeApproval.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await checker.PostAsJsonAsync(ppnDecision, decision)).StatusCode);
+        await TestAuthFlow.StepUpWithPasswordAsync(finA1, world.Password);
+        using var selfApproval = await finA1.PostAsJsonAsync(ppnDecision, decision);
+        Assert.Equal(HttpStatusCode.Forbidden, selfApproval.StatusCode);
+        Assert.Contains("four_eyes_violation", await selfApproval.Content.ReadAsStringAsync());
+
+        await TestAuthFlow.StepUpWithPasswordAsync(checker, world.Password);
+        using var approved = await checker.PostAsJsonAsync(ppnDecision, decision);
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
+        var approvedDto = (await approved.Content.ReadFromJsonAsync<TaxCodeDto>(JsonOptions))!;
+        Assert.Equal(world.ApproverA1Id, approvedDto.DecidedByUserId);
+        Assert.Equal(TaxReviewStatuses.UnreviewedConfigurable, approvedDto.ReviewStatus);
+        Assert.Equal(HttpStatusCode.OK, (await checker.PostAsJsonAsync($"{baseA1}/tax-codes/{pphDto.TaxCodeId:D}/decision", decision)).StatusCode);
+
+        using var overlapping = await finA1.PostAsJsonAsync($"{baseA1}/tax-codes", new CreateTaxCodeRequest(
+            ppnDto.Code, "Overlapping test version", ppnDto.TaxFamily, ppnDto.Direction, ppnDto.TreatmentClass,
+            1m, 1, 1, false, false, world.CashA1Id, new DateOnly(2026, 12, 31), null, null));
+        Assert.Equal(HttpStatusCode.Created, overlapping.StatusCode);
+        var overlappingDto = (await overlapping.Content.ReadFromJsonAsync<TaxCodeDto>(JsonOptions))!;
+        using var overlapDecision = await checker.PostAsJsonAsync($"{baseA1}/tax-codes/{overlappingDto.TaxCodeId:D}/decision", decision);
+        Assert.Equal(HttpStatusCode.Conflict, overlapDecision.StatusCode);
+        Assert.Contains("tax_code_overlap", await overlapDecision.Content.ReadAsStringAsync());
 
         var evalPpn = await finA1.PostAsJsonAsync($"{baseA1}/tax-codes/evaluate-preview", new EvaluateTaxPreviewRequest(
             ppnDto!.TaxCodeId, 1_000_000m, new DateOnly(2026, 11, 18), true, true));
@@ -631,10 +662,12 @@ public sealed class S04FinancialKernelPostgresTests
             EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, finA1Id, PermissionCodes.WorkspaceView, now, null, now),
             EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, finA1Id, PermissionCodes.FinanceRead, now, null, now),
             EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, finA1Id, PermissionCodes.FinanceConfigManage, now, null, now),
+            EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, finA1Id, PermissionCodes.FinancePeriodApprove, now, null, now),
             EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, finA1Id, PermissionCodes.FinanceJournalPost, now, null, now),
             EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, approverA1Id, PermissionCodes.WorkspaceView, now, null, now),
             EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, approverA1Id, PermissionCodes.FinanceRead, now, null, now),
             EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, approverA1Id, PermissionCodes.FinanceJournalApprove, now, null, now),
+            EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA1Id, approverA1Id, PermissionCodes.FinancePeriodApprove, now, null, now),
 
             EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA2Id, readA2Id, PermissionCodes.WorkspaceView, now, null, now),
             EntityAccessGrant.Create(Guid.NewGuid(), tenantAId, entityA2Id, readA2Id, PermissionCodes.FinanceRead, now, null, now),

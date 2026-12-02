@@ -911,7 +911,7 @@ public static class FinanceEndpoints
             return await ExecuteFinanceScopeAsync(
                 tenantId,
                 entityId,
-                [PermissionCodes.FinanceRead, PermissionCodes.FinanceConfigManage, PermissionCodes.FinanceJournalPost],
+                [PermissionCodes.FinanceRead, PermissionCodes.FinanceConfigManage, PermissionCodes.FinanceJournalPost, PermissionCodes.FinancePeriodApprove],
                 userManager,
                 scopeExecutor,
                 httpContext,
@@ -992,6 +992,7 @@ public static class FinanceEndpoints
                                 TaxReviewStatuses.UnreviewedConfigurable,
                                 request.StatutoryReferenceNote,
                                 scope.EvaluatedAtUtc);
+                            taxCode.Propose(actorUserId, request.EvidenceDocumentType);
                         }
                         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
                         {
@@ -1004,13 +1005,13 @@ public static class FinanceEndpoints
                             tenantId,
                             entityId,
                             actorUserId,
-                            "TAX_CODE_CREATED",
+                            "TAX_CODE_PROPOSED",
                             "TAX_CODE",
                             taxCode.TaxCodeId.ToString("D"),
-                            $"Created configurable tax code {taxCode.Code} ({taxCode.NominalRatePercent:F2}% DPP {taxCode.TaxableBaseRatioNumerator}/{taxCode.TaxableBaseRatioDenominator})",
-                            "finance.tax_code.created.v1",
-                            $"tax:code:create:{taxCode.TaxCodeId:D}",
-                            new { taxCode.TaxCodeId, taxCode.Code, taxCode.TaxFamily, taxCode.TreatmentClass, taxCode.NominalRatePercent },
+                            $"Proposed tax code version {taxCode.Code}.",
+                            "finance.tax_code.proposed.v1",
+                            $"tax:code:propose:{taxCode.TaxCodeId:D}",
+                            ToTaxCodeDto(taxCode),
                             scope.EvaluatedAtUtc);
 
                         await db.SaveChangesAsync(innerCt);
@@ -1038,6 +1039,65 @@ public static class FinanceEndpoints
         .RequireAuthorization()
         .WithName("CreateTaxCode")
         .Produces<TaxCodeDto>(StatusCodes.Status201Created)
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
+        .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+        .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+
+        app.MapPost("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/tax-codes/{taxCodeId:guid}/decision", async (
+            Guid tenantId, Guid entityId, Guid taxCodeId, DecideTaxCodeRequest request,
+            UserManager<ApplicationUser> userManager, TenantScopeExecutor scopeExecutor,
+            AtheraDbContext db, HttpContext httpContext, CancellationToken ct) =>
+        {
+            try
+            {
+                return await ExecuteFinanceScopeAsync(tenantId, entityId, [PermissionCodes.FinancePeriodApprove],
+                    userManager, scopeExecutor, httpContext, async (scope, actor, innerCt) =>
+                    {
+                        var code = await db.TaxCodes.SingleOrDefaultAsync(t => t.TenantId == tenantId &&
+                            t.LegalEntityId == entityId && t.TaxCodeId == taxCodeId, innerCt);
+                        if (code is null)
+                            return EndpointSupport.NotFound(httpContext, "tax_code_not_found", "Tax code not found in this entity.");
+                        if (code.Status != TaxCode.PendingApproval)
+                            return EndpointSupport.Conflict(httpContext, "tax_code_not_pending", "Only a pending version can be decided.");
+                        if (code.ProposedByUserId == actor)
+                            return EndpointSupport.Forbidden(httpContext, "four_eyes_violation", "The maker cannot decide their own tax code.");
+                        if (string.IsNullOrWhiteSpace(request.Note) || request.Note.Trim().Length > 300)
+                            return EndpointSupport.BadRequest(httpContext, "tax_code_decision_note_required", "Supply a decision reason of up to 300 characters.");
+                        if (request.Approve && code.TaxAccountId is { } accountId && !await db.GlAccounts.AnyAsync(a =>
+                            a.TenantId == tenantId && a.LegalEntityId == entityId && a.AccountId == accountId &&
+                            a.AllowPosting && a.Status == MasterStatuses.Active, innerCt))
+                            return EndpointSupport.Conflict(httpContext, "invalid_tax_account", "Tax account must still be active and postable.");
+
+                        code.Decide(actor, request.Approve, request.Note, scope.EvaluatedAtUtc);
+                        var dto = ToTaxCodeDto(code);
+                        EndpointSupport.RecordAuditAndOutbox(db, tenantId, entityId, actor,
+                            request.Approve ? "TAX_CODE_APPROVED" : "TAX_CODE_REJECTED", "TAX_CODE", taxCodeId.ToString("D"),
+                            $"Decided tax code version {code.Code}: {code.Status}.", "finance.tax_code.decided.v1",
+                            $"tax:code:decision:{taxCodeId:D}", dto, scope.EvaluatedAtUtc);
+                        await db.SaveChangesAsync(innerCt);
+                        return Results.Ok(dto);
+                    }, ct);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+                { SqlState: PostgresErrorCodes.ExclusionViolation, ConstraintName: "ex_tax_code_active_dates" })
+            {
+                return EndpointSupport.Conflict(httpContext, "tax_code_overlap", "The effective dates overlap another active version of this code.");
+            }
+            catch (Exception ex)
+            {
+                var mapped = EndpointSupport.MapPersistenceConflict(httpContext, ex, "tax_code_overlap",
+                    "The effective dates overlap another active version of this code.");
+                if (mapped is null)
+                    throw;
+                return mapped;
+            }
+        })
+        .RequireAuthorization()
+        .RequireRecentAuth()
+        .WithName("DecideTaxCode")
+        .Produces<TaxCodeDto>()
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
@@ -2102,5 +2162,10 @@ public static class FinanceEndpoints
             t.StatutoryReferenceNote,
             t.Status,
             t.UpdatedAtUtc,
-            t.Version);
+            t.Version,
+            t.EvidenceDocumentType,
+            t.ProposedByUserId,
+            t.DecidedByUserId,
+            t.DecidedAtUtc,
+            t.DecisionNote);
 }

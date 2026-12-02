@@ -422,6 +422,7 @@ public static class GlPostingKernel
                 .Select(m => m.AccountId)
                 .Union(db.TaxCodes
                     .Where(t => t.TenantId == cmd.TenantId && t.LegalEntityId == cmd.LegalEntityId
+                        && (t.Status == MasterStatuses.Active || t.Status == MasterStatuses.Inactive)
                         && t.TaxAccountId.HasValue && requestedAccountIds.Contains(t.TaxAccountId.Value))
                     .Select(t => t.TaxAccountId!.Value))
                 .ToListAsync(ct)).ToHashSet()
