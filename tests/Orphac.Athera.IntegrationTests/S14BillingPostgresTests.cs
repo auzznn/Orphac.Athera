@@ -921,6 +921,40 @@ public sealed class S14BillingPostgresTests
     }
 
     [Fact]
+    public async Task S38_PG_FullCreditOfLegacyInvoiceUsesSameRegisterBase()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedS14WorldAsync(fx, requiresOutputEvidence: false, unitPrice: 7.07m, outputBaseDenominator: 14);
+        using var factory = fx.CreateApiFactory();
+        using var client = await SignInAndGetCsrfAsync(factory, world.FinanceControllerEmail, world.Password);
+        var root = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}";
+        var date = new DateOnly(2026, 11, 19);
+        using var draft = await client.PostAsJsonAsync($"{root}/billing/invoices", new CreateCustomerInvoiceRequest(
+            world.ApprovedSoId, world.PpnOut11Id, date, date.AddDays(30), null, "s38-legacy-base", null,
+            [new CreateCustomerInvoiceLineRequest(world.DispatchedShipmentLineId, 1m)]));
+        Assert.True(draft.IsSuccessStatusCode, await draft.Content.ReadAsStringAsync());
+        var invoice = (await draft.Content.ReadFromJsonAsync<CustomerInvoiceDto>(JsonOptions))!;
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"{root}/billing/invoices/{invoice.InvoiceId}/post", new PostCustomerInvoiceRequest(null))).StatusCode);
+        await using (var migrations = fx.CreateMigratorDbContext())
+        {
+            await migrations.Database.MigrateAsync("20261202120839_M48_TaxPeriods");
+            await migrations.Database.MigrateAsync();
+        }
+        using var issued = await client.PostAsJsonAsync($"{root}/billing/credit-notes", new CreateCreditNoteRequest(
+            invoice.InvoiceId, date, "NR-LEGACY-S38", "s38-full-legacy-credit", null,
+            [new CreateCreditNoteLineRequest(invoice.Lines[0].InvoiceLineId, 1m)]));
+        Assert.True(issued.IsSuccessStatusCode, await issued.Content.ReadAsStringAsync());
+        var credit = (await issued.Content.ReadFromJsonAsync<CustomerInvoiceDto>(JsonOptions))!;
+        await using var db = fx.CreateMigratorDbContext();
+        Assert.Equal(0.50m, (await db.CustomerInvoices.SingleAsync(i => i.InvoiceId == credit.InvoiceId)).TaxableBaseAmountSnapshot);
+        var page = (await client.GetFromJsonAsync<TaxRegisterPage>(
+            $"{root}/finance/tax-registers/PPN_OUTPUT?From=2026-11-19&To=2026-11-19", JsonOptions))!;
+        Assert.Equal(2, page.TotalCount);
+        Assert.Equal(0m, page.Items.Sum(row => decimal.Parse(row.BaseAmount, System.Globalization.CultureInfo.InvariantCulture)));
+    }
+
+    [Fact]
     public async Task S38_PG_ZeroTaxCustomerCreditReportsRequiredEvidenceAsSupplied()
     {
         await using var fx = new PostgresTestDatabaseFixture();
