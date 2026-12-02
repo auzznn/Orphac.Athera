@@ -47,6 +47,7 @@ import {
   setPeriodSoftLocks,
   createGlAccount,
   createTaxCode,
+  decideTaxCode,
   EntityWorkspaceDetailResponse,
   EvaluateTaxPreviewResponse,
   evaluateTaxPreview,
@@ -284,12 +285,14 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const [newTaxFamily, setNewTaxFamily] = useState("PPN");
   const [newTaxDirection, setNewTaxDirection] = useState("INPUT");
   const [newTaxTreatment, setNewTaxTreatment] = useState("STANDARD_TAXABLE");
-  const [newTaxRate, setNewTaxRate] = useState("11");
+  const [newTaxRate, setNewTaxRate] = useState("");
   const [newTaxDppNum, setNewTaxDppNum] = useState("1");
   const [newTaxDppDen, setNewTaxDppDen] = useState("1");
   const [newTaxEffFrom, setNewTaxEffFrom] = useState("2026-01-01");
+  const [newTaxEffTo, setNewTaxEffTo] = useState("");
   const [newTaxAccountId, setNewTaxAccountId] = useState("");
   const [newTaxReqEvidence, setNewTaxReqEvidence] = useState(true);
+  const [newTaxEvidenceType, setNewTaxEvidenceType] = useState("");
   const [newTaxReqNpwp, setNewTaxReqNpwp] = useState(false);
   const [newTaxNote, setNewTaxNote] = useState("");
   const [taxCreateError, setTaxCreateError] = useState<{
@@ -297,6 +300,8 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
     message: string;
   } | null>(null);
   const [taxCreateBusy, setTaxCreateBusy] = useState(false);
+  const [taxDecision, setTaxDecision] = useState<{ id: string; note: string; error?: string } | null>(null);
+  const [taxDecisionBusy, setTaxDecisionBusy] = useState(false);
 
   const [previewTaxCodeId, setPreviewTaxCodeId] = useState("");
   const [previewGrossAmount, setPreviewGrossAmount] = useState("1000000");
@@ -333,7 +338,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         canLoadFinanceData ? fetchFinancialPeriods(tenantId, entityId) : { items: [] },
         canLoadFinanceData ? fetchFiscalYears(tenantId, entityId) : { items: [] },
         canLoadFinanceData ? fetchAccountMappings(tenantId, entityId) : { items: [], requiredPurposes: [] },
-        canLoadFinanceData ? fetchTaxCodes(tenantId, entityId) : { items: [], governanceNotice: "" },
+        canLoadFinanceData || permissions.includes("finance.period.approve") ? fetchTaxCodes(tenantId, entityId) : { items: [], governanceNotice: "" },
         canLoadFinanceData ? fetchJournals(tenantId, entityId, {
           ...(journalBook ? { bookId: journalBook.bookId } : {}),
           q: searchText,
@@ -367,7 +372,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         setDetail(entityRes);
         const permissions = entityRes.effectivePermissions;
         if (!canLoadFinanceDataForPermissions(permissions) && requestedTab !== "books" && permissions.includes("finance.period.approve")
-          && !permissions.includes("finance.journal.approve")) setActiveTab((prev) => prev === "books" ? prev : "consolidation");
+          && !permissions.includes("finance.journal.approve")) setActiveTab((prev) => prev === "books" || prev === "tax" ? prev : "consolidation");
         setAccountsData(accRes);
         setPeriodsData(perRes);
         setFiscalYearsData(fyRes);
@@ -417,8 +422,9 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         });
 
         setPreviewTaxCodeId((prev) => {
-          if (prev && taxRes.items.some((x) => x.taxCodeId === prev)) return prev;
-          return taxRes.items.find((x) => x.code === "PPN-12-DPP1112")?.taxCodeId ?? taxRes.items[0]?.taxCodeId ?? "";
+          const activeCodes = taxRes.items.filter((x) => x.status === "ACTIVE");
+          if (prev && activeCodes.some((x) => x.taxCodeId === prev)) return prev;
+          return activeCodes[0]?.taxCodeId ?? "";
         });
 
         setSelectedJournalId((prev) => {
@@ -805,7 +811,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       setTaxCreateError({ field: "name", message: t.finance.validation.taxNameRequired });
       return;
     }
-    if (Number.isNaN(rate) || rate < 0 || rate > 100) {
+    if (!newTaxRate.trim() || Number.isNaN(rate) || rate < 0 || rate > 100) {
       setTaxCreateError({ field: "rate", message: t.finance.validation.taxRateInvalid });
       return;
     }
@@ -825,7 +831,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
     setTaxCreateBusy(true);
     setTaxCreateError(null);
     try {
-      const created = await createTaxCode(tenantId, entityId, {
+      await createTaxCode(tenantId, entityId, {
         code: newTaxCode.trim(),
         name: newTaxName.trim(),
         taxFamily: newTaxFamily,
@@ -838,13 +844,16 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         requiresCounterpartyNpwp: newTaxReqNpwp,
         taxAccountId: newTaxAccountId || null,
         effectiveFrom: newTaxEffFrom,
-        effectiveTo: null,
+        effectiveTo: newTaxEffTo || null,
+        evidenceDocumentType: newTaxReqEvidence ? newTaxEvidenceType.trim() || null : null,
         statutoryReferenceNote: newTaxNote.trim() || null,
       });
       setNewTaxCode("");
       setNewTaxName("");
       setNewTaxNote("");
-      setPreviewTaxCodeId(created.taxCodeId);
+      setNewTaxRate("");
+      setNewTaxEffTo("");
+      setNewTaxEvidenceType("");
       setReloadNonce((n) => n + 1);
     } catch (err) {
       const apiErr = err as ApiProblemError;
@@ -854,6 +863,20 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       });
     } finally {
       setTaxCreateBusy(false);
+    }
+  }
+
+  async function handleTaxDecision(approve: boolean) {
+    if (!taxDecision?.note.trim()) return;
+    setTaxDecisionBusy(true);
+    try {
+      await decideTaxCode(tenantId, entityId, taxDecision.id, { approve, note: taxDecision.note.trim() });
+      setTaxDecision(null);
+      setReloadNonce((n) => n + 1);
+    } catch (err) {
+      setTaxDecision({ ...taxDecision, error: resolveError(err as ApiProblemError) });
+    } finally {
+      setTaxDecisionBusy(false);
     }
   }
 
@@ -944,6 +967,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const canPost = detail.effectivePermissions.includes("finance.journal.post");
   const canReadJournalDetail = canLoadFinanceDataForPermissions(detail.effectivePermissions);
   const canApproveJournal = detail.effectivePermissions.includes("finance.journal.approve");
+  const canApproveTax = detail.effectivePermissions.includes("finance.period.approve");
   const postableAccounts = accountsData.items.filter((a) => a.allowPosting && a.status === "ACTIVE");
   const headerAccounts = accountsData.items.filter((a) => a.accountCategory === "HEADER_GROUP");
 
@@ -2819,7 +2843,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       }`}
                     >
                       <option value="">{t.finance.selectTaxCodeOption}</option>
-                      {taxData.items.map((tc) => (
+                      {taxData.items.filter((tc) => tc.status === "ACTIVE").map((tc) => (
                         <option key={tc.taxCodeId} value={tc.taxCodeId}>
                           {tc.code} — {tc.name}
                         </option>
@@ -2958,6 +2982,20 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         </span>
                       </div>
                       <div className="mt-0.5 text-pebble">{tc.name}</div>
+                      <div className="mt-1 text-pebble">
+                        {tc.effectiveFrom} — {tc.effectiveTo ?? (locale === "id-ID" ? "Tanpa batas" : "Open-ended")}
+                        {tc.evidenceDocumentType ? ` · ${tc.evidenceDocumentType}` : ""}
+                        {" · "}{tc.status === "PENDING_APPROVAL"
+                          ? (locale === "id-ID" ? "Menunggu persetujuan" : "Pending approval")
+                          : tc.status}
+                      </div>
+                      <div className="mt-1 break-words text-pebble">
+                        {tc.taxFamily} · {t.finance.taxDirectionLabels[tc.direction] ?? tc.direction}
+                        {" · "}{t.finance.taxTreatmentLabels[tc.treatmentClass] ?? tc.treatmentClass}
+                        {" · "}{t.finance.taxAccountLabel}: {accountsData.items.find((a) => a.accountId === tc.taxAccountId)?.accountCode ?? tc.taxAccountId ?? "—"}
+                        {tc.requiresCounterpartyNpwp ? ` · ${t.finance.requiresNpwpCheck}` : ""}
+                      </div>
+                      {tc.statutoryReferenceNote && <p className="mt-1 text-pebble">{tc.statutoryReferenceNote}</p>}
                       <div className="mt-1 flex flex-wrap gap-1.5">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -2974,6 +3012,37 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           <span>{t.finance.taxReviewLabels[tc.reviewStatus] ?? tc.reviewStatus}</span>
                         </span>
                       </div>
+                      {canApproveTax && tc.status === "PENDING_APPROVAL" && tc.proposedByUserId !== user.userId ? (
+                        taxDecision?.id === tc.taxCodeId ? (
+                          <div className="mt-2 space-y-2">
+                            <label className="block">
+                              {locale === "id-ID" ? "Alasan keputusan" : "Decision reason"}
+                              <input value={taxDecision.note} maxLength={300} disabled={taxDecisionBusy}
+                                onChange={(e) => setTaxDecision({ id: tc.taxCodeId, note: e.target.value })}
+                                className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink" />
+                            </label>
+                            {taxDecision.error && <p role="alert" className="text-danger">{taxDecision.error}</p>}
+                            <div className="flex flex-wrap gap-2">
+                              <button type="button" disabled={taxDecisionBusy || !taxDecision.note.trim()}
+                                onClick={() => void handleTaxDecision(true)}
+                                className="min-h-9 rounded-sm bg-ink px-3 text-canvas disabled:opacity-60">
+                                {locale === "id-ID" ? "Setujui" : "Approve"}
+                              </button>
+                              <button type="button" disabled={taxDecisionBusy || !taxDecision.note.trim()}
+                                onClick={() => void handleTaxDecision(false)}
+                                className="min-h-9 rounded-sm border border-control px-3 text-ink disabled:opacity-60">
+                                {locale === "id-ID" ? "Tolak" : "Reject"}
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <button type="button" disabled={taxDecisionBusy}
+                            onClick={() => setTaxDecision({ id: tc.taxCodeId, note: "" })}
+                            className="mt-2 min-h-9 rounded-sm border border-control px-3 text-ink">
+                            {locale === "id-ID" ? "Tinjau versi" : "Review version"}
+                          </button>
+                        )
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -3082,7 +3151,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           type="number"
                           min="0"
                           max="100"
-                          step="0.01"
+                          step="0.0001"
                           value={newTaxRate}
                           onChange={(e) => {
                             setNewTaxRate(e.target.value);
@@ -3152,6 +3221,12 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           }`}
                         />
                       </div>
+                      <label className="block text-xs font-semibold text-pebble">
+                        {locale === "id-ID" ? "Berlaku sampai" : "Effective to"}
+                        <input type="date" min={newTaxEffFrom || undefined} value={newTaxEffTo}
+                          onChange={(e) => setNewTaxEffTo(e.target.value)}
+                          className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink" />
+                      </label>
                       <div className="sm:col-span-2">
                         <label htmlFor="new-tax-account" className="block text-xs font-semibold text-pebble">
                           {t.finance.taxAccountLabel}
@@ -3183,6 +3258,15 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         />
                       </div>
                     </div>
+
+                    {newTaxReqEvidence ? (
+                      <label className="block text-xs font-semibold text-pebble">
+                        {locale === "id-ID" ? "Jenis dokumen bukti" : "Evidence document type"}
+                        <input value={newTaxEvidenceType} maxLength={80}
+                          onChange={(e) => setNewTaxEvidenceType(e.target.value)}
+                          className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink" />
+                      </label>
+                    ) : null}
 
                     <div className="flex flex-wrap gap-4 text-xs text-ink">
                       <label className="flex cursor-pointer items-center gap-2">
@@ -3216,7 +3300,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       disabled={taxCreateBusy}
                       className="inline-flex min-h-9 items-center rounded-sm bg-ink px-3.5 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                     >
-                      {taxCreateBusy ? t.finance.createTaxBusy : t.finance.createTaxButton}
+                      {taxCreateBusy ? t.finance.createTaxBusy : (locale === "id-ID" ? "Ajukan versi" : "Propose version")}
                     </button>
                   </form>
                 ) : null}

@@ -330,6 +330,8 @@ const closeFiscalYearMock = vi.hoisted(() => vi.fn());
 const setSoftLocksMock = vi.hoisted(() => vi.fn());
 const listJournalRequestsMock = vi.hoisted(() => vi.fn());
 const decideJournalRequestMock = vi.hoisted(() => vi.fn());
+const fetchTaxCodesMock = vi.hoisted(() => vi.fn());
+const decideTaxCodeMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -353,7 +355,8 @@ vi.mock("@/lib/api/client", async () => {
     closeFiscalYear: closeFiscalYearMock,
     setPeriodSoftLocks: setSoftLocksMock,
     fetchAccountMappings: async () => mappingsPayload,
-    fetchTaxCodes: async () => taxPayload,
+    fetchTaxCodes: fetchTaxCodesMock,
+    decideTaxCode: decideTaxCodeMock,
     fetchJournals: fetchJournalsMock,
     fetchJournalDetail: async () => journalDetailPayload,
     listJournalRequests: listJournalRequestsMock,
@@ -393,6 +396,8 @@ describe("S04 Finance & GL UI", () => {
     fetchFiscalYearsMock.mockResolvedValue(fiscalYearsPayload);
     closeFiscalYearMock.mockReset();
     listJournalRequestsMock.mockReset().mockResolvedValue(journalRequestsPayload);
+    fetchTaxCodesMock.mockReset().mockResolvedValue(taxPayload);
+    decideTaxCodeMock.mockReset();
   });
 
   it("denies the Finance page to an entity member without a finance grant", async () => {
@@ -410,6 +415,26 @@ describe("S04 Finance & GL UI", () => {
     expect(await screen.findByRole("button", { name: /Review package|Tinjau paket/ })).toBeInTheDocument();
     expect(fetchAccountsMock).not.toHaveBeenCalled();
     expect(fetchJournalsMock).not.toHaveBeenCalled();
+  });
+
+  it("lets a tax checker review another maker's version without loading the chart or selecting pending rates", async () => {
+    currentPermissions = ["workspace.view", "finance.period.approve"];
+    const proposal = { ...taxPayload.items[0]!, taxCodeId: "pending", name: "New tax version",
+      status: "PENDING_APPROVAL", proposedByUserId: "different-maker", effectiveTo: "2027-01-31",
+      evidenceDocumentType: "Faktur" };
+    const ownProposal = { ...proposal, taxCodeId: "own", name: "Own version", proposedByUserId: mockUser.userId };
+    fetchTaxCodesMock.mockResolvedValue({ ...taxPayload, items: [...taxPayload.items, proposal, ownProposal] });
+    decideTaxCodeMock.mockResolvedValue({ ...proposal, status: "ACTIVE" });
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: /Periode Fiskal & Pajak/ }));
+    expect(await screen.findAllByText(/2027-01-31 · Faktur/)).toHaveLength(2);
+    expect(screen.queryByRole("option", { name: /New tax version/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Tinjau versi/ }));
+    fireEvent.change(screen.getByRole("textbox", { name: /Alasan keputusan/ }), { target: { value: "Checked documents" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Setujui$/ }));
+    await waitFor(() => expect(decideTaxCodeMock).toHaveBeenCalledWith(
+      mockParams.tenantId, mockParams.entityId, "pending", { approve: true, note: "Checked documents" }));
+    expect(fetchAccountsMock).not.toHaveBeenCalled();
   });
 
   it("does not link posted journal detail for an approver without journal-read permission", async () => {

@@ -1367,6 +1367,30 @@ export async function createTaxCode(
   return data;
 }
 
+export async function decideTaxCode(
+  tenantId: string,
+  entityId: string,
+  taxCodeId: string,
+  payload: components["schemas"]["DecideTaxCodeRequest"],
+): Promise<TaxCodeDto> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST(
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-codes/{taxCodeId}/decision",
+    {
+      params: { path: { tenantId, entityId, taxCodeId } },
+      headers: { "X-CSRF-Token": csrf },
+      body: payload,
+      cache: "no-store",
+    },
+  );
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
 export async function evaluateTaxPreview(
   tenantId: string,
   entityId: string,
