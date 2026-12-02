@@ -5,6 +5,7 @@ using Npgsql;
 using Orphac.Athera.IntegrationTests.Infrastructure;
 using Orphac.Athera.Modules.GeneralLedger;
 using Orphac.Athera.Modules.Identity;
+using Orphac.Athera.Modules.Platform;
 using W = Orphac.Athera.IntegrationTests.S20FiscalYearsPostgresTests;
 
 namespace Orphac.Athera.IntegrationTests;
@@ -25,9 +26,17 @@ public sealed class S36ConsolidationPostgresTests
         using var foreign = await TestAuthFlow.SignInAsync(api, w.ForeignEmail, W.Password);
         ConsolidationInput input;
         Guid reviewerId;
+        var outsideGroup = Guid.NewGuid();
+        var outsideOffset = Guid.NewGuid();
         await using (var db = fixture.CreateMigratorDbContext())
         {
             reviewerId = await db.Users.Where(x => x.Email == w.ApproverEmail).Select(x => x.Id).SingleAsync();
+            db.LegalEntities.Add(LegalEntity.Create(outsideGroup, w.TenantAId, "S36-EXT", "Outside group",
+                "01.111.111.1-023.000", "IDR", "ID", "Asia/Jakarta", now));
+            db.Add(GlAccount.Create(outsideOffset, w.TenantAId, outsideGroup, "4100", "Revenue",
+                GlAccountTypes.Revenue, GlAccountCategories.SalesRevenue, null, true, false, now));
+            db.Add(EntityAccessGrant.Create(Guid.NewGuid(), w.TenantAId, outsideGroup, w.ControllerId,
+                PermissionCodes.FinanceJournalPost, now, null, now));
             var investment = GlAccount.Create(Guid.NewGuid(), w.TenantAId, w.EntityA1Id, "1450", "Child investment",
                 GlAccountTypes.Asset, GlAccountCategories.General, null, true, false, now);
             var childEquity = GlAccount.Create(Guid.NewGuid(), w.TenantAId, w.EntityA2Id, "3100", "Child equity",
@@ -37,7 +46,7 @@ public sealed class S36ConsolidationPostgresTests
                 TenantId = w.TenantAId, ParentEntityId = w.EntityA1Id, ChildEntityId = w.EntityA2Id,
                 CreatedByUserId = w.ControllerId, CreatedAtUtc = now
             });
-            foreach (var entity in new[] { w.EntityA1Id, w.EntityA2Id })
+            foreach (var entity in new[] { w.EntityA1Id, w.EntityA2Id, outsideGroup })
             {
                 db.Add(FinancialPeriod.Create(Guid.NewGuid(), w.TenantAId, entity, "2026-01", 2026, 1,
                     month, month.AddMonths(1).AddDays(-1), FinancialPeriodStatuses.Open, now));
@@ -48,7 +57,7 @@ public sealed class S36ConsolidationPostgresTests
                 var account = GlAccount.Create(Guid.NewGuid(), w.TenantAId, entity, receivable ? "1495" : "2495", "Affiliate control",
                     receivable ? GlAccountTypes.Asset : GlAccountTypes.Liability, category, null, true, true, now);
                 db.AddRange(account, AccountMapping.Create(Guid.NewGuid(), w.TenantAId, entity, category, account, null, w.ControllerId, now));
-                if (entity == w.EntityA2Id)
+                if (entity != w.EntityA1Id)
                     db.Add(EntityAccessGrant.Create(Guid.NewGuid(), w.TenantAId, entity, reviewerId,
                         PermissionCodes.FinanceJournalApprove, now, null, now));
             }
@@ -79,6 +88,18 @@ public sealed class S36ConsolidationPostgresTests
         await TestAuthFlow.StepUpWithPasswordAsync(approver, W.Password);
         using var posted = await approver.PostAsync($"{journalRoute}/{pair.RequestId:D}/approve", null);
         Assert.True(posted.IsSuccessStatusCode, await posted.Content.ReadAsStringAsync());
+
+        var canceled = pair with { RequestId = Guid.NewGuid(), PayableEntityId = outsideGroup, PayableOffsetAccountId = outsideOffset };
+        using var canceledPrepared = await maker.PostAsJsonAsync(journalRoute, canceled);
+        Assert.True(canceledPrepared.IsSuccessStatusCode, await canceledPrepared.Content.ReadAsStringAsync());
+        using var canceledPosted = await approver.PostAsync($"{journalRoute}/{canceled.RequestId:D}/approve", null);
+        Assert.True(canceledPosted.IsSuccessStatusCode, await canceledPosted.Content.ReadAsStringAsync());
+        var reversalId = Guid.NewGuid();
+        using var correction = await maker.PostAsJsonAsync($"{journalRoute}/{canceled.RequestId:D}/corrections",
+            new { requestId = reversalId, postingDate = canceled.PostingDate, reason = "Cancel duplicate pair" });
+        Assert.True(correction.IsSuccessStatusCode, await correction.Content.ReadAsStringAsync());
+        using var reversed = await approver.PostAsync($"{journalRoute}/{reversalId:D}/approve", null);
+        Assert.True(reversed.IsSuccessStatusCode, await reversed.Content.ReadAsStringAsync());
 
         using var unclosed = await maker.PostAsJsonAsync(route + "/preview", input);
         Assert.Equal(HttpStatusCode.Conflict, unclosed.StatusCode);
@@ -128,7 +149,7 @@ public sealed class S36ConsolidationPostgresTests
 
         await using (var db = fixture.CreateMigratorDbContext())
         {
-            Assert.Equal(4, await db.JournalEntries.CountAsync());
+            Assert.Equal(8, await db.JournalEntries.CountAsync());
             Assert.Equal(1, await db.Set<ConsolidationRun>().CountAsync());
             var period = await db.FinancialPeriods.SingleAsync(p => p.LegalEntityId == w.EntityA2Id);
             period.ReopenFromClosed(reviewerId, "Correction", now);

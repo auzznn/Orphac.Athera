@@ -133,4 +133,28 @@ public sealed class S36ConsolidationTests
         Assert.Equal(200m, report.Statements.Profit);
     }
 
+    [Fact]
+    public void ExcludesAReciprocalPairAndItsApprovedReversalFromControls()
+    {
+        var originalId = Guid.NewGuid();
+        var reversalId = Guid.NewGuid();
+        var original = new IntercompanyJournalRequest
+        {
+            TenantId = Guid.NewGuid(), RequestId = originalId, ReceivableEntityId = Guid.NewGuid(), PayableEntityId = Guid.NewGuid(),
+            DueFromAccountId = Guid.NewGuid(), DueToAccountId = Guid.NewGuid(), TransactionAmount = 100m,
+            PreparedByUserId = Guid.NewGuid()
+        };
+        original.RecordApproval(Guid.NewGuid(), DateTimeOffset.UtcNow, Guid.NewGuid(), Guid.NewGuid());
+        var reversal = new IntercompanyJournalRequest
+        {
+            TenantId = original.TenantId, RequestId = reversalId, ReceivableEntityId = original.ReceivableEntityId,
+            PayableEntityId = original.PayableEntityId, DueFromAccountId = original.DueFromAccountId, DueToAccountId = original.DueToAccountId,
+            TransactionAmount = original.TransactionAmount, ReversesRequestId = originalId, PreparedByUserId = Guid.NewGuid()
+        };
+        reversal.RecordApproval(Guid.NewGuid(), DateTimeOffset.UtcNow, Guid.NewGuid(), Guid.NewGuid());
+
+        var remaining = ConsolidationService.ExcludeFullyReversedPairs([original, reversal]);
+
+        Assert.Empty(remaining);
+    }
 }

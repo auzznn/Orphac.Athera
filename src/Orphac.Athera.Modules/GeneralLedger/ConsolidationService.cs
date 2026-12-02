@@ -152,22 +152,26 @@ public sealed class ConsolidationService(AtheraDbContext db, TenantScopeExecutor
                 && (ids.Contains(x.ReceivableEntityId) || ids.Contains(x.PayableEntityId)))
             .OrderBy(x => x.RequestId).ToArrayAsync(ct);
         var byJournal = controlLines.ToLookup(x => (x.LegalEntityId, x.JournalId, x.AccountId));
-        var internalPairs = pairs.Where(p => ids.Contains(p.ReceivableEntityId) && ids.Contains(p.PayableEntityId)).ToArray();
+        var livePairs = ExcludeFullyReversedPairs(pairs);
+        var internalPairs = livePairs
+            .Where(p => ids.Contains(p.ReceivableEntityId) && ids.Contains(p.PayableEntityId)).ToArray();
         var pairGroups = internalPairs.GroupBy(p => (p.ReceivableEntityId, p.DueFromAccountId, p.PayableEntityId, p.DueToAccountId)).ToArray();
         var touched = pairGroups.SelectMany(g => new[] { (g.Key.ReceivableEntityId, g.Key.DueFromAccountId), (g.Key.PayableEntityId, g.Key.DueToAccountId) }).ToArray();
-        var externalKeys = pairs.Except(internalPairs).SelectMany(p => new[] { (p.ReceivableEntityId, p.DueFromAccountId), (p.PayableEntityId, p.DueToAccountId) }).ToHashSet();
-        var journalKeys = internalPairs.SelectMany(p => new[] { (p.ReceivableEntityId, p.ReceivableJournalId, p.DueFromAccountId),
+        var externalKeys = livePairs.Except(internalPairs).SelectMany(p => new[] { (p.ReceivableEntityId, p.DueFromAccountId), (p.PayableEntityId, p.DueToAccountId) }).ToHashSet();
+        var matchedPairs = internalPairs.Concat(pairs.Except(livePairs)).ToArray();
+        var journalKeys = matchedPairs.SelectMany(p => new[] { (p.ReceivableEntityId, p.ReceivableJournalId, p.DueFromAccountId),
             (p.PayableEntityId, p.PayableJournalId, p.DueToAccountId) }).ToHashSet();
         Require(touched.Distinct().Count() == touched.Length && !touched.Any(externalKeys.Contains)
             && !controlLines.Any(l => touched.Contains((l.LegalEntityId, l.AccountId)) && l.SourceModule != GlSourceModules.FxRevaluation
                 && !journalKeys.Contains((l.LegalEntityId, (Guid?)l.JournalId, l.AccountId))),
             409, "consolidation_ambiguous_controls", "Internal balances share control accounts with unmatched or other-counterparty balances; segregate and reconcile them before group close.");
-        foreach (var pair in internalPairs)
+        foreach (var pair in matchedPairs)
         {
             var sign = pair.ReversesRequestId.HasValue ? -1m : 1m;
             var receivable = byJournal[(pair.ReceivableEntityId, pair.ReceivableJournalId!.Value, pair.DueFromAccountId)].Sum(l => l.TxNet);
             var payable = byJournal[(pair.PayableEntityId, pair.PayableJournalId!.Value, pair.DueToAccountId)].Sum(l => l.TxNet);
-            Require(receivable == sign * pair.TransactionAmount && payable == -receivable, 409, "consolidation_pair_mismatch",
+            Require((!ids.Contains(pair.ReceivableEntityId) || receivable == sign * pair.TransactionAmount)
+                && (!ids.Contains(pair.PayableEntityId) || payable == -sign * pair.TransactionAmount), 409, "consolidation_pair_mismatch",
                 $"Intercompany pair {pair.RequestId} does not match its posted reciprocal amounts.");
         }
 
@@ -198,6 +202,24 @@ public sealed class ConsolidationService(AtheraDbContext db, TenantScopeExecutor
             }
             return entries.ToArray();
         }, closedYears.ToDictionary(y => (y.LegalEntityId, y.Year), y => retainedEarnings.GetValueOrDefault(y.LegalEntityId)));
+    }
+
+    internal static IReadOnlyList<IntercompanyJournalRequest> ExcludeFullyReversedPairs(
+        IReadOnlyList<IntercompanyJournalRequest> pairs)
+    {
+        var byId = pairs.ToDictionary(p => p.RequestId);
+        var canceled = pairs
+            .Where(p => p.ApprovedAtUtc.HasValue && p.ReversesRequestId is { } originalId
+                && byId.TryGetValue(originalId, out var original)
+                && original.ApprovedAtUtc.HasValue
+                && p.TransactionAmount == original.TransactionAmount
+                && p.ReceivableEntityId == original.ReceivableEntityId
+                && p.PayableEntityId == original.PayableEntityId
+                && p.DueFromAccountId == original.DueFromAccountId
+                && p.DueToAccountId == original.DueToAccountId)
+            .SelectMany(p => new[] { p.RequestId, p.ReversesRequestId!.Value })
+            .ToHashSet();
+        return pairs.Where(p => !canceled.Contains(p.RequestId)).ToArray();
     }
 
     private static void ValidateAcquisition(ConsolidationInput input, ConsolidationWorkspaceMember[] members,
