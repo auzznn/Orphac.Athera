@@ -1,6 +1,6 @@
 # S31 evidence — FIFO costing
 
-Engineering verification is in progress. Product Owner acceptance is pending.
+Code complete. Engineering verification passed. Product Owner acceptance is pending.
 
 The foundation covers deterministic layer consumption, four-decimal carrying value, final-layer residuals, receipt coverage on partial and equal-price bills, carrying-value floors for negative differences, and a pool reconciliation check. PostgreSQL stores receipt-linked balances and append-only layer activity. The tests use synthetic data and the restricted runtime role.
 
@@ -15,4 +15,4 @@ Evidence:
 - [EF model drift check](ef-model-drift.log)
 - [Continuation handover](../../handover/S31-CONTINUATION-HANDOVER.md)
 
-The [accounting UAT](../S32/UAT.md) covers the FIFO receipt-to-bill path. The full Stage 4 boundary gate is pending.
+The [accounting UAT](../S32/UAT.md) covers the FIFO receipt-to-bill path. The full .NET and Chromium results are recorded in the [Stage 4 evidence](../S32/README.md).

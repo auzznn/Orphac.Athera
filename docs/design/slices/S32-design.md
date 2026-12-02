@@ -1,6 +1,6 @@
 # S32 — Standard costing and landed cost
 
-Status: **IMPLEMENTED, VERIFICATION IN PROGRESS**. Verification tier: **T1 Financial Critical**, followed by the Stage 4 boundary gate.
+Status: **CODE COMPLETE, ENGINEERING PASS**. Stage 4 boundary verification passed. Product Owner acceptance is pending.
 
 ## Standard cost
 

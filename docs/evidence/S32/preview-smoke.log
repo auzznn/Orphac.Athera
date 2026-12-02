@@ -1,0 +1,3 @@
+Chromium reached the signed-in home page over HTTPS using the preview hostname with WebSockets disabled.
+The signed-in preview can read standard cost and landed cost records.
+Confirmed that the form keeps input out of the URL when JavaScript is disabled.

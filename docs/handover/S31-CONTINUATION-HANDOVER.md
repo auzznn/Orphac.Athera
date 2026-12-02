@@ -1,6 +1,6 @@
 # S31 continuation handover
 
-December 2, 2026. Stage 4 is in progress. The last completed stage is Stage 3 at S30.
+December 2, 2026. This records the earlier S31 checkpoint. See the [Stage 4 completion handover](STAGE4-COMPLETE-HANDOVER.md) for the verified state.
 
 ## Accounting ruling
 
