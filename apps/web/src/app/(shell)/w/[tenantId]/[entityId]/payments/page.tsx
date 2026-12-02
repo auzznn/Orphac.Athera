@@ -22,7 +22,10 @@ import {
   ApiProblemError,
   BankStatementLineDto,
   createSupplierPaymentProposal,
+  type EligibleBankPaymentDto,
+  type EligibleBankPaymentSearch,
   EntityWorkspaceDetailResponse,
+  fetchEligibleBankPayments,
   fetchEntityWorkspaceDetail,
   fetchPaymentsOverview,
   fetchSupplierPaymentDetail,
@@ -35,10 +38,29 @@ import {
 } from "@/lib/api/client";
 import { useSessionUser } from "@/components/AppShell";
 import { PaymentStatusBadge, SupplierPaymentDetailSheet, todayJakartaDate } from "@/components/payments/SupplierPaymentDetailSheet";
+import { BankCsvProfileForm } from "@/components/payments/BankCsvProfileForm";
+import { BankMatchingRulesPanel } from "@/components/payments/BankMatchingRulesPanel";
+import { BankEntryPanel } from "@/components/payments/BankEntryPanel";
+import { BankStatementClosePanel } from "@/components/payments/BankStatementClosePanel";
 import { formatIdr, formatJakartaDateTime } from "@/lib/i18n/messages";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { formatQuantityValue } from "@/lib/receivingMath";
 
 type PaymentsTab = "payments" | "reconciliation" | "accounts";
+const firstBankPages = { statementPage: 0, linePage: 0, matchPage: 0 };
+
+function BankPageNavigation({ page, more, disabled, indonesian, label, onPage }: {
+  page: number; more: boolean; disabled: boolean; indonesian: boolean; label: string; onPage: (page: number) => void;
+}) {
+  if (page === 0 && !more) return null;
+  return <nav aria-label={label} className="flex flex-wrap items-center gap-x-4 border-t border-hairline px-4 text-xs">
+    <button type="button" disabled={disabled || page === 0} className="min-h-10 underline disabled:opacity-50"
+      onClick={() => onPage(page - 1)}>{indonesian ? "Sebelumnya" : "Previous"}</button>
+    <span>{indonesian ? "Halaman" : "Page"} {page + 1}</span>
+    <button type="button" disabled={disabled || !more} className="min-h-10 underline disabled:opacity-50"
+      onClick={() => onPage(page + 1)}>{indonesian ? "Berikutnya" : "Next"}</button>
+  </nav>;
+}
 
 function makeIdempotencyKey(prefix: string): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -67,6 +89,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
   const [accessDenied, setAccessDenied] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [bankPages, setBankPages] = useState(firstBankPages);
 
   const [activeTab, setActiveTab] = useState<PaymentsTab>("payments");
   const [stagesOpen, setStagesOpen] = useState(false);
@@ -99,6 +122,9 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
 
   // Reconcile inline drawer state
   const [matchingLine, setMatchingLine] = useState<BankStatementLineDto | null>(null);
+  const [recSearch, setRecSearch] = useState<EligibleBankPaymentSearch>({});
+  const [recCandidates, setRecCandidates] = useState<EligibleBankPaymentDto[] | null>(null);
+  const [recHasMore, setRecHasMore] = useState(false);
   const [recPaymentId, setRecPaymentId] = useState("");
   const [recDate, setRecDate] = useState(todayJakartaDate);
   const [recAmount, setRecAmount] = useState("");
@@ -151,16 +177,16 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
     if (clrOpts.length > 0) setGlClearingId((prev) => prev || clrOpts[0].accountId);
   }, []);
 
-  const loadSnapshot = useCallback(async () => {
+  const loadSnapshot = useCallback(async (pages = firstBankPages) => {
     const [ws, ov] = await Promise.all([
       fetchEntityWorkspaceDetail(tenantId, entityId),
-      fetchPaymentsOverview(tenantId, entityId),
+      fetchPaymentsOverview(tenantId, entityId, pages),
     ]);
     return { ws, ov };
   }, [tenantId, entityId]);
 
   const loadData = useCallback(
-    async (silent = false) => {
+    async (silent = false, pages = bankPages) => {
       if (!tenantId || !entityId) return;
       if (silent) setRefreshing(true);
       else setLoading(true);
@@ -168,8 +194,9 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
       setAccessDenied(false);
 
       try {
-        const { ws, ov } = await loadSnapshot();
+        const { ws, ov } = await loadSnapshot(pages);
         applyOverviewDefaults(ws, ov);
+        setBankPages(pages);
       } catch (err) {
         const problem = err as Partial<ApiProblemError>;
         if (problem && typeof problem.status === "number") {
@@ -190,7 +217,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
         setRefreshing(false);
       }
     },
-    [tenantId, entityId, router, loadSnapshot, applyOverviewDefaults, t.login.errors.upstream_unavailable],
+    [tenantId, entityId, router, loadSnapshot, applyOverviewDefaults, t.login.errors.upstream_unavailable, bankPages],
   );
 
   useEffect(() => {
@@ -226,11 +253,33 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
     };
   }, [tenantId, entityId, loadSnapshot, applyOverviewDefaults, router, t.login.errors.upstream_unavailable]);
 
+  useEffect(() => {
+    if (!matchingLine) return;
+    let active = true;
+    fetchEligibleBankPayments(tenantId, entityId, matchingLine.bankStatementLineId, recSearch)
+      .then(({ items, hasMore }) => {
+        if (!active) return;
+        setRecCandidates(items);
+        setRecHasMore(hasMore);
+        if (items[0]) {
+          setRecPaymentId(items[0].supplierPaymentId);
+          setRecAmount(String(Math.min(Number(matchingLine.unmatchedAmount), Number(items[0].remainingClearingAmount))));
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        setRecCandidates([]);
+        setActionError(mapError(err));
+      });
+    return () => { active = false; };
+  }, [tenantId, entityId, matchingLine, recSearch, mapError]);
+
   const perms = useMemo(() => new Set(workspace?.effectivePermissions ?? []), [workspace]);
   const canPrepare = perms.has("ap.manage") || perms.has("ap.post") || perms.has("finance.journal.post");
   const canRelease = perms.has("ap.approve") || perms.has("ap.post") || perms.has("finance.journal.post");
   const canReconcile = perms.has("finance.journal.post") || perms.has("ap.post");
   const canConfigureBank = perms.has("finance.config.manage");
+  const canApproveBankRules = perms.has("finance.period.approve");
   const isReadOnly = !canPrepare && !canRelease && !canReconcile && !canConfigureBank;
 
   const eligibleOpenPayables = useMemo(() => {
@@ -247,17 +296,14 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
 
   const kpis = useMemo(() => {
     if (!overview) {
-      return { openPayablesTotal: 0, pendingReleaseTotal: 0, outboundClearingOpen: 0, reconciledTotal: 0 };
+      return { openPayablesTotal: 0, pendingReleaseTotal: 0, outboundClearingOpen: 0 };
     }
     const openPayablesTotal = overview.openPayables.reduce((s, p) => s + Number(p.remainingOpenAmount || 0), 0);
     const pendingReleaseTotal = overview.payments
       .filter((p) => p.status === "DRAFT" || p.status === "PENDING_RELEASE")
       .reduce((s, p) => s + Number(p.totalAllocatedAmount || 0), 0);
     const outboundClearingOpen = Number(overview.clearingProof.subledgerOpenClearingBalance || 0);
-    const reconciledTotal = overview.matches
-      .filter((m) => m.status === "POSTED")
-      .reduce((s, m) => s + Number(m.matchedAmount || 0), 0);
-    return { openPayablesTotal, pendingReleaseTotal, outboundClearingOpen, reconciledTotal };
+    return { openPayablesTotal, pendingReleaseTotal, outboundClearingOpen };
   }, [overview]);
 
   const openPaymentDetail = async (paymentId: string) => {
@@ -324,8 +370,8 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
         bankAccountId: stmtBankId,
         statementReference: stmtRef.trim(),
         statementDate: stmtDate,
-        openingBalance: Number(stmtOpenBal || 0),
-        closingBalance: Number(stmtCloseBal || 0),
+        openingBalance: stmtOpenBal,
+        closingBalance: stmtCloseBal,
         csvContent: stmtCsv,
         lines: null,
       });
@@ -338,22 +384,18 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
     }
   };
 
-  const beginReconcileLine = (line: BankStatementLineDto) => {
-    if (!overview) return;
+  const searchReconcilePayments = (query: EligibleBankPaymentSearch) => {
     setActionError(null);
+    setRecPaymentId("");
+    setRecCandidates(null);
+    setRecHasMore(false);
+    setRecSearch(query);
+  };
+
+  const beginReconcileLine = (line: BankStatementLineDto) => {
+    searchReconcilePayments({});
     setMatchingLine(line);
-    const candidates = overview.payments.filter(
-      (p) =>
-        p.bankAccountId === line.bankAccountId &&
-        (p.status === "RELEASED" || p.status === "PARTIALLY_RECONCILED") &&
-        Number(p.remainingClearingAmount) > 0,
-    );
-    const exact = candidates.find((p) => Number(p.remainingClearingAmount) === Number(line.unmatchedAmount)) ?? candidates[0];
-    setRecPaymentId(exact?.supplierPaymentId ?? "");
-    const suggestedAmt = exact
-      ? Math.min(Number(line.unmatchedAmount), Number(exact.remainingClearingAmount))
-      : Number(line.unmatchedAmount);
-    setRecAmount(String(suggestedAmt));
+    setRecAmount(String(line.unmatchedAmount));
     setRecDate(line.valueDate);
   };
 
@@ -618,7 +660,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
         <div className="p-3.5">
           <div className="text-xs font-medium text-pebble">{pt.stats.reconciledBankTotal}</div>
           <div className="mt-1 font-code text-base font-semibold tabular-nums text-ink">
-            {formatIdr(kpis.reconciledTotal)}
+            Rp {formatQuantityValue(overview.reconciledTotal, "id-ID", 4)}
           </div>
         </div>
       </section>
@@ -1124,6 +1166,8 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                       <input
                         id="pay-import-open"
                         type="number"
+                        step="0.0001"
+                        required
                         value={stmtOpenBal}
                         placeholder="500000000"
                         onChange={(e) => setStmtOpenBal(e.target.value)}
@@ -1137,6 +1181,8 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                       <input
                         id="pay-import-close"
                         type="number"
+                        step="0.0001"
+                        required
                         value={stmtCloseBal}
                         placeholder="498890000"
                         onChange={(e) => setStmtCloseBal(e.target.value)}
@@ -1189,6 +1235,32 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                   {matchingLine.bankReference} · {formatIdr(matchingLine.unmatchedAmount)}
                 </span>
               </div>
+              <form key={matchingLine.bankStatementLineId} className="grid gap-3 px-4 pt-4 sm:grid-cols-2 lg:grid-cols-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const fields = new FormData(event.currentTarget);
+                  searchReconcilePayments({
+                    reference: String(fields.get("reference") ?? "").trim() || undefined,
+                    amount: String(fields.get("amount") ?? "").trim() || undefined,
+                    paymentDate: String(fields.get("paymentDate") ?? "") || undefined,
+                  });
+                }}>
+                <label className="grid gap-1 text-xs text-pebble">
+                  {locale === "id-ID" ? "Referensi pembayaran" : "Payment reference"}
+                  <input name="reference" maxLength={120} className="min-h-10 rounded-sm border border-control bg-surface px-2 text-ink" />
+                </label>
+                <label className="grid gap-1 text-xs text-pebble">
+                  {locale === "id-ID" ? "Saldo kliring" : "Clearing balance"}
+                  <input name="amount" type="number" min="0.0001" step="0.0001" className="min-h-10 rounded-sm border border-control bg-surface px-2 text-ink" />
+                </label>
+                <label className="grid gap-1 text-xs text-pebble">
+                  {locale === "id-ID" ? "Tanggal pembayaran" : "Payment date"}
+                  <input name="paymentDate" type="date" className="min-h-10 rounded-sm border border-control bg-surface px-2 text-ink" />
+                </label>
+                <button className="min-h-10 self-end rounded-sm border border-control px-3 text-xs font-semibold" type="submit">
+                  {locale === "id-ID" ? "Cari pembayaran" : "Search payments"}
+                </button>
+              </form>
               <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-3">
                 <label className="block space-y-1">
                   <span className="block text-xs font-medium text-pebble">
@@ -1196,27 +1268,25 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                   </span>
                   <select
                     id="pay-reconcile-payment-select"
+                    disabled={!recCandidates?.length}
                     value={recPaymentId}
                     onChange={(e) => {
                       const nextId = e.target.value;
                       setRecPaymentId(nextId);
-                      const payObj = overview.payments.find((p) => p.supplierPaymentId === nextId);
+                      const payObj = recCandidates?.find((p) => p.supplierPaymentId === nextId);
                       if (payObj) {
                         setRecAmount(String(Math.min(Number(matchingLine.unmatchedAmount), Number(payObj.remainingClearingAmount))));
                       }
                     }}
                     className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                   >
-                    {overview.payments
-                      .filter(
-                        (p) =>
-                          p.bankAccountId === matchingLine.bankAccountId &&
-                          (p.status === "RELEASED" || p.status === "PARTIALLY_RECONCILED") &&
-                          Number(p.remainingClearingAmount) > 0,
-                      )
-                      .map((p) => (
+                    {!recCandidates?.length && <option value="">{recCandidates === null
+                      ? (locale === "id-ID" ? "Memuat pembayaran…" : "Loading payments…")
+                      : (locale === "id-ID" ? "Tidak ada pembayaran yang cocok" : "No matching payments")}</option>}
+                    {recCandidates?.map((p) => (
                         <option key={p.supplierPaymentId} value={p.supplierPaymentId}>
-                          {p.paymentNumber ?? p.draftCode} · {p.supplierCode} ({formatIdr(p.remainingClearingAmount)})
+                          {p.paymentNumber} · {p.supplierCode} · {p.paymentDate} · {p.currencyCode} {p.remainingClearingAmount}
+                          {p.releaseReference ? ` · ${p.releaseReference}` : ""}
                         </option>
                       ))}
                   </select>
@@ -1250,6 +1320,9 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                   />
                 </label>
               </div>
+              <BankPageNavigation page={recSearch.page ?? 0} more={recHasMore} disabled={recCandidates === null || reconciling}
+                indonesian={locale === "id-ID"} label={locale === "id-ID" ? "Halaman hasil pembayaran" : "Payment search pages"}
+                onPage={(page) => searchReconcilePayments({ ...recSearch, page })} />
               <div className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline px-4 py-3">
                 <button
                   type="button"
@@ -1273,6 +1346,20 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
           ) : null}
 
           {/* Bank Statement Lines Staging Table */}
+          {(overview.bankStatements.length > 0 || bankPages.statementPage > 0) && (
+            <section className="rounded-md border border-hairline bg-surface text-xs">
+              <h2 className="border-b border-hairline bg-canvas px-4 py-2.5 font-semibold text-ink">
+                {locale === "id-ID" ? "Rekonsiliasi saldo akhir" : "Closing balance reconciliation"}
+              </h2>
+              {overview.bankStatements.map((statement) => (
+                <BankStatementClosePanel key={statement.bankStatementId} tenantId={tenantId} entityId={entityId}
+                  statement={statement} checker={canApproveBankRules} onChanged={() => loadData(true)} />
+              ))}
+              <BankPageNavigation page={bankPages.statementPage} more={overview.hasMoreStatements} disabled={refreshing}
+                indonesian={locale === "id-ID"} label={locale === "id-ID" ? "Halaman rekening koran" : "Bank statement pages"}
+                onPage={(statementPage) => void loadData(true, { ...bankPages, statementPage })} />
+            </section>
+          )}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
             <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.tables.statementLinesTitle}
@@ -1340,6 +1427,9 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                               <span>{pt.reconcilePanel.matchAction}</span>
                             </button>
                           ) : null}
+                          <BankEntryPanel tenantId={tenantId} entityId={entityId} lineId={line.bankStatementLineId}
+                            actor={user.userId} maker={perms.has("finance.journal.post")} checker={canApproveBankRules}
+                            onChanged={() => loadData(true)} />
                         </td>
                       </tr>
                     ))}
@@ -1347,6 +1437,9 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                 </table>
               </div>
             )}
+            <BankPageNavigation page={bankPages.linePage} more={overview.hasMoreStatementLines} disabled={refreshing}
+              indonesian={locale === "id-ID"} label={locale === "id-ID" ? "Halaman baris rekening koran" : "Bank statement line pages"}
+              onPage={(linePage) => void loadData(true, { ...bankPages, linePage })} />
           </section>
 
           {/* Posted Matches Table */}
@@ -1401,7 +1494,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                           </div>
                         </td>
                         <td className="block py-1 md:table-cell md:py-2.5 md:pl-2 md:pr-4 md:text-right">
-                          {canReconcile && m.status === "POSTED" ? (
+                          {canReconcile && m.status === "POSTED" && !m.statementFrozen ? (
                             <button
                               type="button"
                               id={`pay-reverse-match-${m.matchNumber}`}
@@ -1424,6 +1517,9 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                 </table>
               </div>
             )}
+            <BankPageNavigation page={bankPages.matchPage} more={overview.hasMoreMatches} disabled={refreshing || reversingId !== null}
+              indonesian={locale === "id-ID"} label={locale === "id-ID" ? "Halaman pencocokan bank" : "Bank match pages"}
+              onPage={(matchPage) => void loadData(true, { ...bankPages, matchPage })} />
           </section>
         </div>
       ) : null}
@@ -1504,6 +1600,10 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                         />
                       </div>
                     </div>
+                    {canConfigureBank ? <BankCsvProfileForm tenantId={tenantId} entityId={entityId}
+                      bankAccountId={b.bankAccountId} indonesian={locale === "id-ID"} /> : null}
+                    {(canConfigureBank || canApproveBankRules) && <BankMatchingRulesPanel tenantId={tenantId} entityId={entityId}
+                      bankAccountId={b.bankAccountId} actor={user.userId} maker={canConfigureBank} checker={canApproveBankRules} />}
                   </div>
                 ))}
               </div>

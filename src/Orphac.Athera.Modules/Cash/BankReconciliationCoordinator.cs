@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Orphac.Athera.Modules.AccountsPayable;
@@ -30,7 +32,8 @@ public sealed record ImportBankStatementCommand(
     string? CsvContent,
     IReadOnlyList<BankStatementLineInput>? Lines,
     Guid ActorUserId,
-    DateTimeOffset NowUtc);
+    DateTimeOffset NowUtc,
+    BankCsvProfile? CsvProfile = null);
 
 public sealed record BankStatementImportOutcome(
     bool Succeeded,
@@ -154,6 +157,7 @@ public static class BankReconciliationCoordinator
 
         try
         {
+            await LockStatementAccountAsync(db, cmd.BankAccountId, ct);
             var bankAccount = await db.BankAccounts.SingleOrDefaultAsync(
                 b => b.TenantId == cmd.TenantId && b.LegalEntityId == cmd.LegalEntityId && b.BankAccountId == cmd.BankAccountId,
                 ct);
@@ -164,12 +168,10 @@ public static class BankReconciliationCoordinator
             }
 
             var cleanRef = GuardValidation.RequireName(cmd.StatementReference, nameof(cmd.StatementReference), 100);
-            var duplicateStatement = await db.BankStatements.AsNoTracking().AnyAsync(
-                s => s.TenantId == cmd.TenantId &&
+            var statements = db.BankStatements.AsNoTracking().Where(s => s.TenantId == cmd.TenantId &&
                      s.LegalEntityId == cmd.LegalEntityId &&
-                     s.BankAccountId == bankAccount.BankAccountId &&
-                     s.StatementReference == cleanRef,
-                ct);
+                     s.BankAccountId == bankAccount.BankAccountId);
+            var duplicateStatement = await statements.AnyAsync(s => s.StatementReference == cleanRef, ct);
             if (duplicateStatement)
             {
                 await tx.RollbackToSavepointAsync(sp, ct);
@@ -179,13 +181,25 @@ public static class BankReconciliationCoordinator
                     $"Bank statement reference '{cleanRef}' was already imported for bank account '{bankAccount.AccountCode}'.");
             }
 
-            var parsedInputs = cmd.Lines is { Count: > 0 }
-                ? cmd.Lines
-                : ParseCsvLines(cmd.CsvContent ?? string.Empty);
+            var hasCsv = !string.IsNullOrWhiteSpace(cmd.CsvContent);
+            if ((hasCsv && cmd.Lines is { Count: > 0 }) || (!hasCsv && cmd.CsvProfile is not null))
+                throw new ArgumentException("Provide either CSV (with an optional CSV profile) or structured lines.");
+            var profile = hasCsv ? cmd.CsvProfile ?? bankAccount.GetCsvProfile() : null;
+            var parsedInputs = hasCsv
+                ? profile?.Parse(cmd.CsvContent!) ?? ParseCsvLines(cmd.CsvContent!)
+                : cmd.Lines ?? [];
             if (parsedInputs.Count == 0)
             {
                 await tx.RollbackToSavepointAsync(sp, ct);
                 return BankStatementImportOutcome.Fail(400, "statement_lines_required", "Provide at least one valid bank statement line or CSV row.");
+            }
+
+            var rawPayload = hasCsv ? cmd.CsvContent! : JsonSerializer.Serialize(parsedInputs);
+            var payloadHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(rawPayload)));
+            if (await statements.AnyAsync(s => s.PayloadSha256 == payloadHash, ct))
+            {
+                await tx.RollbackToSavepointAsync(sp, ct);
+                return BankStatementImportOutcome.Fail(409, "duplicate_bank_statement_payload", "The same statement content was previously imported for this bank account.");
             }
 
             var statementId = Guid.NewGuid();
@@ -197,6 +211,7 @@ public static class BankReconciliationCoordinator
             for (var i = 0; i < parsedInputs.Count; i++)
             {
                 var input = parsedInputs[i];
+                RequireStatementPrecision(input.Amount);
                 var line = BankStatementLine.Create(
                     Guid.NewGuid(),
                     cmd.TenantId,
@@ -244,14 +259,27 @@ public static class BankReconciliationCoordinator
                     $"Duplicate statement transaction detected (reference '{existingFingerprints[0]}') — previously imported line cannot be re-imported to settle twice.");
             }
 
+            RequireStatementPrecision(cmd.OpeningBalance);
+            RequireStatementPrecision(cmd.ClosingBalance);
+            RequireStatementPrecision(debitSum);
+            RequireStatementPrecision(creditSum);
+            if (cmd.OpeningBalance + creditSum - debitSum != cmd.ClosingBalance)
+                throw new ArgumentException("Statement opening balance plus credits less debits must equal closing balance.");
+            var previous = await statements.OrderByDescending(s => s.StatementDate)
+                .ThenByDescending(s => s.StatementNumber.Length).ThenByDescending(s => s.StatementNumber)
+                .Select(s => new { s.StatementDate, s.ClosingBalance }).FirstOrDefaultAsync(ct);
+            if (previous is not null && (cmd.StatementDate < previous.StatementDate || cmd.OpeningBalance != previous.ClosingBalance))
+            {
+                await tx.RollbackToSavepointAsync(sp, ct);
+                return BankStatementImportOutcome.Fail(409, "bank_statement_discontinuity",
+                    "Append statements in date order with an opening balance equal to the previous closing balance.");
+            }
+
             var seq = await InventoryValuationService.IncrementEntityYearSequenceAsync(
                 db, "cash.statement_sequences", cmd.TenantId, cmd.LegalEntityId, cmd.StatementDate.Year, ct);
             var statementNumber = $"BST-{cmd.StatementDate.Year:D4}-{seq:D5}";
 
-            var rawPayload = !string.IsNullOrWhiteSpace(cmd.CsvContent)
-                ? cmd.CsvContent
-                : JsonSerializer.Serialize(parsedInputs);
-            var sourceFormat = !string.IsNullOrWhiteSpace(cmd.CsvContent) ? "CSV_UPLOAD" : "MANUAL_STAGE";
+            var sourceFormat = hasCsv ? "CSV_UPLOAD" : "MANUAL_STAGE";
 
             var statement = BankStatement.RecordImport(
                 statementId,
@@ -283,7 +311,7 @@ public static class BankReconciliationCoordinator
                 "BANK_STATEMENT",
                 statement.BankStatementId.ToString("D"),
                 $"Imported statement {statement.StatementNumber} ({cleanRef}) for {bankAccount.AccountCode}: {lines.Count} line(s), DEBIT={debitSum:N0} IDR",
-                JsonSerializer.Serialize(new { statement.BankStatementId, statement.StatementNumber, cleanRef, Lines = lines.Count, DebitSum = debitSum }),
+                JsonSerializer.Serialize(new { statement.BankStatementId, statement.StatementNumber, cleanRef, Lines = lines.Count, DebitSum = debitSum, CsvProfile = profile }),
                 cmd.NowUtc));
 
             await db.SaveChangesAsync(ct);
@@ -296,6 +324,16 @@ public static class BankReconciliationCoordinator
             return BankStatementImportOutcome.Fail(400, "statement_validation_failed", ex.Message);
         }
     }
+
+    private static void RequireStatementPrecision(decimal value)
+    {
+        if (value <= -100_000_000_000_000m || value >= 100_000_000_000_000m || decimal.Round(value, 4) != value)
+            throw new ArgumentException("Statement amounts must fit the 18-digit, four-decimal ledger precision exactly.");
+    }
+
+    public static Task LockStatementAccountAsync(AtheraDbContext db, Guid bankAccountId, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtext('bank-statement-import'), hashtext({bankAccountId.ToString("D")}))", ct);
 
     public static async Task<BankReconciliationOutcome> ReconcileStatementLineAsync(
         AtheraDbContext db,
@@ -341,6 +379,12 @@ public static class BankReconciliationCoordinator
             {
                 await tx.RollbackToSavepointAsync(sp, ct);
                 return BankReconciliationOutcome.Fail(404, "statement_line_not_found", "Bank statement line was not found in this legal entity.");
+            }
+
+            if (await BankStatementClose.IsFrozenAsync(db, line, ct))
+            {
+                await tx.RollbackToSavepointAsync(sp, ct);
+                return BankReconciliationOutcome.Fail(409, "bank_statement_frozen", "A reconciled statement cannot be changed.");
             }
 
             var payment = await CashCoordinatorHelpers.LockPaymentForUpdateAsync(db, cmd.TenantId, cmd.LegalEntityId, cmd.SupplierPaymentId, ct);
@@ -590,6 +634,12 @@ public static class BankReconciliationCoordinator
                     """)
                 .ToListAsync(ct))
                 .Single();
+
+            if (await BankStatementClose.IsFrozenAsync(db, line, ct))
+            {
+                await tx.RollbackToSavepointAsync(sp, ct);
+                return BankReconciliationOutcome.Fail(409, "bank_statement_frozen", "A reconciled statement cannot be changed.");
+            }
 
             var payment = await CashCoordinatorHelpers.LockPaymentForUpdateAsync(db, cmd.TenantId, cmd.LegalEntityId, match.SupplierPaymentId, ct)
                 ?? throw new InvalidOperationException("linked_payment_missing");

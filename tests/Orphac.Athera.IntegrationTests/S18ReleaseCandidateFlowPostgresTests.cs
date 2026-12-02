@@ -100,17 +100,19 @@ public sealed class S18ReleaseCandidateFlowPostgresTests
                 p.UnrestrictedBaseQuantity + p.QualityInspectionBaseQuantity + p.BlockedBaseQuantity);
         }
 
-        // 0. Opening capital journal via API: Dr 1110 5,000,000 / Cr 3100 5,000,000
-        _ = await ManualJournalTestFlow.SubmitAndApproveAsync(
-            apClerk,
-            controller,
-            $"{baseUrl}/finance",
-            new SubmitJournalRequestRequest(
-                "RC-CAP-01", new DateOnly(2026, 11, 2), "IDR", "Setoran modal awal RC",
-                [
-                    new JournalLineInputDto(world.CashAccountId, "Kas modal awal", 5_000_000m, 0m, null, null, null),
-                    new JournalLineInputDto(world.EquityAccountId, "Modal disetor", 0m, 5_000_000m, null, null, null)
-                ], null));
+        // 0. Opening capital fixture: Dr 1110 5,000,000 / Cr 3100 5,000,000
+        await using (var db = fx.CreateMigratorDbContext())
+        await using (var tx = await db.Database.BeginTransactionAsync())
+        {
+            var opening = await GlPostingKernel.PostJournalAsync(db,
+                new GlPostJournalCommand(world.TenantAId, world.EntityA1Id, "IDR", new DateOnly(2026, 11, 2), "IDR",
+                    "Setoran modal awal RC", GlSourceModules.OpeningBalance, "OPENING_BALANCE", "RC-CAP-01", "rc-cap-01",
+                    [new(world.CashAccountId, "Kas modal awal", 5_000_000m, 0m),
+                     new(world.EquityAccountId, "Modal disetor", 0m, 5_000_000m)],
+                    world.ControllerId, DateTimeOffset.UtcNow), CancellationToken.None);
+            Assert.True(opening.Succeeded, opening.ErrorDetail);
+            await tx.CommitAsync();
+        }
         Assert.Equal(1, await JournalCountAsync());
 
         // 1. PO 100 PCS @ 50,000; buyer submits, buyer self-approve rejected, controller approves
@@ -374,11 +376,12 @@ public sealed class S18ReleaseCandidateFlowPostgresTests
         var closedPost = await controller.PostAsJsonAsync($"{baseUrl}/finance/journal-requests", new SubmitJournalRequestRequest(
             "RC-CLOSED-1", new DateOnly(2026, 11, 20), "IDR", "Post into closed period",
             [
-                new JournalLineInputDto(world.CashAccountId, "Dr", 10_000m, 0m, null, null, null),
+                new JournalLineInputDto(world.EquityAccountId, "Dr", 10_000m, 0m, null, null, null),
                 new JournalLineInputDto(world.EquityAccountId, "Cr", 0m, 10_000m, null, null, null)
             ], null));
         Assert.True((int)closedPost.StatusCode >= 400 && (int)closedPost.StatusCode < 500,
             $"Expected 4xx for closed-period post, got {closedPost.StatusCode}");
+        Assert.Contains("period", (await closedPost.Content.ReadAsStringAsync()).ToLowerInvariant());
 
         using var periodApprover = await PeriodTestFlow.SignInPeriodApproverAsync(fx, factory, world.TenantAId, world.EntityA1Id, "approver.rc01@test.local");
         await PeriodTestFlow.RequestAndApproveReopenAsync(controller, periodApprover, reportsBase, world.PeriodNovId, "RC01 reopen");

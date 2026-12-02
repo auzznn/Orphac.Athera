@@ -65,7 +65,7 @@ export default function ReceivablesPage() {
   const params = useParams<{ tenantId: string; entityId: string }>();
   const tenantId = params.tenantId;
   const entityId = params.entityId;
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const rt = t.receivables;
 
   const [asOfDate, setAsOfDate] = useState(todayJakartaDate());
@@ -84,6 +84,8 @@ export default function ReceivablesPage() {
   const [importBankAccountId, setImportBankAccountId] = useState("");
   const [importStmtRef, setImportStmtRef] = useState("");
   const [importStmtDate, setImportStmtDate] = useState(todayJakartaDate());
+  const [importOpening, setImportOpening] = useState("");
+  const [importClosing, setImportClosing] = useState("");
   const [importCsv, setImportCsv] = useState("");
   const [importing, setImporting] = useState(false);
 
@@ -193,6 +195,8 @@ export default function ReceivablesPage() {
     setImportBankAccountId(bankAccounts[0]?.bankAccountId ?? "");
     setImportStmtRef("");
     setImportStmtDate(todayJakartaDate());
+    setImportOpening("");
+    setImportClosing("");
     setImportCsv("ValueDate,Direction,Amount,BankReference,Counterparty,Description\n");
     setShowImportDrawer(true);
   };
@@ -274,8 +278,8 @@ export default function ReceivablesPage() {
         bankAccountId: importBankAccountId,
         statementReference: importStmtRef.trim(),
         statementDate: importStmtDate,
-        openingBalance: 0,
-        closingBalance: 0,
+        openingBalance: importOpening,
+        closingBalance: importClosing,
         csvContent: importCsv,
       });
       setShowImportDrawer(false);
@@ -588,6 +592,18 @@ export default function ReceivablesPage() {
                   onChange={(e) => setImportStmtDate(e.target.value)}
                   className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink"
                 />
+              </label>
+              <label className="block space-y-1 md:col-span-6">
+                <span className="block text-xs font-medium text-pebble">{locale === "id-ID" ? "Saldo awal" : "Opening balance"}</span>
+                <input id="ar-import-open" required type="number" step="0.0001" value={importOpening}
+                  onChange={(e) => setImportOpening(e.target.value)}
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink" />
+              </label>
+              <label className="block space-y-1 md:col-span-6">
+                <span className="block text-xs font-medium text-pebble">{locale === "id-ID" ? "Saldo akhir" : "Closing balance"}</span>
+                <input id="ar-import-close" required type="number" step="0.0001" value={importClosing}
+                  onChange={(e) => setImportClosing(e.target.value)}
+                  className="font-code min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm tabular-nums text-ink" />
               </label>
               <label className="block space-y-1 md:col-span-12">
                 <span className="block text-xs font-medium text-pebble">{rt.bankPanel.csvLabel}</span>

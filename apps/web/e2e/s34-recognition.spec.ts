@@ -50,12 +50,15 @@ test("S34 defers a posted service source and releases the earned portion", async
     await api(reviewer, "/api/auth/step-up", { method: "password", password, credential: null, code: null });
     await signIn(page, "siti.rahayu@demo.athera.local");
     const accounts = await api<{ items: components["schemas"]["GlAccountDto"][] }>(reviewer, finance + "/accounts");
-    const cash = accounts.items.find((account) => account.accountCode === "1110")!;
+    const sourceOffset = await api<components["schemas"]["GlAccountDto"]>(reviewer, finance + "/accounts", {
+      accountCode: "1198", name: "S34 settlement in transit", accountType: "ASSET", accountCategory: "GENERAL",
+      parentAccountId: null, allowPosting: true, isControlAccount: false,
+    });
     const revenue = accounts.items.find((account) => account.accountCode === "4100")!;
     const label = `Advance service agreement ${String(Date.now()).slice(-7)}`;
     const source = await api<components["schemas"]["JournalRequestDetailDto"]>(page, finance + "/journal-requests",
       { reference: label, postingDate: "2026-11-12", currencyCode: "IDR", description: label, autoReverseOn: null,
-        lines: [{ accountId: cash.accountId, description: "Customer cash", debitAmount: 300_000, creditAmount: 0 },
+        lines: [{ accountId: sourceOffset.accountId, description: "Customer settlement in transit", debitAmount: 300_000, creditAmount: 0 },
           { accountId: revenue.accountId, description: label, debitAmount: 0, creditAmount: 300_000 }] });
     await api(reviewer, `${finance}/journal-requests/${source.journalRequestId}/decision`, { decision: "APPROVED", reason: null });
 

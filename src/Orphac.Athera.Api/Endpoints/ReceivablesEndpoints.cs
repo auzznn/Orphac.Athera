@@ -282,7 +282,8 @@ public static class ReceivablesEndpoints
                                 request.CsvContent,
                                 null,
                                 actorUserId,
-                                DateTimeOffset.UtcNow),
+                                DateTimeOffset.UtcNow,
+                                request.CsvProfile),
                             innerCt);
 
                         if (!res.Succeeded || res.Statement is null)

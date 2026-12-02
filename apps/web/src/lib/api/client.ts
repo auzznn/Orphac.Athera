@@ -236,6 +236,9 @@ export type ImportBankStatementRequest = components["schemas"]["ImportBankStatem
 export type ReconcileBankStatementLineRequest = components["schemas"]["ReconcileBankStatementLineRequest"];
 export type ReverseBankMatchRequest = components["schemas"]["ReverseBankMatchRequest"];
 export type BankAccountDto = components["schemas"]["BankAccountDto"];
+export type BankCsvProfile = components["schemas"]["BankCsvProfile"];
+export type BankMatchingRule = components["schemas"]["BankMatchingRule"];
+export type BankMatchingRuleState = components["schemas"]["BankMatchingRuleState"];
 export type PaymentAllocationDto = components["schemas"]["PaymentAllocationDto"];
 export type PaymentInstructionDto = components["schemas"]["PaymentInstructionDto"];
 export type SupplierPaymentSummaryDto = components["schemas"]["SupplierPaymentSummaryDto"];
@@ -2724,17 +2727,30 @@ export async function receiveLinkedReplacement(
 export async function fetchPaymentsOverview(
   tenantId: string,
   entityId: string,
+  pages?: { statementPage: number; linePage: number; matchPage: number },
 ): Promise<PaymentsOverviewResponse> {
   const { data, error, response } = await rawClient.GET(
     "/api/workspaces/{tenantId}/entities/{entityId}/payments/overview",
     {
-      params: { path: { tenantId, entityId } },
+      params: { path: { tenantId, entityId }, query: pages },
       cache: "no-store",
     },
   );
   if (error || !data) {
     throw extractProblemError(error, (response as Response).status);
   }
+  return data;
+}
+
+export type EligibleBankPaymentDto = components["schemas"]["EligibleBankPaymentDto"];
+export type EligibleBankPaymentSearch = { amount?: string; paymentDate?: string; reference?: string; page?: number };
+
+export async function fetchEligibleBankPayments(tenantId: string, entityId: string, lineId: string, query: EligibleBankPaymentSearch) {
+  const { data, error, response } = await rawClient.GET(
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statement-lines/{lineId}/eligible-payments",
+    { params: { path: { tenantId, entityId, lineId }, query }, cache: "no-store" },
+  );
+  if (error || !data) throw extractProblemError(error, response.status);
   return data;
 }
 
@@ -2754,6 +2770,110 @@ export async function fetchSupplierPaymentDetail(
     throw extractProblemError(error, (response as Response).status);
   }
   return data;
+}
+
+const bankCsvProfilePath = "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-accounts/{bankAccountId}/csv-profile";
+
+export async function fetchBankCsvProfile(tenantId: string, entityId: string, bankAccountId: string) {
+  const { data, error, response } = await rawClient.GET(bankCsvProfilePath, {
+    params: { path: { tenantId, entityId, bankAccountId } }, cache: "no-store",
+  });
+  if (!data || error) throw extractProblemError(error, response.status);
+  return data.profile ?? null;
+}
+
+export async function saveBankCsvProfile(tenantId: string, entityId: string, bankAccountId: string, profile: BankCsvProfile | null) {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.PUT(bankCsvProfilePath, {
+    params: { path: { tenantId, entityId, bankAccountId } },
+    headers: { "X-CSRF-Token": csrf },
+    body: { profile },
+  });
+  if (!data || error) {
+    handleCsrfFailure(response.status);
+    throw extractProblemError(error, response.status);
+  }
+  return data.profile ?? null;
+}
+
+const bankRulesPath = "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-accounts/{bankAccountId}/matching-rules";
+
+export type BankEntryReview = components["schemas"]["BankEntryReviewDto"];
+export type BankEntryProposal = components["schemas"]["BankEntryProposalDto"];
+const bankEntriesPath = "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statement-lines/{lineId}/entries";
+
+export function bankEntriesApi(tenantId: string, entityId: string, lineId: string) {
+  const path = { tenantId, entityId, lineId };
+  return {
+    async load() {
+      const { data, error, response } = await rawClient.GET(bankEntriesPath, { params: { path }, cache: "no-store" });
+      if (!data || error) throw extractProblemError(error, response.status);
+      return data;
+    },
+    async propose(body: components["schemas"]["ProposeBankEntryRequest"]) {
+      const { data, error, response } = await rawClient.POST(bankEntriesPath, {
+        params: { path }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body,
+      });
+      if (!data || error) {
+        handleCsrfFailure(response.status);
+        throw extractProblemError(error, response.status);
+      }
+      return data;
+    },
+    async decide(proposalId: string, approve: boolean, reason: string) {
+      const { data, error, response } = await rawClient.POST(`${bankEntriesPath}/{proposalId}/decision`, {
+        params: { path: { ...path, proposalId } }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body: { approve, reason },
+      });
+      if (!data || error) {
+        handleCsrfFailure(response.status);
+        throw extractProblemError(error, response.status);
+      }
+      return data;
+    },
+  };
+}
+
+export async function reconcileBankStatement(tenantId: string, entityId: string, statementId: string, reason: string) {
+  const { data, error, response } = await rawClient.POST(
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statements/{statementId}/reconcile",
+    { params: { path: { tenantId, entityId, statementId } }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body: { reason } },
+  );
+  if (!data || error) {
+    handleCsrfFailure(response.status);
+    throw extractProblemError(error, response.status);
+  }
+  return data;
+}
+
+export function bankMatchingRulesApi(tenantId: string, entityId: string, bankAccountId: string) {
+  const path = { tenantId, entityId, bankAccountId };
+  return {
+    async load() {
+      const { data, error, response } = await rawClient.GET(bankRulesPath, { params: { path }, cache: "no-store" });
+      if (!data || error) throw extractProblemError(error, response.status);
+      return data;
+    },
+    async propose(rules: BankMatchingRule[]) {
+      const { data, error, response } = await rawClient.POST(bankRulesPath, {
+        params: { path }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body: { rules },
+      });
+      if (!data || error) {
+        handleCsrfFailure(response.status);
+        throw extractProblemError(error, response.status);
+      }
+      return data;
+    },
+    async decide(ruleSetId: string, approve: boolean, reason: string) {
+      const { data, error, response } = await rawClient.POST(`${bankRulesPath}/{ruleSetId}/decision`, {
+        params: { path: { ...path, ruleSetId } }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body: { approve, reason },
+      });
+      if (!data || error) {
+        handleCsrfFailure(response.status);
+        throw extractProblemError(error, response.status);
+      }
+      return data;
+    },
+  };
 }
 
 export async function upsertBankAccount(

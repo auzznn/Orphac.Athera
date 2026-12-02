@@ -48,6 +48,302 @@ public sealed class S11SupplierSettlementPostgresTests
         string Password);
 
     [Fact]
+    public async Task S40_PG_MappedStatementImportSerializesBalanceChainAndRejectsDuplicates()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx);
+        using var factory = fx.CreateApiFactory();
+        using var controller = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        using var second = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        using var clerk = await CreateSignedInClientAsync(factory, world.ApClerkEmail, world.Password);
+        var path = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}/payments";
+        var profilePath = $"{path}/bank-accounts/{world.JktBankAccountId:D}/csv-profile";
+        var profile = new BankCsvProfile(";", "dd/MM/yyyy", ",", "Tanggal", "Arah", "Nilai", "ID", "D", "K", null, "Memo");
+        Assert.Equal(HttpStatusCode.Forbidden, (await clerk.PutAsJsonAsync(profilePath, new BankCsvProfileDto(profile))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await controller.GetAsync($"{path}/bank-accounts/{world.SbyBankAccountId:D}/csv-profile")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await controller.PutAsJsonAsync(profilePath, new BankCsvProfileDto(profile))).StatusCode);
+        Assert.Equal(profile, (await controller.GetFromJsonAsync<BankCsvProfileDto>(profilePath, JsonOptions))!.Profile);
+
+        const string csv = "ID;Nilai;Arah;Tanggal;Memo\nFIRST;10,2345;K;19/11/2026;\"interest; November\"";
+        var first = new ImportBankStatementRequest(world.JktBankAccountId, "FIRST", new DateOnly(2026, 11, 19),
+            100m, 110.2345m, csv, null);
+        async Task<HttpResponseMessage> Import(HttpClient client, ImportBankStatementRequest body) =>
+            await client.PostAsJsonAsync($"{path}/bank-statements", body);
+        using var imported = await Import(controller, first);
+        Assert.True(imported.StatusCode == HttpStatusCode.Created, await imported.Content.ReadAsStringAsync());
+
+        using var samePayload = await Import(controller, first with { StatementReference = "DUP" });
+        Assert.Equal(HttpStatusCode.Conflict, samePayload.StatusCode);
+        Assert.Contains("duplicate_bank_statement_payload", await samePayload.Content.ReadAsStringAsync());
+        using var sameLine = await Import(controller, first with { StatementReference = "DUP", CsvContent = csv.Replace("November", "renamed") });
+        Assert.Equal(HttpStatusCode.Conflict, sameLine.StatusCode);
+        Assert.Contains("duplicate_bank_statement_line", await sameLine.Content.ReadAsStringAsync());
+
+        var next = first with { StatementReference = "SECOND", StatementDate = first.StatementDate.AddDays(1),
+            OpeningBalance = 110.2345m, ClosingBalance = 120.4690m, CsvContent = csv.Replace("FIRST", "SECOND").Replace("19/", "20/") };
+        using var badTie = await Import(controller, next with { ClosingBalance = 120m });
+        Assert.Equal(HttpStatusCode.BadRequest, badTie.StatusCode);
+        using var wrongOpening = await Import(controller, next with { OpeningBalance = 0m, ClosingBalance = 10.2345m });
+        Assert.Equal(HttpStatusCode.Conflict, wrongOpening.StatusCode);
+        Assert.Contains("bank_statement_discontinuity", await wrongOpening.Content.ReadAsStringAsync());
+        var both = await Task.WhenAll(Import(controller, next),
+            Import(second, next with { StatementReference = "THIRD", CsvContent = next.CsvContent!.Replace("SECOND", "THIRD") }));
+        Assert.Single(both, response => response.StatusCode == HttpStatusCode.Created);
+        var rejected = Assert.Single(both, response => response.StatusCode == HttpStatusCode.Conflict);
+        Assert.Contains("bank_statement_discontinuity", await rejected.Content.ReadAsStringAsync());
+
+        await using var probe = fx.CreateMigratorDbContext();
+        Assert.Equal(2, await probe.BankStatements.CountAsync());
+        Assert.Equal("interest; November", (await probe.BankStatementLines.SingleAsync(l => l.BankReference == "FIRST")).Description);
+    }
+
+    [Theory]
+    [InlineData(null, "Canonical party", "Canonical memo")]
+    [InlineData("", null, "DEBIT OPTIONAL-1")]
+    [InlineData("mapped", "Mapped party", "Mapped memo")]
+    public async Task S40_PG_SavedOptionalCsvMappingDistinguishesAbsentClearedAndMapped(
+        string? mode, string? expectedParty, string expectedMemo)
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx);
+        using var factory = fx.CreateApiFactory();
+        using var controller = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        var path = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}/payments";
+        var profilePath = $"{path}/bank-accounts/{world.JktBankAccountId:D}/csv-profile";
+        var profile = new BankCsvProfile(",", "yyyy-MM-dd", ".", "ValueDate", "Direction", "Amount", "BankReference",
+            "DEBIT", "CREDIT", mode == "mapped" ? "Party" : mode, mode == "mapped" ? "Memo" : mode);
+        await using var probe = fx.CreateMigratorDbContext();
+        if (mode is null)
+        {
+            var bank = await probe.BankAccounts.SingleAsync(b => b.BankAccountId == world.JktBankAccountId);
+            probe.Entry(bank).Property(b => b.CsvProfileJson).CurrentValue = JsonSerializer.Serialize(profile,
+                new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
+            await probe.SaveChangesAsync();
+        }
+        else
+        {
+            using var saved = await controller.PutAsJsonAsync(profilePath, new BankCsvProfileDto(profile));
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+            Assert.Equal(profile, (await controller.GetFromJsonAsync<BankCsvProfileDto>(profilePath, JsonOptions))!.Profile);
+        }
+
+        const string csv = "ValueDate,Direction,Amount,BankReference,Counterparty,Description,Party,Memo\n" +
+            "2026-11-19,DEBIT,10,OPTIONAL-1,Canonical party,Canonical memo,Mapped party,Mapped memo";
+        var request = new ImportBankStatementRequest(world.JktBankAccountId, "OPTIONAL", new DateOnly(2026, 11, 19),
+            100m, 90m, csv, null);
+        using var imported = await controller.PostAsJsonAsync($"{path}/bank-statements", request);
+        Assert.True(imported.StatusCode == HttpStatusCode.Created, await imported.Content.ReadAsStringAsync());
+        var line = await probe.BankStatementLines.SingleAsync(l => l.BankReference == "OPTIONAL-1");
+        Assert.Equal(expectedParty, line.CounterpartyName);
+        Assert.Equal(expectedMemo, line.Description);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task S40_PG_OnlyApprovedOrderedMatchingRulesClassifyStatementLines(bool explicitOptionalMapping)
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx);
+        await using var probe = fx.CreateMigratorDbContext();
+        var now = DateTimeOffset.UtcNow;
+        probe.EntityAccessGrants.AddRange(
+            EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, world.ApClerkId,
+                PermissionCodes.FinanceConfigManage, now, null, now),
+            EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, world.ApClerkId,
+                PermissionCodes.FinancePeriodApprove, now, null, now),
+            EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, world.ControllerId,
+                PermissionCodes.FinancePeriodApprove, now, null, now));
+        await probe.SaveChangesAsync();
+        using var factory = fx.CreateApiFactory();
+        using var maker = await CreateSignedInClientAsync(factory, world.ApClerkEmail, world.Password);
+        using var checker = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(maker, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(checker, world.Password);
+        var path = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}/payments";
+        var rulePath = $"{path}/bank-accounts/{world.JktBankAccountId:D}/matching-rules";
+        var profilePath = $"{path}/bank-accounts/{world.JktBankAccountId:D}/csv-profile";
+        var profile = new BankCsvProfile(",", "yyyy-MM-dd", ".", "ValueDate", "Direction", "Amount", "BankReference",
+            "DEBIT", "CREDIT", explicitOptionalMapping ? "Counterparty" : null, explicitOptionalMapping ? "Description" : null);
+        Assert.Equal(HttpStatusCode.OK, (await checker.PutAsJsonAsync(profilePath, new BankCsvProfileDto(profile))).StatusCode);
+        var firstRule = new BankMatchingRule("DEBIT", "monthly fee", BankMatchingRule.Charge);
+        var secondRule = new BankMatchingRule("DEBIT", "fee", BankMatchingRule.Payment);
+        var import = new ImportBankStatementRequest(world.JktBankAccountId, "RULE-STMT", new DateOnly(2026, 11, 19),
+            100m, 90m, "ValueDate,Direction,Amount,BankReference,Counterparty,Description\n2026-11-19,DEBIT,10,RULE-LINE,Example Bank,MONTHLY FEE", null);
+        using var imported = await checker.PostAsJsonAsync($"{path}/bank-statements", import);
+        Assert.True(imported.StatusCode == HttpStatusCode.Created, await imported.Content.ReadAsStringAsync());
+        var line = await probe.BankStatementLines.SingleAsync(l => l.BankReference == "RULE-LINE");
+        Assert.Equal("Example Bank", line.CounterpartyName);
+        Assert.Equal("MONTHLY FEE", line.Description);
+        var suggestion = $"{path}/bank-statement-lines/{line.BankStatementLineId:D}/matching-rule";
+
+        async Task<BankMatchingRuleRevision> Propose(params BankMatchingRule[] rules)
+        {
+            using var response = await maker.PostAsJsonAsync(rulePath, new { Rules = rules });
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+            return (await response.Content.ReadFromJsonAsync<BankMatchingRuleRevision>(JsonOptions))!;
+        }
+        async Task<string?> Action() => (await checker.GetFromJsonAsync<BankMatchingRuleSuggestion>(suggestion, JsonOptions))!.Action;
+        var one = await Propose(firstRule, secondRule);
+        Assert.Null(await Action());
+        var decision = new { Approve = true, Reason = "Verified order" };
+        var approvalPath = $"{rulePath}/{one.RuleSetId:D}/decision";
+        Assert.Equal(HttpStatusCode.Conflict, (await maker.PostAsJsonAsync(approvalPath, decision)).StatusCode);
+        using var approved = await checker.PostAsJsonAsync(approvalPath, decision);
+        Assert.True(approved.IsSuccessStatusCode, await approved.Content.ReadAsStringAsync());
+        Assert.Equal(BankMatchingRule.Charge, await Action());
+        var two = await Propose(secondRule, firstRule);
+        Assert.Equal(BankMatchingRule.Charge, await Action());
+        Assert.Equal(HttpStatusCode.OK, (await checker.PostAsJsonAsync($"{rulePath}/{two.RuleSetId:D}/decision", decision)).StatusCode);
+        Assert.Equal(BankMatchingRule.Payment, await Action());
+        Assert.Equal(HttpStatusCode.NotFound, (await checker.GetAsync(rulePath.Replace(world.JktBankAccountId.ToString("D"), world.SbyBankAccountId.ToString("D")))).StatusCode);
+        Assert.Equal(4, await probe.AuditEvents.CountAsync(e => e.EventType.StartsWith("CASH_BANK_MATCHING_RULES_")));
+        await using var app = new NpgsqlConnection(fx.RuntimeConnectionString);
+        await app.OpenAsync();
+        await using var query = app.CreateCommand();
+        query.CommandText = "SELECT count(*) FROM cash.bank_matching_rule_sets;";
+        Assert.Equal(0L, Convert.ToInt64(await query.ExecuteScalarAsync()));
+        await using var tx = await app.BeginTransactionAsync();
+        await SetTenantContextAsync(app, tx, world.TenantAId);
+        query.Transaction = tx;
+        Assert.Equal(2L, Convert.ToInt64(await query.ExecuteScalarAsync()));
+    }
+
+    [Fact]
+    public async Task S40_PG_OnlyIndependentApprovalPostsChargeAndInterestOnce()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx);
+        var now = DateTimeOffset.UtcNow;
+        var date = new DateOnly(2026, 11, 19);
+        var expenseId = Guid.NewGuid();
+        var revenueId = Guid.NewGuid();
+        await using var db = fx.CreateMigratorDbContext();
+        db.EntityAccessGrants.AddRange(
+            EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, world.ApClerkId,
+                PermissionCodes.FinanceJournalPost, now, null, now),
+            EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, world.ApClerkId,
+                PermissionCodes.FinancePeriodApprove, now, null, now),
+            EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, world.ControllerId,
+                PermissionCodes.FinancePeriodApprove, now, null, now));
+        db.GlAccounts.AddRange(
+            GlAccount.Create(expenseId, world.TenantAId, world.EntityA1Id, "5900", "Bank charges", GlAccountTypes.Expense,
+                GlAccountCategories.OperatingExpense, null, true, false, now),
+            GlAccount.Create(revenueId, world.TenantAId, world.EntityA1Id, "4900", "Bank interest", GlAccountTypes.Revenue,
+                GlAccountCategories.SalesRevenue, null, true, false, now));
+        await db.SaveChangesAsync();
+        var bank = await db.BankAccounts.AsNoTracking().SingleAsync(b => b.BankAccountId == world.JktBankAccountId);
+        using var factory = fx.CreateApiFactory();
+        using var maker = await CreateSignedInClientAsync(factory, world.ApClerkEmail, world.Password);
+        using var checker = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(maker, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(checker, world.Password);
+        var path = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}/payments";
+        var rulePath = $"{path}/bank-accounts/{bank.BankAccountId:D}/matching-rules";
+        var reasons = new BankMatchingRuleDecision(true, "Verified bank document");
+        using var proposedRule = await checker.PostAsJsonAsync(rulePath, new BankMatchingRuleProposal(
+            [new("DEBIT", "Fee", BankMatchingRule.Charge), new("CREDIT", "Interest", BankMatchingRule.Interest)]));
+        var rule = (await proposedRule.Content.ReadFromJsonAsync<BankMatchingRuleRevision>(JsonOptions))!;
+        Assert.Equal(HttpStatusCode.OK, (await maker.PostAsJsonAsync($"{rulePath}/{rule.RuleSetId:D}/decision", reasons)).StatusCode);
+
+        using var imported = await checker.PostAsJsonAsync($"{path}/bank-statements", new ImportBankStatementRequest(
+            bank.BankAccountId, "S40-ENTRY", date, 0m, 15m,
+            "Date,Direction,Amount,BankReference,Counterparty,Description\n2026-11-19,DEBIT,10,FEE-1,,Fee\n2026-11-19,CREDIT,25,INT-1,,Interest", null));
+        Assert.True(imported.IsSuccessStatusCode, await imported.Content.ReadAsStringAsync());
+        var statement = (await imported.Content.ReadFromJsonAsync<BankStatementDto>(JsonOptions))!;
+        var closePath = $"{path}/bank-statements/{statement.BankStatementId:D}/reconcile";
+        var closeRequest = new ReconcileBankStatementRequest("Compared to bank statement");
+        using var premature = await checker.PostAsJsonAsync(closePath, closeRequest);
+        Assert.Equal(HttpStatusCode.Conflict, premature.StatusCode);
+        Assert.Contains("bank_statement_lines_unresolved", await premature.Content.ReadAsStringAsync());
+        var lines = await db.BankStatementLines.AsNoTracking().ToListAsync();
+        for (var i = 1; i <= 51; i++)
+        {
+            var newerDate = date.AddDays(i);
+            var reference = $"S40-NEWER-{i}";
+            var newer = BankStatement.RecordImport(Guid.NewGuid(), world.TenantAId, world.EntityA1Id,
+                reference, bank, reference, newerDate, 15m + 3m * (i - 1), 15m + 3m * i, 0m, 3m, 3,
+                "MANUAL_STAGE", reference, world.ControllerId, now);
+            db.BankStatements.Add(newer);
+            for (var j = 1; j <= 3; j++)
+                db.BankStatementLines.Add(BankStatementLine.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id,
+                    newer.BankStatementId, bank.BankAccountId, j, newerDate, "CREDIT", 1m, $"{reference}-{j}", null, "Interest", now));
+            await db.SaveChangesAsync();
+        }
+        var recent = (await checker.GetFromJsonAsync<PaymentsOverviewResponse>($"{path}/overview", JsonOptions))!;
+        Assert.True(recent.HasMoreStatements);
+        Assert.True(recent.HasMoreStatementLines);
+        Assert.Equal(50, recent.BankStatements.Count);
+        Assert.Equal(150, recent.StatementLines.Count);
+        Assert.DoesNotContain(recent.BankStatements, s => s.BankStatementId == statement.BankStatementId);
+        Assert.DoesNotContain(recent.StatementLines, l => l.BankStatementId == statement.BankStatementId);
+        var olderPath = $"{path}/overview?statementPage=1&linePage=1";
+        var older = (await checker.GetFromJsonAsync<PaymentsOverviewResponse>(olderPath, JsonOptions))!;
+        Assert.False(older.HasMoreStatements);
+        Assert.False(older.HasMoreStatementLines);
+        Assert.Equal(statement.BankStatementId, older.BankStatements.Last().BankStatementId);
+        Assert.Equal(lines.Select(l => l.BankStatementLineId).Order(), older.StatementLines
+            .Where(l => l.BankStatementId == statement.BankStatementId).Select(l => l.BankStatementLineId).Order());
+        var otherEntity = (await checker.GetFromJsonAsync<PaymentsOverviewResponse>(
+            olderPath.Replace(world.EntityA1Id.ToString("D"), world.EntityA2Id.ToString("D")), JsonOptions))!;
+        Assert.Empty(otherEntity.BankStatements);
+        Assert.Empty(otherEntity.StatementLines);
+        Assert.Equal(HttpStatusCode.BadRequest, (await checker.GetAsync($"{path}/overview?linePage=-1")).StatusCode);
+        foreach (var line in older.StatementLines.Where(l => l.BankStatementId == statement.BankStatementId))
+        {
+            var charge = line.Direction == BankStatementLineDirections.Debit;
+            var entryPath = $"{path}/bank-statement-lines/{line.BankStatementLineId:D}/entries";
+            using var proposed = await maker.PostAsJsonAsync(entryPath, new ProposeBankEntryRequest(
+                charge ? expenseId : revenueId, null, null, null));
+            Assert.True(proposed.IsSuccessStatusCode, await proposed.Content.ReadAsStringAsync());
+            var entry = (await proposed.Content.ReadFromJsonAsync<BankEntryProposalDto>(JsonOptions))!;
+            Assert.Null(entry.JournalId);
+            var source = line.BankStatementLineId.ToString("D");
+            Assert.False(await db.JournalEntries.AnyAsync(j => j.SourceDocumentId == source && j.SourceDocumentType == "BANK_STATEMENT_ENTRY"));
+            var decisionPath = $"{entryPath}/{entry.ProposalId:D}/decision";
+            Assert.Equal(HttpStatusCode.Conflict, (await maker.PostAsJsonAsync(decisionPath, reasons)).StatusCode);
+            var approvals = await Task.WhenAll(checker.PostAsJsonAsync(decisionPath, reasons), checker.PostAsJsonAsync(decisionPath, reasons));
+            var journal = await db.JournalEntries.SingleAsync(j => j.SourceDocumentId == source && j.SourceDocumentType == "BANK_STATEMENT_ENTRY");
+            foreach (var approval in approvals)
+            {
+                using (approval)
+                {
+                    Assert.True(approval.IsSuccessStatusCode, await approval.Content.ReadAsStringAsync());
+                    Assert.Equal(journal.JournalId, (await approval.Content.ReadFromJsonAsync<BankEntryProposalDto>(JsonOptions))!.JournalId);
+                }
+            }
+            var bankLine = await db.JournalLines.SingleAsync(l => l.JournalId == journal.JournalId && l.AccountId == bank.GlAccountId);
+            Assert.Equal(charge ? -line.Amount : line.Amount, bankLine.DebitAmount - bankLine.CreditAmount);
+            Assert.Equal(BankStatementLineStatuses.Matched, (await db.BankStatementLines.AsNoTracking()
+                .SingleAsync(l => l.BankStatementLineId == line.BankStatementLineId)).Status);
+        }
+
+        using var finalized = await checker.PostAsJsonAsync(closePath, closeRequest);
+        Assert.True(finalized.IsSuccessStatusCode, await finalized.Content.ReadAsStringAsync());
+        Assert.Equal("15.0000", (await finalized.Content.ReadFromJsonAsync<BankStatementCloseDto>(JsonOptions))!.LedgerBalance);
+        var refreshed = (await checker.GetFromJsonAsync<PaymentsOverviewResponse>(olderPath, JsonOptions))!;
+        Assert.NotNull(refreshed.BankStatements.Last().Reconciliation);
+        using var replay = await checker.PostAsJsonAsync(closePath, closeRequest);
+        Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
+        Assert.Equal(1, await db.AuditEvents.CountAsync(a => a.EventType == "CASH_BANK_STATEMENT_RECONCILED"));
+
+        await using var connection = new NpgsqlConnection(fx.RuntimeConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await SetTenantContextAsync(connection, transaction, world.TenantAId);
+        await using var change = new NpgsqlCommand("""
+            UPDATE cash.bank_statement_lines SET updated_at_utc = now() WHERE bank_statement_line_id = @id
+            """, connection, transaction);
+        change.Parameters.AddWithValue("id", lines[0].BankStatementLineId);
+        var frozen = await Assert.ThrowsAsync<PostgresException>(() => change.ExecuteNonQueryAsync());
+        Assert.Contains("bank_statement_frozen", frozen.MessageText);
+    }
+
+    [Fact]
     public async Task S11_PG_01_ForcedRlsMissingContextAppendOnlyAndImmutabilityTriggers()
     {
         await using var fx = new PostgresTestDatabaseFixture();
@@ -228,7 +524,7 @@ public sealed class S11SupplierSettlementPostgresTests
                   AND c.relrowsecurity
                   AND c.relforcerowsecurity;
                 """;
-            Assert.Equal(11L, Convert.ToInt64(await upCmd.ExecuteScalarAsync()));
+            Assert.Equal(14L, Convert.ToInt64(await upCmd.ExecuteScalarAsync()));
         }
     }
 
@@ -284,6 +580,9 @@ public sealed class S11SupplierSettlementPostgresTests
         var simulated = (await simRes.Content.ReadFromJsonAsync<SupplierPaymentDetailResponse>(JsonOptions))!;
         Assert.True(simulated.Instructions[0].SimulationOnly);
         Assert.Equal(glCountBeforeSim, await GetJournalCountAsync(controller, glBase));
+        Assert.Equal(draft.Payment.Status, simulated.Payment.Status);
+        Assert.Null(simulated.Payment.ReleaseJournalId);
+        Assert.Equal(0m, simulated.Payment.ReconciledAmount);
 
         var billAfterSim = (await (await apClerk.GetAsync($"{apBase}/bills/{bill1Id:D}")).Content.ReadFromJsonAsync<SupplierBillDetailResponse>(JsonOptions))!;
         Assert.Equal(0m, billAfterSim.PayableItem!.PaidAmount);
@@ -328,11 +627,11 @@ public sealed class S11SupplierSettlementPostgresTests
         Assert.Equal(1_110_000m, ov1.ClearingProof.SubledgerOpenClearingBalance);
         Assert.True(ov1.ClearingProof.IsReconciled);
 
-        // Import statement with partial tranche 1 (500,000) & tranche 2 (610,000); duplicate statement & duplicate line blocked
+        // Import two fractional tranches; duplicate statement & duplicate line blocked
         const string csv = """
             ValueDate,Direction,Amount,BankReference,Counterparty,Description
-            2026-11-14,DEBIT,500000,TRF-PART-01,PT Sumber Makmur,Tranche 1
-            2026-11-15,DEBIT,610000,TRF-PART-02,PT Sumber Makmur,Tranche 2
+            2026-11-14,DEBIT,500000.0001,TRF-PART-01,PT Sumber Makmur,Tranche 1
+            2026-11-15,DEBIT,609999.9999,TRF-PART-02,PT Sumber Makmur,Tranche 2
             """;
         var imp1 = await controller.PostAsJsonAsync($"{payBase}/bank-statements", new ImportBankStatementRequest(
             world.JktBankAccountId, "STMT-PARTIAL-01", new DateOnly(2026, 11, 15), 50_000_000m, 48_890_000m, csv, null));
@@ -343,8 +642,8 @@ public sealed class S11SupplierSettlementPostgresTests
         Assert.Equal(HttpStatusCode.Conflict, dupRef.StatusCode);
 
         var dupLine = await controller.PostAsJsonAsync($"{payBase}/bank-statements", new ImportBankStatementRequest(
-            world.JktBankAccountId, "STMT-OTHER-REF", new DateOnly(2026, 11, 15), 50_000_000m, 49_500_000m,
-            "2026-11-14,DEBIT,500000,TRF-PART-01,PT Sumber Makmur,Duplicate line attempt", null));
+            world.JktBankAccountId, "STMT-OTHER-REF", new DateOnly(2026, 11, 15), 50_000_000m, 49_499_999.9999m,
+            "2026-11-14,DEBIT,500000.0001,TRF-PART-01,PT Sumber Makmur,Duplicate line attempt", null));
         Assert.Equal(HttpStatusCode.Conflict, dupLine.StatusCode);
         Assert.Contains("duplicate_bank_statement_line", await dupLine.Content.ReadAsStringAsync());
 
@@ -352,18 +651,56 @@ public sealed class S11SupplierSettlementPostgresTests
         var part1Line = ov2.StatementLines.Single(l => l.BankReference == "TRF-PART-01");
         var part2Line = ov2.StatementLines.Single(l => l.BankReference == "TRF-PART-02");
 
-        // Reconcile tranche 1 (500,000 -> PARTIALLY_RECONCILED, 610,000 remains in 1120)
+        await using (var history = fx.CreateMigratorDbContext())
+        {
+            var line = await history.BankStatementLines.SingleAsync(l => l.BankStatementLineId == part2Line.BankStatementLineId);
+            var bank = await history.BankAccounts.SingleAsync(b => b.BankAccountId == world.JktBankAccountId);
+            var supplier = await history.Partners.SingleAsync(p => p.PartnerId == world.SupplierPkpId);
+            var journalId = released.Payment.ReleaseJournalId!.Value;
+            var laterDate = new DateOnly(2026, 11, 16);
+            var now = DateTimeOffset.UtcNow;
+            for (var i = 0; i < 101; i++)
+            {
+                var match = BankPaymentMatch.Record(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, $"HISTORY-{i}", line,
+                    released.Payment.SupplierPaymentId, laterDate, 1m, $"history-{i}", journalId, world.ControllerId, now);
+                match.MarkReversed(journalId, "Historical fixture", world.ControllerId, now);
+                history.BankPaymentMatches.Add(match);
+                history.SupplierPayments.Add(SupplierPayment.CreateDraft(Guid.NewGuid(), world.TenantAId, world.EntityA1Id,
+                    $"RECENT-DRAFT-{i}", bank, supplier, "Example Bank", "123456", "Supplier",
+                    PaymentMethods.BankTransferIdr, laterDate, 1m, null, world.ApClerkId, now.AddMinutes(1)));
+            }
+            await history.SaveChangesAsync();
+        }
+        var cappedOverview = (await controller.GetFromJsonAsync<PaymentsOverviewResponse>($"{payBase}/overview", JsonOptions))!;
+        Assert.DoesNotContain(cappedOverview.Payments, p => p.SupplierPaymentId == released.Payment.SupplierPaymentId);
+        Assert.Equal(0m, cappedOverview.ReconciledTotal);
+        var searchPath = $"{payBase}/bank-statement-lines/{part1Line.BankStatementLineId:D}/eligible-payments";
+        var eligible = (await controller.GetFromJsonAsync<EligibleBankPaymentsResponse>(
+            $"{searchPath}?amount=1110000&paymentDate={released.Payment.PaymentDate:yyyy-MM-dd}&reference=portal-9988", JsonOptions))!;
+        Assert.Equal(released.Payment.SupplierPaymentId, Assert.Single(eligible.Items).SupplierPaymentId);
+        Assert.Empty((await controller.GetFromJsonAsync<EligibleBankPaymentsResponse>($"{searchPath}?amount=999", JsonOptions))!.Items);
+        Assert.Empty((await controller.GetFromJsonAsync<EligibleBankPaymentsResponse>($"{searchPath}?paymentDate=2026-11-30", JsonOptions))!.Items);
+        Assert.Empty((await controller.GetFromJsonAsync<EligibleBankPaymentsResponse>($"{searchPath}?reference=no-match", JsonOptions))!.Items);
+        Assert.Equal(HttpStatusCode.Forbidden, (await controller.GetAsync(
+            searchPath.Replace(world.EntityA1Id.ToString("D"), world.EntityA2Id.ToString("D")))).StatusCode);
+
+        // Reconcile tranche 1 -> PARTIALLY_RECONCILED
         var rec1 = await controller.PostAsJsonAsync($"{payBase}/reconcile", new ReconcileBankStatementLineRequest(
             part1Line.BankStatementLineId, released.Payment.SupplierPaymentId, new DateOnly(2026, 11, 14), null, "idem-rec-1"));
         Assert.Equal(HttpStatusCode.OK, rec1.StatusCode);
         var match1 = (await rec1.Content.ReadFromJsonAsync<BankPaymentMatchDto>(JsonOptions))!;
 
         var ovAfterRec1 = (await (await controller.GetAsync($"{payBase}/overview")).Content.ReadFromJsonAsync<PaymentsOverviewResponse>(JsonOptions))!;
-        Assert.Equal(610_000m, ovAfterRec1.ClearingProof.GlOutboundClearingCreditNetBalance);
-        Assert.Equal(610_000m, ovAfterRec1.ClearingProof.SubledgerOpenClearingBalance);
+        Assert.Equal(100, ovAfterRec1.Matches.Count);
+        Assert.True(ovAfterRec1.HasMoreMatches);
+        Assert.DoesNotContain(ovAfterRec1.Matches, m => m.BankPaymentMatchId == match1.BankPaymentMatchId);
+        Assert.Equal(500_000.0001m, ovAfterRec1.ReconciledTotal);
+        Assert.Equal("TRF-PART-01", match1.BankReference);
+        Assert.Equal(609_999.9999m, ovAfterRec1.ClearingProof.GlOutboundClearingCreditNetBalance);
+        Assert.Equal(609_999.9999m, ovAfterRec1.ClearingProof.SubledgerOpenClearingBalance);
         Assert.True(ovAfterRec1.ClearingProof.IsReconciled);
 
-        // Reconcile tranche 2 (610,000 -> RECONCILED, Outbound Clearing 1120 == 0, Cash 1110 == -1,110,000)
+        // Reconcile tranche 2 -> RECONCILED, Outbound Clearing 1120 == 0, Cash 1110 == -1,110,000
         var rec2 = await controller.PostAsJsonAsync($"{payBase}/reconcile", new ReconcileBankStatementLineRequest(
             part2Line.BankStatementLineId, released.Payment.SupplierPaymentId, new DateOnly(2026, 11, 15), null, "idem-rec-2"));
         Assert.Equal(HttpStatusCode.OK, rec2.StatusCode);
@@ -374,6 +711,7 @@ public sealed class S11SupplierSettlementPostgresTests
         Assert.Equal(0m, ovFull.ClearingProof.SubledgerOpenClearingBalance);
         Assert.True(ovFull.ClearingProof.IsReconciled);
         Assert.Equal(-1_110_000m, ovFull.ClearingProof.GlMainOperatingBankNetBalance);
+        Assert.Equal(1_110_000m, ovFull.ReconciledTotal);
 
         // Cannot settle same statement line twice
         var dupSettle = await controller.PostAsJsonAsync($"{payBase}/reconcile", new ReconcileBankStatementLineRequest(
@@ -381,8 +719,17 @@ public sealed class S11SupplierSettlementPostgresTests
         Assert.Equal(HttpStatusCode.Conflict, dupSettle.StatusCode);
 
         // Reverse both bank matches -> cannot reject payment until ALL matches are reversed
-        Assert.Equal(HttpStatusCode.OK, (await controller.PostAsJsonAsync($"{payBase}/matches/{match1.BankPaymentMatchId:D}/reverse",
+        var olderMatches = (await controller.GetFromJsonAsync<PaymentsOverviewResponse>($"{payBase}/overview?matchPage=1", JsonOptions))!;
+        Assert.False(olderMatches.HasMoreMatches);
+        Assert.Equal(ovFull.ReconciledTotal, olderMatches.ReconciledTotal);
+        var oldMatch = Assert.Single(olderMatches.Matches, m => m.BankPaymentMatchId == match1.BankPaymentMatchId);
+        Assert.Equal(released.Payment.PaymentNumber, oldMatch.PaymentDisplayNumber);
+        Assert.False(oldMatch.StatementFrozen);
+        Assert.Equal(HttpStatusCode.OK, (await controller.PostAsJsonAsync($"{payBase}/matches/{oldMatch.BankPaymentMatchId:D}/reverse",
             new ReverseBankMatchRequest(new DateOnly(2026, 11, 15), "Correction 1"))).StatusCode);
+        var afterReverse = (await controller.GetFromJsonAsync<PaymentsOverviewResponse>($"{payBase}/overview?matchPage=1", JsonOptions))!;
+        Assert.Equal("REVERSED", Assert.Single(afterReverse.Matches, m => m.BankPaymentMatchId == oldMatch.BankPaymentMatchId).Status);
+        Assert.Equal(609_999.9999m, afterReverse.ReconciledTotal);
 
         // Reject while still partially reconciled fails closed (409 payment_already_reconciled_reverse_match_first)
         var badReject = await controller.PostAsJsonAsync($"{payBase}/{released.Payment.SupplierPaymentId:D}/reject-released",

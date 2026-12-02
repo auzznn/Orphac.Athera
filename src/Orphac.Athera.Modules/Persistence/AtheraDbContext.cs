@@ -155,11 +155,14 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<SupplierPayment> SupplierPayments => Set<SupplierPayment>();
     public DbSet<PaymentAllocation> PaymentAllocations => Set<PaymentAllocation>();
     public DbSet<BankAccount> BankAccounts => Set<BankAccount>();
+    public DbSet<BankMatchingRuleSet> BankMatchingRuleSets => Set<BankMatchingRuleSet>();
+    public DbSet<BankEntryProposal> BankEntryProposals => Set<BankEntryProposal>();
     public DbSet<InstructionSequence> InstructionSequences => Set<InstructionSequence>();
     public DbSet<StatementSequence> StatementSequences => Set<StatementSequence>();
     public DbSet<MatchSequence> MatchSequences => Set<MatchSequence>();
     public DbSet<PaymentInstruction> PaymentInstructions => Set<PaymentInstruction>();
     public DbSet<BankStatement> BankStatements => Set<BankStatement>();
+    public DbSet<BankStatementClose> BankStatementCloses => Set<BankStatementClose>();
     public DbSet<BankStatementLine> BankStatementLines => Set<BankStatementLine>();
     public DbSet<BankPaymentMatch> BankPaymentMatches => Set<BankPaymentMatch>();
     public DbSet<SalesOrderSequence> SalesOrderSequences => Set<SalesOrderSequence>();
@@ -4939,6 +4942,70 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.HasOne<LegalEntity>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId }).HasPrincipalKey(e => new { e.TenantId, e.LegalEntityId }).OnDelete(DeleteBehavior.Restrict);
         });
 
+        builder.Entity<BankEntryProposal>(entity =>
+        {
+            entity.ToTable("bank_entry_proposals", "cash", t => t.HasCheckConstraint("ck_bank_entry_decision", """
+                action IN ('BANK_CHARGE', 'BANK_INTEREST') AND
+                ((status = 'PENDING' AND decided_by_user_id IS NULL AND decided_at_utc IS NULL AND decision_reason IS NULL AND journal_id IS NULL)
+                OR (status IN ('APPROVED', 'REJECTED') AND decided_by_user_id IS NOT NULL AND decided_by_user_id <> requested_by_user_id
+                    AND decided_at_utc IS NOT NULL AND decision_reason IS NOT NULL AND length(trim(decision_reason)) > 0
+                    AND (status = 'APPROVED') = (journal_id IS NOT NULL)))
+                """));
+            entity.HasKey(x => x.ProposalId);
+            entity.Property(x => x.ProposalId).HasColumnName("proposal_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id");
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id");
+            entity.Property(x => x.BankStatementLineId).HasColumnName("bank_statement_line_id");
+            entity.Property(x => x.RuleSetId).HasColumnName("rule_set_id");
+            entity.Property(x => x.Action).HasColumnName("action").HasMaxLength(20);
+            entity.Property(x => x.BankGlAccountId).HasColumnName("bank_gl_account_id");
+            entity.Property(x => x.OffsetAccountId).HasColumnName("offset_account_id");
+            entity.Property(x => x.DepartmentId).HasColumnName("department_id");
+            entity.Property(x => x.BranchId).HasColumnName("branch_id");
+            entity.Property(x => x.ProjectId).HasColumnName("project_id");
+            entity.Property(x => x.RequestedByUserId).HasColumnName("requested_by_user_id");
+            entity.Property(x => x.RequestedAtUtc).HasColumnName("requested_at_utc");
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsConcurrencyToken();
+            entity.Property(x => x.DecidedByUserId).HasColumnName("decided_by_user_id");
+            entity.Property(x => x.DecidedAtUtc).HasColumnName("decided_at_utc");
+            entity.Property(x => x.DecisionReason).HasColumnName("decision_reason").HasMaxLength(500);
+            entity.Property(x => x.JournalId).HasColumnName("journal_id");
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.BankStatementLineId }).IsUnique().HasFilter("status <> 'REJECTED'");
+            entity.HasOne<BankStatementLine>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.BankStatementLineId })
+                .HasPrincipalKey(x => new { x.TenantId, x.LegalEntityId, x.BankStatementLineId }).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<JournalEntry>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.JournalId })
+                .HasPrincipalKey(x => new { x.TenantId, x.LegalEntityId, x.JournalId }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<BankMatchingRuleSet>(entity =>
+        {
+            entity.ToTable("bank_matching_rule_sets", "cash", t =>
+            {
+                t.HasCheckConstraint("ck_bank_rule_set_decision", """
+                    (status = 'PENDING' AND decided_by_user_id IS NULL AND decided_at_utc IS NULL AND decision_reason IS NULL)
+                    OR (status IN ('APPROVED', 'REJECTED') AND decided_by_user_id IS NOT NULL AND decided_by_user_id <> requested_by_user_id
+                        AND decided_at_utc IS NOT NULL AND decision_reason IS NOT NULL AND length(trim(decision_reason)) > 0)
+                    """);
+            });
+            entity.HasKey(x => x.RuleSetId);
+            entity.Property(x => x.RuleSetId).HasColumnName("rule_set_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id");
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id");
+            entity.Property(x => x.BankAccountId).HasColumnName("bank_account_id");
+            entity.Property(x => x.Revision).HasColumnName("revision");
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsConcurrencyToken();
+            entity.Property(x => x.RulesJson).HasColumnName("rules").HasColumnType("jsonb");
+            entity.Property(x => x.RequestedByUserId).HasColumnName("requested_by_user_id");
+            entity.Property(x => x.RequestedAtUtc).HasColumnName("requested_at_utc");
+            entity.Property(x => x.DecidedByUserId).HasColumnName("decided_by_user_id");
+            entity.Property(x => x.DecidedAtUtc).HasColumnName("decided_at_utc");
+            entity.Property(x => x.DecisionReason).HasColumnName("decision_reason").HasMaxLength(500);
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.BankAccountId, x.Revision }).IsUnique();
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.BankAccountId }).IsUnique().HasFilter("status = 'PENDING'");
+            entity.HasOne<BankAccount>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.BankAccountId })
+                .HasPrincipalKey(x => new { x.TenantId, x.LegalEntityId, x.BankAccountId }).OnDelete(DeleteBehavior.Restrict);
+        });
+
         builder.Entity<BankAccount>(entity =>
         {
             entity.ToTable("bank_accounts", "cash", t =>
@@ -4961,6 +5028,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.Property(x => x.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).IsRequired();
             entity.Property(x => x.GlAccountId).HasColumnName("gl_account_id").IsRequired();
             entity.Property(x => x.ClearingGlAccountId).HasColumnName("clearing_gl_account_id").IsRequired();
+            entity.Property(x => x.CsvProfileJson).HasColumnName("csv_profile").HasColumnType("jsonb");
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
             entity.Property(x => x.CreatedByUserId).HasColumnName("created_by_user_id").IsRequired();
             entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
@@ -5117,6 +5185,22 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
             entity.HasOne<SupplierPayment>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.SupplierPaymentId }).HasPrincipalKey(sp => new { sp.TenantId, sp.LegalEntityId, sp.SupplierPaymentId }).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<BankAccount>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.BankAccountId }).HasPrincipalKey(b => new { b.TenantId, b.LegalEntityId, b.BankAccountId }).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<TenantMembership>().WithMany().HasForeignKey(x => new { x.TenantId, x.GeneratedByUserId }).HasPrincipalKey(m => new { m.TenantId, m.UserId }).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<BankStatementClose>(entity =>
+        {
+            entity.ToTable("bank_statement_closes", "cash");
+            entity.HasKey(x => x.BankStatementId);
+            entity.Property(x => x.BankStatementId).HasColumnName("bank_statement_id").ValueGeneratedNever();
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id");
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id");
+            entity.Property(x => x.GlAccountId).HasColumnName("gl_account_id");
+            entity.Property(x => x.LedgerBalance).HasColumnName("ledger_balance").HasColumnType("numeric(18,4)");
+            entity.Property(x => x.ReconciledByUserId).HasColumnName("reconciled_by_user_id");
+            entity.Property(x => x.ReconciledAtUtc).HasColumnName("reconciled_at_utc");
+            entity.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(500);
+            entity.HasOne<BankStatement>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.BankStatementId })
+                .HasPrincipalKey(x => new { x.TenantId, x.LegalEntityId, x.BankStatementId }).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<BankStatement>(entity =>

@@ -62,6 +62,8 @@ test("S37 closes and reopens a fiscal book and approves a correction in its own 
     await maker.locator("#journal-date").fill("2026-10-15");
     await maker.locator("#journal-source-key").fill(reference);
     await maker.locator("#journal-memo").fill("Fiscal adjustment supported by close workpapers");
+    await maker.locator("#draft-acc-0").selectOption({ label: "5300 — Beban Operasional Umum" });
+    await maker.locator("#draft-acc-1").selectOption({ label: "3100 — Modal Disetor" });
     await maker.locator("#draft-debit-0").fill("1.0001");
     await maker.locator("#draft-credit-1").fill("1.0001");
     await maker.getByRole("button", { name: /Ajukan jurnal|Submit journal for approval/ }).click();
