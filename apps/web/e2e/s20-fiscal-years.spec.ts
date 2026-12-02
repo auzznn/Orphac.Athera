@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, Page, test } from "@playwright/test";
+import { financialPeriodRow } from "./financial-period";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S20/screenshots");
@@ -105,6 +106,13 @@ test.describe("S20 Fiscal years, period balances and statements", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
     await panel.screenshot({ path: path.join(evidenceDir, "s20-fiscal-years-mobile.png") });
+
+    await page.locator("#fiscal-year-note").fill("Restore closed fiscal year after reopen verification");
+    await detail.getByRole("button", { name: /Tutup tahun buku|Close fiscal year/ }).click();
+    await expect(panel.getByRole("row", { name: /^2025/ })).toContainText(/Ditutup|Closed/);
+    const october = financialPeriodRow(page, "2026-10");
+    await october.getByRole("button", { name: /^Tutup Periode$|^Close Period$/ }).click({ timeout: 10_000 });
+    await expect(october).toContainText(/Ditutup|Closed/);
   });
 
   test("S20-E2E-02 reports run a year-to-date range with balance-sheet earnings and a reconciled cash flow", async ({ page }) => {
