@@ -294,10 +294,14 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
         {register?.orders.map((row) => <li key={row.pairId}>
           {name(row.buyerEntityId)} → {name(row.sellerEntityId)}
           <span className="block break-words text-xs text-pebble">
-            PO {row.purchaseOrderNumber} · {tr("Revisi", "Revision")} {row.purchaseRevisionNumber}
+            PO {row.purchaseOrderNumber == null
+              ? tr("Rincian terbatas", "Details restricted")
+              : `${row.purchaseOrderNumber} · ${tr("Revisi", "Revision")} ${row.purchaseRevisionNumber}`}
           </span>
           <span className="block break-words text-xs text-pebble">
-            SO {row.salesOrderNumber} · {tr("Revisi", "Revision")} {row.salesRevisionNumber}
+            SO {row.salesOrderNumber == null
+              ? tr("Rincian terbatas", "Details restricted")
+              : `${row.salesOrderNumber} · ${tr("Revisi", "Revision")} ${row.salesRevisionNumber}`}
           </span>
         </li>)}
         {register && !register.hierarchy.length && !register.orders.length && <li className="text-pebble">{tr("Belum ada tautan.", "No links yet.")}</li>}

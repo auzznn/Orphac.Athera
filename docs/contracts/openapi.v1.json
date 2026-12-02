@@ -32604,7 +32604,10 @@
             "format": "uuid"
           },
           "purchaseOrderNumber": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "purchaseRevisionId": {
             "type": "string",
@@ -32613,6 +32616,7 @@
           "purchaseRevisionNumber": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
@@ -32623,7 +32627,10 @@
             "format": "uuid"
           },
           "salesOrderNumber": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "salesRevisionId": {
             "type": "string",
@@ -32632,6 +32639,7 @@
           "salesRevisionNumber": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
