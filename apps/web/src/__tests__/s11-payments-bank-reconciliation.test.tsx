@@ -211,6 +211,7 @@ const overviewFixture: PaymentsOverviewResponse = {
     },
   ],
   matches: [],
+  reconciledTotal: "0",
   clearingProof: {
     glOutboundClearingCreditNetBalance: 2220000,
     subledgerOpenClearingBalance: 2220000,
@@ -588,14 +589,18 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
     reverseMatchMock.mockImplementationOnce(async () => { reversed = true; });
     overviewMock.mockImplementation(async (_tenant, _entity, { matchPage }) => ({
       ...overviewFixture, hasMoreMatches: !matchPage,
+      reconciledTotal: reversed ? "0" : "900719925474099.1001",
       matches: matchPage ? [{ ...oldMatch, status: reversed ? "REVERSED" : "POSTED" }] : recent,
     }));
     render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
     fireEvent.click(await screen.findByRole("tab", { name: /rekonsiliasi/i }));
+    const reconciledKpi = within(screen.getByText("Mutasi Kas 1110 Terekonsiliasi").parentElement!);
+    expect(reconciledKpi.getByText("Rp 900.719.925.474.099,1001")).toBeVisible();
     expect(screen.queryByText("BMK-OLD")).not.toBeInTheDocument();
     const navigation = screen.getByRole("navigation", { name: "Halaman pencocokan bank" });
     fireEvent.click(within(navigation).getByRole("button", { name: "Berikutnya" }));
     expect(await screen.findByText("BMK-OLD")).toBeVisible();
+    expect(reconciledKpi.getByText("Rp 900.719.925.474.099,1001")).toBeVisible();
     const reverse = document.getElementById("pay-reverse-match-BMK-OLD")!;
     fireEvent.click(reverse);
     await waitFor(() => expect(reverse).not.toBeInTheDocument());
@@ -604,6 +609,7 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
     expect(overviewMock).toHaveBeenLastCalledWith(TENANT_ID, ENTITY_ID, { statementPage: 0, linePage: 0, matchPage: 1 });
     expect(within(navigation).getByText("Halaman 2")).toBeVisible();
     expect(screen.getByText("BMK-OLD")).toBeVisible();
+    expect(reconciledKpi.getByText("Rp 0")).toBeVisible();
   });
 
   it("shows read-only banner and hides mutating actions when actor holds only ap.read", async () => {

@@ -866,8 +866,12 @@ internal static partial class PaymentsAndBankingEndpoints
         var hasMoreStatementLines = statementLinesRaw.Count > StatementLinePageSize;
         if (hasMoreStatementLines) statementLinesRaw.RemoveAt(StatementLinePageSize);
 
-        var matchesRaw = await db.BankPaymentMatches.AsNoTracking()
-            .Where(m => m.TenantId == tenantId && m.LegalEntityId == entityId)
+        var scopedMatches = db.BankPaymentMatches.AsNoTracking()
+            .Where(m => m.TenantId == tenantId && m.LegalEntityId == entityId);
+        var reconciledTotal = await scopedMatches
+            .Where(m => m.Status == BankPaymentMatchStatuses.Posted)
+            .SumAsync(m => (decimal?)m.MatchedAmount, ct) ?? 0m;
+        var matchesRaw = await scopedMatches
             .OrderByDescending(m => m.PostingDate)
             .ThenByDescending(m => m.MatchedAtUtc)
             .ThenBy(m => m.BankPaymentMatchId)
@@ -1053,6 +1057,7 @@ internal static partial class PaymentsAndBankingEndpoints
             stmtDtos,
             stmtLineDtos,
             matchDtos,
+            reconciledTotal,
             new ClearingReconciliationProofDto(
                 decimal.Round(glClearingCreditNet, 4, MidpointRounding.AwayFromZero),
                 decimal.Round(subledgerOpenClearing, 4, MidpointRounding.AwayFromZero),

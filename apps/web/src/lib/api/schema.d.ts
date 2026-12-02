@@ -9201,6 +9201,8 @@ export interface components {
             bankStatements: components["schemas"]["BankStatementDto"][];
             statementLines: components["schemas"]["BankStatementLineDto"][];
             matches: components["schemas"]["BankPaymentMatchDto"][];
+            /** Format: double */
+            reconciledTotal: number | string;
             clearingProof: components["schemas"]["ClearingReconciliationProofDto"];
             /** Format: date-time */
             serverTimestampUtc: string;

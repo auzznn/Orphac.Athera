@@ -44,6 +44,7 @@ import { BankEntryPanel } from "@/components/payments/BankEntryPanel";
 import { BankStatementClosePanel } from "@/components/payments/BankStatementClosePanel";
 import { formatIdr, formatJakartaDateTime } from "@/lib/i18n/messages";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { formatQuantityValue } from "@/lib/receivingMath";
 
 type PaymentsTab = "payments" | "reconciliation" | "accounts";
 const firstBankPages = { statementPage: 0, linePage: 0, matchPage: 0 };
@@ -295,17 +296,14 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
 
   const kpis = useMemo(() => {
     if (!overview) {
-      return { openPayablesTotal: 0, pendingReleaseTotal: 0, outboundClearingOpen: 0, reconciledTotal: 0 };
+      return { openPayablesTotal: 0, pendingReleaseTotal: 0, outboundClearingOpen: 0 };
     }
     const openPayablesTotal = overview.openPayables.reduce((s, p) => s + Number(p.remainingOpenAmount || 0), 0);
     const pendingReleaseTotal = overview.payments
       .filter((p) => p.status === "DRAFT" || p.status === "PENDING_RELEASE")
       .reduce((s, p) => s + Number(p.totalAllocatedAmount || 0), 0);
     const outboundClearingOpen = Number(overview.clearingProof.subledgerOpenClearingBalance || 0);
-    const reconciledTotal = overview.matches
-      .filter((m) => m.status === "POSTED")
-      .reduce((s, m) => s + Number(m.matchedAmount || 0), 0);
-    return { openPayablesTotal, pendingReleaseTotal, outboundClearingOpen, reconciledTotal };
+    return { openPayablesTotal, pendingReleaseTotal, outboundClearingOpen };
   }, [overview]);
 
   const openPaymentDetail = async (paymentId: string) => {
@@ -662,7 +660,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
         <div className="p-3.5">
           <div className="text-xs font-medium text-pebble">{pt.stats.reconciledBankTotal}</div>
           <div className="mt-1 font-code text-base font-semibold tabular-nums text-ink">
-            {formatIdr(kpis.reconciledTotal)}
+            Rp {formatQuantityValue(overview.reconciledTotal, "id-ID", 4)}
           </div>
         </div>
       </section>

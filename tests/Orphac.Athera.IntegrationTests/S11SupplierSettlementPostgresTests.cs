@@ -627,11 +627,11 @@ public sealed class S11SupplierSettlementPostgresTests
         Assert.Equal(1_110_000m, ov1.ClearingProof.SubledgerOpenClearingBalance);
         Assert.True(ov1.ClearingProof.IsReconciled);
 
-        // Import statement with partial tranche 1 (500,000) & tranche 2 (610,000); duplicate statement & duplicate line blocked
+        // Import two fractional tranches; duplicate statement & duplicate line blocked
         const string csv = """
             ValueDate,Direction,Amount,BankReference,Counterparty,Description
-            2026-11-14,DEBIT,500000,TRF-PART-01,PT Sumber Makmur,Tranche 1
-            2026-11-15,DEBIT,610000,TRF-PART-02,PT Sumber Makmur,Tranche 2
+            2026-11-14,DEBIT,500000.0001,TRF-PART-01,PT Sumber Makmur,Tranche 1
+            2026-11-15,DEBIT,609999.9999,TRF-PART-02,PT Sumber Makmur,Tranche 2
             """;
         var imp1 = await controller.PostAsJsonAsync($"{payBase}/bank-statements", new ImportBankStatementRequest(
             world.JktBankAccountId, "STMT-PARTIAL-01", new DateOnly(2026, 11, 15), 50_000_000m, 48_890_000m, csv, null));
@@ -642,8 +642,8 @@ public sealed class S11SupplierSettlementPostgresTests
         Assert.Equal(HttpStatusCode.Conflict, dupRef.StatusCode);
 
         var dupLine = await controller.PostAsJsonAsync($"{payBase}/bank-statements", new ImportBankStatementRequest(
-            world.JktBankAccountId, "STMT-OTHER-REF", new DateOnly(2026, 11, 15), 50_000_000m, 49_500_000m,
-            "2026-11-14,DEBIT,500000,TRF-PART-01,PT Sumber Makmur,Duplicate line attempt", null));
+            world.JktBankAccountId, "STMT-OTHER-REF", new DateOnly(2026, 11, 15), 50_000_000m, 49_499_999.9999m,
+            "2026-11-14,DEBIT,500000.0001,TRF-PART-01,PT Sumber Makmur,Duplicate line attempt", null));
         Assert.Equal(HttpStatusCode.Conflict, dupLine.StatusCode);
         Assert.Contains("duplicate_bank_statement_line", await dupLine.Content.ReadAsStringAsync());
 
@@ -673,6 +673,7 @@ public sealed class S11SupplierSettlementPostgresTests
         }
         var cappedOverview = (await controller.GetFromJsonAsync<PaymentsOverviewResponse>($"{payBase}/overview", JsonOptions))!;
         Assert.DoesNotContain(cappedOverview.Payments, p => p.SupplierPaymentId == released.Payment.SupplierPaymentId);
+        Assert.Equal(0m, cappedOverview.ReconciledTotal);
         var searchPath = $"{payBase}/bank-statement-lines/{part1Line.BankStatementLineId:D}/eligible-payments";
         var eligible = (await controller.GetFromJsonAsync<EligibleBankPaymentsResponse>(
             $"{searchPath}?amount=1110000&paymentDate={released.Payment.PaymentDate:yyyy-MM-dd}&reference=portal-9988", JsonOptions))!;
@@ -683,7 +684,7 @@ public sealed class S11SupplierSettlementPostgresTests
         Assert.Equal(HttpStatusCode.Forbidden, (await controller.GetAsync(
             searchPath.Replace(world.EntityA1Id.ToString("D"), world.EntityA2Id.ToString("D")))).StatusCode);
 
-        // Reconcile tranche 1 (500,000 -> PARTIALLY_RECONCILED, 610,000 remains in 1120)
+        // Reconcile tranche 1 -> PARTIALLY_RECONCILED
         var rec1 = await controller.PostAsJsonAsync($"{payBase}/reconcile", new ReconcileBankStatementLineRequest(
             part1Line.BankStatementLineId, released.Payment.SupplierPaymentId, new DateOnly(2026, 11, 14), null, "idem-rec-1"));
         Assert.Equal(HttpStatusCode.OK, rec1.StatusCode);
@@ -693,12 +694,13 @@ public sealed class S11SupplierSettlementPostgresTests
         Assert.Equal(100, ovAfterRec1.Matches.Count);
         Assert.True(ovAfterRec1.HasMoreMatches);
         Assert.DoesNotContain(ovAfterRec1.Matches, m => m.BankPaymentMatchId == match1.BankPaymentMatchId);
+        Assert.Equal(500_000.0001m, ovAfterRec1.ReconciledTotal);
         Assert.Equal("TRF-PART-01", match1.BankReference);
-        Assert.Equal(610_000m, ovAfterRec1.ClearingProof.GlOutboundClearingCreditNetBalance);
-        Assert.Equal(610_000m, ovAfterRec1.ClearingProof.SubledgerOpenClearingBalance);
+        Assert.Equal(609_999.9999m, ovAfterRec1.ClearingProof.GlOutboundClearingCreditNetBalance);
+        Assert.Equal(609_999.9999m, ovAfterRec1.ClearingProof.SubledgerOpenClearingBalance);
         Assert.True(ovAfterRec1.ClearingProof.IsReconciled);
 
-        // Reconcile tranche 2 (610,000 -> RECONCILED, Outbound Clearing 1120 == 0, Cash 1110 == -1,110,000)
+        // Reconcile tranche 2 -> RECONCILED, Outbound Clearing 1120 == 0, Cash 1110 == -1,110,000
         var rec2 = await controller.PostAsJsonAsync($"{payBase}/reconcile", new ReconcileBankStatementLineRequest(
             part2Line.BankStatementLineId, released.Payment.SupplierPaymentId, new DateOnly(2026, 11, 15), null, "idem-rec-2"));
         Assert.Equal(HttpStatusCode.OK, rec2.StatusCode);
@@ -709,6 +711,7 @@ public sealed class S11SupplierSettlementPostgresTests
         Assert.Equal(0m, ovFull.ClearingProof.SubledgerOpenClearingBalance);
         Assert.True(ovFull.ClearingProof.IsReconciled);
         Assert.Equal(-1_110_000m, ovFull.ClearingProof.GlMainOperatingBankNetBalance);
+        Assert.Equal(1_110_000m, ovFull.ReconciledTotal);
 
         // Cannot settle same statement line twice
         var dupSettle = await controller.PostAsJsonAsync($"{payBase}/reconcile", new ReconcileBankStatementLineRequest(
@@ -718,6 +721,7 @@ public sealed class S11SupplierSettlementPostgresTests
         // Reverse both bank matches -> cannot reject payment until ALL matches are reversed
         var olderMatches = (await controller.GetFromJsonAsync<PaymentsOverviewResponse>($"{payBase}/overview?matchPage=1", JsonOptions))!;
         Assert.False(olderMatches.HasMoreMatches);
+        Assert.Equal(ovFull.ReconciledTotal, olderMatches.ReconciledTotal);
         var oldMatch = Assert.Single(olderMatches.Matches, m => m.BankPaymentMatchId == match1.BankPaymentMatchId);
         Assert.Equal(released.Payment.PaymentNumber, oldMatch.PaymentDisplayNumber);
         Assert.False(oldMatch.StatementFrozen);
@@ -725,6 +729,7 @@ public sealed class S11SupplierSettlementPostgresTests
             new ReverseBankMatchRequest(new DateOnly(2026, 11, 15), "Correction 1"))).StatusCode);
         var afterReverse = (await controller.GetFromJsonAsync<PaymentsOverviewResponse>($"{payBase}/overview?matchPage=1", JsonOptions))!;
         Assert.Equal("REVERSED", Assert.Single(afterReverse.Matches, m => m.BankPaymentMatchId == oldMatch.BankPaymentMatchId).Status);
+        Assert.Equal(609_999.9999m, afterReverse.ReconciledTotal);
 
         // Reject while still partially reconciled fails closed (409 payment_already_reconciled_reverse_match_first)
         var badReject = await controller.PostAsJsonAsync($"{payBase}/{released.Payment.SupplierPaymentId:D}/reject-released",

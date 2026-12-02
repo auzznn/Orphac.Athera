@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Orphac.Athera.Modules.Cash;
 
 namespace Orphac.Athera.Api.Contracts;
@@ -250,6 +251,7 @@ public sealed record PaymentsOverviewResponse(
     IReadOnlyList<BankStatementDto> BankStatements,
     IReadOnlyList<BankStatementLineDto> StatementLines,
     IReadOnlyList<BankPaymentMatchDto> Matches,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal ReconciledTotal,
     ClearingReconciliationProofDto ClearingProof,
     DateTimeOffset ServerTimestampUtc,
     bool HasMoreStatements,

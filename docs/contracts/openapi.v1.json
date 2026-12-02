@@ -41453,6 +41453,7 @@
           "bankStatements",
           "statementLines",
           "matches",
+          "reconciledTotal",
           "clearingProof",
           "serverTimestampUtc",
           "hasMoreStatements",
@@ -41505,6 +41506,14 @@
             "items": {
               "$ref": "#/components/schemas/BankPaymentMatchDto"
             }
+          },
+          "reconciledTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           },
           "clearingProof": {
             "$ref": "#/components/schemas/ClearingReconciliationProofDto"
