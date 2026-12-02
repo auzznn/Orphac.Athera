@@ -350,6 +350,14 @@ public sealed class S35IntercompanyPostgresTests
         Assert.True(replayed.IsSuccessStatusCode, await replayed.Content.ReadAsStringAsync());
         using var duplicate = await maker.PostAsJsonAsync(route, input with { PairId = Guid.NewGuid() });
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+        var register = await maker.GetFromJsonAsync<IntercompanyRegister>(W.Finance(w) + "/intercompany", TestAuthFlow.JsonOptions);
+        var pair = Assert.Single(register!.Orders);
+        Assert.Equal(input.PurchaseRevisionId, pair.PurchaseRevisionId);
+        Assert.Equal(input.SalesRevisionId, pair.SalesRevisionId);
+        Assert.Equal(1, pair.PurchaseRevisionNumber);
+        Assert.Equal(1, pair.SalesRevisionNumber);
+        Assert.False(string.IsNullOrWhiteSpace(pair.PurchaseOrderNumber));
+        Assert.Equal(orderNumber, pair.SalesOrderNumber);
 
         async Task<string> usingOrderNumber()
         {

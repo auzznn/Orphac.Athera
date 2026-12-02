@@ -25,7 +25,12 @@ public sealed record IntercompanyJournalInput(
 public sealed record IntercompanyOrderInput(Guid PairId, Guid BuyerEntityId, Guid SellerEntityId,
     Guid PurchaseOrderId, Guid PurchaseRevisionId, Guid SalesOrderId, Guid SalesRevisionId);
 
-public sealed record IntercompanyRegister(EntityHierarchyLink[] Hierarchy, IntercompanyJournalRequest[] Journals, IntercompanyOrderPair[] Orders,
+public sealed record IntercompanyOrderRegisterRow(Guid PairId, Guid BuyerEntityId, Guid SellerEntityId,
+    Guid PurchaseOrderId, string PurchaseOrderNumber, Guid PurchaseRevisionId, int PurchaseRevisionNumber,
+    Guid SalesOrderId, string SalesOrderNumber, Guid SalesRevisionId, int SalesRevisionNumber,
+    Guid CreatedByUserId, DateTimeOffset CreatedAtUtc, Guid TenantId);
+
+public sealed record IntercompanyRegister(EntityHierarchyLink[] Hierarchy, IntercompanyJournalRequest[] Journals, IntercompanyOrderRegisterRow[] Orders,
     int Page, int PageSize, int JournalCount, Guid[] CorrectedRequestIds);
 
 public sealed class IntercompanyService(AtheraDbContext db, TenantScopeExecutor executor, TenantScopeContext scope)
@@ -62,10 +67,28 @@ public sealed class IntercompanyService(AtheraDbContext db, TenantScopeExecutor 
         var corrected = await journalQuery.Where(x => x.ReversesRequestId.HasValue
                 && ids.Contains(x.ReversesRequestId.Value) && x.WithdrawnAtUtc == null)
             .Select(x => x.ReversesRequestId!.Value).ToArrayAsync(ct);
-        var orders = await db.Set<IntercompanyOrderPair>().AsNoTracking()
+        var pairs = db.Set<IntercompanyOrderPair>().AsNoTracking()
             .Where(x => x.TenantId == TenantId && (x.BuyerEntityId == entityId || x.SellerEntityId == entityId)
                 && activeVisible.Contains(x.BuyerEntityId) && activeVisible.Contains(x.SellerEntityId))
-            .OrderByDescending(x => x.CreatedAtUtc).ThenBy(x => x.PairId).Take(100).ToArrayAsync(ct);
+            .OrderByDescending(x => x.CreatedAtUtc).ThenBy(x => x.PairId).Take(100);
+        var orders = await (from pair in pairs
+            join po in db.PurchaseOrders.AsNoTracking()
+                on new { pair.TenantId, EntityId = pair.BuyerEntityId, pair.PurchaseOrderId }
+                equals new { po.TenantId, EntityId = po.LegalEntityId, po.PurchaseOrderId }
+            join poRev in db.PurchaseOrderRevisions.AsNoTracking()
+                on new { pair.TenantId, EntityId = pair.BuyerEntityId, pair.PurchaseOrderId, RevisionId = pair.PurchaseRevisionId }
+                equals new { poRev.TenantId, EntityId = poRev.LegalEntityId, poRev.PurchaseOrderId, poRev.RevisionId }
+            join so in db.SalesOrders.AsNoTracking()
+                on new { pair.TenantId, EntityId = pair.SellerEntityId, pair.SalesOrderId }
+                equals new { so.TenantId, EntityId = so.LegalEntityId, so.SalesOrderId }
+            join soRev in db.SalesOrderRevisions.AsNoTracking()
+                on new { pair.TenantId, EntityId = pair.SellerEntityId, pair.SalesOrderId, RevisionId = pair.SalesRevisionId }
+                equals new { soRev.TenantId, EntityId = soRev.LegalEntityId, soRev.SalesOrderId, soRev.RevisionId }
+            orderby pair.CreatedAtUtc descending, pair.PairId
+            select new IntercompanyOrderRegisterRow(pair.PairId, pair.BuyerEntityId, pair.SellerEntityId,
+                pair.PurchaseOrderId, po.PoNumber ?? po.DraftCode, pair.PurchaseRevisionId, poRev.RevisionNumber,
+                pair.SalesOrderId, so.SoNumber ?? so.DraftCode, pair.SalesRevisionId, soRev.RevisionNumber,
+                pair.CreatedByUserId, pair.CreatedAtUtc, pair.TenantId)).ToArrayAsync(ct);
         return new(hierarchy, journals, orders, currentPage, size, journalCount, corrected);
     }
 

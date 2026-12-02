@@ -43,3 +43,14 @@ it("requires a department only for the selected P&L offset where policy requires
   fireEvent.change(offset, { target: { value: "asset" } });
   expect(department).not.toBeRequired();
 });
+
+it("shows the order references and pinned revisions for a linked pair", async () => {
+  mocks.fetchTenantEntities.mockResolvedValue({ entities: [] });
+  mocks.list.mockResolvedValue({ journals: [], hierarchy: [], orders: [{
+    pairId: "pair", purchaseOrderNumber: "PO-2026-0001", purchaseRevisionNumber: 2,
+    salesOrderNumber: "SO-2026-0007", salesRevisionNumber: 3,
+  }] });
+  render(<LocaleProvider><IntercompanyPanel tenantId="tenant" entityId="buyer" actor="maker" currency="IDR" /></LocaleProvider>);
+  expect(await screen.findByText(/PO PO-2026-0001 · (Revisi|Revision) 2/)).toBeVisible();
+  expect(screen.getByText(/SO SO-2026-0007 · (Revisi|Revision) 3/)).toBeVisible();
+});

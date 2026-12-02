@@ -32568,6 +32568,89 @@
           }
         }
       },
+      "IntercompanyOrderRegisterRow": {
+        "required": [
+          "pairId",
+          "buyerEntityId",
+          "sellerEntityId",
+          "purchaseOrderId",
+          "purchaseOrderNumber",
+          "purchaseRevisionId",
+          "purchaseRevisionNumber",
+          "salesOrderId",
+          "salesOrderNumber",
+          "salesRevisionId",
+          "salesRevisionNumber",
+          "createdByUserId",
+          "createdAtUtc",
+          "tenantId"
+        ],
+        "type": "object",
+        "properties": {
+          "pairId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "buyerEntityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sellerEntityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purchaseOrderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purchaseOrderNumber": {
+            "type": "string"
+          },
+          "purchaseRevisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purchaseRevisionNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "salesOrderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "salesOrderNumber": {
+            "type": "string"
+          },
+          "salesRevisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "salesRevisionNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "createdByUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "IntercompanyRegister": {
         "required": [
           "hierarchy",
@@ -32595,7 +32678,7 @@
           "orders": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/IntercompanyOrderPair"
+              "$ref": "#/components/schemas/IntercompanyOrderRegisterRow"
             }
           },
           "page": {

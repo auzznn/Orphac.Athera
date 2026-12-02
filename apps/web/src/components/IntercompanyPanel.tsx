@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/client";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
+const problemText = (error: unknown) => (error as ApiProblemError).detail ?? (error as Error).message;
 const box = "rounded-md border border-hairline bg-surface p-4";
 const input = "mt-1 min-h-10 w-full min-w-0 rounded-sm border border-control bg-surface px-2 text-sm";
 const button = "min-h-10 rounded-sm border border-control px-3 text-sm font-semibold hover:bg-canvas disabled:opacity-50";
@@ -39,8 +40,6 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
   const [success, setSuccess] = useState("");
   const [problem, setProblem] = useState("");
   const [registerProblem, setRegisterProblem] = useState("");
-  const problemText = (error: unknown) => (error as ApiProblemError).detail ?? (error as Error).message;
-  const showProblem = (error: unknown) => setProblem(problemText(error));
   const current = entities.find((e) => e.legalEntityId === entityId);
   const has = (entity: string, permission: string) => entities.some((e) => e.legalEntityId === entity && e.permissions.includes(permission));
   const name = (id?: string) => entities.find((e) => e.legalEntityId === id)?.name ?? id ?? "—";
@@ -53,7 +52,7 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
     let live = true;
     fetchTenantEntities(tenantId)
       .then((workspaces) => { if (live) setEntities(workspaces.entities); })
-      .catch((error) => { if (live) showProblem(error); });
+      .catch((error) => { if (live) setProblem(problemText(error)); });
     return () => { live = false; };
   }, [tenantId]);
 
@@ -81,7 +80,7 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
       };
     }
     Promise.all([load(entityId), load(counterpart)]).then(([here, there]) => { if (live) setOptions({ here, there }); })
-      .catch((error) => { if (live) showProblem(error); });
+      .catch((error) => { if (live) setProblem(problemText(error)); });
     return () => { live = false; };
   }, [tenantId, entityId, counterpart, mode]);
 
@@ -91,7 +90,7 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
     Promise.all([fetchPurchaseOrders(tenantId, entityId, { status: "APPROVED" }),
       fetchSalesOrders(tenantId, counterpart, { status: "APPROVED", search: salesSearch })])
       .then(([p, s]) => { if (live) setOrders({ purchases: p.items, sales: s.items }); })
-      .catch((error) => { if (live) showProblem(error); });
+      .catch((error) => { if (live) setProblem(problemText(error)); });
     return () => { live = false; };
   }, [tenantId, entityId, counterpart, mode, salesSearch]);
 
@@ -117,7 +116,7 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
       setReview(undefined);
       setVersion((v) => v + 1);
       setSuccess(message);
-    } catch (error) { showProblem(error); }
+    } catch (error) { setProblem(problemText(error)); }
     finally { setBusy(false); }
   }
 
@@ -276,7 +275,7 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
               <button type="button" className={button} disabled={busy} onClick={() => void mutate(() => api.withdraw(requestId),
                 tr("Permintaan ditarik.", "Request withdrawn."))}>{tr("Tarik permintaan", "Withdraw request")}</button>}
             {row.approvedAtUtc && !row.reversesRequestId && onBoth("finance.journal.post") &&
-              !register.correctedRequestIds?.includes(row.requestId) &&
+              !register.correctedRequestIds?.includes(requestId) &&
               <button type="button" className={button} onClick={() => start("correction", row.requestId)}>{tr("Siapkan koreksi", "Prepare correction")}</button>}
           </li>;
         })}</ul>}
@@ -294,7 +293,12 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
         {register?.hierarchy.map((row) => <li key={row.childEntityId}>{name(row.childEntityId)} · {tr("Induk", "Parent")}: {name(row.parentEntityId)}</li>)}
         {register?.orders.map((row) => <li key={row.pairId}>
           {name(row.buyerEntityId)} → {name(row.sellerEntityId)}
-          <span className="block break-all font-code text-xs text-pebble">PO {row.purchaseOrderId} · SO {row.salesOrderId}</span>
+          <span className="block break-words text-xs text-pebble">
+            PO {row.purchaseOrderNumber} · {tr("Revisi", "Revision")} {row.purchaseRevisionNumber}
+          </span>
+          <span className="block break-words text-xs text-pebble">
+            SO {row.salesOrderNumber} · {tr("Revisi", "Revision")} {row.salesRevisionNumber}
+          </span>
         </li>)}
         {register && !register.hierarchy.length && !register.orders.length && <li className="text-pebble">{tr("Belum ada tautan.", "No links yet.")}</li>}
       </ul>

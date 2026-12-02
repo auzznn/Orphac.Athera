@@ -7041,10 +7041,38 @@ export interface components {
             /** Format: date-time */
             createdAtUtc?: string;
         };
+        IntercompanyOrderRegisterRow: {
+            /** Format: uuid */
+            pairId: string;
+            /** Format: uuid */
+            buyerEntityId: string;
+            /** Format: uuid */
+            sellerEntityId: string;
+            /** Format: uuid */
+            purchaseOrderId: string;
+            purchaseOrderNumber: string;
+            /** Format: uuid */
+            purchaseRevisionId: string;
+            /** Format: int32 */
+            purchaseRevisionNumber: number | string;
+            /** Format: uuid */
+            salesOrderId: string;
+            salesOrderNumber: string;
+            /** Format: uuid */
+            salesRevisionId: string;
+            /** Format: int32 */
+            salesRevisionNumber: number | string;
+            /** Format: uuid */
+            createdByUserId: string;
+            /** Format: date-time */
+            createdAtUtc: string;
+            /** Format: uuid */
+            tenantId: string;
+        };
         IntercompanyRegister: {
             hierarchy: components["schemas"]["EntityHierarchyLink"][];
             journals: components["schemas"]["IntercompanyJournalRequest"][];
-            orders: components["schemas"]["IntercompanyOrderPair"][];
+            orders: components["schemas"]["IntercompanyOrderRegisterRow"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
