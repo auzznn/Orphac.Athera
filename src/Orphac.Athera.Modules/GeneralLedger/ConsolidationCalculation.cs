@@ -66,8 +66,10 @@ public static class ConsolidationCalculation
 
     public static ConsolidationReport Build(string currency, DateOnly month, ConsolidationMember[] members,
         ConsolidationAccount[] accounts, ConsolidationMovement[] movements, ConsolidationInput input,
-        Func<IReadOnlyDictionary<(Guid EntityId, Guid AccountId), (decimal Ending, decimal Activity)>, ConsolidationAdjustment[]> eliminate)
+        Func<IReadOnlyDictionary<(Guid EntityId, Guid AccountId), (decimal Ending, decimal Activity)>, ConsolidationAdjustment[]> eliminate,
+        IReadOnlyDictionary<(Guid EntityId, int Year), Guid?>? closedYears = null)
     {
+        closedYears ??= new Dictionary<(Guid EntityId, int Year), Guid?>();
         var ownership = Ownership(members, input.Ownership);
         var accountMap = accounts.ToDictionary(x => (x.EntityId, x.AccountId));
         var end = TenantCalendarMonth.ForDate(month).EndDate;
@@ -100,21 +102,28 @@ public static class ConsolidationCalculation
                 .Select(g => (g.Key, Amount: Translate(g.Sum(l => l.Net), Average(g.First())))).ToArray();
             var closing = local.Where(x => x.YearEnd).GroupBy(x => x.Year).ToDictionary(x => x.Key, x => x.ToArray());
             var transfers = new Dictionary<Guid, decimal>();
-            foreach (var (year, lines) in closing)
+            var transferredYears = new HashSet<int>();
+            foreach (var (key, mappedEquity) in closedYears.Where(x => x.Key.EntityId == member.EntityId))
             {
-                var closePnl = lines.Where(x => IsPnl(accountMap[(x.EntityId, x.AccountId)].Type)).ToArray();
-                var remaining = closePnl.GroupBy(x => x.AccountId).All(g =>
-                    local.Where(l => !l.YearEnd && l.Year == year && l.AccountId == g.Key).Sum(l => l.Net) + g.Sum(l => l.Net) == 0m);
+                var year = key.Year;
+                var lines = closing.GetValueOrDefault(year) ?? [];
+                var remaining = local.Where(l => l.Year == year && IsPnl(accountMap[(l.EntityId, l.AccountId)].Type))
+                    .GroupBy(l => l.AccountId).Any(g => g.Sum(l => l.Net) != 0m);
                 var closingEquity = lines.Where(x => accountMap[(x.EntityId, x.AccountId)].Type == GlAccountTypes.Equity)
                     .GroupBy(x => x.AccountId).Where(x => x.Sum(l => l.Net) != 0m).ToArray();
-                Require(remaining && closingEquity.Length <= 1 && lines.All(x =>
+                Require(!remaining && closingEquity.Length <= 1 && lines.All(x =>
                     IsPnl(accountMap[(x.EntityId, x.AccountId)].Type) || accountMap[(x.EntityId, x.AccountId)].Type == GlAccountTypes.Equity),
                     409, "consolidation_unsupported_close", $"The year-end transfer in {member.Name}/{year} is not supported.");
-                var total = pnl.Where(p => p.Key.Year == year && closePnl.Any(x => x.AccountId == p.Key.AccountId)).Sum(p => p.Amount);
-                Require(closingEquity.Length == 1 || total == 0m, 409, "consolidation_unsupported_close",
-                    $"The year-end transfer in {member.Name}/{year} has no retained earnings destination.");
-                if (closingEquity.Length == 1)
-                    transfers[closingEquity[0].Key] = transfers.GetValueOrDefault(closingEquity[0].Key) + total;
+                var total = pnl.Where(p => p.Key.Year == year).Sum(p => p.Amount);
+                if (total != 0m)
+                {
+                    var destination = closingEquity.SingleOrDefault()?.Key ?? mappedEquity;
+                    Require(destination.HasValue && accountMap.TryGetValue((member.EntityId, destination.Value), out var destinationAccount)
+                        && destinationAccount.Type == GlAccountTypes.Equity, 409, "consolidation_unsupported_close",
+                        $"The year-end transfer in {member.Name}/{year} has no retained earnings destination.");
+                    transfers[destination!.Value] = transfers.GetValueOrDefault(destination.Value) + total;
+                }
+                transferredYears.Add(year);
             }
             var byAccount = local.ToLookup(x => x.AccountId);
             foreach (var account in localAccounts)
@@ -131,7 +140,7 @@ public static class ConsolidationCalculation
                         .Select(g => (g.Key, Net: g.Sum(x => x.Net))).Where(g => g.Net != 0m)
                         .Sum(g => Translate(g.Net, Rate("HISTORICAL", g.Key))) + transfers.GetValueOrDefault(account.AccountId),
                     GlAccountTypes.Revenue or GlAccountTypes.Expense => contributions
-                        .Where(x => !closing.TryGetValue(x.Key.Year, out var lines) || !lines.Any(l => l.AccountId == account.AccountId))
+                        .Where(x => !transferredYears.Contains(x.Key.Year))
                         .Sum(x => x.Amount),
                     _ => net == 0m ? 0m : Translate(net, Rate("CLOSING", end))
                 };

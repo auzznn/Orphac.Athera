@@ -124,6 +124,15 @@ public sealed class ConsolidationService(AtheraDbContext db, TenantScopeExecutor
             .OrderBy(a => a.LegalEntityId).ThenBy(a => a.AccountCode).ThenBy(a => a.AccountId)
             .Select(a => new ConsolidationAccount(a.LegalEntityId, a.AccountId, a.AccountCode, a.Name, a.AccountType, a.AccountCategory)).ToArrayAsync(ct);
         var month = TenantCalendarMonth.ForDate(input.Month);
+        var lastCompleteYear = month.StartDate.Year - (month.StartDate.Month == 12 ? 0 : 1);
+        var closedYears = await db.FiscalYears.AsNoTracking()
+            .Where(y => y.TenantId == Tenant && ids.Contains(y.LegalEntityId)
+                && y.Year <= lastCompleteYear && y.Status == FiscalYearStatuses.Closed)
+            .ToArrayAsync(ct);
+        var retainedEarnings = await db.AccountMappings.AsNoTracking()
+            .Where(m => m.TenantId == Tenant && ids.Contains(m.LegalEntityId)
+                && m.PurposeCode == GlMappingPurposes.RetainedEarnings)
+            .ToDictionaryAsync(m => m.LegalEntityId, m => (Guid?)m.AccountId, ct);
         var posted =
             from j in db.JournalEntries.AsNoTracking()
             join p in db.FinancialPeriods.AsNoTracking() on new { j.TenantId, j.LegalEntityId, j.PeriodId } equals new { p.TenantId, p.LegalEntityId, p.PeriodId }
@@ -188,7 +197,7 @@ public sealed class ConsolidationService(AtheraDbContext db, TenantScopeExecutor
                     ], group.Select(p => p.RequestId).ToArray()));
             }
             return entries.ToArray();
-        });
+        }, closedYears.ToDictionary(y => (y.LegalEntityId, y.Year), y => retainedEarnings.GetValueOrDefault(y.LegalEntityId)));
     }
 
     private static void ValidateAcquisition(ConsolidationInput input, ConsolidationWorkspaceMember[] members,

@@ -90,4 +90,47 @@ public sealed class S36ConsolidationTests
         Assert.Equal(-240m, report.TrialBalance.Single(x => x.AccountId == revenue).Activity);
         Assert.Equal(240m, report.Statements.Profit);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TransfersTranslatedProfitEvenWithoutLocalRetainedEarningsLine(bool hasLocalClosingJournal)
+    {
+        var root = Guid.NewGuid();
+        var child = Guid.NewGuid();
+        var cash = Guid.NewGuid();
+        var revenue = Guid.NewGuid();
+        var expense = Guid.NewGuid();
+        var equity = Guid.NewGuid();
+        var month = new DateOnly(2026, 12, 1);
+        var november = month.AddMonths(-1);
+        var end = month.AddMonths(1).AddDays(-1);
+        var members = new[] { new ConsolidationMember(root, null, "Parent", "IDR", Guid.NewGuid(), 0, []),
+            new ConsolidationMember(child, root, "Child", "USD", Guid.NewGuid(), 0, []) };
+        var accounts = new[] { new ConsolidationAccount(child, cash, "100", "Cash", "ASSET", "GENERAL"),
+            new ConsolidationAccount(child, revenue, "400", "Revenue", "REVENUE", "GENERAL"),
+            new ConsolidationAccount(child, expense, "500", "Expense", "EXPENSE", "GENERAL"),
+            new ConsolidationAccount(child, equity, "300", "Equity", "EQUITY", "GENERAL") };
+        var movements = new List<ConsolidationMovement> {
+            new(child, cash, november, 2026, 11, false, -100m),
+            new(child, hasLocalClosingJournal ? expense : revenue, november, 2026, 11, false, 100m),
+            new ConsolidationMovement(child, cash, month, 2026, 12, false, 100m),
+            new ConsolidationMovement(child, revenue, month, 2026, 12, false, -100m) };
+        var localBalances = movements.Where(m => m.AccountId != cash).GroupBy(m => m.AccountId)
+            .Select(g => (g.Key, g.Sum(m => m.Net)));
+        var close = FiscalYearService.BuildClosingLines(localBalances, equity, 2026);
+        Assert.Equal(hasLocalClosingJournal ? 2 : 0, close.Count);
+        movements.AddRange(close.Select(l => new ConsolidationMovement(child, l.AccountId, end, 2026, 13, true, l.DebitAmount - l.CreditAmount)));
+        var input = new ConsolidationInput(Guid.NewGuid(), month,
+            [new(child, "AVERAGE", november, 1m, "November average"), new(child, "AVERAGE", month, 2m, "December average")],
+            [new(child, 100m, "Control register")], []);
+
+        var report = ConsolidationCalculation.Build("IDR", month, members, accounts, movements.ToArray(), input, _ => [],
+            new Dictionary<(Guid, int), Guid?> { [(child, 2026)] = equity });
+
+        Assert.Equal(0m, report.TrialBalance.Single(x => x.AccountId == revenue).TranslatedEnding);
+        Assert.Equal(-100m, report.TrialBalance.Single(x => x.AccountId == equity).TranslatedEnding);
+        Assert.Equal(200m, report.Statements.Profit);
+    }
+
 }
