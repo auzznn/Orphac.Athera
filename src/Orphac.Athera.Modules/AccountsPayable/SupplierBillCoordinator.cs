@@ -908,7 +908,7 @@ public static class SupplierBillCoordinator
                     billLines[i].PinTaxVersions(eval.SourceInputs[i]);
                 var revision = priorApproval.RevisionNumber + 1;
                 db.DocumentApprovals.Add(DocumentApproval.Create(Guid.NewGuid(), cmd.TenantId, cmd.LegalEntityId,
-                    priorApproval.PolicyId, "ACCOUNTS_PAYABLE", "SUPPLIER_BILL", bill.SupplierBillId, bill.SupplierBillId,
+                    priorApproval.PolicyId, "ACCOUNTS_PAYABLE", "SUPPLIER_BILL", bill.SupplierBillId, Guid.NewGuid(),
                     revision, $"Reapprove supplier bill {bill.BillNumber}: {reason}", bill.SubmittedByUserId!.Value, cmd.NowUtc));
                 db.InvoiceMatchEvaluations.Add(InvoiceMatchEvaluation.Record(Guid.NewGuid(), cmd.TenantId, cmd.LegalEntityId,
                     bill.SupplierBillId, policy.PolicyId, MatchEvaluationStages.Submit, eval.Computation,
