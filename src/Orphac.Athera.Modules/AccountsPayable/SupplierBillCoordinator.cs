@@ -154,6 +154,8 @@ public sealed record BillCommandOutcome(
     IReadOnlyList<InvoicePriceAdjustment> PriceAdjustments,
     IReadOnlyList<TaxDetermination> TaxDeterminations)
 {
+    public bool RequiresWithholdingReapproval { get; init; }
+
     public static BillCommandOutcome Fail(int statusCode, string errorCode, string detail) =>
         new(false, false, statusCode, errorCode, detail, null, Array.Empty<SupplierBillLine>(), null, null, null, Array.Empty<SupplierBillReceiptMatch>(), Array.Empty<InvoicePriceAdjustment>(), Array.Empty<TaxDetermination>());
 }
@@ -892,9 +894,41 @@ public static class SupplierBillCoordinator
             if (bill.WithholdingTaxTotal != eval.Computation.WithholdingTaxTotal ||
                 billLines.Where((line, i) => line.WithholdingTaxCodeId != eval.SourceInputs[i].WithholdingTaxCodeId).Any())
             {
-                await tx.RollbackToSavepointAsync(savepointName, ct);
+                const string reason = "The effective withholding version or amount changed for the invoice date.";
+                var priorApproval = await db.DocumentApprovals.AsNoTracking()
+                    .Where(a => a.TenantId == cmd.TenantId && a.LegalEntityId == cmd.LegalEntityId
+                        && a.SourceModule == "ACCOUNTS_PAYABLE" && a.SourceDocumentType == "SUPPLIER_BILL"
+                        && a.SourceDocumentId == bill.SupplierBillId)
+                    .OrderByDescending(a => a.RevisionNumber).FirstAsync(ct);
+                var previousPayable = bill.NetPayableAmount;
+                var previousWithholding = bill.WithholdingTaxTotal;
+                var previousVersions = billLines.Select(l => l.WithholdingTaxCodeId).ToArray();
+                bill.RequireWithholdingReapproval(eval.Computation, cmd.NowUtc);
+                for (var i = 0; i < billLines.Count; i++)
+                    billLines[i].PinTaxVersions(eval.SourceInputs[i]);
+                var revision = priorApproval.RevisionNumber + 1;
+                db.DocumentApprovals.Add(DocumentApproval.Create(Guid.NewGuid(), cmd.TenantId, cmd.LegalEntityId,
+                    priorApproval.PolicyId, "ACCOUNTS_PAYABLE", "SUPPLIER_BILL", bill.SupplierBillId, bill.SupplierBillId,
+                    revision, $"Reapprove supplier bill {bill.BillNumber}: {reason}", bill.SubmittedByUserId!.Value, cmd.NowUtc));
+                db.InvoiceMatchEvaluations.Add(InvoiceMatchEvaluation.Record(Guid.NewGuid(), cmd.TenantId, cmd.LegalEntityId,
+                    bill.SupplierBillId, policy.PolicyId, MatchEvaluationStages.Submit, eval.Computation,
+                    bill.PaymentBlockStatus == PaymentBlockStatuses.PaymentBlocked, cmd.ActorUserId, cmd.NowUtc));
+                var payload = JsonSerializer.Serialize(new
+                {
+                    bill.SupplierBillId, bill.BillNumber, Revision = revision, Reason = reason,
+                    PreviousPayable = previousPayable, bill.NetPayableAmount,
+                    PreviousWithholding = previousWithholding, bill.WithholdingTaxTotal,
+                    PreviousVersions = previousVersions, Versions = billLines.Select(l => l.WithholdingTaxCodeId).ToArray(),
+                    RequestedByUserId = bill.SubmittedByUserId
+                });
+                db.AuditEvents.Add(AuditEvent.Append(Guid.NewGuid(), cmd.TenantId, cmd.LegalEntityId, cmd.ActorUserId,
+                    "AP_BILL_WITHHOLDING_REAPPROVAL_REQUESTED", "SUPPLIER_BILL", bill.SupplierBillId.ToString("D"), reason, payload, cmd.NowUtc));
+                db.OutboxMessages.Add(OutboxMessage.Create(Guid.NewGuid(), cmd.TenantId, cmd.LegalEntityId,
+                    "finance.supplierbill.submitted.v1", $"ap:bill-submit:{bill.SupplierBillId:D}:{revision}", payload, cmd.NowUtc));
+                await db.SaveChangesAsync(ct);
+                await tx.ReleaseSavepointAsync(savepointName, ct);
                 return BillCommandOutcome.Fail(409, "bill_withholding_version_changed",
-                    "The withholding version or amount differs from the approved bill. Recreate the bill for independent approval before posting.");
+                    $"{reason} The bill has been returned for independent approval before posting.") with { RequiresWithholdingReapproval = true };
             }
 
             var isFxBill = !string.Equals(bill.CurrencyCode, expectedCurrency, StringComparison.Ordinal);

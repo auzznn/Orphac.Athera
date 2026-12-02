@@ -394,9 +394,23 @@ public sealed partial class S09SupplierInvoicePostgresTests
         Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode);
         Assert.Contains("bill_withholding_version_changed", await blocked.Content.ReadAsStringAsync());
         await using var probe = fx.CreateMigratorDbContext();
-        var unchanged = await probe.SupplierBills.SingleAsync(b => b.SupplierBillId == bill.SupplierBillId);
-        Assert.Equal(10_000m, unchanged.WithholdingTaxTotal);
+        var requeued = await probe.SupplierBills.SingleAsync(b => b.SupplierBillId == bill.SupplierBillId);
+        Assert.Equal(SupplierBillStatuses.PendingApproval, requeued.Status);
+        Assert.Equal("WH-S38", requeued.SupplierInvoiceNumber);
+        Assert.Equal(20_000m, requeued.WithholdingTaxTotal);
+        Assert.Equal(535_000m, requeued.NetPayableAmount);
         Assert.False(await probe.PayableItems.AnyAsync(p => p.SupplierBillId == bill.SupplierBillId));
+        var pending = await probe.DocumentApprovals.SingleAsync(a => a.SourceDocumentId == bill.SupplierBillId && a.Status == DocumentApprovalStatuses.Pending);
+        Assert.Equal(world.ApClerkId, pending.RequestedByUserId);
+        Assert.Equal(2, pending.RevisionNumber);
+        Assert.True(await probe.AuditEvents.AnyAsync(a => a.EventType == "AP_BILL_WITHHOLDING_REAPPROVAL_REQUESTED"));
+        Assert.Equal(HttpStatusCode.Conflict, (await checker.PostAsJsonAsync($"{billPath}/post",
+            new PostSupplierBillRequest(date, "s38-wh-post"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await checker.PostAsJsonAsync($"{billPath}/decision",
+            new DecideSupplierBillRequest(ApprovalDecisions.Approved, "Approved recomputed payable", false, false, null))).StatusCode);
+        using var posted = await checker.PostAsJsonAsync($"{billPath}/post", new PostSupplierBillRequest(date, "s38-wh-post"));
+        Assert.True(posted.StatusCode == HttpStatusCode.Created, await posted.Content.ReadAsStringAsync());
+        Assert.Equal(535_000m, (await probe.PayableItems.SingleAsync(p => p.SupplierBillId == bill.SupplierBillId)).NetPayableAmount);
     }
 
     [Theory]

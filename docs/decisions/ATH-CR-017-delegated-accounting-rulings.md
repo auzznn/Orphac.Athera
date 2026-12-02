@@ -131,6 +131,8 @@ Delegated rulings under the Product Owner's CFO and Senior System Engineer autho
 
 ## 13. S38 statutory control
 
+- **Supplier bill withholding cutover:** If posting finds a different effective withholding version or amount than the approved bill, keep the invoice number and return that bill to pending approval with recalculated amounts. Audit the reason, previous and revised amounts and versions, and approval revision. Retain the original requester for four-eyes enforcement and post only after independent approval.
+
 Delegated under the Product Owner's CFO and Senior System Engineer authorization; not an Owner or advisor signature.
 
 - **Control accounts:** Protect GL accounts assigned to a tax-purpose mapping or used by a configured tax code against new standard manual journals in all books. A historical journal can still be corrected with its exact linked reversal. Tax activity belongs in the source workflows so the statutory register can trace it; S40 owns the separate bank restriction.
