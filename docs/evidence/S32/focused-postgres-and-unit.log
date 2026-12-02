@@ -1,0 +1,18 @@
+Test run for /workspace/Orphac.Athera/tests/Orphac.Athera.IntegrationTests/bin/Debug/net10.0/Orphac.Athera.IntegrationTests.dll (.NETCoreApp,Version=v10.0)
+Test run for /workspace/Orphac.Athera/tests/Orphac.Athera.UnitTests/bin/Debug/net10.0/Orphac.Athera.UnitTests.dll (.NETCoreApp,Version=v10.0)
+  Passed Orphac.Athera.UnitTests.S32CostingUnitTests.LandedCostConservesRoundingAndSeparatesOnHandTransitAndIssued(reversal: True) [25 ms]
+  Passed Orphac.Athera.UnitTests.S32CostingUnitTests.LandedCostConservesRoundingAndSeparatesOnHandTransitAndIssued(reversal: False) [< 1 ms]
+  Passed Orphac.Athera.UnitTests.S32CostingUnitTests.RevaluesRecordedOnHandAndTransitBalancesExactly [4 ms]
+  Passed Orphac.Athera.UnitTests.S32CostingUnitTests.StandardReceiptBalancesActualAccrualWithInventoryAndSignedVariance [3 ms]
+  Passed Orphac.Athera.UnitTests.S32CostingUnitTests.LandedCostRejectsRepeatedSourcesAndImpossibleAllocationBasis [1 ms]
+  Passed Orphac.Athera.IntegrationTests.S31FifoCostLayerPostgresTests.S31_PG_02_EmptyLayerMigrationRoundTripsWithForcedRlsAndImmutableActivity [17 s]
+  Passed Orphac.Athera.IntegrationTests.S31FifoCostLayerPostgresTests.S31_PG_01_CostLayerStorageUsesSourceForeignKeysAndRuntimeTenantIsolation [19 s]
+  Passed Orphac.Athera.IntegrationTests.S09SupplierInvoicePostgresTests.S32_PG_02_LandedCostPostsAndCorrectsAgainstCurrentReceiptCoverage(fifo: False) [45 s]
+  Passed Orphac.Athera.IntegrationTests.S09SupplierInvoicePostgresTests.S32_PG_02_LandedCostPostsAndCorrectsAgainstCurrentReceiptCoverage(fifo: True) [20 s]
+  Passed Orphac.Athera.IntegrationTests.S09SupplierInvoicePostgresTests.S09_API_01_OperationalIssueThreeWayMatchValuationApTaxesAndSavepointRollback(fifo: False) [24 s]
+  Passed Orphac.Athera.IntegrationTests.S09SupplierInvoicePostgresTests.S09_API_01_OperationalIssueThreeWayMatchValuationApTaxesAndSavepointRollback(fifo: True) [22 s]
+  Passed Orphac.Athera.IntegrationTests.S09SupplierInvoicePostgresTests.S32_PG_01_StandardReceiptRevaluationAndVarianceReview [36 s]
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 37.5576 Seconds

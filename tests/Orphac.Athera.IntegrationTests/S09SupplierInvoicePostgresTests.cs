@@ -261,7 +261,7 @@ public sealed partial class S09SupplierInvoicePostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        var world = await SeedWorldAsync(fx, seedPostedBill: false);
+        var world = await SeedWorldAsync(fx, seedPostedBill: false, withTransitMapping: true);
         var now = DateTimeOffset.UtcNow;
         var firstDate = new DateOnly(2026, 11, 1);
         await using (var costs = fx.CreateMigratorDbContext())
@@ -1107,7 +1107,7 @@ public sealed partial class S09SupplierInvoicePostgresTests
         return (approved, poLine, grn);
     }
 
-    private static async Task<S09SeedWorld> SeedWorldAsync(PostgresTestDatabaseFixture fx, bool seedPostedBill, bool fifo = false)
+    private static async Task<S09SeedWorld> SeedWorldAsync(PostgresTestDatabaseFixture fx, bool seedPostedBill, bool fifo = false, bool withTransitMapping = false)
     {
         const string pw = "Pass!word1234";
         var (apClerkId, apClerkEmail, _) = await fx.CreateTestUserAsync("siti.s09@test.local", "Siti S09 AP Clerk", pw);
@@ -1214,13 +1214,13 @@ public sealed partial class S09SupplierInvoicePostgresTests
         var supNoNpwp = Partner.Create(Guid.NewGuid(), tenantAId, "SUP-NONPWP", "CV Tanpa NPWP", "Tanpa NPWP", true, false, null, TaxPkpStatuses.NonPkp, EntityScopeModes.AllEntities, now);
         db.Partners.AddRange(supPkp, supNoNpwp);
 
-        if (fifo)
+        if (fifo || withTransitMapping)
         {
             var transit = GlAccount.Create(Guid.NewGuid(), tenantAId, entityA1Id, "1310", "Inventory in transit",
                 GlAccountTypes.Asset, GlAccountCategories.InventoryAsset, null, true, true, now);
             db.GlAccounts.Add(transit);
             db.AccountMappings.Add(AccountMapping.Create(Guid.NewGuid(), tenantAId, entityA1Id,
-                GlMappingPurposes.InventoryInTransit, transit, "FIFO transit", controllerId, now));
+                GlMappingPurposes.InventoryInTransit, transit, "Inventory transfers", controllerId, now));
         }
 
         var pcs = UnitOfMeasure.Create(Guid.NewGuid(), tenantAId, "PCS", "Pieces", 0, now);
