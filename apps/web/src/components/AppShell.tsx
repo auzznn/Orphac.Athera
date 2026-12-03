@@ -267,7 +267,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <StarTrails className="absolute inset-0 -z-10 h-full w-full" />
         <div
           role="alert"
-          className="w-full max-w-md rounded-md border border-hairline bg-surface p-6"
+          className="night-sheet w-full max-w-md rounded-md border border-hairline bg-surface p-6"
         >
           <div className="flex items-start gap-3 text-danger">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -301,7 +301,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <div className="night-sky relative isolate flex min-h-dvh items-center justify-center overflow-hidden px-4">
         <StarTrails className="absolute inset-0 -z-10 h-full w-full" />
-        <div className="w-full max-w-md rounded-md border border-hairline bg-surface p-6">
+        <div className="night-sheet w-full max-w-md rounded-md border border-hairline bg-surface p-6">
           <div className="h-4 w-40 animate-pulse rounded-xs bg-canvas" />
           <p className="mt-3 text-sm text-pebble">{t.shell.loadingSession}</p>
         </div>
