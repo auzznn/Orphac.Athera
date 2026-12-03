@@ -3,8 +3,33 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { GET, POST } from "@/app/api/[...path]/route";
 
+const MAX_PROXY_REQUEST_BODY_BYTES = 8 * 1024 * 1024;
+
 function params(path: string[]) {
   return { params: Promise.resolve({ path }) };
+}
+
+function oversizedStreamingRequest(headers?: HeadersInit): NextRequest {
+  const chunk = new Uint8Array(64 * 1024);
+  let chunksRemaining = MAX_PROXY_REQUEST_BODY_BYTES / chunk.byteLength + 1;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (chunksRemaining === 0) {
+        controller.close();
+        return;
+      }
+
+      chunksRemaining -= 1;
+      controller.enqueue(chunk);
+    },
+  });
+
+  return {
+    method: "POST",
+    headers: new Headers(headers),
+    body,
+    nextUrl: new URL("http://127.0.0.1:3200/api/documents/upload"),
+  } as unknown as NextRequest;
 }
 
 async function expectRejected(path: string[]) {
@@ -22,7 +47,7 @@ async function expectRejected(path: string[]) {
   expect(fetchMock).not.toHaveBeenCalled();
 }
 
-describe("API proxy path validation", () => {
+describe("API proxy", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
@@ -57,6 +82,98 @@ describe("API proxy path validation", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const target = (fetchMock.mock.calls[0][0] as URL).toString();
     expect(target).toBe("http://127.0.0.1:5200/api/workspaces/it%20ems%26co?q=1&tag=a%20b");
+  });
+
+  it("rejects an oversized Content-Length before consuming or forwarding the body", async () => {
+    const pipeThrough = vi.fn();
+    const request = {
+      method: "POST",
+      headers: new Headers({ "content-length": String(MAX_PROXY_REQUEST_BODY_BYTES + 1) }),
+      body: { pipeThrough },
+      nextUrl: new URL("http://127.0.0.1:3200/api/documents/upload"),
+    } as unknown as NextRequest;
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await POST(request, params(["documents", "upload"]));
+
+    expect(res.status).toBe(413);
+    expect((await res.json()).errorCode).toBe("request_body_too_large");
+    expect(pipeThrough).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a malformed Content-Length before consuming or forwarding the body", async () => {
+    const pipeThrough = vi.fn();
+    const request = {
+      method: "POST",
+      headers: new Headers({ "content-length": "unbounded" }),
+      body: { pipeThrough },
+      nextUrl: new URL("http://127.0.0.1:3200/api/documents/upload"),
+    } as unknown as NextRequest;
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await POST(request, params(["documents", "upload"]));
+
+    expect(res.status).toBe(400);
+    expect((await res.json()).errorCode).toBe("invalid_content_length");
+    expect(pipeThrough).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { name: "missing Content-Length", headers: undefined },
+    { name: "an understated Content-Length", headers: { "content-length": "1" } },
+  ])("aborts a streamed body over the limit with $name", async ({ headers }) => {
+    const fetchMock = vi.fn<(input: URL, init: RequestInit) => Promise<Response>>(
+      async (_input, init) => {
+        const reader = (init.body as ReadableStream<Uint8Array>).getReader();
+        while (!(await reader.read()).done) {
+          // Consume the upstream stream so the proxy's byte limit is exercised.
+        }
+        return new Response("{}", { status: 200 });
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await POST(
+      oversizedStreamingRequest(headers),
+      params(["documents", "upload"]),
+    );
+
+    expect(res.status).toBe(413);
+    expect((await res.json()).errorCode).toBe("request_body_too_large");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("streams an ordinary JSON body to the upstream unchanged", async () => {
+    const payload = JSON.stringify({ currentPassword: "old", newPassword: "new" });
+    const fetchMock = vi.fn<(input: URL, init: RequestInit) => Promise<Response>>(
+      async (_input, init) => {
+        expect(await new Response(init.body as BodyInit).text()).toBe(payload);
+        return new Response("{}", {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await POST(
+      new NextRequest("http://localhost/api/auth/password/change", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: payload,
+      }),
+      params(["auth", "password", "change"]),
+    );
+
+    expect(res.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const init = fetchMock.mock.calls[0][1] as RequestInit & { duplex?: string };
+    expect(init.duplex).toBe("half");
+    expect(new Headers(init.headers).get("content-type")).toBe("application/json");
   });
 
   it.each([
