@@ -965,7 +965,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     setScopeMenuOpen(false);
                   }}
                   className={`flex min-h-11 w-full items-center gap-2.5 rounded-sm px-2 text-left hover:bg-canvas ${
-                    isProfile ? "bg-cobalt-wash text-ink" : "text-ink"
+                    isProfile ? "bg-canvas text-ink" : "text-ink"
                   } ${navCollapsed ? "lg:justify-center lg:px-0" : ""}`}
                 >
                   <span className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-inkline text-[11px] font-semibold text-canvas">
