@@ -289,17 +289,24 @@ public static class DocumentsService
             return DocumentUploadOutcome.Fail(code, errCode ?? "invalid_file", "Document validation failed", errMsg ?? "Invalid file.");
         }
 
-        if (string.IsNullOrWhiteSpace(sourceModule) ||
-            string.IsNullOrWhiteSpace(sourceDocumentType) ||
-            string.IsNullOrWhiteSpace(sourceDocumentId) ||
-            string.IsNullOrWhiteSpace(sourceDocumentNumber))
+        var sourceResolution = await DocumentSourceResolver.ResolveAsync(
+            db,
+            tenantId,
+            legalEntityId,
+            sourceModule,
+            sourceDocumentType,
+            sourceDocumentId,
+            sourceDocumentNumber,
+            ct);
+        if (!sourceResolution.Succeeded)
         {
             return DocumentUploadOutcome.Fail(
-                400,
-                "source_link_required",
-                "Source business record required",
-                "Every uploaded business document must be linked to an authoritative source module, document type, ID, and number.");
+                sourceResolution.StatusCode,
+                sourceResolution.ErrorCode!,
+                sourceResolution.Title!,
+                sourceResolution.Detail!);
         }
+        var source = sourceResolution.Source!;
 
         string normalizedCategory;
         try
@@ -337,7 +344,7 @@ public static class DocumentsService
 
         var link = DocumentLink.Create(
             Guid.NewGuid(), tenantId, legalEntityId, docId,
-            sourceModule, sourceDocumentType, sourceDocumentId, sourceDocumentNumber,
+            source.Module, source.DocumentType, source.DocumentId, source.DocumentNumber,
             actorUserId, nowUtc);
 
         db.BusinessDocuments.Add(doc);
