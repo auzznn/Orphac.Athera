@@ -28,7 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${urbanist.variable} ${manrope.variable}`}>
+    <html lang="en" className={`${urbanist.variable} ${manrope.variable}`}>
       <body>
         <LocaleProvider>{children}</LocaleProvider>
       </body>

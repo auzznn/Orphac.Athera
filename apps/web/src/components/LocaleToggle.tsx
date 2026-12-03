@@ -8,8 +8,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 export function LocaleToggle({
   confirmChange = false,
   vertical = false,
-  onNight = false,
-}: { confirmChange?: boolean; vertical?: boolean; onNight?: boolean }) {
+}: { confirmChange?: boolean; vertical?: boolean }) {
   const { locale, setLocale, t } = useLocale();
 
   const options: { value: SupportedLocale; short: string; label: string }[] = [
@@ -21,9 +20,7 @@ export function LocaleToggle({
   return (
     <>
       <div
-        className={`inline-flex w-fit max-w-full rounded-sm border p-[3px] ${
-          onNight ? "border-night-line bg-transparent" : "border-hairline bg-surface"
-        } ${vertical ? "flex-col items-stretch" : "items-center"}`}
+        className={`inline-flex w-fit max-w-full rounded-sm border border-hairline bg-surface p-[3px] ${vertical ? "flex-col items-stretch" : "items-center"}`}
         role="group"
         aria-label={t.localeLabel}
       >
@@ -48,15 +45,7 @@ export function LocaleToggle({
               aria-pressed={active}
               className={`rounded-xs font-semibold transition-colors ${
                 confirmChange ? "min-h-11 px-4 text-sm" : "min-h-9 min-w-10 px-2.5 text-xs"
-              } ${
-                active
-                  ? onNight
-                    ? "bg-inkline text-canvas"
-                    : "bg-cobalt-wash text-ink"
-                  : onNight
-                    ? "text-faint hover:text-canvas"
-                    : "text-pebble hover:text-ink"
-              }`}
+              } ${active ? "bg-cobalt-wash text-ink" : "text-pebble hover:text-ink"}`}
             >
               {confirmChange ? opt.label : opt.short}
             </button>

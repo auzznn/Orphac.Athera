@@ -8,6 +8,24 @@ const evidenceDir = path.join(repoRoot, "apps/web/test-results/s00");
 const reviewDir = path.join(repoRoot, "apps/web/test-results/s00-review");
 
 test.describe("S00 Authenticated Vertical Path", () => {
+  test("login defaults to English and has no language switch", async ({ browser, baseURL }) => {
+    const context = await browser.newContext({
+      baseURL,
+      storageState: { cookies: [], origins: [] },
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto("/login");
+
+      await expect(page.getByRole("heading", { name: "Sign In to Operations" })).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      await expect(page.getByRole("button", { name: "English", exact: true })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Bahasa Indonesia", exact: true })).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  });
+
   test("unauthenticated redirect, CSRF check, login failure/success, screenshots and sign out", async ({
     page,
     request,

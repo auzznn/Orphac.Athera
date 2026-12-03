@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, Building2, Eye, EyeOff, KeyRound, ShieldCheck } from "lucide-react";
 import { ApiProblemError, completeMfaLogin, ensureCsrfToken, loginWithPassword } from "@/lib/api/client";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { LocaleToggle } from "@/components/LocaleToggle";
 import { AtheraLockupOnNight, StarSky, StarTrails } from "@/components/StarTrail";
 
 export default function LoginPage() {
@@ -120,7 +119,6 @@ export default function LoginPage() {
             {t.envLabel}
           </span>
         </div>
-        <LocaleToggle onNight />
       </header>
 
       <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 content-start gap-8 px-4 pb-10 pt-10 sm:px-6 lg:grid-cols-12 lg:grid-rows-[1fr_auto_1fr] lg:content-stretch lg:gap-x-10 lg:gap-y-0 lg:px-10 lg:pb-14 lg:pt-6">

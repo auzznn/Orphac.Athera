@@ -46,7 +46,7 @@ import {
   logoutSession,
   WorkspacesResponse,
 } from "@/lib/api/client";
-import { hasSavedLocalePreference, useLocale } from "@/lib/i18n/LocaleProvider";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { StarTrails } from "@/components/StarTrail";
 
@@ -104,7 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const routerRef = useRef(router);
   const pathname = usePathname();
   const params = useParams<{ tenantId?: string; entityId?: string }>();
-  const { t, setLocale } = useLocale();
+  const { t } = useLocale();
 
   const [user, setUser] = useState<CurrentUserResponse | null>(null);
   const [workspaces, setWorkspaces] = useState<WorkspacesResponse | null>(null);
@@ -174,12 +174,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         setUser(current);
         setWorkspaces(ws);
         setLoadError(null);
-        if (
-          !hasSavedLocalePreference() &&
-          (current.preferredLocale === "id-ID" || current.preferredLocale === "en-US")
-        ) {
-          setLocale(current.preferredLocale);
-        }
       })
       .catch((err) => {
         if (!active) return;
@@ -199,7 +193,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [setLocale, retryNonce, t.login.errors.upstream_unavailable]);
+  }, [retryNonce, t.login.errors.upstream_unavailable]);
 
   useEffect(() => {
     if (!mobileNavOpen && !scopeMenuOpen) return;

@@ -430,7 +430,7 @@ Quiet, neutral and flat.
 - **Tabs:** underline tabs on a Silt baseline. Active is Ink with a `2px` Cobalt underline; inactive is Pebble, Ink on hover.
 - **Breadcrumb:** Label in Pebble with slashes; the current page in Ink.
 - **Scope switcher:** a secondary control showing legal entity, workspace and currency in Manrope tabular with a chevron; its list carries the one shadow.
-- **Locale toggle:** a two-segment control in a Card tray with a Silt stroke, `12px` radius and a `3px` inset. The active segment is Cobalt Wash with an Ink label; the inactive one is Pebble.
+- **Locale toggle:** a two-segment control in a Card tray with a Silt stroke, `12px` radius and a `3px` inset. The active segment is Cobalt Wash with an Ink label; the inactive one is Pebble. It appears only on the account profile; no other surface switches language.
 - **Account avatar:** a `30px` circle with an Inkline ground and Stone initials. It links to the signed-in user's account profile, including when the desktop rail is collapsed.
 
 ### Tables

@@ -2,6 +2,16 @@ import { defineConfig } from "@playwright/test";
 
 const apiPort = process.env.ATHERA_API_PORT ?? "5200";
 const webPort = process.env.ATHERA_WEB_PORT ?? "3200";
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${webPort}`;
+const storageState = {
+  cookies: [],
+  origins: Array.from(new Set([new URL(baseURL).origin, `http://localhost:${webPort}`])).map(
+    (origin) => ({
+      origin,
+      localStorage: [{ name: "athera.locale", value: "id-ID" }],
+    }),
+  ),
+};
 if (![webPort, apiPort].every((p) => /^\d{1,5}$/.test(p) && Number(p) > 0 && Number(p) <= 65535)) {
   throw new Error("Invalid local test port");
 }
@@ -17,7 +27,8 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${webPort}`,
+    baseURL,
+    storageState,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
