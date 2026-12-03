@@ -596,6 +596,66 @@ public sealed class S02AdminApprovalAuditTests
     }
 
     [Fact]
+    public async Task S02_API_03_ApprovalQueueRequiresWorkflowPermissionAndFiltersRequesterView()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx);
+
+        using var factory = fx.CreateApiFactory();
+        using var requesterClient = await CreateSignedInClientAsync(factory, world.OperatorEmail, world.Password);
+        using var reviewerClient = await CreateSignedInClientAsync(factory, world.SecondApproverEmail, world.Password);
+        using var adminClient = await CreateSignedInClientAsync(factory, world.AdminEmail, world.Password);
+        var casesPath = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/approvals/cases";
+
+        var requesterCreate = await requesterClient.PostAsJsonAsync(
+            casesPath,
+            new CreateApprovalCaseRequest("SENSITIVE_ACCESS_CHANGE", PermissionCodes.InventoryRead, "Requester-visible case"));
+        Assert.Equal(HttpStatusCode.Created, requesterCreate.StatusCode);
+        var requesterCase = await requesterCreate.Content.ReadFromJsonAsync<ApprovalCaseDto>(JsonOptions);
+
+        var peerCreate = await adminClient.PostAsJsonAsync(
+            casesPath,
+            new CreateApprovalCaseRequest("SENSITIVE_ACCESS_CHANGE", PermissionCodes.InventoryManage, "Reviewer-only peer case"));
+        Assert.Equal(HttpStatusCode.Created, peerCreate.StatusCode);
+        var peerCase = await peerCreate.Content.ReadFromJsonAsync<ApprovalCaseDto>(JsonOptions);
+
+        var requesterList = await requesterClient.GetAsync(casesPath);
+        Assert.Equal(HttpStatusCode.OK, requesterList.StatusCode);
+        var requesterPayload = await requesterList.Content.ReadFromJsonAsync<ApprovalCasesResponse>(JsonOptions);
+        Assert.Contains(requesterPayload!.Cases, item => item.CaseId == requesterCase!.CaseId);
+        Assert.DoesNotContain(requesterPayload.Cases, item => item.CaseId == peerCase!.CaseId);
+        Assert.NotEmpty(requesterPayload.Policies);
+        Assert.Contains(PermissionCodes.InventoryRead, requesterPayload.RequestablePermissions);
+
+        var reviewerList = await reviewerClient.GetAsync(casesPath);
+        Assert.Equal(HttpStatusCode.OK, reviewerList.StatusCode);
+        var reviewerPayload = await reviewerList.Content.ReadFromJsonAsync<ApprovalCasesResponse>(JsonOptions);
+        Assert.Contains(reviewerPayload!.Cases, item => item.CaseId == requesterCase!.CaseId);
+        Assert.Contains(reviewerPayload.Cases, item => item.CaseId == peerCase!.CaseId);
+
+        await using (var migDb = fx.CreateMigratorDbContext())
+        {
+            var requestGrant = await migDb.EntityAccessGrants.SingleAsync(
+                grant => grant.TenantId == world.TenantAId
+                    && grant.LegalEntityId == world.EntityA1Id
+                    && grant.UserId == world.OperatorId
+                    && grant.PermissionCode == PermissionCodes.ApprovalRequest);
+            requestGrant.Revoke(DateTimeOffset.UtcNow);
+            await migDb.SaveChangesAsync();
+        }
+
+        var unrelatedGrantList = await requesterClient.GetAsync(casesPath);
+        Assert.Equal(HttpStatusCode.Forbidden, unrelatedGrantList.StatusCode);
+        var denialBody = await unrelatedGrantList.Content.ReadAsStringAsync();
+        Assert.Contains("insufficient_entity_permission", denialBody);
+        Assert.DoesNotContain("Requester-visible case", denialBody);
+        Assert.DoesNotContain("Reviewer-only peer case", denialBody);
+        Assert.DoesNotContain("SENSITIVE_ACCESS_CHANGE", denialBody);
+        Assert.DoesNotContain(PermissionCodes.AdminManage, denialBody);
+    }
+
+    [Fact]
     public async Task S02_API_03_FourEyesApprovalIdempotencyConcurrencyAndMfaEnforcement()
     {
         await using var fx = new PostgresTestDatabaseFixture();
