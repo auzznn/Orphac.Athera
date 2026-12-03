@@ -311,10 +311,12 @@ public static class ReceivablesEndpoints
                 return ProblemResults.Create(httpContext, capturedFailure.FailureHttpStatus, capturedFailure.ErrorCode ?? "bank_import_failed", "Bank statement import rejected", capturedFailure.ErrorDetail ?? "Failed to import CSV statement.");
             }
         })
+        .WithMetadata(new RequestSizeLimitAttribute(BankStatementImportLimits.MaxRequestBodyBytes))
         .WithName("ImportInboundBankStatement")
         .Produces<ImportInboundBankStatementResponse>(StatusCodes.Status201Created)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status413PayloadTooLarge)
         .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
 
         group.MapPost("/receipts", async (

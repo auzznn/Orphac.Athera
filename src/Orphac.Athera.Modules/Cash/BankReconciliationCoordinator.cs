@@ -21,6 +21,186 @@ public sealed record BankStatementLineInput(
     string? CounterpartyName,
     string Description);
 
+public sealed class BankStatementImportLimitException : ArgumentException
+{
+    public BankStatementImportLimitException(string message) : base(message)
+    {
+    }
+}
+
+public static class BankStatementImportLimits
+{
+    public const long MaxRequestBodyBytes = 8L * 1024 * 1024;
+    public const int MaxCsvEncodedBytes = 1024 * 1024;
+    public const int MaxCsvDecodedBytes = 1024 * 1024;
+    public const int MaxTransactionLines = 1000;
+    public const int MaxCsvColumns = 64;
+    public const int MaxFieldCharacters = 300;
+    private const int MaxCsvDelimitersPerRecord =
+        (MaxCsvColumns * MaxFieldCharacters) + MaxCsvColumns - 1;
+
+    public static void ValidatePayload(string? csvContent, IReadOnlyList<BankStatementLineInput>? lines)
+    {
+        if (csvContent is not null)
+        {
+            ValidateCsvContent(csvContent);
+        }
+
+        if (lines is not null)
+        {
+            ValidateRowCount(lines.Count);
+            foreach (var line in lines)
+            {
+                ValidateLine(line);
+            }
+        }
+    }
+
+    public static void ValidateCsvContent(string csvContent)
+    {
+        if ((long)csvContent.Length * sizeof(char) > MaxCsvDecodedBytes)
+        {
+            throw new BankStatementImportLimitException(
+                $"Bank statement CSV exceeds the {MaxCsvDecodedBytes}-byte decoded-text limit.");
+        }
+
+        if (Encoding.UTF8.GetByteCount(csvContent) > MaxCsvEncodedBytes)
+        {
+            throw new BankStatementImportLimitException(
+                $"Bank statement CSV exceeds the {MaxCsvEncodedBytes}-byte UTF-8 limit.");
+        }
+    }
+
+    public static void ValidateRowCount(int count)
+    {
+        if (count > MaxTransactionLines)
+        {
+            throw new BankStatementImportLimitException(
+                $"Bank statement imports cannot exceed {MaxTransactionLines} transaction lines.");
+        }
+    }
+
+    public static void ValidateCsvShape(string csvContent, char delimiter)
+    {
+        var columns = 1;
+        var fieldCharacters = 0;
+        var delimiters = 0;
+        var inQuotes = false;
+        var onlyWhitespaceBeforeQuote = true;
+
+        for (var i = 0; i < csvContent.Length; i++)
+        {
+            var current = csvContent[i];
+            if (i == 0 && current == '\uFEFF')
+            {
+                continue;
+            }
+
+            if (current == delimiter && ++delimiters > MaxCsvDelimitersPerRecord)
+            {
+                throw new BankStatementImportLimitException(
+                    $"Bank statement CSV records cannot exceed {MaxCsvDelimitersPerRecord} delimiter characters.");
+            }
+
+            if (inQuotes)
+            {
+                if (current == '"')
+                {
+                    if (i + 1 < csvContent.Length && csvContent[i + 1] == '"')
+                    {
+                        fieldCharacters++;
+                        i++;
+                    }
+                    else
+                    {
+                        inQuotes = false;
+                    }
+                }
+                else
+                {
+                    fieldCharacters++;
+                }
+
+                ValidateFieldLength(fieldCharacters);
+                continue;
+            }
+
+            if (current == '"' && onlyWhitespaceBeforeQuote)
+            {
+                inQuotes = true;
+            }
+            else if (current == delimiter)
+            {
+                ValidateColumnCount(++columns);
+                fieldCharacters = 0;
+                onlyWhitespaceBeforeQuote = true;
+            }
+            else if (current is '\r' or '\n')
+            {
+                columns = 1;
+                fieldCharacters = 0;
+                delimiters = 0;
+                onlyWhitespaceBeforeQuote = true;
+            }
+            else
+            {
+                fieldCharacters++;
+                onlyWhitespaceBeforeQuote &= char.IsWhiteSpace(current);
+            }
+
+            ValidateFieldLength(fieldCharacters);
+        }
+    }
+
+    public static void ValidateCsvRecord(string[] fields, long rowNumber)
+    {
+        ValidateColumnCount(fields.Length);
+        foreach (var field in fields)
+        {
+            if (field.Length > MaxFieldCharacters)
+            {
+                throw new BankStatementImportLimitException(
+                    $"CSV row {rowNumber} contains a field longer than {MaxFieldCharacters} characters.");
+            }
+        }
+    }
+
+    public static void ValidateLine(BankStatementLineInput line)
+    {
+        ValidateField(line.Direction, nameof(line.Direction));
+        ValidateField(line.BankReference, nameof(line.BankReference));
+        ValidateField(line.CounterpartyName, nameof(line.CounterpartyName));
+        ValidateField(line.Description, nameof(line.Description));
+    }
+
+    private static void ValidateColumnCount(int count)
+    {
+        if (count > MaxCsvColumns)
+        {
+            throw new BankStatementImportLimitException(
+                $"Bank statement CSV rows cannot exceed {MaxCsvColumns} columns.");
+        }
+    }
+
+    private static void ValidateFieldLength(int count)
+    {
+        if (count > MaxFieldCharacters)
+        {
+            throw new BankStatementImportLimitException(
+                $"Bank statement CSV contains a field exceeding the {MaxFieldCharacters}-character decoded limit.");
+        }
+    }
+
+    private static void ValidateField(string? value, string name)
+    {
+        if (value?.Length > MaxFieldCharacters)
+        {
+            throw new BankStatementImportLimitException(
+                $"Bank statement field {name} cannot exceed {MaxFieldCharacters} characters.");
+        }
+    }
+}
+
 public sealed record ImportBankStatementCommand(
     Guid TenantId,
     Guid LegalEntityId,
@@ -100,22 +280,33 @@ public static class BankReconciliationCoordinator
 {
     public static IReadOnlyList<BankStatementLineInput> ParseCsvLines(string csvContent)
     {
+        BankStatementImportLimits.ValidateCsvContent(csvContent);
         if (string.IsNullOrWhiteSpace(csvContent))
         {
             return Array.Empty<BankStatementLineInput>();
         }
 
-        var rows = csvContent.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        BankStatementImportLimits.ValidateCsvShape(csvContent, ',');
         var results = new List<BankStatementLineInput>();
+        using var reader = new StringReader(csvContent);
+        var rowNumber = 0;
 
-        foreach (var rawRow in rows)
+        while (reader.ReadLine() is { } line)
         {
+            rowNumber++;
+            var rawRow = line.Trim();
+            if (rawRow.Length == 0)
+            {
+                continue;
+            }
+
             if (rawRow.StartsWith('#'))
             {
                 continue;
             }
 
-            var cols = rawRow.Split(',', StringSplitOptions.TrimEntries);
+            var cols = rawRow.Split(',', BankStatementImportLimits.MaxCsvColumns + 1, StringSplitOptions.TrimEntries);
+            BankStatementImportLimits.ValidateCsvRecord(cols, rowNumber);
             if (cols.Length < 4)
             {
                 throw new ArgumentException($"Invalid CSV bank statement row '{rawRow}'. Expected: ValueDate,Direction,Amount,BankReference[,Counterparty,Description].");
@@ -140,7 +331,10 @@ public static class BankReconciliationCoordinator
             var counterparty = cols.Length > 4 ? cols[4] : null;
             var description = cols.Length > 5 ? string.Join(", ", cols.Skip(5)) : $"{cols[1].ToUpperInvariant()} {cols[3]}";
 
-            results.Add(new BankStatementLineInput(valueDate, cols[1], amount, cols[3], counterparty, description));
+            BankStatementImportLimits.ValidateRowCount(results.Count + 1);
+            var result = new BankStatementLineInput(valueDate, cols[1], amount, cols[3], counterparty, description);
+            BankStatementImportLimits.ValidateLine(result);
+            results.Add(result);
         }
 
         return results;
@@ -152,6 +346,15 @@ public static class BankReconciliationCoordinator
         CancellationToken ct)
     {
         var tx = db.Database.CurrentTransaction ?? throw new InvalidOperationException("ImportBankStatementAsync requires active entity transaction.");
+        try
+        {
+            BankStatementImportLimits.ValidatePayload(cmd.CsvContent, cmd.Lines);
+        }
+        catch (BankStatementImportLimitException ex)
+        {
+            return BankStatementImportOutcome.Fail(413, "bank_statement_import_too_large", ex.Message);
+        }
+
         const string sp = "sp_import_bank_statement";
         await tx.CreateSavepointAsync(sp, ct);
 
@@ -317,6 +520,11 @@ public static class BankReconciliationCoordinator
             await db.SaveChangesAsync(ct);
             await tx.ReleaseSavepointAsync(sp, ct);
             return BankStatementImportOutcome.Success(statement, lines);
+        }
+        catch (BankStatementImportLimitException ex)
+        {
+            await tx.RollbackToSavepointAsync(sp, ct);
+            return BankStatementImportOutcome.Fail(413, "bank_statement_import_too_large", ex.Message);
         }
         catch (ArgumentException ex)
         {

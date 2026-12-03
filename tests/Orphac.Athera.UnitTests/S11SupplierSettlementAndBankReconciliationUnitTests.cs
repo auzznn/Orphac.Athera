@@ -274,4 +274,58 @@ public sealed class S11SupplierSettlementAndBankReconciliationUnitTests
         Assert.Equal(BankStatementLineStatuses.Unmatched, debitLine.Status);
         Assert.Equal(2_220_000m, debitLine.UnmatchedAmount);
     }
+
+    [Fact]
+    public void BankStatementImportLimits_RejectOversizedEncodedAndDecodedCsv()
+    {
+        var decodedTooLarge = new string('a', (BankStatementImportLimits.MaxCsvDecodedBytes / sizeof(char)) + 1);
+        Assert.Throws<BankStatementImportLimitException>(() => BankReconciliationCoordinator.ParseCsvLines(decodedTooLarge));
+
+        var encodedTooLarge = new string('\u0800', (BankStatementImportLimits.MaxCsvEncodedBytes / 3) + 1);
+        Assert.Throws<BankStatementImportLimitException>(() => BankReconciliationCoordinator.ParseCsvLines(encodedTooLarge));
+    }
+
+    [Fact]
+    public void BankStatementImportLimits_RejectExcessRowsColumnsAndFields()
+    {
+        const string validRow = "2026-11-15,DEBIT,1,REF-1,Counterparty,Description";
+        var tooManyRows = string.Join('\n', Enumerable.Repeat(validRow, BankStatementImportLimits.MaxTransactionLines + 1));
+        Assert.Throws<BankStatementImportLimitException>(() => BankReconciliationCoordinator.ParseCsvLines(tooManyRows));
+
+        var profile = new BankCsvProfile(",", "yyyy-MM-dd", ".", "ValueDate", "Direction", "Amount", "BankReference",
+            "DEBIT", "CREDIT");
+        var mappedTooManyRows = "ValueDate,Direction,Amount,BankReference,Counterparty,Description\n" + tooManyRows;
+        Assert.Throws<BankStatementImportLimitException>(() => profile.Parse(mappedTooManyRows));
+
+        var tooManyColumns = string.Join(',', Enumerable.Repeat("value", BankStatementImportLimits.MaxCsvColumns + 1));
+        Assert.Throws<BankStatementImportLimitException>(() => BankReconciliationCoordinator.ParseCsvLines(tooManyColumns));
+
+        var structuredLine = new BankStatementLineInput(
+            new DateOnly(2026, 11, 15), "DEBIT", 1m, "REF-1", null, "Description");
+        var tooManyStructuredLines = Enumerable.Repeat(
+            structuredLine,
+            BankStatementImportLimits.MaxTransactionLines + 1).ToArray();
+        Assert.Throws<BankStatementImportLimitException>(() =>
+            BankStatementImportLimits.ValidatePayload(null, tooManyStructuredLines));
+
+        var oversizedReference = new string('R', BankStatementImportLimits.MaxFieldCharacters + 1);
+        Assert.Throws<BankStatementImportLimitException>(() =>
+            BankStatementImportLimits.ValidatePayload(null,
+            [
+                new BankStatementLineInput(new DateOnly(2026, 11, 15), "DEBIT", 1m, oversizedReference, null, "Description")
+            ]));
+    }
+
+    [Fact]
+    public void BankStatementImportLimits_PreserveBoundedCsvAndStructuredLines()
+    {
+        const string csv = "ValueDate,Direction,Amount,BankReference,Counterparty,Description\n" +
+            "2026-11-15,DEBIT,1,REF-1,Counterparty,Description";
+        Assert.Single(BankReconciliationCoordinator.ParseCsvLines(csv));
+
+        BankStatementImportLimits.ValidatePayload(null,
+        [
+            new BankStatementLineInput(new DateOnly(2026, 11, 15), "CREDIT", 1m, "REF-2", null, "Receipt")
+        ]);
+    }
 }

@@ -35,12 +35,15 @@ public sealed record BankCsvProfile(
     public IReadOnlyList<BankStatementLineInput> Parse(string csv)
     {
         Validate();
+        BankStatementImportLimits.ValidateCsvContent(csv);
+        BankStatementImportLimits.ValidateCsvShape(csv, Delimiter[0]);
         using var parser = new TextFieldParser(new StringReader(csv.TrimStart('\uFEFF')));
         parser.SetDelimiters(Delimiter);
         parser.HasFieldsEnclosedInQuotes = true;
         try
         {
             var header = parser.ReadFields() ?? throw new ArgumentException("A CSV header is required.");
+            BankStatementImportLimits.ValidateCsvRecord(header, 1);
             var columns = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             for (var i = 0; i < header.Length; i++)
                 if (string.IsNullOrWhiteSpace(header[i]) || !columns.TryAdd(header[i].Trim(), i))
@@ -71,6 +74,7 @@ public sealed record BankCsvProfile(
                 var rowNumber = parser.LineNumber;
                 var row = parser.ReadFields();
                 if (row is null) break;
+                BankStatementImportLimits.ValidateCsvRecord(row, rowNumber);
                 if (row.Length != header.Length ||
                     !DateOnly.TryParseExact(row[date], DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var valueDate) ||
                     !decimal.TryParse(row[amount], NumberStyles.AllowDecimalPoint, numberFormat, out var value))
@@ -80,8 +84,16 @@ public sealed record BankCsvProfile(
                     : string.Equals(row[direction], CreditValue.Trim(), StringComparison.OrdinalIgnoreCase)
                         ? BankStatementLineDirections.Credit
                         : throw new ArgumentException($"Unrecognized direction in CSV row {rowNumber}.");
-                lines.Add(new(valueDate, dir, value, row[reference], counterparty is int cp ? row[cp] : null,
-                    description is int d && !string.IsNullOrWhiteSpace(row[d]) ? row[d] : $"{dir} {row[reference]}"));
+                BankStatementImportLimits.ValidateRowCount(lines.Count + 1);
+                var line = new BankStatementLineInput(
+                    valueDate,
+                    dir,
+                    value,
+                    row[reference],
+                    counterparty is int cp ? row[cp] : null,
+                    description is int d && !string.IsNullOrWhiteSpace(row[d]) ? row[d] : $"{dir} {row[reference]}");
+                BankStatementImportLimits.ValidateLine(line);
+                lines.Add(line);
             }
             return lines;
         }
