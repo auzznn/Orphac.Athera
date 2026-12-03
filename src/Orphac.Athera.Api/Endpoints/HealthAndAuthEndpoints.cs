@@ -126,6 +126,9 @@ public static class HealthAndAuthEndpoints
             var outcome = await ActorScope.InActorScopeAsync(
                 db, user.Id, async innerCt =>
                 {
+                    await db.Database.ExecuteSqlInterpolatedAsync(
+                        $"SELECT pg_advisory_xact_lock(hashtextextended('identity.login_throttles:' || {user.Id}::text, 0))",
+                        innerCt);
                     var account = await db.UserAccounts.SingleOrDefaultAsync(x => x.UserId == user.Id, innerCt);
                     if (account is not { IsActive: true })
                     {
