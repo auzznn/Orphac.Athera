@@ -36,7 +36,7 @@ Unlike lightweight bookkeeping apps without dock-to-stock-to-ledger controls or 
 
 - **Primary workflow 1 (P2P):** Supplier -> Purchase Order -> Independent Approval -> Gate 1 Unvalued Dock Custody -> Gate 2 Valued Acceptance & GRNI -> 3-Way Bill Match & Moving-Average Coverage Adjustment -> AP -> Two-Stage Payment Release & Bank Statement Reconciliation.
 - **Primary workflow 2 (O2C):** Customer -> Sales Order -> Stock Reservation, Pick & Dispatch -> Customer Billing & Indonesian Tax Determination -> AR -> Customer Receipt Allocation & Aging -> Period Close.
-- **Localization:** Bahasa Indonesia (`id-ID`) default interface language with clean English (`en-US`) switchability; IDR (`Rp`) default transactional currency (`tabular-nums`, explicit decimal precision); Asia/Jakarta business date awareness alongside UTC audit instants.
+- **Localization:** English (`en-US`) default interface language; Bahasa Indonesia (`id-ID`) is chosen per browser in account settings only; IDR (`Rp`) default transactional currency (`tabular-nums`, explicit decimal precision); Asia/Jakarta business date awareness alongside UTC audit instants.
 - **Governance:** Workstream authorized under `ATH-MVP-SLICES-001.md` (S00–S18); Product Owner acceptance is never self-signed and unresolved policy gates (`OD-01`..`OD-13` in `docs/product/ATH-OPEN-DECISIONS-001.md`) remain fail-closed or blocked until signed.
 
 ## Capabilities and Constraints
@@ -53,7 +53,7 @@ Binding per the orphac Sillage family identity (2026-11-23), which supersedes th
 
 - **Mark and lockup:** the Balance constellation mark — four stars in a parallelogram with one diagonal brace, the top-right star in Cobalt — beside the lowercase `athera` wordmark in Urbanist 500. The formal product name remains Orphac Athera.
 - **Family:** an orphac Sillage product like Phoebe, sharing the base palette, type and Greek theme; the endorsed lockup is `athera by orphac`.
-- **One-liner:** "AI-native ERP for Indonesian businesses." The app speaks Bahasa Indonesia first and writes money in exact Rupiah.
+- **One-liner:** "AI-native ERP for Indonesian businesses." The app speaks English by default, Bahasa Indonesia on request, and writes money in exact Rupiah.
 - **Palette and type:** orphac Stone/Ink base with Cobalt (`#2F5BFF`) as the single accent; Urbanist 500 for display, Manrope 400/500/600 for UI and data with tabular figures.
 - **Neutral buttons:** primary actions are Ink with Stone text; Cobalt fills only Athera's own actions.
 - **Assistant persona:** Ask Athera (Bahasa UI: "Tanya Athera"), a scoped assistant that answers from business records, shows its evidence, and drafts next steps that a person confirms.

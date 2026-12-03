@@ -12,10 +12,36 @@ async function signIn(page: Page) {
   await page.waitForURL((u) => !u.pathname.includes("/login"), { timeout: 20000 });
 }
 
-test.describe("Account profile, language and sign-out confirmations", () => {
+test.describe("Account profile, language/theme and sign-out confirmations", () => {
   test("unauthenticated /profile redirects to /login", async ({ page }) => {
     await page.goto("/profile");
     await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test("theme preference is confirmed and persists across reloads", async ({ page }, testInfo) => {
+    await signIn(page);
+    await page.goto("/profile");
+
+    const appearance = page.getByRole("group", { name: /Tampilan|Appearance/ });
+    await appearance.getByRole("button", { name: /Gelap|Dark/ }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText(/Ganti tampilan ke Gelap\?|Switch to Dark\?/);
+    await dialog.getByRole("button", { name: /Ganti tampilan|Change appearance/ }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect
+      .poll(() => page.evaluate(() => window.localStorage.getItem("athera.theme")))
+      .toBe("dark");
+    await page.screenshot({
+      path: testInfo.outputPath("dark-theme-profile.png"),
+      fullPage: true,
+    });
+
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await appearance.getByRole("button", { name: /Terang|Light/ }).click();
+    await expect(dialog).toContainText(/Ganti tampilan ke Terang\?|Switch to Light\?/);
+    await dialog.getByRole("button", { name: /Ganti tampilan|Change appearance/ }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   });
 
   test("profile language + rail collapse + confirmed sign-out", async ({ page }, testInfo) => {

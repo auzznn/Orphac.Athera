@@ -32,7 +32,26 @@ describe("S00 Formatting and Login UI", () => {
     expect(ts).not.toBe("—");
   });
 
-  it("renders Indonesian default login copy, switches to English, and validates empty submit", () => {
+  it("defaults login copy to English without a language toggle and validates empty submit", () => {
+    window.localStorage.clear();
+    render(
+      <LocaleProvider>
+        <LoginPage />
+      </LocaleProvider>,
+    );
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sign In to Operations");
+    expect(screen.getByRole("button", { name: "Sign in to Athera" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /language|bahasa/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^English$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Bahasa Indonesia$/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign in to Athera" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter both email and password before signing in.");
+  });
+
+  it("uses a stored Indonesian locale for login copy", () => {
+    window.localStorage.setItem("athera.locale", "id-ID");
     render(
       <LocaleProvider>
         <LoginPage />
@@ -40,15 +59,5 @@ describe("S00 Formatting and Login UI", () => {
     );
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Masuk ke Sistem Operasional");
-    expect(screen.getByRole("button", { name: "Masuk ke Athera" })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Bahasa Indonesia" }));
-    expect(window.localStorage.getItem("athera.locale")).toBe("id-ID");
-
-    fireEvent.click(screen.getByRole("button", { name: "English" }));
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sign In to Operations");
-
-    fireEvent.click(screen.getByRole("button", { name: "Sign in to Athera" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Enter both email and password before signing in.");
   });
 });

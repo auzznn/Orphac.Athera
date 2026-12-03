@@ -114,7 +114,7 @@ export function StepUpDialog() {
       onKeyDown={(e) => {
         if (e.key === "Escape") e.stopPropagation();
       }}
-      className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-md bg-surface p-5 text-ink shadow-drawer backdrop:bg-ink/32 sm:p-6"
+      className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-md bg-surface p-5 text-ink shadow-drawer backdrop:bg-night/32 dark:backdrop:bg-night/70 sm:p-6"
     >
       <h2 id={titleId} className="text-base font-semibold">
         {st.title}

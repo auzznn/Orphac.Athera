@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 @theme {
   --color-*: initial;
@@ -10,10 +11,13 @@
   --color-pebble: #62625e;
   --color-ink: #17171a;
   --color-inkline: #2e2e33;
+  --color-night: #17171a;
   --color-cobalt: #2f5bff;
   --color-cobalt-deep: #1f44d6;
   --color-cobalt-wash: #e3e9ff;
   --color-cobalt-line: #b9c8ff;
+  --color-starlight: #7d99ff;
+  --color-night-line: #2e2e33;
   --color-ok: #1f6b45;
   --color-ok-wash: #e5f0ea;
   --color-warn: #8a5a00;
@@ -34,6 +38,33 @@
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-display:
     var(--font-urbanist), var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #121214;
+  --color-surface: #1b1b1e;
+  --color-hairline: #2e2e33;
+  --color-control: #6e6d68;
+  --color-faint: #7a7974;
+  --color-pebble: #a8a7a1;
+  --color-ink: #ecebe6;
+  --color-inkline: #cfcec8;
+  --color-cobalt: #7d99ff;
+  --color-cobalt-deep: #a3b6ff;
+  --color-cobalt-wash: #1e2541;
+  --color-cobalt-line: #34418a;
+  --color-ok: #5fbf8c;
+  --color-ok-wash: #15291e;
+  --color-warn: #e0a93b;
+  --color-warn-wash: #2e2410;
+  --color-danger: #ff7a6b;
+  --color-danger-wash: #3a1714;
+  --shadow-drawer: 0 12px 32px -12px rgb(0 0 0 / 0.6);
 }
 
 * {
@@ -107,6 +138,93 @@ input[type="number"] {
 input[type="checkbox"],
 input[type="radio"] {
   accent-color: var(--color-ink);
+}
+
+/* Star-trail night surfaces: sign-in and session gates. */
+.night-sky {
+  background:
+    radial-gradient(90% 70% at 82% 8%, color-mix(in oklab, var(--color-cobalt) 24%, transparent), transparent 70%),
+    var(--color-night);
+}
+
+html:has(.night-page),
+html:has(.night-page) body {
+  background-color: var(--color-night);
+}
+
+[data-theme="dark"] .night-sky {
+  color-scheme: light;
+  --color-canvas: #f2f1ec;
+  --color-surface: #f8f7f3;
+  --color-hairline: #dcdad2;
+  --color-control: #86857f;
+  --color-faint: #a8a7a1;
+  --color-pebble: #62625e;
+  --color-ink: #17171a;
+  --color-inkline: #2e2e33;
+  --color-cobalt: #2f5bff;
+  --color-cobalt-deep: #1f44d6;
+  --color-cobalt-wash: #e3e9ff;
+  --color-cobalt-line: #b9c8ff;
+  --color-ok: #1f6b45;
+  --color-ok-wash: #e5f0ea;
+  --color-warn: #8a5a00;
+  --color-warn-wash: #f5ebd5;
+  --color-danger: #b42318;
+  --color-danger-wash: #fbe9e6;
+  --shadow-drawer: 0 12px 32px -12px rgb(23 23 26 / 0.18);
+}
+
+.night-sky {
+  scrollbar-color: var(--color-inkline) transparent;
+}
+
+.night-sky :focus-visible {
+  outline-color: var(--color-canvas);
+}
+
+.night-sky .night-sheet :focus-visible {
+  outline-color: var(--color-ink);
+}
+
+.night-sky ::-webkit-scrollbar-thumb {
+  background-color: var(--color-inkline);
+  border-color: var(--color-ink);
+}
+
+.star-sky {
+  position: absolute;
+  inset-block: 0;
+  left: -193px;
+  width: calc(100% + 193px);
+  height: 100%;
+  pointer-events: none;
+}
+
+.star-trails {
+  color: var(--color-canvas);
+  pointer-events: none;
+}
+
+.star-trails path {
+  stroke-width: 1.4px;
+}
+
+.star-trails path:nth-child(5n + 1) {
+  color: var(--color-starlight);
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .star-sky {
+    animation: stars-east 140s linear infinite;
+  }
+}
+
+@keyframes stars-east {
+  to {
+    transform: translateX(193px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

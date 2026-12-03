@@ -36,20 +36,11 @@ function getClientSnapshot(): SupportedLocale {
   } catch {
     // Storage unavailable
   }
-  return "id-ID";
+  return "en-US";
 }
 
 function getServerSnapshot(): SupportedLocale {
-  return "id-ID";
-}
-
-export function hasSavedLocalePreference(): boolean {
-  try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    return saved === "id-ID" || saved === "en-US";
-  } catch {
-    return false;
-  }
+  return "en-US";
 }
 
 export function LocaleProvider({ children }: { children: React.ReactNode }) {

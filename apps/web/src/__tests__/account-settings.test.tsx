@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, expect, it, vi } from "vitest";
 import LoginPage from "@/app/login/page";
+import ProfilePage from "@/app/(shell)/profile/page";
 import { AccountSettingsTabs } from "@/components/profile/AccountSettingsTabs";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
+import { ThemeProvider } from "@/lib/theme/ThemeProvider";
 import {
   completeMfaLogin,
   fetchAuthSessions,
@@ -169,6 +171,54 @@ it("renders friendly labels for security events on the activity tab", async () =
   expect(
     screen.getByText(/Verifikasi ulang berhasil|Step-up verification succeeded/),
   ).toBeInTheDocument();
+});
+
+it("confirms theme changes from the account profile", async () => {
+  window.localStorage.setItem("athera.locale", "en-US");
+  window.localStorage.removeItem("athera.theme");
+
+  render(
+    <LocaleProvider>
+      <ThemeProvider>
+        <ProfilePage />
+      </ThemeProvider>
+    </LocaleProvider>,
+  );
+
+  const appearance = screen.getByRole("group", { name: "Appearance" });
+  fireEvent.click(within(appearance).getByRole("button", { name: "Dark" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent("Switch to Dark?");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Change appearance" }));
+
+  await waitFor(() => {
+    expect(window.localStorage.getItem("athera.theme")).toBe("dark");
+    expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+  });
+});
+
+it("confirms dark theme changes with Indonesian profile labels", async () => {
+  window.localStorage.setItem("athera.locale", "id-ID");
+  window.localStorage.removeItem("athera.theme");
+
+  render(
+    <LocaleProvider>
+      <ThemeProvider>
+        <ProfilePage />
+      </ThemeProvider>
+    </LocaleProvider>,
+  );
+
+  const appearance = screen.getByRole("group", { name: "Tampilan" });
+  fireEvent.click(within(appearance).getByRole("button", { name: "Gelap" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent("Ganti tampilan ke Gelap?");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Ganti tampilan" }));
+
+  await waitFor(() => {
+    expect(window.localStorage.getItem("athera.theme")).toBe("dark");
+    expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+  });
 });
 
 it("sends recoveryCode instead of code when the login recovery method is selected", async () => {

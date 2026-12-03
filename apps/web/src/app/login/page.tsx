@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, Building2, Eye, EyeOff, KeyRound, ShieldCheck } from "lucide-react";
 import { ApiProblemError, completeMfaLogin, ensureCsrfToken, loginWithPassword } from "@/lib/api/client";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { LocaleToggle } from "@/components/LocaleToggle";
+import { AtheraLockupOnNight, StarSky, StarTrails } from "@/components/StarTrail";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -109,24 +109,31 @@ export default function LoginPage() {
   const securityIcons = [KeyRound, ShieldCheck, Building2];
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
-      <header className="border-b border-hairline bg-surface">
-        <div className="flex h-12 items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/athera-lockup.svg" alt={t.appName} width={132} height={28} className="h-[22px] w-auto" />
-            <span className="hidden rounded-sm border border-hairline bg-canvas px-2 py-0.5 text-xs font-medium text-pebble sm:inline-block">
-              {t.envLabel}
-            </span>
-          </div>
-          <LocaleToggle />
+    <div className="night-sky night-page relative isolate flex min-h-dvh flex-col overflow-hidden text-canvas">
+      <StarSky className="-z-10 text-canvas" />
+      <StarTrails className="absolute inset-x-0 top-0 -z-10 h-[30rem] w-full lg:h-full" />
+      <header className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
+        <div className="flex items-center gap-3">
+          <AtheraLockupOnNight className="h-[22px] w-auto" />
+          <span className="hidden rounded-sm border border-night-line px-2 py-0.5 text-xs font-medium text-faint sm:inline-block">
+            {t.envLabel}
+          </span>
         </div>
       </header>
 
-      <main className="grid flex-1 grid-cols-1 lg:grid-cols-12">
-        <section className="order-1 flex flex-col justify-center bg-surface px-6 py-8 sm:px-12 sm:py-12 lg:order-2 lg:col-span-7">
-          <div className="mx-auto w-full max-w-md">
-            <h1 className="font-display text-[1.75rem] font-medium tracking-[-0.02em] text-ink">
+      <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 content-start gap-8 px-4 pb-10 pt-10 sm:px-6 lg:grid-cols-12 lg:grid-rows-[1fr_auto_1fr] lg:content-stretch lg:gap-x-10 lg:gap-y-0 lg:px-10 lg:pb-14 lg:pt-6">
+        <div className="lg:col-span-6 lg:row-start-2 lg:self-end">
+          <p
+            aria-hidden="true"
+            className="font-display text-[clamp(3.5rem,9vw,7.5rem)] font-medium lowercase leading-[0.9] tracking-[-0.045em] text-canvas"
+          >
+            athera
+          </p>
+        </div>
+
+        <section className="lg:col-span-5 lg:col-start-8 lg:row-span-3 lg:row-start-1 lg:self-center">
+          <div className="night-sheet mx-auto w-full max-w-md rounded-md border border-night-line bg-surface px-5 py-7 text-ink sm:px-8 sm:py-9">
+            <h1 className="font-display text-2xl sm:text-[1.75rem] break-words font-medium tracking-[-0.02em] text-ink">
               {t.login.heading}
             </h1>
             <p className="mt-1.5 text-sm text-pebble">
@@ -291,7 +298,7 @@ export default function LoginPage() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 rounded-xs border-control accent-ink"
+                  className="h-4 w-4 shrink-0 rounded-xs border-control accent-ink"
                 />
                 <label htmlFor="rememberMe" className="text-sm text-pebble">
                   {t.login.rememberLabel}
@@ -312,33 +319,30 @@ export default function LoginPage() {
           </div>
         </section>
 
-        <aside className="order-2 flex flex-col justify-between border-t border-hairline bg-canvas px-6 py-8 sm:px-10 sm:py-12 lg:order-1 lg:col-span-5 lg:border-r lg:border-t-0">
-          <div className="mx-auto w-full max-w-md lg:mx-0">
-            <h2 className="text-base font-semibold text-ink">
-              {t.login.securityNoteTitle}
-            </h2>
-            <ul className="mt-4 divide-y divide-hairline border-y border-hairline text-sm leading-relaxed text-pebble">
-              {t.login.securityPoints.map((point, index) => {
-                const Icon = securityIcons[index] ?? ShieldCheck;
-                return (
-                  <li key={point} className="flex items-start gap-3 py-3.5">
-                    <Icon
-                      className="mt-0.5 h-4 w-4 shrink-0 text-pebble"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                    <span>{point}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-
-          <div className="mx-auto mt-8 w-full max-w-md border-t border-hairline pt-4 lg:mx-0">
-            <p className="text-xs font-semibold text-ink">
+        <aside className="lg:col-span-6 lg:row-start-3 lg:self-start lg:pt-10">
+          <h2 className="text-sm font-semibold text-canvas">
+            {t.login.securityNoteTitle}
+          </h2>
+          <ul className="mt-3 max-w-md divide-y divide-night-line border-y border-night-line text-sm leading-relaxed text-faint">
+            {t.login.securityPoints.map((point, index) => {
+              const Icon = securityIcons[index] ?? ShieldCheck;
+              return (
+                <li key={point} className="flex items-start gap-3 py-3">
+                  <Icon
+                    className="mt-0.5 h-4 w-4 shrink-0 text-starlight"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span>{point}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-6 max-w-md">
+            <p className="text-xs font-semibold text-canvas">
               {t.login.demoHintTitle}
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-pebble">
+            <p className="mt-1 text-xs leading-relaxed text-faint">
               {t.login.demoHintBody}
             </p>
           </div>

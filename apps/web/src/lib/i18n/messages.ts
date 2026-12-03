@@ -11,6 +11,12 @@ export interface Dictionary {
     languageScope: string;
     switchLanguage: string;
     applyLanguage: string;
+    theme: string;
+    themeScope: string;
+    switchTheme: string;
+    applyTheme: string;
+    themeLight: string;
+    themeDark: string;
     cancel: string;
     signOutTitle: string;
     signOutBody: string;
@@ -2496,6 +2502,12 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       languageScope: "Pengaturan ini berlaku untuk Athera di browser ini.",
       switchLanguage: "Ganti bahasa ke {language}?",
       applyLanguage: "Ganti bahasa",
+      theme: "Tampilan",
+      themeScope: "Pengaturan ini berlaku untuk Athera di browser ini.",
+      switchTheme: "Ganti tampilan ke {theme}?",
+      applyTheme: "Ganti tampilan",
+      themeLight: "Terang",
+      themeDark: "Gelap",
       cancel: "Batal",
       signOutTitle: "Keluar dari Athera?",
       signOutBody: "Anda perlu masuk lagi untuk membuka ruang kerja.",
@@ -6167,6 +6179,12 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       languageScope: "This setting applies to Athera in this browser.",
       switchLanguage: "Switch to {language}?",
       applyLanguage: "Change language",
+      theme: "Appearance",
+      themeScope: "This setting applies to Athera in this browser.",
+      switchTheme: "Switch to {theme}?",
+      applyTheme: "Change appearance",
+      themeLight: "Light",
+      themeDark: "Dark",
       cancel: "Cancel",
       signOutTitle: "Sign out of Athera?",
       signOutBody: "You’ll need to sign in again to open your workspace.",
