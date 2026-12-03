@@ -209,54 +209,10 @@ public sealed class TenantScopeExecutor(AtheraDbContext db, TimeProvider? timePr
             requestedTenantId,
             async (tenantScope, innerCt) =>
             {
-                var entity = await _db.LegalEntities
-                    .AsNoTracking()
-                    .SingleOrDefaultAsync(
-                        e => e.TenantId == tenantScope.Tenant.TenantId
-                            && e.LegalEntityId == requestedEntityId
-                            && e.Status == LegalEntityStatuses.Active,
-                        innerCt);
-
-                if (entity is null)
-                {
-                    return ScopeResult<T>.Denied(ScopeDenialReason.EntityNotFound, "entity_not_found");
-                }
-
-                var nowUtc = tenantScope.EvaluatedAtUtc;
-                var effectivePermissions = await _db.EntityAccessGrants
-                    .AsNoTracking()
-                    .Where(g => g.TenantId == tenantScope.Tenant.TenantId
-                        && g.LegalEntityId == requestedEntityId
-                        && g.UserId == userId
-                        && g.Status == GrantStatuses.Active
-                        && g.ValidFromUtc <= nowUtc
-                        && (g.ValidUntilUtc == null || g.ValidUntilUtc > nowUtc))
-                    .Select(g => g.PermissionCode)
-                    .Distinct()
-                    .OrderBy(p => p)
-                    .ToListAsync(innerCt);
-
-                if (effectivePermissions.Count == 0)
-                {
-                    return ScopeResult<T>.Denied(ScopeDenialReason.EntityNotFound, "entity_not_found");
-                }
-
-                if (!string.IsNullOrWhiteSpace(requiredPermission))
-                {
-                    var normalizedPermission = PermissionCodes.Normalize(requiredPermission);
-                    if (!effectivePermissions.Contains(normalizedPermission, StringComparer.Ordinal))
-                    {
-                        return ScopeResult<T>.Denied(
-                            ScopeDenialReason.InsufficientPermission,
-                            "insufficient_entity_permission");
-                    }
-                }
-
-                var entityScope = new AuthorizedEntityScope(
-                    tenantScope.Tenant,
-                    entity,
-                    effectivePermissions,
-                    nowUtc);
+                var resolved = await ResolveEntityAsync(tenantScope, requestedEntityId, requiredPermission, innerCt);
+                if (!resolved.IsAllowed)
+                    return ScopeResult<T>.Denied(resolved.DenialReason, resolved.ErrorCode!);
+                var entityScope = resolved.Value!;
 
                 _db.ActiveEntityScope = entityScope;
                 try
@@ -274,6 +230,30 @@ public sealed class TenantScopeExecutor(AtheraDbContext db, TimeProvider? timePr
         return innerResult.IsAllowed
             ? innerResult.Value!
             : ScopeResult<T>.Denied(innerResult.DenialReason, innerResult.ErrorCode!);
+    }
+
+    internal async Task<ScopeResult<AuthorizedEntityScope>> ResolveEntityAsync(
+        TenantScopeContext scope, Guid entityId, string? requiredPermission, CancellationToken ct)
+    {
+        var entity = await _db.LegalEntities.AsNoTracking()
+            .SingleOrDefaultAsync(e => e.TenantId == scope.Tenant.TenantId
+                && e.LegalEntityId == entityId && e.Status == LegalEntityStatuses.Active, ct);
+        if (entity is null)
+            return ScopeResult<AuthorizedEntityScope>.Denied(ScopeDenialReason.EntityNotFound, "entity_not_found");
+
+        var now = scope.EvaluatedAtUtc;
+        var permissions = await _db.EntityAccessGrants.AsNoTracking()
+            .Where(g => g.TenantId == scope.Tenant.TenantId && g.LegalEntityId == entityId
+                && g.UserId == scope.ActorUserId && g.Status == GrantStatuses.Active
+                && g.ValidFromUtc <= now && (g.ValidUntilUtc == null || g.ValidUntilUtc > now))
+            .Select(g => g.PermissionCode).Distinct().OrderBy(p => p).ToListAsync(ct);
+        if (permissions.Count == 0)
+            return ScopeResult<AuthorizedEntityScope>.Denied(ScopeDenialReason.EntityNotFound, "entity_not_found");
+        if (!string.IsNullOrWhiteSpace(requiredPermission)
+            && !permissions.Contains(PermissionCodes.Normalize(requiredPermission), StringComparer.Ordinal))
+            return ScopeResult<AuthorizedEntityScope>.Denied(
+                ScopeDenialReason.InsufficientPermission, "insufficient_entity_permission");
+        return ScopeResult<AuthorizedEntityScope>.Success(new AuthorizedEntityScope(scope.Tenant, entity, permissions, now));
     }
 
     private Task SetLocalScopeAsync(Guid userId, Guid? tenantId, CancellationToken ct)

@@ -19,7 +19,8 @@ public sealed record SubmitJournalRequestCommand(
     IReadOnlyList<GlJournalLineInput> Lines,
     Guid ActorUserId,
     DateTimeOffset NowUtc,
-    bool UseAdjustmentPeriod = false);
+    bool UseAdjustmentPeriod = false,
+    Guid? AccountingBookId = null);
 
 public sealed record SubmitJournalReversalCommand(
     Guid TenantId,
@@ -136,6 +137,7 @@ public static class JournalRequestCoordinator
                 cmd.ActorUserId,
                 cmd.NowUtc,
                 cmd.UseAdjustmentPeriod,
+                cmd.AccountingBookId,
                 ct);
             if (!validation.Succeeded)
             {
@@ -152,7 +154,8 @@ public static class JournalRequestCoordinator
                 cmd.AutoReverseOn,
                 null,
                 effectiveLines,
-                cmd.UseAdjustmentPeriod);
+                cmd.UseAdjustmentPeriod,
+                cmd.AccountingBookId);
 
             var existing = await db.JournalRequests
                 .AsNoTracking()
@@ -190,7 +193,8 @@ public static class JournalRequestCoordinator
                 cmd.UseAdjustmentPeriod,
                 payloadHash,
                 cmd.ActorUserId,
-                cmd.NowUtc);
+                cmd.NowUtc,
+                cmd.AccountingBookId);
             var lines = CreateLines(cmd.TenantId, cmd.LegalEntityId, requestId, effectiveLines);
 
             db.JournalRequests.Add(request);
@@ -300,7 +304,10 @@ public static class JournalRequestCoordinator
                     cmd.ActorUserId,
                     cmd.NowUtc,
                     JournalEntryKinds.Reversal,
-                    target.JournalId),
+                    target.JournalId,
+                    UseAdjustmentPeriod: cmd.ReversalPostingDate == target.PostingDate && await db.FinancialPeriods.AsNoTracking()
+                        .AnyAsync(p => p.TenantId == cmd.TenantId && p.LegalEntityId == cmd.LegalEntityId && p.PeriodId == target.PeriodId && p.PeriodNumber == 13, ct),
+                    AccountingBookId: target.AccountingBookId),
                 ct,
                 validateOnly: true);
             if (!validation.Succeeded)
@@ -316,7 +323,8 @@ public static class JournalRequestCoordinator
                 reason,
                 null,
                 target.JournalId,
-                invertedLines);
+                invertedLines,
+                accountingBookId: target.AccountingBookId);
 
             var requestId = Guid.NewGuid();
             var request = JournalRequest.CreateReversal(
@@ -331,7 +339,8 @@ public static class JournalRequestCoordinator
                 target.JournalId,
                 payloadHash,
                 cmd.ActorUserId,
-                cmd.NowUtc);
+                cmd.NowUtc,
+                target.AccountingBookId);
             var lines = CreateLines(cmd.TenantId, cmd.LegalEntityId, requestId, invertedLines);
 
             db.JournalRequests.Add(request);
@@ -415,7 +424,8 @@ public static class JournalRequestCoordinator
                         lines.Select(ToLineInput).ToList(),
                         cmd.ActorUserId,
                         cmd.NowUtc,
-                        UseAdjustmentPeriod: request.UseAdjustmentPeriod),
+                        UseAdjustmentPeriod: request.UseAdjustmentPeriod,
+                        AccountingBookId: request.AccountingBookId),
                     ct);
                 if (!postOutcome.Succeeded || postOutcome.Journal is null)
                 {
@@ -529,6 +539,7 @@ public static class JournalRequestCoordinator
         Guid actorUserId,
         DateTimeOffset nowUtc,
         bool useAdjustmentPeriod,
+        Guid? accountingBookId,
         CancellationToken ct) =>
         await GlPostingKernel.PostJournalAsync(
             db,
@@ -546,7 +557,8 @@ public static class JournalRequestCoordinator
                 lines,
                 actorUserId,
                 nowUtc,
-                UseAdjustmentPeriod: useAdjustmentPeriod),
+                UseAdjustmentPeriod: useAdjustmentPeriod,
+                AccountingBookId: accountingBookId),
             ct,
             validateOnly: true);
 
@@ -644,6 +656,7 @@ public static class JournalRequestCoordinator
                 request.JournalRequestId,
                 request.Reference,
                 request.Kind,
+                request.AccountingBookId,
                 request.Status,
                 request.TotalDebit,
                 request.PostedJournalId,

@@ -88,7 +88,7 @@ test.describe("S21 Close management: soft locks, checklist, four-eyes reopen", (
     const items = page.locator("[data-checklist-item]");
     await expect(items).toHaveCount(8);
     await expect(items.nth(0)).toContainText(/Periode sebelumnya sudah ditutup|Earlier periods closed/);
-    await expect(items.nth(3)).toContainText(/Pengiriman belum difakturkan|Dispatched-but-uninvoiced/);
+    await expect(items.nth(3)).toContainText(/Pengakuan pendapatan dan beban dibukukan|Revenue and expense recognition posted/);
     await expect(items.nth(4)).toContainText(/Revaluasi kurs akhir periode|Period-end FX revaluation/);
     await expect(items.nth(7)).toContainText(/Akun kontrol cocok|Control accounts match/);
     await page.screenshot({ path: path.join(evidenceDir, "s21-close-checklist-desktop.png"), fullPage: true });

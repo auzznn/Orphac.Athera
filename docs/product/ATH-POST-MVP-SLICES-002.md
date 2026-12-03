@@ -51,7 +51,7 @@ Migration numbers continue from M23 and are independent of slice numbers.
 ### Stage 4 - Costing methods
 | Slice | Name | NetSuite behaviour mirrored | Depends on | Athera outcome | Risk |
 |---|---|---|---|---|---|
-| S31 | Layered costing | FIFO, lot and specific costing; method fixed per item (LIFO not built, OD-19) | S25 | Costing method per item, immutable after the first valued movement; cost layers consumed by method; price-difference apportionment (DEC-P2P-013) defined per method | FINANCIAL CRITICAL |
+| S31 | Layered costing | FIFO alongside moving average; lot and unit identification for traceability (OD-19 clarification) | S25 | Costing method per item, immutable after the first valued movement; FIFO layers consumed in recorded sequence; receipt-level price-difference apportionment (DEC-P2P-013) | FINANCIAL CRITICAL |
 | S32 | Standard cost and landed cost | Standard costing variances, landed cost allocation | S31, S29 | Standard cost versions, purchase price variance at receipt, revaluation journal on standard change; landed cost allocated by quantity, value or weight into inventory | FINANCIAL CRITICAL |
 
 ### Stage 5 - Assets and recognition

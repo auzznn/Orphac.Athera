@@ -32,6 +32,7 @@ const mockUser: CurrentUserResponse = {
 };
 
 let currentPermissions = ["workspace.view", "finance.read", "finance.config.manage", "finance.journal.post"];
+const fetchAccountsMock = vi.fn(async () => accountsPayload);
 
 const mockRouter = { replace: vi.fn(), refresh: vi.fn(), push: vi.fn() };
 const mockParams = { tenantId: TENANT_ID, entityId: ENTITY_ID };
@@ -327,8 +328,15 @@ const fetchJournalsMock = vi.hoisted(() => vi.fn());
 const fetchFiscalYearsMock = vi.hoisted(() => vi.fn());
 const closeFiscalYearMock = vi.hoisted(() => vi.fn());
 const setSoftLocksMock = vi.hoisted(() => vi.fn());
+const listJournalRequestsMock = vi.hoisted(() => vi.fn());
+const decideJournalRequestMock = vi.hoisted(() => vi.fn());
+const fetchTaxCodesMock = vi.hoisted(() => vi.fn());
+const decideTaxCodeMock = vi.hoisted(() => vi.fn());
+const taxPeriodMocks = vi.hoisted(() => ({ list: vi.fn(), decide: vi.fn() }));
+const listTaxRegisterMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => mockRouter,
   useParams: () => mockParams,
 }));
@@ -343,16 +351,24 @@ vi.mock("@/lib/api/client", async () => {
   return {
     ...actual,
     fetchEntityWorkspaceDetail: () => fetchDetailMock(),
-    fetchGlAccounts: async () => accountsPayload,
+    fetchGlAccounts: () => fetchAccountsMock(),
     fetchFinancialPeriods: async () => periodsPayload,
     fetchFiscalYears: fetchFiscalYearsMock,
     closeFiscalYear: closeFiscalYearMock,
     setPeriodSoftLocks: setSoftLocksMock,
     fetchAccountMappings: async () => mappingsPayload,
-    fetchTaxCodes: async () => taxPayload,
+    fetchTaxCodes: fetchTaxCodesMock,
+    decideTaxCode: decideTaxCodeMock,
+    taxPeriodApi: () => taxPeriodMocks,
+    listTaxRegister: listTaxRegisterMock,
     fetchJournals: fetchJournalsMock,
     fetchJournalDetail: async () => journalDetailPayload,
-    listJournalRequests: async () => journalRequestsPayload,
+    listJournalRequests: listJournalRequestsMock,
+    decideJournalRequest: decideJournalRequestMock,
+    accountingBookApi: () => ({
+      list: async () => ({ items: [{ bookId: "fiscal", code: "FISCAL", name: "Fiscal" }] }),
+      periods: async () => ({ items: [] }),
+    }),
     getJournalRequest: getJournalRequestMock,
     submitJournalRequest: submitJournalRequestMock,
   };
@@ -364,8 +380,16 @@ async function pageSubmitBalancedRequest() {
   fireEvent.click(screen.getByRole("button", { name: /Ajukan jurnal|Submit journal for approval/ }));
 }
 
+async function openFiscalBook() {
+  fireEvent.click(await screen.findByRole("tab", { name: /^Multi-buku$|^Multi-book$/ }));
+  await screen.findByRole("option", { name: /FISCAL/ });
+  fireEvent.change(screen.getByRole("combobox", { name: /Accounting book|Buku akuntansi/i }), { target: { value: "fiscal" } });
+  fireEvent.click(screen.getByRole("button", { name: /Open journal workspace|Buka ruang kerja jurnal/ }));
+}
+
 describe("S04 Finance & GL UI", () => {
   beforeEach(() => {
+    fetchAccountsMock.mockReset().mockResolvedValue(accountsPayload);
     submitJournalRequestMock.mockReset();
     submitJournalRequestMock.mockResolvedValue(journalRequestDetailPayload);
     getJournalRequestMock.mockReset();
@@ -375,6 +399,156 @@ describe("S04 Finance & GL UI", () => {
     fetchFiscalYearsMock.mockReset();
     fetchFiscalYearsMock.mockResolvedValue(fiscalYearsPayload);
     closeFiscalYearMock.mockReset();
+    listJournalRequestsMock.mockReset().mockResolvedValue(journalRequestsPayload);
+    fetchTaxCodesMock.mockReset().mockResolvedValue(taxPayload);
+    decideTaxCodeMock.mockReset();
+    taxPeriodMocks.list.mockReset().mockResolvedValue({ items: [] });
+    taxPeriodMocks.decide.mockReset();
+    listTaxRegisterMock.mockReset();
+  });
+
+  it("denies the Finance page to an entity member without a finance grant", async () => {
+    currentPermissions = ["workspace.view"];
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Izin Entitas Tidak Mencukupi|Insufficient Entity Permission/);
+    expect(fetchAccountsMock).not.toHaveBeenCalled();
+    expect(fetchJournalsMock).not.toHaveBeenCalled();
+  });
+
+  it("opens consolidation review for a period approver without loading finance registers", async () => {
+    currentPermissions = ["workspace.view", "finance.period.approve"];
+    fetchAccountsMock.mockRejectedValueOnce({ status: 403 });
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    expect(await screen.findByRole("button", { name: /Review package|Tinjau paket/ })).toBeInTheDocument();
+    expect(fetchAccountsMock).not.toHaveBeenCalled();
+    expect(fetchJournalsMock).not.toHaveBeenCalled();
+  });
+
+  it("lets a tax checker review another maker's version without loading the chart or selecting pending rates", async () => {
+    currentPermissions = ["workspace.view", "finance.period.approve"];
+    const proposal = { ...taxPayload.items[0]!, taxCodeId: "pending", name: "New tax version",
+      status: "PENDING_APPROVAL", proposedByUserId: "different-maker", effectiveTo: "2027-01-31",
+      evidenceDocumentType: "Faktur" };
+    const ownProposal = { ...proposal, taxCodeId: "own", name: "Own version", proposedByUserId: mockUser.userId };
+    const predecessor = { ...taxPayload.items[0]!, supersededOn: "2027-01-01" };
+    fetchTaxCodesMock.mockResolvedValue({ ...taxPayload, items: [predecessor, proposal, ownProposal] });
+    decideTaxCodeMock.mockResolvedValue({ ...proposal, status: "ACTIVE" });
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: /Periode Fiskal & Pajak/ }));
+    expect(await screen.findAllByText(/2027-01-31 · Faktur/)).toHaveLength(2);
+    expect(screen.getByText(/Diganti mulai 2027-01-01/)).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /New tax version/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Tinjau versi/ }));
+    fireEvent.change(screen.getByRole("textbox", { name: /Alasan keputusan/ }), { target: { value: "Checked documents" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Setujui$/ }));
+    await waitFor(() => expect(decideTaxCodeMock).toHaveBeenCalledWith(
+      mockParams.tenantId, mockParams.entityId, "pending", { approve: true, note: "Checked documents" }));
+    expect(fetchAccountsMock).not.toHaveBeenCalled();
+  });
+
+  it("lets a period checker lock a tax period proposed by another maker", async () => {
+    currentPermissions = ["workspace.view", "finance.period.approve"];
+    const period = { taxPeriodId: "tax-nov", code: "TAX-NOV", status: "OPEN", requestedStatus: "LOCKED",
+      requestedBy: "different-maker", startDate: "2026-11-01", endDate: "2026-11-30", version: 3 };
+    taxPeriodMocks.list.mockResolvedValue({ items: [period] });
+    taxPeriodMocks.decide.mockResolvedValue({ ...period, status: "LOCKED", requestedStatus: null, decisionNote: "Reviewed" });
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: /Periode Fiskal & Pajak/ }));
+    expect(screen.queryByRole("button", { name: "Usulkan periode" })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Tinjau periode" }));
+    const approve = screen.getByRole("button", { name: "Setujui tindakan periode" });
+    expect(approve).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Alasan tindakan"), { target: { value: "Reviewed" } });
+    fireEvent.click(approve);
+    await waitFor(() => expect(taxPeriodMocks.decide).toHaveBeenCalledWith("tax-nov", { approve: true, version: 3, note: "Reviewed" }));
+    expect(await screen.findByText("Reviewed")).toBeInTheDocument();
+    expect(screen.getByText("TAX-NOV").closest("li")).toHaveTextContent("TAX-NOV · Terkunci");
+  });
+
+  it("runs an evidence report and exports the applied filters without rounding displayed amounts", async () => {
+    currentPermissions = ["workspace.view", "finance.read"];
+    listTaxRegisterMock.mockResolvedValue({ items: [{ rowId: "r", register: "PPN_INPUT", sourceType: "SUPPLIER_BILL",
+      sourceNumber: "TEST-AP", taxDate: "2026-11-19", evidenceStatus: "REQUIRED_MISSING", evidenceDocumentType: "Faktur test",
+      taxCode: "SAMPLE", treatment: "STANDARD", currency: "IDR", baseAmount: "90071992547409.1234", taxAmount: "0.0001" }],
+      page: 1, pageSize: 50, totalCount: 51 });
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: /Periode Fiskal & Pajak/ }));
+    const report = within(await screen.findByRole("region", { name: "Register pajak" }));
+    fireEvent.change(report.getByLabelText("Register"), { target: { value: "EVIDENCE" } });
+    fireEvent.change(report.getByLabelText("Dari tanggal pajak"), { target: { value: "2026-11-01" } });
+    fireEvent.change(report.getByLabelText("Sampai tanggal pajak"), { target: { value: "2026-11-30" } });
+    fireEvent.change(report.getByLabelText("Status bukti"), { target: { value: "REQUIRED_MISSING" } });
+    fireEvent.click(report.getByRole("button", { name: "Jalankan laporan" }));
+    expect(await report.findByText("Wajib, belum ada")).toBeInTheDocument();
+    expect(report.getByText(/90071992547409\.1234/)).toBeInTheDocument();
+    expect(report.getByRole("link", { name: "Ekspor semua CSV" }).getAttribute("href")).toContain("evidenceStatus=REQUIRED_MISSING");
+    fireEvent.click(report.getByRole("button", { name: "Berikutnya" }));
+    expect(listTaxRegisterMock).toHaveBeenLastCalledWith(TENANT_ID, ENTITY_ID, "EVIDENCE",
+      { from: "2026-11-01", to: "2026-11-30", evidenceStatus: "REQUIRED_MISSING" }, 2, expect.any(AbortSignal));
+  });
+
+  it("does not link posted journal detail for an approver without journal-read permission", async () => {
+    currentPermissions = ["workspace.view", "finance.journal.approve"];
+    getJournalRequestMock.mockResolvedValue({
+      ...journalRequestDetailPayload,
+      status: "APPROVED", postedJournalId: "posted", postedJournalNumber: "GL-RESTRICTED",
+    });
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("button", { name: journalRequestDetailPayload.reference }));
+    await waitFor(() => expect(getJournalRequestMock).toHaveBeenCalled());
+    expect(await screen.findAllByText(/Disetujui|Approved/)).not.toHaveLength(0);
+    expect(screen.queryByRole("button", { name: /GL-RESTRICTED/ })).not.toBeInTheDocument();
+  });
+
+  it("resets the journal draft when switching from commercial to an adjustment book", async () => {
+    currentPermissions = ["workspace.view", "finance.read", "finance.journal.post"];
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    await screen.findByText("Permintaan jurnal");
+    const amount = () => document.querySelector("#draft-debit-0")!;
+    fireEvent.change(amount(), { target: { value: "314159" } });
+    await openFiscalBook();
+    await screen.findByRole("heading", { name: /FISCAL/ });
+    expect(amount()).not.toHaveValue(314159);
+  });
+
+  it("returns to the last valid page when approving the last pending request on a book page", async () => {
+    currentPermissions = ["workspace.view", "finance.journal.approve"];
+    const decidable = { ...journalRequestDetailPayload, requestedByUserId: "another-actor", canDecide: true };
+    getJournalRequestMock.mockResolvedValue(decidable);
+    let approved = false;
+    decideJournalRequestMock.mockImplementation(async () => {
+      approved = true;
+      return { ...decidable, status: "APPROVED", canDecide: false };
+    });
+    listJournalRequestsMock.mockImplementation(async (_tenant, _entity, { page, bookId }) => ({
+      ...journalRequestsPayload,
+      page,
+      totalCount: bookId ? (approved ? 40 : 41) : 1,
+      items: approved && page === 2 ? [] : journalRequestsPayload.items,
+    }));
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    await openFiscalBook();
+    fireEvent.click(await screen.findByRole("button", { name: /^Selanjutnya$|^Next$/ }));
+    await screen.findByText("2 / 2");
+    fireEvent.click(await screen.findByRole("button", { name: decidable.reference }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Setujui$|^Approve$/ }));
+    await waitFor(() => expect(listJournalRequestsMock).toHaveBeenLastCalledWith(TENANT_ID, ENTITY_ID,
+      expect.objectContaining({ bookId: "fiscal", page: 1 })));
+  });
+
+  it("shows the exact four-decimal book amount instead of its rounded JSON number", async () => {
+    currentPermissions = ["workspace.view", "finance.journal.approve"];
+    const item = {
+      ...journalRequestsPayload.items[0],
+      totalDebit: "12345678901234.1234",
+    };
+    const line = { ...journalDetailPayload.lines[0], debitAmount: item.totalDebit };
+    listJournalRequestsMock.mockResolvedValue({ ...journalRequestsPayload, items: [item] });
+    getJournalRequestMock.mockResolvedValue({ ...journalRequestDetailPayload, lines: [line] });
+    render(<LocaleProvider><FinancePage /></LocaleProvider>);
+    await openFiscalBook();
+    fireEvent.click(await screen.findByRole("button", { name: journalRequestDetailPayload.reference }));
+    await waitFor(() => expect(screen.getAllByText(/12\.345\.678\.901\.234,1234|12,345,678,901,234\.1234/)).toHaveLength(2));
   });
 
   it("tracks live balanced/unbalanced variance cleanly and supports CoA & Tax tabs", async () => {

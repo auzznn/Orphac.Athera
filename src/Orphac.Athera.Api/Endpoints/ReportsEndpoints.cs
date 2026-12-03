@@ -38,6 +38,10 @@ public static partial class ReportsEndpoints
         MapBudgetEndpoints(app);
         MapCurrencyEndpoints(app);
         MapFxRevaluationEndpoints(app);
+        MapFixedAssetEndpoints(app);
+        MapRecognitionEndpoints(app);
+        MapIntercompanyEndpoints(app);
+        MapConsolidationEndpoints(app);
         var group = app.MapGroup("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/reports")
             .RequireAuthorization();
 
@@ -549,7 +553,8 @@ public static partial class ReportsEndpoints
                         i.CompletedByUserId is { } uid ? names.GetValueOrDefault(uid) : null, i.CompletedAtUtc)).ToList(),
                     checklist.DispatchedUninvoicedLines.Select(l => new DispatchedUninvoicedLineDto(
                         l.ShipmentLineId, l.ShipmentNumber, l.DispatchDate, l.CustomerName, l.ItemCode, l.ItemName,
-                        l.DispatchedQuantity, l.InvoicedQuantity, l.UninvoicedQuantity, l.UninvoicedCogsAmount)).ToList()));
+                        l.DispatchedQuantity, l.InvoicedQuantity, l.UninvoicedQuantity, l.UninvoicedCogsAmount)).ToList(),
+                    await StandardCostCloseReview.ListAsync(db, p, innerCt)));
             }, ct))
         .WithName("GetPeriodCloseChecklist")
         .Produces<CloseChecklistDto>(StatusCodes.Status200OK)
@@ -566,13 +571,34 @@ public static partial class ReportsEndpoints
             AtheraDbContext db,
             HttpContext httpContext,
             CancellationToken ct) =>
+            await ExecuteAsync(tenantId, entityId, ClosePermissions, userManager, scopeExecutor, httpContext, async (_, _, innerCt) =>
+            {
+                var exists = await db.FinancialPeriods.AsNoTracking().AnyAsync(p => p.TenantId == tenantId && p.LegalEntityId == entityId && p.PeriodId == periodId, innerCt);
+                Abort(exists, 404, "period_not_found", "The requested financial period does not exist in this entity.");
+                throw new ReportsProblemException(409, "recognition_required", "Prepare and approve the period recognition run in Finance.");
+            }, ct))
+        .WithName("AcknowledgeDispatchedUninvoiced")
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+        .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+
+        group.MapPost("/periods/{periodId:guid}/checklist/standard-cost-variance", async (
+            Guid tenantId,
+            Guid entityId,
+            Guid periodId,
+            AcknowledgeCloseTaskRequest request,
+            UserManager<ApplicationUser> userManager,
+            TenantScopeExecutor scopeExecutor,
+            AtheraDbContext db,
+            HttpContext httpContext,
+            CancellationToken ct) =>
             await ExecuteAsync(tenantId, entityId, ClosePermissions, userManager, scopeExecutor, httpContext, async (scope, actorUserId, innerCt) =>
             {
-                var res = await PeriodCloseChecklistService.AcknowledgeDispatchedUninvoicedAsync(db, tenantId, entityId, periodId, request.Note, actorUserId, scope.EvaluatedAtUtc, innerCt);
+                var res = await StandardCostCloseReview.AcknowledgeAsync(db, tenantId, entityId, periodId, request.Note, actorUserId, scope.EvaluatedAtUtc, innerCt);
                 Abort(res.Ok, res.Status, res.Code, res.Detail);
                 return Results.NoContent();
             }, ct))
-        .WithName("AcknowledgeDispatchedUninvoiced")
+        .RequireRecentAuth().WithName("AcknowledgeStandardCostVariance")
         .Produces(StatusCodes.Status204NoContent)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)

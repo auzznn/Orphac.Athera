@@ -1,0 +1,7 @@
+Fresh local database (retained for inspection): athera_e2e_20261202052229_98062
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+> playwright test --config=/workspace/scratch/athera-s33/playwright.config.ts --project=chromium s33-fixed-assets.spec.ts
+Running 1 test using 1 worker
+  ✓  1 [chromium] › e2e/s33-fixed-assets.spec.ts:42:1 › S33 posts an independently approved acquisition and monthly depreciation (15.0s)
+  1 passed (28.7s)

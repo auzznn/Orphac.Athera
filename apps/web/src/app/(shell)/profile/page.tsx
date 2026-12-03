@@ -2,6 +2,7 @@
 
 import { useSessionUser } from "@/components/AppShell";
 import { LocaleToggle } from "@/components/LocaleToggle";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { AccountSettingsTabs } from "@/components/profile/AccountSettingsTabs";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
@@ -49,6 +50,20 @@ export default function AccountProfilePage() {
             <p className="mt-1 text-xs leading-relaxed text-pebble">{t.profile.languageScope}</p>
           </div>
           <LocaleToggle confirmChange />
+        </div>
+      </section>
+      <section
+        aria-labelledby="profile-theme-heading"
+        className="rounded-md border border-hairline bg-surface p-4 sm:p-6"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 id="profile-theme-heading" className="text-sm font-semibold text-ink">
+              {t.profile.theme}
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-pebble">{t.profile.themeScope}</p>
+          </div>
+          <ThemeToggle />
         </div>
       </section>
       </AccountSettingsTabs>

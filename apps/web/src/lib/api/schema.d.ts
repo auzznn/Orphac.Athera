@@ -948,6 +948,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-codes/{taxCodeId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DecideTaxCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-codes/evaluate-preview": {
         parameters: {
             query?: never;
@@ -958,6 +974,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["EvaluateTaxPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/books": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListAccountingBooks"];
+        put?: never;
+        post: operations["CreateAccountingBook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/books/{bookId}/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListAccountingBookPeriods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/books/{bookId}/periods/{periodId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountingBookPeriodclose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/books/{bookId}/periods/{periodId}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountingBookPeriodreopen"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1796,6 +1876,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-accounts/{bankAccountId}/matching-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetBankMatchingRules"];
+        put?: never;
+        post: operations["ProposeBankMatchingRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-accounts/{bankAccountId}/matching-rules/{ruleSetId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DecideBankMatchingRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statement-lines/{lineId}/matching-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetBankMatchingRuleSuggestion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statement-lines/{lineId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetBankEntryProposals"];
+        put?: never;
+        post: operations["ProposeBankEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statement-lines/{lineId}/entries/{proposalId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DecideBankEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statements/{statementId}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReconcileBankStatement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statement-lines/{lineId}/eligible-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SearchEligibleBankPayments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-accounts/{bankAccountId}/csv-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetBankCsvProfile"];
+        put: operations["SetBankCsvProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/payments/overview": {
         parameters: {
             query?: never;
@@ -2164,6 +2372,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListTaxPeriods"];
+        put?: never;
+        post: operations["PrepareTaxPeriod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-periods/{taxPeriodId}/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RequestTaxPeriodStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-periods/{taxPeriodId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DecideTaxPeriod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-registers/{register}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListTaxRegister"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-registers/{register}/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExportTaxRegister"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/fulfillment/overview": {
         parameters: {
             query?: never;
@@ -2284,6 +2572,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["GetBillingOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/billing/invoices/{invoiceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCustomerInvoice"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2964,6 +3268,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/standard-costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListStandardCostVersions"];
+        put?: never;
+        post: operations["PrepareStandardCost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/standard-costs/{versionId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApproveStandardCost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/landed-costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListLandedCostVouchers"];
+        put?: never;
+        post: operations["PrepareLandedCost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/landed-costs/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListLandedCostChoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/landed-costs/{voucherId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetLandedCostVoucher"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/landed-costs/{voucherId}/correction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PrepareLandedCostCorrection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/inventory/landed-costs/{voucherId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApproveLandedCost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/inventory/adjustments": {
         parameters: {
             query?: never;
@@ -3364,6 +3780,438 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFixedAssets"];
+        put?: never;
+        post: operations["PrepareFixedAsset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFixedAssetSources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFixedAssetClasses"];
+        put?: never;
+        post: operations["CreateFixedAssetClass"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFixedAssetPolicies"];
+        put?: never;
+        post: operations["CreateFixedAssetPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets/{assetId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DecideFixedAsset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets/postings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFixedAssetPostings"];
+        put?: never;
+        post: operations["PrepareFixedAssetPosting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets/postings/{postingId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DecideFixedAssetPosting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets/{assetId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFixedAssetHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets/{assetId}/fiscal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFixedAssetFiscalSchedule"];
+        put?: never;
+        post: operations["RecordFixedAssetFiscalRow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListRecognitionRequests"];
+        put?: never;
+        post: operations["PrepareRecognitionRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListRecognitionSources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition/periods/{periodId}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetRecognitionPeriodPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition/{requestId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DecideRecognitionRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListIntercompanyRegister"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetIntercompanyCalendarMonth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/hierarchy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LinkIntercompanyHierarchy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LinkIntercompanyOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/journals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PrepareIntercompanyJournal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/journals/{requestId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApproveIntercompanyJournal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/journals/{requestId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WithdrawIntercompanyJournal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/journals/{originalId}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PrepareIntercompanyCorrection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetConsolidationSetup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListConsolidationRuns"];
+        put?: never;
+        post: operations["PrepareConsolidation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetConsolidationRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs/{runId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReviewConsolidationRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PreviewConsolidation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs/{runId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublishConsolidation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/overview": {
         parameters: {
             query?: never;
@@ -3534,6 +4382,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["AcknowledgeDispatchedUninvoiced"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/reports/periods/{periodId}/checklist/standard-cost-variance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AcknowledgeStandardCostVariance"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3740,6 +4604,48 @@ export interface components {
             stockStatus: string;
             notes: null | string;
             lines: components["schemas"]["AcceptReceiptLineRequest"][];
+        };
+        AccountingBookDto: {
+            /** Format: uuid */
+            bookId: string;
+            /** Format: uuid */
+            legalEntityId: string;
+            code: string;
+            name: string;
+            kind: string;
+            status: string;
+        };
+        AccountingBookListResponse: {
+            items: components["schemas"]["AccountingBookDto"][];
+        };
+        AccountingBookPeriodDto: {
+            /** Format: uuid */
+            periodId: string;
+            periodCode: string;
+            /** Format: int32 */
+            fiscalYear: number | string;
+            /** Format: int32 */
+            periodNumber: number | string;
+            status: string;
+            /** Format: uuid */
+            closedByUserId: null | string;
+            /** Format: date-time */
+            closedAtUtc: null | string;
+            closeNote: null | string;
+            /** Format: int64 */
+            version: number | string;
+        };
+        AccountingBookPeriodListResponse: {
+            items: components["schemas"]["AccountingBookPeriodDto"][];
+        };
+        AccountingBookPeriodTransitionDto: {
+            /** Format: uuid */
+            bookId: string;
+            /** Format: uuid */
+            periodId: string;
+            status: string;
+            /** Format: int64 */
+            version: number | string;
         };
         AccountingReportsOverviewResponse: {
             canClosePeriod: boolean;
@@ -3949,6 +4855,10 @@ export interface components {
             /** Format: date */
             postingDate: string;
         };
+        ApproveStandardCostRequest: {
+            /** Format: uuid */
+            departmentId: null | string;
+        };
         ArAgingCustomerRowDto: {
             /** Format: uuid */
             customerPartnerId: string;
@@ -4085,6 +4995,88 @@ export interface components {
             clearingGlAccountName: string;
             status: string;
         };
+        BankCsvProfile: {
+            delimiter: string;
+            dateFormat: string;
+            decimalSeparator: string;
+            dateColumn: string;
+            directionColumn: string;
+            amountColumn: string;
+            referenceColumn: string;
+            debitValue: string;
+            creditValue: string;
+            counterpartyColumn?: null | string;
+            descriptionColumn?: null | string;
+        };
+        BankCsvProfileDto: {
+            profile: null | components["schemas"]["BankCsvProfile"];
+        };
+        BankEntryProposalDto: {
+            /** Format: uuid */
+            proposalId: string;
+            /** Format: uuid */
+            ruleSetId: string;
+            action: string;
+            /** Format: uuid */
+            bankGlAccountId: string;
+            /** Format: uuid */
+            offsetAccountId: string;
+            /** Format: uuid */
+            departmentId: null | string;
+            /** Format: uuid */
+            branchId: null | string;
+            /** Format: uuid */
+            projectId: null | string;
+            /** Format: uuid */
+            requestedByUserId: string;
+            status: string;
+            /** Format: uuid */
+            decidedByUserId: null | string;
+            decisionReason: null | string;
+            /** Format: uuid */
+            journalId: null | string;
+        };
+        BankEntryReviewDto: {
+            amount: string;
+            currencyCode: string;
+            suggestedAction: null | string;
+            accounts: components["schemas"]["PaymentsGlAccountOptionDto"][];
+            proposals: components["schemas"]["BankEntryProposalDto"][];
+        };
+        BankMatchingRule: {
+            direction: string;
+            descriptionContains: string;
+            action: string;
+        };
+        BankMatchingRuleDecision: {
+            approve: boolean;
+            reason: string;
+        };
+        BankMatchingRuleProposal: {
+            rules: components["schemas"]["BankMatchingRule"][];
+        };
+        BankMatchingRuleRevision: {
+            /** Format: uuid */
+            ruleSetId: string;
+            /** Format: int32 */
+            revision: number | string;
+            status: string;
+            /** Format: uuid */
+            requestedByUserId: string;
+            /** Format: uuid */
+            decidedByUserId: null | string;
+            decisionReason: null | string;
+            rules: components["schemas"]["BankMatchingRule"][];
+        };
+        BankMatchingRuleState: {
+            active: null | components["schemas"]["BankMatchingRuleRevision"];
+            pending: null | components["schemas"]["BankMatchingRuleRevision"];
+        };
+        BankMatchingRuleSuggestion: {
+            /** Format: int32 */
+            revision: null | number | string;
+            action: null | string;
+        };
         BankPaymentMatchDto: {
             /** Format: uuid */
             bankPaymentMatchId: string;
@@ -4116,6 +5108,18 @@ export interface components {
             matchedByEmail: null | string;
             /** Format: date-time */
             matchedAtUtc: string;
+            /** @default false */
+            statementFrozen: boolean;
+        };
+        BankStatementCloseDto: {
+            /** Format: uuid */
+            glAccountId: string;
+            ledgerBalance: string;
+            /** Format: uuid */
+            reconciledByUserId: string;
+            /** Format: date-time */
+            reconciledAtUtc: string;
+            reason: string;
         };
         BankStatementDto: {
             /** Format: uuid */
@@ -4142,6 +5146,7 @@ export interface components {
             importedByEmail: null | string;
             /** Format: date-time */
             importedAtUtc: string;
+            reconciliation?: null | components["schemas"]["BankStatementCloseDto"];
         };
         BankStatementLineDto: {
             /** Format: uuid */
@@ -4406,6 +5411,9 @@ export interface components {
             /** Format: double */
             glMainOperatingBankNetBalance: number | string;
         };
+        CloseAccountingBookPeriodRequest: {
+            reason: string;
+        };
         CloseChecklistDto: {
             /** Format: uuid */
             periodId: string;
@@ -4419,6 +5427,7 @@ export interface components {
             canClose: boolean;
             items: components["schemas"]["CloseChecklistItemDto"][];
             dispatchedUninvoicedLines: components["schemas"]["DispatchedUninvoicedLineDto"][];
+            standardCostVarianceLines: components["schemas"]["StandardCostVarianceLine"][];
         };
         CloseChecklistItemDto: {
             code: string;
@@ -4468,6 +5477,190 @@ export interface components {
         ConfirmShipmentDeliveryRequest: {
             confirmedByName: string;
             evidenceReference: string;
+        };
+        ConsolidationAdjustment: {
+            reference: string;
+            evidence: string;
+            lines: components["schemas"]["ConsolidationAdjustmentLine"][];
+            pairIds?: null | string[];
+        };
+        ConsolidationAdjustmentLine: {
+            /** Format: uuid */
+            entityId: null | string;
+            /** Format: uuid */
+            accountId: null | string;
+            groupEquityCode: null | string;
+            /** Format: double */
+            debit: number | string;
+            /** Format: double */
+            credit: number | string;
+        };
+        ConsolidationAttribution: {
+            /** Format: uuid */
+            entityId: string;
+            /** Format: double */
+            effectiveOwnershipPercent: number | string;
+            /** Format: double */
+            netAssets: number | string;
+            /** Format: double */
+            profit: number | string;
+            /** Format: double */
+            nciNetAssets: number | string;
+            /** Format: double */
+            nciProfit: number | string;
+        };
+        ConsolidationInput: {
+            /** Format: uuid */
+            runId: string;
+            /** Format: date */
+            month: string;
+            rates: components["schemas"]["ConsolidationRateInput"][];
+            ownership: components["schemas"]["ConsolidationOwnershipInput"][];
+            acquisitionEntries: components["schemas"]["ConsolidationAdjustment"][];
+            /** Format: uuid */
+            replacesRunId?: null | string;
+        };
+        ConsolidationMember: {
+            /** Format: uuid */
+            entityId: string;
+            /** Format: uuid */
+            parentEntityId: null | string;
+            name: string;
+            currency: string;
+            /** Format: uuid */
+            periodId: string;
+            /** Format: int32 */
+            closeCycle: number | string;
+            sourcePeriods: components["schemas"]["ConsolidationSourcePeriod"][];
+        };
+        ConsolidationOwnershipInput: {
+            /** Format: uuid */
+            childEntityId: string;
+            /** Format: double */
+            ownershipPercent: number | string;
+            evidence: string;
+        };
+        ConsolidationPackage: {
+            run: components["schemas"]["ConsolidationRunSummary"];
+            input: components["schemas"]["ConsolidationInput"];
+            report: components["schemas"]["ConsolidationReport"];
+            stale: boolean;
+        };
+        ConsolidationRateInput: {
+            /** Format: uuid */
+            entityId: string;
+            kind: string;
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            rate: number | string;
+            evidence: string;
+        };
+        ConsolidationRegister: {
+            runs: components["schemas"]["ConsolidationRunSummary"][];
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+        };
+        ConsolidationReport: {
+            currency: string;
+            /** Format: date */
+            month: string;
+            members: components["schemas"]["ConsolidationMember"][];
+            trialBalance: components["schemas"]["ConsolidationRow"][];
+            statements: components["schemas"]["ConsolidationStatements"];
+            attribution: components["schemas"]["ConsolidationAttribution"][];
+            eliminationEntries: components["schemas"]["ConsolidationAdjustment"][];
+        };
+        ConsolidationRow: {
+            /** Format: uuid */
+            entityId: null | string;
+            /** Format: uuid */
+            accountId: null | string;
+            code: string;
+            name: string;
+            type: string;
+            /** Format: double */
+            functionalEnding: number | string;
+            /** Format: double */
+            translatedEnding: number | string;
+            /** Format: double */
+            adjustmentEnding: number | string;
+            /** Format: double */
+            ending: number | string;
+            /** Format: double */
+            translatedActivity: number | string;
+            /** Format: double */
+            adjustmentActivity: number | string;
+            /** Format: double */
+            activity: number | string;
+        };
+        ConsolidationRunSummary: {
+            /** Format: uuid */
+            runId: string;
+            /** Format: date */
+            month: string;
+            /** Format: uuid */
+            preparedByUserId: string;
+            /** Format: date-time */
+            preparedAtUtc: string;
+            /** Format: uuid */
+            publishedByUserId: null | string;
+            /** Format: date-time */
+            publishedAtUtc: null | string;
+            /** Format: uuid */
+            replacesRunId: null | string;
+        };
+        ConsolidationSourcePeriod: {
+            /** Format: uuid */
+            periodId: string;
+            /** Format: int32 */
+            closeCycle: number | string;
+        };
+        ConsolidationStatements: {
+            /** Format: double */
+            trialBalanceDebit: number | string;
+            /** Format: double */
+            trialBalanceCredit: number | string;
+            /** Format: double */
+            assets: number | string;
+            /** Format: double */
+            liabilities: number | string;
+            /** Format: double */
+            equity: number | string;
+            /** Format: double */
+            currentAndPriorEarnings: number | string;
+            /** Format: double */
+            translationReserve: number | string;
+            /** Format: double */
+            nciEquity: number | string;
+            /** Format: double */
+            parentEquity: number | string;
+            /** Format: double */
+            revenue: number | string;
+            /** Format: double */
+            expense: number | string;
+            /** Format: double */
+            profit: number | string;
+            /** Format: double */
+            nciProfit: number | string;
+            /** Format: double */
+            parentProfit: number | string;
+        };
+        ConsolidationWorkspace: {
+            currency: string;
+            members: components["schemas"]["ConsolidationWorkspaceMember"][];
+        };
+        ConsolidationWorkspaceMember: {
+            /** Format: uuid */
+            entityId: string;
+            /** Format: uuid */
+            parentEntityId: null | string;
+            name: string;
+            currency: string;
         };
         ControlReconciliationRow: {
             purposeCode: string;
@@ -4533,6 +5726,10 @@ export interface components {
             roundTripInputQuantity: number | string;
             /** Format: date-time */
             capturedAtUtc: string;
+        };
+        CreateAccountingBookRequest: {
+            code: string;
+            name: string;
         };
         CreateAdvanceRequest: {
             /** Format: uuid */
@@ -5000,6 +6197,7 @@ export interface components {
             /** Format: date */
             effectiveTo: null | string;
             statutoryReferenceNote: null | string;
+            evidenceDocumentType?: null | string;
         };
         CreateUomRequest: {
             uomCode: string;
@@ -5153,6 +6351,7 @@ export interface components {
             /** Format: date-time */
             postedAtUtc: null | string;
             lines: components["schemas"]["CustomerInvoiceLineDto"][];
+            taxEvidenceDocumentTypeSnapshot?: null | string;
         };
         CustomerInvoiceLineDto: {
             /** Format: uuid */
@@ -5293,6 +6492,16 @@ export interface components {
         DecideSupplierReturnRequest: {
             decision: string;
             reason: string;
+        };
+        DecideTaxCodeRequest: {
+            approve: boolean;
+            note: string;
+        };
+        DecideTaxPeriodRequest: {
+            approve: boolean;
+            /** Format: int32 */
+            version: number | string;
+            note: string;
         };
         DeliveryTolerancePolicyDto: {
             /** Format: uuid */
@@ -5537,6 +6746,22 @@ export interface components {
             /** Format: uuid */
             linePpnTaxCodeId: null | string;
         };
+        EligibleBankPaymentDto: {
+            /** Format: uuid */
+            supplierPaymentId: string;
+            paymentNumber: string;
+            supplierCode: string;
+            /** Format: date */
+            paymentDate: string;
+            releaseReference: null | string;
+            currencyCode: string;
+            /** Format: double */
+            remainingClearingAmount: number | string;
+        };
+        EligibleBankPaymentsResponse: {
+            items: components["schemas"]["EligibleBankPaymentDto"][];
+            hasMore: boolean;
+        };
         EligiblePoReceivingLineDto: {
             /** Format: uuid */
             poLineId: string;
@@ -5612,6 +6837,18 @@ export interface components {
         EmailCodeRequest: {
             code: string;
         };
+        EntityHierarchyLink: {
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            childEntityId?: string;
+            /** Format: uuid */
+            parentEntityId?: string;
+            /** Format: uuid */
+            createdByUserId?: string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+        };
         EntityMemberDto: {
             /** Format: uuid */
             userId: string;
@@ -5661,6 +6898,7 @@ export interface components {
             isBlocked: boolean;
             blockedReason: null | string;
             governanceDisclaimer: string;
+            evidenceDocumentType?: null | string;
         };
         ExchangeRateDto: {
             /** Format: uuid */
@@ -5740,6 +6978,212 @@ export interface components {
         };
         FiscalYearListResponse: {
             items: components["schemas"]["FiscalYearDto"][];
+        };
+        FixedAssetClass: {
+            /** Format: uuid */
+            classId: string;
+            /** Format: uuid */
+            tenantId: string;
+            /** Format: uuid */
+            legalEntityId: string;
+            code: string;
+            name: string;
+            /** Format: int32 */
+            defaultLifeMonths: number | string;
+            /** Format: uuid */
+            costAccountId: string;
+            /** Format: uuid */
+            accumulatedDepreciationAccountId: string;
+            /** Format: uuid */
+            depreciationExpenseAccountId: string;
+            /** Format: uuid */
+            accumulatedImpairmentAccountId: string;
+            /** Format: uuid */
+            impairmentExpenseAccountId: string;
+            /** Format: uuid */
+            disposalClearingAccountId: string;
+            /** Format: uuid */
+            disposalGainAccountId: string;
+            /** Format: uuid */
+            disposalLossAccountId: string;
+        };
+        FixedAssetClassInput: {
+            code: string;
+            name: string;
+            /** Format: int32 */
+            defaultLifeMonths: number | string;
+            /** Format: uuid */
+            costAccountId: string;
+            /** Format: uuid */
+            accumulatedDepreciationAccountId: string;
+            /** Format: uuid */
+            depreciationExpenseAccountId: string;
+            /** Format: uuid */
+            accumulatedImpairmentAccountId: string;
+            /** Format: uuid */
+            impairmentExpenseAccountId: string;
+            /** Format: uuid */
+            disposalClearingAccountId: string;
+            /** Format: uuid */
+            disposalGainAccountId: string;
+            /** Format: uuid */
+            disposalLossAccountId: string;
+        };
+        FixedAssetDecisionInput: {
+            approve: boolean;
+            reason: null | string;
+        };
+        FixedAssetFiscalDto: {
+            /** Format: uuid */
+            fiscalRowId: string;
+            /** Format: int32 */
+            fiscalYear: number | string;
+            groupCode: string;
+            /** Format: double */
+            annualRatePercent: number | string;
+            /** Format: double */
+            amount: number | string;
+            evidenceReference: string;
+            reviewStatus: string;
+        };
+        FixedAssetFiscalInput: {
+            /** Format: int32 */
+            fiscalYear: number | string;
+            groupCode: string;
+            /** Format: double */
+            annualRatePercent: number | string;
+            /** Format: double */
+            amount: number | string;
+            evidenceReference: string;
+        };
+        FixedAssetHistoryRow: {
+            /** Format: uuid */
+            postingId: string;
+            kind: string;
+            /** Format: date */
+            postingDate: string;
+            /** Format: uuid */
+            journalId: null | string;
+            /** Format: uuid */
+            reversesPostingId: null | string;
+            /** Format: double */
+            depreciationDelta: number | string;
+            /** Format: double */
+            impairmentDelta: number | string;
+            disposal: boolean;
+            reason: string;
+        };
+        FixedAssetPolicy: {
+            /** Format: uuid */
+            policyId: string;
+            /** Format: uuid */
+            tenantId: string;
+            /** Format: uuid */
+            legalEntityId: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: double */
+            minimumCost: number | string;
+            /** Format: int32 */
+            minimumLifeMonths: number | string;
+            reason: string;
+            /** Format: uuid */
+            createdByUserId: string;
+            /** Format: date-time */
+            createdAtUtc: string;
+        };
+        FixedAssetPolicyInput: {
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: double */
+            minimumCost: number | string;
+            /** Format: int32 */
+            minimumLifeMonths: number | string;
+            reason: string;
+        };
+        FixedAssetPostingDto: {
+            /** Format: uuid */
+            postingId: string;
+            kind: string;
+            /** Format: uuid */
+            assetId: null | string;
+            /** Format: uuid */
+            reversesPostingId: null | string;
+            /** Format: date */
+            postingDate: string;
+            /** Format: double */
+            inputAmount: number | string;
+            /** Format: double */
+            impactAmount: number | string;
+            /** Format: int32 */
+            assetCount: number | string;
+            status: string;
+            /** Format: uuid */
+            preparedByUserId: string;
+            /** Format: uuid */
+            decisionByUserId: null | string;
+            /** Format: uuid */
+            journalId: null | string;
+            reason: string;
+        };
+        FixedAssetRegisterDto: {
+            /** Format: uuid */
+            assetId: string;
+            /** Format: uuid */
+            classId: string;
+            code: string;
+            name: string;
+            currencyCode: string;
+            /** Format: date */
+            readyOn: string;
+            /** Format: date */
+            postingDate: string;
+            /** Format: int32 */
+            lifeMonths: number | string;
+            /** Format: double */
+            cost: number | string;
+            /** Format: double */
+            accumulatedDepreciation: number | string;
+            /** Format: double */
+            accumulatedImpairment: number | string;
+            /** Format: double */
+            carryingAmount: number | string;
+            /** Format: date */
+            depreciatedThrough: null | string;
+            disposed: boolean;
+            status: string;
+            /** Format: uuid */
+            sourceJournalId: string;
+            /** Format: uuid */
+            sourceLineId: string;
+            /** Format: uuid */
+            sourceBillId: null | string;
+            /** Format: uuid */
+            capitalizationJournalId: null | string;
+            /** Format: uuid */
+            reversalJournalId: null | string;
+            /** Format: uuid */
+            preparedByUserId: string;
+            /** Format: uuid */
+            decisionByUserId: null | string;
+            reason: string;
+        };
+        FixedAssetSource: {
+            /** Format: uuid */
+            lineId: string;
+            /** Format: uuid */
+            journalId: string;
+            journalNumber: string;
+            /** Format: date */
+            postingDate: string;
+            /** Format: uuid */
+            supplierBillId: null | string;
+            supplierBillNumber: null | string;
+            accountCode: string;
+            description: null | string;
+            /** Format: double */
+            functionalAmount: number | string;
+            currencyCode: string;
         };
         FulfillableSalesOrderDto: {
             /** Format: uuid */
@@ -6153,6 +7597,7 @@ export interface components {
             closingBalance: number | string;
             csvContent: null | string;
             lines: null | components["schemas"]["BankStatementLineImportRequest"][];
+            csvProfile?: null | components["schemas"]["BankCsvProfile"];
         };
         ImportInboundBankStatementRequest: {
             /** Format: uuid */
@@ -6165,6 +7610,7 @@ export interface components {
             /** Format: double */
             closingBalance: number | string;
             csvContent: string;
+            csvProfile?: null | components["schemas"]["BankCsvProfile"];
         };
         ImportInboundBankStatementResponse: {
             /** Format: uuid */
@@ -6228,6 +7674,171 @@ export interface components {
             disposition: components["schemas"]["InspectionDispositionDto"];
             movementNumber: string;
             wasIdempotentReplay: boolean;
+        };
+        IntercompanyCorrectionInput: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: date */
+            postingDate: string;
+            reason: string;
+        };
+        IntercompanyHierarchyInput: {
+            /** Format: uuid */
+            parentEntityId: string;
+        };
+        IntercompanyJournalInput: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: uuid */
+            receivableEntityId: string;
+            /** Format: uuid */
+            payableEntityId: string;
+            /** Format: uuid */
+            receivableOffsetAccountId: string;
+            /** Format: uuid */
+            payableOffsetAccountId: string;
+            /** Format: date */
+            postingDate: string;
+            transactionCurrency: string;
+            /** Format: double */
+            transactionAmount: number | string;
+            reason: string;
+            /** Format: uuid */
+            receivableDepartmentId: null | string;
+            /** Format: uuid */
+            payableDepartmentId: null | string;
+        };
+        IntercompanyJournalRequest: {
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            requestId?: string;
+            /** Format: uuid */
+            receivableEntityId?: string;
+            /** Format: uuid */
+            payableEntityId?: string;
+            /** Format: uuid */
+            receivableOffsetAccountId?: string;
+            /** Format: uuid */
+            payableOffsetAccountId?: string;
+            /** Format: uuid */
+            dueFromAccountId?: string;
+            /** Format: uuid */
+            dueToAccountId?: string;
+            /** Format: uuid */
+            reversesRequestId?: null | string;
+            /** Format: date */
+            postingDate?: string;
+            transactionCurrency?: string;
+            /** Format: double */
+            transactionAmount?: number | string;
+            receivableFunctionalCurrency?: string;
+            payableFunctionalCurrency?: string;
+            /** Format: double */
+            receivableRate?: number | string;
+            /** Format: double */
+            payableRate?: number | string;
+            /** Format: uuid */
+            receivableRateId?: null | string;
+            /** Format: uuid */
+            payableRateId?: null | string;
+            /** Format: uuid */
+            receivableDepartmentId?: null | string;
+            /** Format: uuid */
+            payableDepartmentId?: null | string;
+            reason?: string;
+            /** Format: uuid */
+            preparedByUserId?: string;
+            /** Format: date-time */
+            preparedAtUtc?: string;
+            /** Format: uuid */
+            receivableJournalId?: null | string;
+            /** Format: uuid */
+            payableJournalId?: null | string;
+            /** Format: uuid */
+            approvedByUserId?: null | string;
+            /** Format: date-time */
+            approvedAtUtc?: null | string;
+            /** Format: date-time */
+            withdrawnAtUtc?: null | string;
+        };
+        IntercompanyOrderInput: {
+            /** Format: uuid */
+            pairId: string;
+            /** Format: uuid */
+            buyerEntityId: string;
+            /** Format: uuid */
+            sellerEntityId: string;
+            /** Format: uuid */
+            purchaseOrderId: string;
+            /** Format: uuid */
+            purchaseRevisionId: string;
+            /** Format: uuid */
+            salesOrderId: string;
+            /** Format: uuid */
+            salesRevisionId: string;
+        };
+        IntercompanyOrderPair: {
+            /** Format: uuid */
+            tenantId?: string;
+            /** Format: uuid */
+            pairId?: string;
+            /** Format: uuid */
+            buyerEntityId?: string;
+            /** Format: uuid */
+            sellerEntityId?: string;
+            /** Format: uuid */
+            purchaseOrderId?: string;
+            /** Format: uuid */
+            purchaseRevisionId?: string;
+            /** Format: uuid */
+            salesOrderId?: string;
+            /** Format: uuid */
+            salesRevisionId?: string;
+            /** Format: uuid */
+            createdByUserId?: string;
+            /** Format: date-time */
+            createdAtUtc?: string;
+        };
+        IntercompanyOrderRegisterRow: {
+            /** Format: uuid */
+            pairId: string;
+            /** Format: uuid */
+            buyerEntityId: string;
+            /** Format: uuid */
+            sellerEntityId: string;
+            /** Format: uuid */
+            purchaseOrderId: string;
+            purchaseOrderNumber: null | string;
+            /** Format: uuid */
+            purchaseRevisionId: string;
+            /** Format: int32 */
+            purchaseRevisionNumber: null | number | string;
+            /** Format: uuid */
+            salesOrderId: string;
+            salesOrderNumber: null | string;
+            /** Format: uuid */
+            salesRevisionId: string;
+            /** Format: int32 */
+            salesRevisionNumber: null | number | string;
+            /** Format: uuid */
+            createdByUserId: string;
+            /** Format: date-time */
+            createdAtUtc: string;
+            /** Format: uuid */
+            tenantId: string;
+        };
+        IntercompanyRegister: {
+            hierarchy: components["schemas"]["EntityHierarchyLink"][];
+            journals: components["schemas"]["IntercompanyJournalRequest"][];
+            orders: components["schemas"]["IntercompanyOrderRegisterRow"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int32 */
+            journalCount: number | string;
+            correctedRequestIds: string[];
         };
         InventoryAdjustment: {
             /** Format: uuid */
@@ -6472,6 +8083,8 @@ export interface components {
             deactivatedAtUtc: null | string;
             /** Format: int64 */
             version: number | string;
+            costingMethod: string;
+            costingMethodLocked: boolean;
         };
         ItemEntityPolicyDto: {
             /** Format: uuid */
@@ -6668,6 +8281,8 @@ export interface components {
             lines: components["schemas"]["JournalLineDto"][];
             /** Format: int32 */
             auditNumber: null | number | string;
+            /** Format: uuid */
+            accountingBookId?: null | string;
         };
         JournalLineDto: {
             /** Format: uuid */
@@ -6762,6 +8377,8 @@ export interface components {
             postedByUserId: string;
             /** Format: date-time */
             postedAtUtc: string;
+            /** Format: uuid */
+            accountingBookId?: null | string;
         };
         JournalRequest: {
             /** Format: uuid */
@@ -6770,6 +8387,8 @@ export interface components {
             tenantId?: string;
             /** Format: uuid */
             legalEntityId?: string;
+            /** Format: uuid */
+            accountingBookId?: null | string;
             reference?: string;
             kind?: string;
             status?: string;
@@ -6846,6 +8465,8 @@ export interface components {
             canCancel: boolean;
             lines: components["schemas"]["JournalLineDto"][];
             useAdjustmentPeriod: boolean;
+            /** Format: uuid */
+            accountingBookId?: null | string;
         };
         JournalRequestListItemDto: {
             /** Format: uuid */
@@ -6877,8 +8498,86 @@ export interface components {
             postedJournalId: null | string;
             /** Format: uuid */
             autoReversalJournalId: null | string;
+            /** Format: uuid */
+            accountingBookId?: null | string;
         };
         JsonElement: unknown;
+        LandedCostBillChoice: {
+            /** Format: uuid */
+            billId: string;
+            billNumber: string;
+            supplierInvoiceNumber: string;
+            /** Format: date */
+            billDate: string;
+        };
+        LandedCostChoices: {
+            bills: components["schemas"]["LandedCostBillChoice"][];
+            receipts: components["schemas"]["LandedCostReceiptChoice"][];
+        };
+        LandedCostDetailDto: {
+            voucher: components["schemas"]["LandedCostVoucherDto"];
+            lines: components["schemas"]["LandedCostLineDto"][];
+            sourceBillNumber: string;
+            supplierInvoiceNumber: string;
+            /** Format: uuid */
+            sourceEvidenceDocumentId: null | string;
+        };
+        LandedCostLineDto: {
+            /** Format: uuid */
+            lineId: string;
+            /** Format: uuid */
+            receiptLineId: string;
+            receiptNumber: string;
+            itemCode: string;
+            /** Format: double */
+            verifiedWeight: null | number | string;
+            /** Format: double */
+            onHandAmount: null | number | string;
+            /** Format: double */
+            inTransitAmount: null | number | string;
+            /** Format: double */
+            expenseAmount: null | number | string;
+            /** Format: double */
+            standardVarianceAmount: null | number | string;
+        };
+        LandedCostReceiptChoice: {
+            /** Format: uuid */
+            receiptLineId: string;
+            receiptNumber: string;
+            itemCode: string;
+            /** Format: date */
+            receiptDate: string;
+            /** Format: double */
+            baseQuantity: number | string;
+            baseUom: string;
+        };
+        LandedCostReceiptInput: {
+            /** Format: uuid */
+            receiptLineId: string;
+            /** Format: double */
+            verifiedWeight: null | number | string;
+        };
+        LandedCostVoucherDto: {
+            /** Format: uuid */
+            voucherId: string;
+            /** Format: uuid */
+            sourceBillId: string;
+            /** Format: uuid */
+            correctsVoucherId: null | string;
+            /** Format: date */
+            postingDate: string;
+            basis: string;
+            evidence: string;
+            status: string;
+            /** Format: double */
+            amount: number | string;
+            /** Format: uuid */
+            preparedByUserId: string;
+            /** Format: uuid */
+            approvedByUserId: null | string;
+            /** Format: uuid */
+            journalId: null | string;
+        };
         LegalEntityDto: {
             /** Format: uuid */
             legalEntityId: string;
@@ -7502,9 +9201,14 @@ export interface components {
             bankStatements: components["schemas"]["BankStatementDto"][];
             statementLines: components["schemas"]["BankStatementLineDto"][];
             matches: components["schemas"]["BankPaymentMatchDto"][];
+            /** Format: double */
+            reconciledTotal: number | string;
             clearingProof: components["schemas"]["ClearingReconciliationProofDto"];
             /** Format: date-time */
             serverTimestampUtc: string;
+            hasMoreStatements: boolean;
+            hasMoreStatementLines: boolean;
+            hasMoreMatches: boolean;
         };
         PeriodCloseReviewDto: {
             /** Format: uuid */
@@ -7678,6 +9382,70 @@ export interface components {
             postingDate: string;
             idempotencyKey: string;
         };
+        PrepareFixedAssetInput: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: uuid */
+            sourceLineId: string;
+            /** Format: uuid */
+            classId: string;
+            code: string;
+            name: string;
+            /** Format: date */
+            readyOn: string;
+            /** Format: date */
+            postingDate: string;
+            /** Format: int32 */
+            lifeMonths: null | number | string;
+            /** Format: uuid */
+            departmentId: null | string;
+            reason: string;
+        };
+        PrepareFixedAssetPostingInput: {
+            /** Format: uuid */
+            requestId: string;
+            kind: string;
+            /** Format: uuid */
+            assetId: null | string;
+            /** Format: uuid */
+            reversesPostingId: null | string;
+            /** Format: date */
+            postingDate: string;
+            /** Format: double */
+            amount: number | string;
+            reason: string;
+        };
+        PrepareLandedCostCorrectionRequest: {
+            /** Format: date */
+            postingDate: string;
+            evidence: string;
+        };
+        PrepareLandedCostRequest: {
+            /** Format: uuid */
+            sourceBillId: string;
+            /** Format: date */
+            postingDate: string;
+            basis: string;
+            evidence: string;
+            receipts: components["schemas"]["LandedCostReceiptInput"][];
+        };
+        PrepareStandardCostRequest: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: double */
+            unitCost: number | string;
+            evidenceReference: string;
+        };
+        PrepareTaxPeriodRequest: {
+            code: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            note: string;
+        };
         PreviewJournalSuggestionDto: {
             side: string;
             accountCode: string;
@@ -7803,6 +9571,16 @@ export interface components {
             netIncome: number | string;
             revenueLines: components["schemas"]["StatementAccountLineDto"][];
             expenseLines: components["schemas"]["StatementAccountLineDto"][];
+        };
+        ProposeBankEntryRequest: {
+            /** Format: uuid */
+            offsetAccountId: string;
+            /** Format: uuid */
+            departmentId: null | string;
+            /** Format: uuid */
+            branchId: null | string;
+            /** Format: uuid */
+            projectId: null | string;
         };
         PurchaseOrderDetailDto: {
             /** Format: uuid */
@@ -8301,6 +10079,86 @@ export interface components {
             /** @default false */
             flagForInspection: boolean;
         };
+        RecognitionDecisionInput: {
+            approve: boolean;
+            reason: null | string;
+        };
+        RecognitionInput: {
+            /** Format: uuid */
+            requestId: string;
+            kind: string;
+            /** Format: uuid */
+            sourceLineId: null | string;
+            /** Format: uuid */
+            periodId: null | string;
+            /** Format: uuid */
+            reversesRequestId: null | string;
+            /** Format: date */
+            beginsOn: null | string;
+            /** Format: date */
+            endsOn: null | string;
+            /** Format: date */
+            postingDate: null | string;
+            evidence: string;
+        };
+        RecognitionPeriodPreview: {
+            /** Format: uuid */
+            periodId: string;
+            periodCode: string;
+            /** Format: date */
+            postingDate: string;
+            /** Format: int32 */
+            dispatchCount: number | string;
+            /** Format: int32 */
+            scheduleCount: number | string;
+            /** Format: double */
+            goodsAmount: number | string;
+            /** Format: double */
+            scheduleAmount: number | string;
+        };
+        RecognitionRegisterDto: {
+            /** Format: uuid */
+            requestId: string;
+            kind: string;
+            status: string;
+            /** Format: uuid */
+            periodId: string;
+            /** Format: date */
+            postingDate: string;
+            /** Format: uuid */
+            sourceJournalId: null | string;
+            /** Format: date */
+            beginsOn: null | string;
+            /** Format: date */
+            endsOn: null | string;
+            /** Format: double */
+            amount: number | string;
+            /** Format: double */
+            recognizedAmount: number | string;
+            /** Format: uuid */
+            reversesRequestId: null | string;
+            /** Format: uuid */
+            journalId: null | string;
+            /** Format: uuid */
+            reversalJournalId: null | string;
+            /** Format: uuid */
+            preparedByUserId: string;
+            evidence: string;
+        };
+        RecognitionSource: {
+            /** Format: uuid */
+            lineId: string;
+            /** Format: uuid */
+            journalId: string;
+            reference: string;
+            /** Format: date */
+            postingDate: string;
+            accountCode: string;
+            description: null | string;
+            kind: string;
+            /** Format: double */
+            amount: number | string;
+        };
         ReconcileBankStatementLineRequest: {
             /** Format: uuid */
             bankStatementLineId: string;
@@ -8311,6 +10169,9 @@ export interface components {
             /** Format: double */
             matchedAmount: null | number | string;
             idempotencyKey: string;
+        };
+        ReconcileBankStatementRequest: {
+            reason: string;
         };
         RecordDockCheckRequest: {
             idempotencyKey: string;
@@ -8520,6 +10381,10 @@ export interface components {
             closeNote: null | string;
             /** Format: date-time */
             closedAtUtc: null | string;
+        };
+        RequestTaxPeriodStatus: {
+            status: string;
+            note: string;
         };
         ReserveSalesOrderLineRequest: {
             /** Format: uuid */
@@ -8970,8 +10835,8 @@ export interface components {
             stockMovementId: string;
             stockMovementNumber: string;
             /** Format: uuid */
-            glJournalId: string;
-            glJournalNumber: string;
+            glJournalId: null | string;
+            glJournalNumber: null | string;
             currencyCode: string;
             /** Format: double */
             totalDispatchedBaseQuantity: number | string;
@@ -9128,6 +10993,47 @@ export interface components {
             currentOrderedBaseQty: number | string;
             /** Format: double */
             orderedBaseQtyDelta: number | string;
+        };
+        StandardCostListRowDto: {
+            version: components["schemas"]["StandardCostVersionDto"];
+            itemCode: string;
+            itemName: string;
+            baseUomCode: string;
+        };
+        StandardCostVarianceLine: {
+            /** Format: uuid */
+            journalId: string;
+            /** Format: uuid */
+            lineId: string;
+            journalNumber: string;
+            /** Format: date */
+            postingDate: string;
+            itemCode: string;
+            description: null | string;
+            /** Format: double */
+            debit: number | string;
+            /** Format: double */
+            credit: number | string;
+        };
+        StandardCostVersionDto: {
+            /** Format: uuid */
+            standardCostVersionId: string;
+            /** Format: uuid */
+            itemId: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: double */
+            standardUnitCost: number | string;
+            evidenceReference: string;
+            status: string;
+            /** Format: uuid */
+            preparedByUserId: string;
+            /** Format: uuid */
+            approvedByUserId: null | string;
+            /** Format: uuid */
+            revaluationJournalId: null | string;
+            /** Format: uuid */
+            varianceDepartmentId: null | string;
         };
         StatementAccountLineDto: {
             /** Format: uuid */
@@ -9417,6 +11323,8 @@ export interface components {
             autoReverseOn: null | string;
             /** @default false */
             useAdjustmentPeriod: boolean;
+            /** Format: uuid */
+            accountingBookId?: null | string;
         };
         SubmitJournalReversalRequest: {
             /** Format: date */
@@ -10099,6 +12007,16 @@ export interface components {
             updatedAtUtc: string;
             /** Format: int64 */
             version: number | string;
+            evidenceDocumentType?: null | string;
+            /** Format: uuid */
+            proposedByUserId?: null | string;
+            /** Format: uuid */
+            decidedByUserId?: null | string;
+            /** Format: date-time */
+            decidedAtUtc?: null | string;
+            decisionNote?: null | string;
+            /** Format: date */
+            supersededOn?: null | string;
         };
         TaxCodeListResponse: {
             items: components["schemas"]["TaxCodeDto"][];
@@ -10130,6 +12048,69 @@ export interface components {
             counterpartyNpwpSnapshot: null | string;
             /** Format: date */
             transactionDate: string;
+            evidenceDocumentType?: null | string;
+            /** Format: uuid */
+            taxCodeId?: null | string;
+        };
+        TaxPeriodDto: {
+            /** Format: uuid */
+            taxPeriodId: string;
+            code: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            status: string;
+            requestedStatus: null | string;
+            /** Format: uuid */
+            requestedBy: string;
+            requestNote: string;
+            /** Format: uuid */
+            decidedBy: null | string;
+            decisionNote: null | string;
+            /** Format: int32 */
+            version: number | string;
+        };
+        TaxPeriodListResponse: {
+            items: components["schemas"]["TaxPeriodDto"][];
+        };
+        TaxRegisterItemDto: {
+            /** Format: uuid */
+            rowId: string;
+            register: string;
+            /** Format: date */
+            taxDate: string;
+            sourceType: string;
+            /** Format: uuid */
+            sourceId: string;
+            sourceNumber: string;
+            /** Format: uuid */
+            sourceLineId: null | string;
+            /** Format: uuid */
+            originalSourceId: null | string;
+            /** Format: uuid */
+            journalId: null | string;
+            /** Format: uuid */
+            taxVersionId: null | string;
+            taxCode: string;
+            treatment: string;
+            currency: string;
+            baseAmount: string;
+            taxAmount: string;
+            evidenceStatus: string;
+            evidenceDocumentType: null | string;
+            evidenceReference: null | string;
+            sourceUrl: null | string;
+            journalUrl: null | string;
+        };
+        TaxRegisterPage: {
+            items: components["schemas"]["TaxRegisterItemDto"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+            /** Format: int32 */
+            totalCount: number | string;
         };
         TemplateLineInput: {
             /** Format: uuid */
@@ -10145,6 +12126,13 @@ export interface components {
             branchId?: null | string;
             /** Format: uuid */
             projectId?: null | string;
+        };
+        TenantCalendarMonth: {
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            periodCode?: null | string;
         };
         TenantEntitiesResponse: {
             tenant: components["schemas"]["TenantSummaryDto"];
@@ -10291,6 +12279,7 @@ export interface components {
             /** Format: int64 */
             expectedVersion: number | string;
             lotTrackingPolicy?: null | string;
+            costingMethod?: null | string;
         };
         UpdatePartnerRequest: {
             legalName: string;
@@ -14119,6 +16108,79 @@ export interface operations {
             };
         };
     };
+    DecideTaxCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                taxCodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideTaxCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxCodeDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     EvaluateTaxPreview: {
         parameters: {
             query?: never;
@@ -14182,10 +16244,143 @@ export interface operations {
             };
         };
     };
+    ListAccountingBooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingBookListResponse"];
+                };
+            };
+        };
+    };
+    CreateAccountingBook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAccountingBookRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingBookDto"];
+                };
+            };
+        };
+    };
+    ListAccountingBookPeriods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                bookId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingBookPeriodListResponse"];
+                };
+            };
+        };
+    };
+    AccountingBookPeriodclose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                bookId: string;
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseAccountingBookPeriodRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingBookPeriodTransitionDto"];
+                };
+            };
+        };
+    };
+    AccountingBookPeriodreopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                bookId: string;
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseAccountingBookPeriodRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingBookPeriodTransitionDto"];
+                };
+            };
+        };
+    };
     ListJournals: {
         parameters: {
             query?: {
                 periodId?: string;
+                bookId?: string;
                 entryKind?: string;
                 q?: string;
                 page?: number | string;
@@ -14293,6 +16488,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: string;
+                bookId?: string;
                 page?: number | string;
                 pageSize?: number | string;
             };
@@ -17981,9 +20177,461 @@ export interface operations {
             };
         };
     };
-    GetPaymentsOverview: {
+    GetBankMatchingRules: {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                bankAccountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankMatchingRuleState"];
+                };
+            };
+        };
+    };
+    ProposeBankMatchingRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                bankAccountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankMatchingRuleProposal"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankMatchingRuleRevision"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DecideBankMatchingRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                bankAccountId: string;
+                ruleSetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankMatchingRuleDecision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankMatchingRuleRevision"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetBankMatchingRuleSuggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankMatchingRuleSuggestion"];
+                };
+            };
+        };
+    };
+    GetBankEntryProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankEntryReviewDto"];
+                };
+            };
+        };
+    };
+    ProposeBankEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposeBankEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankEntryProposalDto"];
+                };
+            };
+        };
+    };
+    DecideBankEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                lineId: string;
+                proposalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankMatchingRuleDecision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankEntryProposalDto"];
+                };
+            };
+        };
+    };
+    ReconcileBankStatement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                statementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconcileBankStatementRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankStatementCloseDto"];
+                };
+            };
+        };
+    };
+    SearchEligibleBankPayments: {
+        parameters: {
+            query?: {
+                amount?: number | string;
+                paymentDate?: string;
+                reference?: string;
+                page?: number | string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EligibleBankPaymentsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetBankCsvProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                bankAccountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankCsvProfileDto"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SetBankCsvProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                bankAccountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankCsvProfileDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankCsvProfileDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetPaymentsOverview: {
+        parameters: {
+            query?: {
+                statementPage?: number | string;
+                linePage?: number | string;
+                matchPage?: number | string;
+            };
             header?: never;
             path: {
                 tenantId: string;
@@ -18000,6 +20648,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentsOverviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Unauthorized */
@@ -19564,6 +22221,224 @@ export interface operations {
             };
         };
     };
+    ListTaxPeriods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxPeriodListResponse"];
+                };
+            };
+        };
+    };
+    PrepareTaxPeriod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareTaxPeriodRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxPeriodDto"];
+                };
+            };
+        };
+    };
+    RequestTaxPeriodStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                taxPeriodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestTaxPeriodStatus"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxPeriodDto"];
+                };
+            };
+        };
+    };
+    DecideTaxPeriod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                taxPeriodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideTaxPeriodRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxPeriodDto"];
+                };
+            };
+        };
+    };
+    ListTaxRegister: {
+        parameters: {
+            query?: {
+                PeriodId?: string;
+                From?: string;
+                To?: string;
+                EvidenceStatus?: string;
+                page?: number | string;
+                pageSize?: number | string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                register: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxRegisterPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ExportTaxRegister: {
+        parameters: {
+            query?: {
+                PeriodId?: string;
+                From?: string;
+                To?: string;
+                EvidenceStatus?: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                register: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     GetFulfillmentOverview: {
         parameters: {
             query?: never;
@@ -20113,6 +22988,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCustomerInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerInvoiceDto"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -21600,6 +24517,245 @@ export interface operations {
             };
         };
     };
+    ListStandardCostVersions: {
+        parameters: {
+            query?: {
+                itemId?: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandardCostListRowDto"][];
+                };
+            };
+        };
+    };
+    PrepareStandardCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareStandardCostRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandardCostVersionDto"];
+                };
+            };
+        };
+    };
+    ApproveStandardCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveStandardCostRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandardCostVersionDto"];
+                };
+            };
+        };
+    };
+    ListLandedCostVouchers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandedCostVoucherDto"][];
+                };
+            };
+        };
+    };
+    PrepareLandedCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareLandedCostRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandedCostDetailDto"];
+                };
+            };
+        };
+    };
+    ListLandedCostChoices: {
+        parameters: {
+            query?: {
+                billSearch?: string;
+                receiptSearch?: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandedCostChoices"];
+                };
+            };
+        };
+    };
+    GetLandedCostVoucher: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                voucherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandedCostDetailDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PrepareLandedCostCorrection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                voucherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareLandedCostCorrectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandedCostDetailDto"];
+                };
+            };
+        };
+    };
+    ApproveLandedCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                voucherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandedCostDetailDto"];
+                };
+            };
+        };
+    };
     ListInventoryAdjustments: {
         parameters: {
             query?: never;
@@ -22482,6 +25638,875 @@ export interface operations {
             };
         };
     };
+    ListFixedAssets: {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetRegisterDto"][];
+                };
+            };
+        };
+    };
+    PrepareFixedAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareFixedAssetInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetRegisterDto"];
+                };
+            };
+        };
+    };
+    ListFixedAssetSources: {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetSource"][];
+                };
+            };
+        };
+    };
+    ListFixedAssetClasses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetClass"][];
+                };
+            };
+        };
+    };
+    CreateFixedAssetClass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixedAssetClassInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetClass"];
+                };
+            };
+        };
+    };
+    ListFixedAssetPolicies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetPolicy"][];
+                };
+            };
+        };
+    };
+    CreateFixedAssetPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixedAssetPolicyInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetPolicy"];
+                };
+            };
+        };
+    };
+    DecideFixedAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixedAssetDecisionInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetRegisterDto"];
+                };
+            };
+        };
+    };
+    ListFixedAssetPostings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetPostingDto"][];
+                };
+            };
+        };
+    };
+    PrepareFixedAssetPosting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareFixedAssetPostingInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetPostingDto"];
+                };
+            };
+        };
+    };
+    DecideFixedAssetPosting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                postingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixedAssetDecisionInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetPostingDto"];
+                };
+            };
+        };
+    };
+    ListFixedAssetHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetHistoryRow"][];
+                };
+            };
+        };
+    };
+    ListFixedAssetFiscalSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetFiscalDto"][];
+                };
+            };
+        };
+    };
+    RecordFixedAssetFiscalRow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixedAssetFiscalInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetFiscalDto"];
+                };
+            };
+        };
+    };
+    ListRecognitionRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionRegisterDto"][];
+                };
+            };
+        };
+    };
+    PrepareRecognitionRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecognitionInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionRegisterDto"];
+                };
+            };
+        };
+    };
+    ListRecognitionSources: {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionSource"][];
+                };
+            };
+        };
+    };
+    GetRecognitionPeriodPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionPeriodPreview"];
+                };
+            };
+        };
+    };
+    DecideRecognitionRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecognitionDecisionInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionRegisterDto"];
+                };
+            };
+        };
+    };
+    ListIntercompanyRegister: {
+        parameters: {
+            query?: {
+                page?: number | string;
+                pageSize?: number | string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntercompanyRegister"];
+                };
+            };
+        };
+    };
+    GetIntercompanyCalendarMonth: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantCalendarMonth"];
+                };
+            };
+        };
+    };
+    LinkIntercompanyHierarchy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntercompanyHierarchyInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityHierarchyLink"];
+                };
+            };
+        };
+    };
+    LinkIntercompanyOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntercompanyOrderInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntercompanyOrderPair"];
+                };
+            };
+        };
+    };
+    PrepareIntercompanyJournal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntercompanyJournalInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntercompanyJournalRequest"];
+                };
+            };
+        };
+    };
+    ApproveIntercompanyJournal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntercompanyJournalRequest"];
+                };
+            };
+        };
+    };
+    WithdrawIntercompanyJournal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntercompanyJournalRequest"];
+                };
+            };
+        };
+    };
+    PrepareIntercompanyCorrection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                originalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntercompanyCorrectionInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntercompanyJournalRequest"];
+                };
+            };
+        };
+    };
+    GetConsolidationSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolidationWorkspace"];
+                };
+            };
+        };
+    };
+    ListConsolidationRuns: {
+        parameters: {
+            query: {
+                month: string;
+                page?: number | string;
+            };
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolidationRegister"];
+                };
+            };
+        };
+    };
+    PrepareConsolidation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsolidationInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolidationPackage"];
+                };
+            };
+        };
+    };
+    GetConsolidationRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolidationPackage"];
+                };
+            };
+        };
+    };
+    ReviewConsolidationRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolidationPackage"];
+                };
+            };
+        };
+    };
+    PreviewConsolidation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsolidationInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolidationReport"];
+                };
+            };
+        };
+    };
+    PublishConsolidation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolidationPackage"];
+                };
+            };
+        };
+    };
     GetAccountingReportsOverview: {
         parameters: {
             query?: {
@@ -22957,6 +26982,52 @@ export interface operations {
         };
     };
     AcknowledgeDispatchedUninvoiced: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                periodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcknowledgeCloseTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AcknowledgeStandardCostVariance: {
         parameters: {
             query?: never;
             header?: never;

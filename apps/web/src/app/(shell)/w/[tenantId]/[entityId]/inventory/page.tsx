@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { LandedCostPanel } from "@/components/inventory/LandedCostPanel";
 import { InventoryOperationsPanel } from "@/components/InventoryOperationsPanel";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -151,7 +152,7 @@ function InventoryErrorCard({
   );
 }
 
-export function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: string }) {
+function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: string }) {
   const router = useRouter();
   const routerRef = useRef(router);
   const detailReqSeqRef = useRef(0);
@@ -410,6 +411,8 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
     ),
   );
   const canManageInventory = Boolean(workspace?.effectivePermissions.includes("inventory.manage"));
+  const canPrepareLandedCosts = Boolean(workspace?.effectivePermissions.includes("finance.config.manage"));
+  const canApproveLandedCosts = Boolean(workspace?.effectivePermissions.includes("finance.journal.approve"));
   const canInspectQuality = Boolean(workspace?.effectivePermissions.includes("quality.inspect"));
   const pendingInspectionCount = (overview?.inspections ?? []).filter((i) => i.status !== "COMPLETED").length;
 
@@ -1488,6 +1491,10 @@ export function InventorySheet({ tenantId, entityId }: { tenantId: string; entit
           )}
         </section>
       ) : null}
+      {workspace && (canPrepareLandedCosts || canApproveLandedCosts || workspace.effectivePermissions.includes("finance.read")) && (
+        <LandedCostPanel tenantId={tenantId} entityId={entityId} currency={workspace.entity.functionalCurrencyCode}
+          canPrepare={canPrepareLandedCosts} canApprove={canApproveLandedCosts} />
+      )}
       {tenantId && entityId ? <InventoryOperationsPanel tenantId={tenantId} entityId={entityId} /> : null}
     </div>
   );

@@ -172,9 +172,10 @@ const CHECKLIST_READY: api.CloseChecklistDto = {
   items: [
     { code: "PRIOR_PERIODS_CLOSED", required: true, status: "DONE", detail: "", completedByDisplayName: null, completedAtUtc: null },
     { code: "AR_LOCKED", required: false, status: "OPTIONAL", detail: "", completedByDisplayName: null, completedAtUtc: null },
-    { code: "DISPATCHED_UNINVOICED_REVIEWED", required: true, status: "NOT_APPLICABLE", detail: "", completedByDisplayName: null, completedAtUtc: null },
+    { code: "RECOGNITION_POSTED", required: true, status: "NOT_APPLICABLE", detail: "", completedByDisplayName: null, completedAtUtc: null },
   ],
   dispatchedUninvoicedLines: [],
+  standardCostVarianceLines: [],
 };
 
 const CHECKLIST_BLOCKED: api.CloseChecklistDto = {
@@ -182,7 +183,7 @@ const CHECKLIST_BLOCKED: api.CloseChecklistDto = {
   canClose: false,
   items: [
     { code: "PRIOR_PERIODS_CLOSED", required: true, status: "BLOCKED", detail: "2026-10", completedByDisplayName: null, completedAtUtc: null },
-    { code: "DISPATCHED_UNINVOICED_REVIEWED", required: true, status: "PENDING", detail: "", completedByDisplayName: null, completedAtUtc: null },
+    { code: "RECOGNITION_POSTED", required: true, status: "PENDING", detail: "", completedByDisplayName: null, completedAtUtc: null },
   ],
   dispatchedUninvoicedLines: [
     {
@@ -354,10 +355,9 @@ describe("S16 AccountingReportsPage", () => {
     expect(screen.getByText("Laba / (Rugi) tahun lalu belum ditutup")).toBeInTheDocument();
   });
 
-  it("S21 shows the ordered close checklist, blocks close and records the dispatched-uninvoiced review", async () => {
+  it("S34 shows the ordered close checklist and directs finance to pending recognition", async () => {
     vi.spyOn(api, "fetchAccountingReportsOverview").mockResolvedValue(BASE_OVERVIEW);
     vi.spyOn(api, "fetchCloseChecklist").mockResolvedValue(CHECKLIST_BLOCKED);
-    const ackSpy = vi.spyOn(api, "acknowledgeDispatchedUninvoiced").mockResolvedValue(undefined);
     const closeSpy = vi.spyOn(api, "closeReportPeriod");
 
     render(
@@ -373,13 +373,8 @@ describe("S16 AccountingReportsPage", () => {
     expect(screen.getByText("Selesaikan item wajib di atas sebelum menutup periode.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Konfirmasi Tutup Periode|Confirm Close Period/i })).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Tandai sudah ditinjau" }));
-    expect(await screen.findByText("Tuliskan catatan tinjauan.")).toBeInTheDocument();
-    expect(ackSpy).not.toHaveBeenCalled();
-    fireEvent.change(document.getElementById("dispatched-ack-note")!, { target: { value: "Faktur menyusul 2 Des" } });
-    fireEvent.click(screen.getByRole("button", { name: "Tandai sudah ditinjau" }));
-    await waitFor(() =>
-      expect(ackSpy).toHaveBeenCalledWith("11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222", "per-1", "Faktur menyusul 2 Des"),
+    expect(screen.getByRole("link", { name: /Buka Pengakuan|Open Recognition/i })).toHaveAttribute(
+      "href", "/w/11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222/finance?tab=recognition",
     );
     expect(closeSpy).not.toHaveBeenCalled();
   });

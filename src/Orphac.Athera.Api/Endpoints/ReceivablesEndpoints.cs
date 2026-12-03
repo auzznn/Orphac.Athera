@@ -117,6 +117,7 @@ public static class ReceivablesEndpoints
                             where jl.TenantId == tenantId
                                 && jl.LegalEntityId == entityId
                                 && jl.AccountId == arMapping.AccountId
+                                && je.AccountingBookId == null
                             select new { jl.DebitAmount, jl.CreditAmount })
                             .ToListAsync(innerCt);
 
@@ -281,7 +282,8 @@ public static class ReceivablesEndpoints
                                 request.CsvContent,
                                 null,
                                 actorUserId,
-                                DateTimeOffset.UtcNow),
+                                DateTimeOffset.UtcNow,
+                                request.CsvProfile),
                             innerCt);
 
                         if (!res.Succeeded || res.Statement is null)

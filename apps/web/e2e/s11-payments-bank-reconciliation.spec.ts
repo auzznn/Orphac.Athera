@@ -109,14 +109,23 @@ test.describe("S11 Supplier Settlement, Outbound Clearing & Bank Reconciliation"
     await expect(page.locator("#pay-matches-table")).toContainText("BMK-");
 
     // Import fresh CSV statement row via UI
+    await page.locator("#pay-tab-accounts").click();
+    const mapping = page.locator("#pay-panel-accounts").getByRole("button", { name: /Edit CSV mapping|Edit pemetaan CSV/ }).first();
+    await mapping.click();
+    await page.getByLabel(/Delimiter|Pemisah kolom/).selectOption(";");
+    await page.getByLabel(/Description column|Kolom deskripsi/).fill("Memo");
+    await page.getByRole("button", { name: /Save mapping|Simpan pemetaan/ }).click();
+    await expect(page.getByText(/CSV mapping saved|Pemetaan CSV disimpan/)).toBeVisible();
+    await page.locator("#pay-tab-reconciliation").click();
     await page.locator("#pay-import-toggle").click();
     await page.locator("#pay-import-ref").fill(`BCA-E2E-${stamp}`);
-    await page.locator("#pay-import-open").fill("500000000");
-    await page.locator("#pay-import-close").fill("498890000");
+    await page.locator("#pay-import-date").fill("2026-11-16");
+    await page.locator("#pay-import-open").fill("497780000");
+    await page.locator("#pay-import-close").fill("496670000");
     await page
       .locator("#pay-import-csv")
       .fill(
-        `ValueDate,Direction,Amount,BankReference,Counterparty,Description\n2026-11-16,DEBIT,1110000,TRF-E2E-${stamp},PT Sumber Makmur,E2E transfer`,
+        `ValueDate;Direction;Amount;BankReference;Memo\n2026-11-16;DEBIT;1110000;TRF-E2E-${stamp};E2E transfer`,
       );
     await page.locator("#pay-import-submit").click();
     await expect(page.locator("#pay-statement-lines-table")).toContainText(`TRF-E2E-${stamp}`);
@@ -125,6 +134,10 @@ test.describe("S11 Supplier Settlement, Outbound Clearing & Bank Reconciliation"
 
     // 4. Verify Bank Accounts & Live 1120 Clearing Proof (Discrepancy == Rp 0)
     await page.locator("#pay-tab-accounts").click();
+    await mapping.click();
+    await page.getByRole("button", { name: /Use default format|Gunakan format standar/ }).click();
+    await expect(page.getByText(/Default CSV format restored|Format CSV standar dipulihkan/)).toBeVisible();
+    await page.getByRole("button", { name: /^(Close|Tutup)$/ }).click();
     await expect(page.locator("#pay-tab-accounts")).toHaveAttribute("aria-selected", "true");
     await expect(
       page.locator("#pay-panel-accounts").getByText(/Kliring 1120 Cocok|1120 Clearing Reconciled/),
@@ -140,6 +153,7 @@ test.describe("S11 Supplier Settlement, Outbound Clearing & Bank Reconciliation"
     await page.locator("#pay-tab-accounts").click();
     await expect(page.locator("#pay-tab-accounts")).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("#pay-panel-accounts").getByText("BCA-SBY-001").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /Edit CSV mapping|Edit pemetaan CSV/ })).toHaveCount(0);
     await assertNoLayoutClipping(page);
     await captureTopScreenshot(page, "05-payments-readonly-sby-desktop.png");
 

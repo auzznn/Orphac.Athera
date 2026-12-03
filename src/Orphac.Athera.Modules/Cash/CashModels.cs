@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Orphac.Athera.Modules.GeneralLedger;
 using Orphac.Athera.Modules.Platform;
 
@@ -116,6 +117,7 @@ public sealed class BankAccount
     public string CurrencyCode { get; private set; } = "IDR";
     public Guid GlAccountId { get; private set; }
     public Guid ClearingGlAccountId { get; private set; }
+    public string? CsvProfileJson { get; private set; }
     public string Status { get; private set; } = MasterStatuses.Active;
     public Guid CreatedByUserId { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }
@@ -124,6 +126,16 @@ public sealed class BankAccount
 
     private BankAccount()
     {
+    }
+
+    public BankCsvProfile? GetCsvProfile() => CsvProfileJson is null ? null : JsonSerializer.Deserialize<BankCsvProfile>(CsvProfileJson);
+
+    public void SetCsvProfile(BankCsvProfile? profile, DateTimeOffset nowUtc)
+    {
+        profile?.Validate();
+        CsvProfileJson = profile is null ? null : JsonSerializer.Serialize(profile);
+        UpdatedAtUtc = nowUtc;
+        Version++;
     }
 
     public static BankAccount Create(

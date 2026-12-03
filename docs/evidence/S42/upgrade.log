@@ -1,0 +1,8 @@
+Command: dotnet test tests/Orphac.Athera.IntegrationTests --filter 'FullyQualifiedName~S42_UPGRADE' --logger 'console;verbosity=detailed'
+
+20261119015232_M17_DocumentsAndEvidenceTrails -> 20261202135331_M52_BankStatementFreeze: 6 journals / 12 lines intact; 6 exact trial-balance rows; 171 forced-RLS tables; athera_app non-owner, NOSUPERUSER, NOBYPASSRLS; tenant-local visibility resets.
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 15.5236 Seconds

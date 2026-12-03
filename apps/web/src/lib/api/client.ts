@@ -77,6 +77,9 @@ export type CreateFinancialPeriodRequest = components["schemas"]["CreateFinancia
 export type CloseFinancialPeriodRequest = components["schemas"]["CloseFinancialPeriodRequest"];
 export type FiscalYearDto = components["schemas"]["FiscalYearDto"];
 export type FiscalYearListResponse = components["schemas"]["FiscalYearListResponse"];
+export type AccountingBookDto = components["schemas"]["AccountingBookDto"];
+export type AccountingBookPeriodDto = components["schemas"]["AccountingBookPeriodDto"];
+export type CreateAccountingBookRequest = components["schemas"]["CreateAccountingBookRequest"];
 export type AccountMappingDto = components["schemas"]["AccountMappingDto"];
 export type AccountMappingListResponse = components["schemas"]["AccountMappingListResponse"];
 export type UpsertAccountMappingRequest = components["schemas"]["UpsertAccountMappingRequest"];
@@ -233,6 +236,9 @@ export type ImportBankStatementRequest = components["schemas"]["ImportBankStatem
 export type ReconcileBankStatementLineRequest = components["schemas"]["ReconcileBankStatementLineRequest"];
 export type ReverseBankMatchRequest = components["schemas"]["ReverseBankMatchRequest"];
 export type BankAccountDto = components["schemas"]["BankAccountDto"];
+export type BankCsvProfile = components["schemas"]["BankCsvProfile"];
+export type BankMatchingRule = components["schemas"]["BankMatchingRule"];
+export type BankMatchingRuleState = components["schemas"]["BankMatchingRuleState"];
 export type PaymentAllocationDto = components["schemas"]["PaymentAllocationDto"];
 export type PaymentInstructionDto = components["schemas"]["PaymentInstructionDto"];
 export type SupplierPaymentSummaryDto = components["schemas"]["SupplierPaymentSummaryDto"];
@@ -1364,6 +1370,83 @@ export async function createTaxCode(
   return data;
 }
 
+export async function decideTaxCode(
+  tenantId: string,
+  entityId: string,
+  taxCodeId: string,
+  payload: components["schemas"]["DecideTaxCodeRequest"],
+): Promise<TaxCodeDto> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST(
+    "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-codes/{taxCodeId}/decision",
+    {
+      params: { path: { tenantId, entityId, taxCodeId } },
+      headers: { "X-CSRF-Token": csrf },
+      body: payload,
+      cache: "no-store",
+    },
+  );
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export type TaxPeriodDto = components["schemas"]["TaxPeriodDto"];
+
+export function taxPeriodApi(tenantId: string, entityId: string) {
+  const scope = { tenantId, entityId };
+  const collection = "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-periods";
+  async function writeOptions() {
+    return { headers: { "X-CSRF-Token": await ensureCsrfToken() }, cache: "no-store" as const };
+  }
+  function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
+    if (!result.data) {
+      handleCsrfFailure(result.response.status);
+      throw extractProblemError(result.error, result.response.status);
+    }
+    return result.data;
+  }
+  return {
+    async list(signal: AbortSignal) {
+      return unwrap(await rawClient.GET(collection, { params: { path: scope }, cache: "no-store", signal }));
+    },
+    async prepare(body: components["schemas"]["PrepareTaxPeriodRequest"]) {
+      return unwrap(await rawClient.POST(collection, { params: { path: scope }, body, ...await writeOptions() }));
+    },
+    async request(taxPeriodId: string, body: components["schemas"]["RequestTaxPeriodStatus"]) {
+      return unwrap(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-periods/{taxPeriodId}/request",
+        { params: { path: { ...scope, taxPeriodId } }, body, ...await writeOptions() }));
+    },
+    async decide(taxPeriodId: string, body: components["schemas"]["DecideTaxPeriodRequest"]) {
+      return unwrap(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-periods/{taxPeriodId}/decision",
+        { params: { path: { ...scope, taxPeriodId } }, body, ...await writeOptions() }));
+    },
+  };
+}
+
+export type TaxRegisterPage = components["schemas"]["TaxRegisterPage"];
+export type TaxRegisterFilter = { periodId?: string; from?: string; to?: string; evidenceStatus?: string };
+
+export async function listTaxRegister(tenantId: string, entityId: string, register: string, filters: TaxRegisterFilter,
+  page: number, signal: AbortSignal): Promise<TaxRegisterPage> {
+  const result = await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-registers/{register}", {
+    params: { path: { tenantId, entityId, register }, query: {
+      PeriodId: filters.periodId, From: filters.from, To: filters.to, EvidenceStatus: filters.evidenceStatus, page,
+    } }, signal, cache: "no-store",
+  });
+  if (!result.data) throw extractProblemError(result.error, result.response.status);
+  return result.data;
+}
+
+export function taxRegisterCsvUrl(tenantId: string, entityId: string, register: string, filters: TaxRegisterFilter): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);
+  return `/api/workspaces/${encodeURIComponent(tenantId)}/entities/${encodeURIComponent(entityId)}/finance/tax-registers/${encodeURIComponent(register)}/export.csv?${query}`;
+}
+
 export async function evaluateTaxPreview(
   tenantId: string,
   entityId: string,
@@ -1391,6 +1474,7 @@ export async function fetchJournals(
   tenantId: string,
   entityId: string,
   filters?: {
+    bookId?: string;
     periodId?: string;
     entryKind?: string;
     q?: string;
@@ -1404,6 +1488,7 @@ export async function fetchJournals(
       params: {
         path: { tenantId, entityId },
         query: {
+          bookId: filters?.bookId,
           periodId: filters?.periodId || undefined,
           entryKind: filters?.entryKind || undefined,
           q: filters?.q || undefined,
@@ -1485,6 +1570,7 @@ export async function listJournalRequests(
   tenantId: string,
   entityId: string,
   filters?: {
+    bookId?: string;
     status?: string;
     page?: number;
     pageSize?: number;
@@ -1496,6 +1582,7 @@ export async function listJournalRequests(
       params: {
         path: { tenantId, entityId },
         query: {
+          bookId: filters?.bookId,
           status: filters?.status || undefined,
           page: filters?.page ?? 1,
           pageSize: filters?.pageSize ?? 25,
@@ -2640,17 +2727,30 @@ export async function receiveLinkedReplacement(
 export async function fetchPaymentsOverview(
   tenantId: string,
   entityId: string,
+  pages?: { statementPage: number; linePage: number; matchPage: number },
 ): Promise<PaymentsOverviewResponse> {
   const { data, error, response } = await rawClient.GET(
     "/api/workspaces/{tenantId}/entities/{entityId}/payments/overview",
     {
-      params: { path: { tenantId, entityId } },
+      params: { path: { tenantId, entityId }, query: pages },
       cache: "no-store",
     },
   );
   if (error || !data) {
     throw extractProblemError(error, (response as Response).status);
   }
+  return data;
+}
+
+export type EligibleBankPaymentDto = components["schemas"]["EligibleBankPaymentDto"];
+export type EligibleBankPaymentSearch = { amount?: string; paymentDate?: string; reference?: string; page?: number };
+
+export async function fetchEligibleBankPayments(tenantId: string, entityId: string, lineId: string, query: EligibleBankPaymentSearch) {
+  const { data, error, response } = await rawClient.GET(
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statement-lines/{lineId}/eligible-payments",
+    { params: { path: { tenantId, entityId, lineId }, query }, cache: "no-store" },
+  );
+  if (error || !data) throw extractProblemError(error, response.status);
   return data;
 }
 
@@ -2670,6 +2770,110 @@ export async function fetchSupplierPaymentDetail(
     throw extractProblemError(error, (response as Response).status);
   }
   return data;
+}
+
+const bankCsvProfilePath = "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-accounts/{bankAccountId}/csv-profile";
+
+export async function fetchBankCsvProfile(tenantId: string, entityId: string, bankAccountId: string) {
+  const { data, error, response } = await rawClient.GET(bankCsvProfilePath, {
+    params: { path: { tenantId, entityId, bankAccountId } }, cache: "no-store",
+  });
+  if (!data || error) throw extractProblemError(error, response.status);
+  return data.profile ?? null;
+}
+
+export async function saveBankCsvProfile(tenantId: string, entityId: string, bankAccountId: string, profile: BankCsvProfile | null) {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.PUT(bankCsvProfilePath, {
+    params: { path: { tenantId, entityId, bankAccountId } },
+    headers: { "X-CSRF-Token": csrf },
+    body: { profile },
+  });
+  if (!data || error) {
+    handleCsrfFailure(response.status);
+    throw extractProblemError(error, response.status);
+  }
+  return data.profile ?? null;
+}
+
+const bankRulesPath = "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-accounts/{bankAccountId}/matching-rules";
+
+export type BankEntryReview = components["schemas"]["BankEntryReviewDto"];
+export type BankEntryProposal = components["schemas"]["BankEntryProposalDto"];
+const bankEntriesPath = "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statement-lines/{lineId}/entries";
+
+export function bankEntriesApi(tenantId: string, entityId: string, lineId: string) {
+  const path = { tenantId, entityId, lineId };
+  return {
+    async load() {
+      const { data, error, response } = await rawClient.GET(bankEntriesPath, { params: { path }, cache: "no-store" });
+      if (!data || error) throw extractProblemError(error, response.status);
+      return data;
+    },
+    async propose(body: components["schemas"]["ProposeBankEntryRequest"]) {
+      const { data, error, response } = await rawClient.POST(bankEntriesPath, {
+        params: { path }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body,
+      });
+      if (!data || error) {
+        handleCsrfFailure(response.status);
+        throw extractProblemError(error, response.status);
+      }
+      return data;
+    },
+    async decide(proposalId: string, approve: boolean, reason: string) {
+      const { data, error, response } = await rawClient.POST(`${bankEntriesPath}/{proposalId}/decision`, {
+        params: { path: { ...path, proposalId } }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body: { approve, reason },
+      });
+      if (!data || error) {
+        handleCsrfFailure(response.status);
+        throw extractProblemError(error, response.status);
+      }
+      return data;
+    },
+  };
+}
+
+export async function reconcileBankStatement(tenantId: string, entityId: string, statementId: string, reason: string) {
+  const { data, error, response } = await rawClient.POST(
+    "/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statements/{statementId}/reconcile",
+    { params: { path: { tenantId, entityId, statementId } }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body: { reason } },
+  );
+  if (!data || error) {
+    handleCsrfFailure(response.status);
+    throw extractProblemError(error, response.status);
+  }
+  return data;
+}
+
+export function bankMatchingRulesApi(tenantId: string, entityId: string, bankAccountId: string) {
+  const path = { tenantId, entityId, bankAccountId };
+  return {
+    async load() {
+      const { data, error, response } = await rawClient.GET(bankRulesPath, { params: { path }, cache: "no-store" });
+      if (!data || error) throw extractProblemError(error, response.status);
+      return data;
+    },
+    async propose(rules: BankMatchingRule[]) {
+      const { data, error, response } = await rawClient.POST(bankRulesPath, {
+        params: { path }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body: { rules },
+      });
+      if (!data || error) {
+        handleCsrfFailure(response.status);
+        throw extractProblemError(error, response.status);
+      }
+      return data;
+    },
+    async decide(ruleSetId: string, approve: boolean, reason: string) {
+      const { data, error, response } = await rawClient.POST(`${bankRulesPath}/{ruleSetId}/decision`, {
+        params: { path: { ...path, ruleSetId } }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body: { approve, reason },
+      });
+      if (!data || error) {
+        handleCsrfFailure(response.status);
+        throw extractProblemError(error, response.status);
+      }
+      return data;
+    },
+  };
 }
 
 export async function upsertBankAccount(
@@ -3795,25 +3999,6 @@ export async function fetchCloseChecklist(tenantId: string, entityId: string, pe
   return data;
 }
 
-export async function acknowledgeDispatchedUninvoiced(tenantId: string, entityId: string, periodId: string, note: string): Promise<void> {
-  const csrf = await ensureCsrfToken();
-  const { data, error, response } = await rawClient.POST(
-    "/api/workspaces/{tenantId}/entities/{entityId}/reports/periods/{periodId}/checklist/dispatched-uninvoiced",
-    {
-      params: { path: { tenantId, entityId, periodId } },
-      headers: { "X-CSRF-Token": csrf },
-      body: { note },
-      cache: "no-store",
-    },
-  );
-  if (error) {
-    const status = (response as Response).status;
-    handleCsrfFailure(status);
-    throw extractProblemError(error, status);
-  }
-  
-}
-
 export async function listReopenRequests(tenantId: string, entityId: string, status?: string): Promise<ReopenRequestListResponse> {
   const { data, error, response } = await rawClient.GET(
     "/api/workspaces/{tenantId}/entities/{entityId}/reports/reopen-requests",
@@ -4228,5 +4413,214 @@ export function apArCompletenessApi(tenantId: string, entityId: string) {
     listWriteOffs: () => result(rawClient.GET(`${ar}/write-offs`, { params: { path }, cache: "no-store" })),
     approveWriteOff: async (writeOffId: string) =>
       result(rawClient.POST(`${ar}/write-offs/{writeOffId}/approve`, { params: { path: { ...path, writeOffId } }, headers: await headers() })),
+  };
+}
+
+export type StandardCostListRowDto = components["schemas"]["StandardCostListRowDto"];
+export type LandedCostVoucherDto = components["schemas"]["LandedCostVoucherDto"];
+export type LandedCostDetailDto = components["schemas"]["LandedCostDetailDto"];
+export type LandedCostChoicesDto = components["schemas"]["LandedCostChoices"];
+
+export function inventoryCostingApi(tenantId: string, entityId: string) {
+  const base = "/api/workspaces/{tenantId}/entities/{entityId}/inventory" as const;
+  const path = { tenantId, entityId };
+  const headers = async () => ({ "X-CSRF-Token": await ensureCsrfToken() });
+  return {
+    async standardCosts(itemId?: string) {
+      return checked(await rawClient.GET(`${base}/standard-costs`, { params: { path, query: { itemId } }, cache: "no-store" }));
+    },
+    async prepareStandardCost(body: components["schemas"]["PrepareStandardCostRequest"]) {
+      return checked(await rawClient.POST(`${base}/standard-costs`, { params: { path }, body, headers: await headers() }));
+    },
+    async approveStandardCost(versionId: string, departmentId: string | null) {
+      return checked(await rawClient.POST(`${base}/standard-costs/{versionId}/approve`, {
+        params: { path: { ...path, versionId } }, body: { departmentId }, headers: await headers(),
+      }));
+    },
+    async landedCosts() {
+      return checked(await rawClient.GET(`${base}/landed-costs`, { params: { path }, cache: "no-store" }));
+    },
+    async landedCostChoices(query: { billSearch?: string; receiptSearch?: string }) {
+      return checked(await rawClient.GET(`${base}/landed-costs/choices`, { params: { path, query }, cache: "no-store" }));
+    },
+    async landedCost(voucherId: string) {
+      return checked(await rawClient.GET(`${base}/landed-costs/{voucherId}`, { params: { path: { ...path, voucherId } }, cache: "no-store" }));
+    },
+    async prepareLandedCost(body: components["schemas"]["PrepareLandedCostRequest"]) {
+      return checked(await rawClient.POST(`${base}/landed-costs`, { params: { path }, body, headers: await headers() }));
+    },
+    async prepareLandedCostCorrection(voucherId: string, body: components["schemas"]["PrepareLandedCostCorrectionRequest"]) {
+      return checked(await rawClient.POST(`${base}/landed-costs/{voucherId}/correction`, {
+        params: { path: { ...path, voucherId } }, body, headers: await headers(),
+      }));
+    },
+    async approveLandedCost(voucherId: string) {
+      return checked(await rawClient.POST(`${base}/landed-costs/{voucherId}/approve`, {
+        params: { path: { ...path, voucherId } }, headers: await headers(),
+      }));
+    },
+  };
+}
+
+export async function acknowledgeStandardCostVariance(tenantId: string, entityId: string, periodId: string, note: string) {
+  const { error, response } = await rawClient.POST(
+    "/api/workspaces/{tenantId}/entities/{entityId}/reports/periods/{periodId}/checklist/standard-cost-variance",
+    { params: { path: { tenantId, entityId, periodId } }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body: { note } },
+  );
+  if (!response.ok) {
+    handleCsrfFailure(response.status);
+    throw extractProblemError(error, response.status);
+  }
+}
+
+export type FixedAssetRegisterDto = components["schemas"]["FixedAssetRegisterDto"];
+export type FixedAssetPostingDto = components["schemas"]["FixedAssetPostingDto"];
+export type FixedAssetClassDto = components["schemas"]["FixedAssetClass"];
+export type FixedAssetPolicyDto = components["schemas"]["FixedAssetPolicy"];
+export type FixedAssetSourceDto = components["schemas"]["FixedAssetSource"];
+export type FixedAssetHistoryDto = components["schemas"]["FixedAssetHistoryRow"];
+export type FixedAssetFiscalDto = components["schemas"]["FixedAssetFiscalDto"];
+
+export function fixedAssetsApi(tenantId: string, entityId: string) {
+  const base = "/api/workspaces/{tenantId}/entities/{entityId}/finance/fixed-assets" as const;
+  const path = { tenantId, entityId };
+  const headers = async () => ({ "X-CSRF-Token": await ensureCsrfToken() });
+  return {
+    list: async (search?: string) => checked(await rawClient.GET(base, { params: { path, query: { search } }, cache: "no-store" })),
+    sources: async (search?: string) => checked(await rawClient.GET(`${base}/sources`, { params: { path, query: { search } }, cache: "no-store" })),
+    classes: async () => checked(await rawClient.GET(`${base}/classes`, { params: { path }, cache: "no-store" })),
+    policies: async () => checked(await rawClient.GET(`${base}/policies`, { params: { path }, cache: "no-store" })),
+    postings: async () => checked(await rawClient.GET(`${base}/postings`, { params: { path }, cache: "no-store" })),
+    history: async (assetId: string) => checked(await rawClient.GET(`${base}/{assetId}/history`, {
+      params: { path: { ...path, assetId } }, cache: "no-store",
+    })),
+    fiscal: async (assetId: string) => checked(await rawClient.GET(`${base}/{assetId}/fiscal`, {
+      params: { path: { ...path, assetId } }, cache: "no-store",
+    })),
+    createClass: async (body: components["schemas"]["FixedAssetClassInput"]) =>
+      checked(await rawClient.POST(`${base}/classes`, { params: { path }, headers: await headers(), body })),
+    createPolicy: async (body: components["schemas"]["FixedAssetPolicyInput"]) =>
+      checked(await rawClient.POST(`${base}/policies`, { params: { path }, headers: await headers(), body })),
+    prepare: async (body: components["schemas"]["PrepareFixedAssetInput"]) =>
+      checked(await rawClient.POST(base, { params: { path }, headers: await headers(), body })),
+    preparePosting: async (body: components["schemas"]["PrepareFixedAssetPostingInput"]) =>
+      checked(await rawClient.POST(`${base}/postings`, { params: { path }, headers: await headers(), body })),
+    decide: async (assetId: string, body: components["schemas"]["FixedAssetDecisionInput"]) =>
+      checked(await rawClient.POST(`${base}/{assetId}/decision`, { params: { path: { ...path, assetId } }, headers: await headers(), body })),
+    decidePosting: async (postingId: string, body: components["schemas"]["FixedAssetDecisionInput"]) =>
+      checked(await rawClient.POST(`${base}/postings/{postingId}/decision`, { params: { path: { ...path, postingId } }, headers: await headers(), body })),
+    createFiscalRow: async (assetId: string, body: components["schemas"]["FixedAssetFiscalInput"]) =>
+      checked(await rawClient.POST(`${base}/{assetId}/fiscal`, { params: { path: { ...path, assetId } }, headers: await headers(), body })),
+  };
+}
+
+export type RecognitionRegisterDto = components["schemas"]["RecognitionRegisterDto"];
+export type RecognitionSourceDto = components["schemas"]["RecognitionSource"];
+export type RecognitionPeriodPreviewDto = components["schemas"]["RecognitionPeriodPreview"];
+export type RecognitionInputDto = components["schemas"]["RecognitionInput"];
+
+export type IntercompanyJournalDto = components["schemas"]["IntercompanyJournalRequest"];
+export type IntercompanyJournalInputDto = components["schemas"]["IntercompanyJournalInput"];
+export type IntercompanyOrderInputDto = components["schemas"]["IntercompanyOrderInput"];
+export type IntercompanyRegisterDto = components["schemas"]["IntercompanyRegister"];
+
+export type ConsolidationInputDto = components["schemas"]["ConsolidationInput"];
+export type ConsolidationPackageDto = components["schemas"]["ConsolidationPackage"];
+export type ConsolidationReportDto = components["schemas"]["ConsolidationReport"];
+export type ConsolidationWorkspaceDto = components["schemas"]["ConsolidationWorkspace"];
+export type ConsolidationRegisterDto = components["schemas"]["ConsolidationRegister"];
+
+export function accountingBookApi(tenantId: string, entityId: string) {
+  const path = { tenantId, entityId };
+  function read<T>(result: { data?: T; error?: unknown; response: Response }): T {
+    if (result.error || !result.data) {
+      handleCsrfFailure(result.response.status);
+      throw extractProblemError(result.error, result.response.status);
+    }
+    return result.data;
+  }
+  return {
+    async list() {
+      return read(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/books",
+        { params: { path }, cache: "no-store" }));
+    },
+    async periods(bookId: string) {
+      return read(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/books/{bookId}/periods",
+        { params: { path: { ...path, bookId } }, cache: "no-store" }));
+    },
+    async create(body: CreateAccountingBookRequest) {
+      return read(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/books",
+        { params: { path }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body }));
+    },
+    async transition(bookId: string, periodId: string, action: "close" | "reopen", reason: string) {
+      const route = action === "close"
+        ? "/api/workspaces/{tenantId}/entities/{entityId}/finance/books/{bookId}/periods/{periodId}/close"
+        : "/api/workspaces/{tenantId}/entities/{entityId}/finance/books/{bookId}/periods/{periodId}/reopen";
+      return read(await rawClient.POST(route,
+        { params: { path: { ...path, bookId, periodId } }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body: { reason } }));
+    },
+  };
+}
+
+export function consolidationApi(tenantId: string, entityId: string) {
+  const path = { tenantId, entityId };
+  const auth = async () => ({ "X-CSRF-Token": await ensureCsrfToken() });
+  return {
+    setup: async () => checked(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/setup",
+      { params: { path }, cache: "no-store" })),
+    list: async (month: string, page: number) => checked(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs",
+      { params: { path, query: { month, page } }, cache: "no-store" })),
+    read: async (runId: string) => checked(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs/{runId}",
+      { params: { path: { ...path, runId } }, cache: "no-store" })),
+    review: async (runId: string) => checked(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs/{runId}/review",
+      { params: { path: { ...path, runId } }, cache: "no-store" })),
+    preview: async (body: ConsolidationInputDto) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/preview",
+      { params: { path }, headers: await auth(), body })),
+    prepare: async (body: ConsolidationInputDto) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs",
+      { params: { path }, headers: await auth(), body })),
+    publish: async (runId: string) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/consolidation/runs/{runId}/publish",
+      { params: { path: { ...path, runId } }, headers: await auth() })),
+  };
+}
+
+export function intercompanyApi(tenantId: string, entityId: string) {
+  const path = { tenantId, entityId };
+  const auth = async () => ({ "X-CSRF-Token": await ensureCsrfToken() });
+  return {
+    list: async (page: number) => checked(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany",
+      { params: { path, query: { page } }, cache: "no-store" })),
+    hierarchy: async (parentEntityId: string) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/hierarchy",
+      { params: { path }, headers: await auth(), body: { parentEntityId } })),
+    pair: async (body: IntercompanyOrderInputDto) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/orders",
+      { params: { path }, headers: await auth(), body })),
+    prepare: async (body: IntercompanyJournalInputDto) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/journals",
+      { params: { path }, headers: await auth(), body })),
+    approve: async (requestId: string) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/journals/{requestId}/approve",
+      { params: { path: { ...path, requestId } }, headers: await auth() })),
+    withdraw: async (requestId: string) => checked(await rawClient.POST("/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/journals/{requestId}/withdraw",
+      { params: { path: { ...path, requestId } }, headers: await auth() })),
+    correct: async (originalId: string, body: components["schemas"]["IntercompanyCorrectionInput"]) => checked(await rawClient.POST(
+      "/api/workspaces/{tenantId}/entities/{entityId}/finance/intercompany/journals/{originalId}/corrections",
+      { params: { path: { ...path, originalId } }, headers: await auth(), body })),
+  };
+}
+
+export function recognitionApi(tenantId: string, entityId: string) {
+  const path = { tenantId, entityId };
+  return {
+    list: async () => checked(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition",
+      { params: { path }, cache: "no-store" })),
+    sources: async (search: string) => checked(await rawClient.GET("/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition/sources",
+      { params: { path, query: { search: search || undefined } }, cache: "no-store" })),
+    preview: async (periodId: string) => checked(await rawClient.GET(
+      "/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition/periods/{periodId}/preview",
+      { params: { path: { ...path, periodId } }, cache: "no-store" })),
+    prepare: async (body: RecognitionInputDto) => checked(await rawClient.POST(
+      "/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition",
+      { params: { path }, headers: { "X-CSRF-Token": await ensureCsrfToken() }, body, cache: "no-store" })),
+    decide: async (requestId: string, approve: boolean, reason: string | null) => checked(await rawClient.POST(
+      "/api/workspaces/{tenantId}/entities/{entityId}/finance/recognition/{requestId}/decision",
+      { params: { path: { ...path, requestId } }, headers: { "X-CSRF-Token": await ensureCsrfToken() },
+        body: { approve, reason }, cache: "no-store" })),
   };
 }

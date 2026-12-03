@@ -46,6 +46,13 @@ public static class GlAccountCategories
     public const string BankOutboundClearing = "BANK_OUTBOUND_CLEARING";
     public const string AccountsReceivable = "ACCOUNTS_RECEIVABLE";
     public const string InventoryAsset = "INVENTORY_ASSET";
+    public const string FixedAssetControl = "FIXED_ASSET_CONTROL";
+    public const string FixedAssetContra = "FIXED_ASSET_CONTRA";
+    public const string UnbilledReceivable = "UNBILLED_RECEIVABLE";
+    public const string DeferredRevenue = "DEFERRED_REVENUE";
+    public const string PrepaidExpense = "PREPAID_EXPENSE";
+    public const string IntercompanyDueFrom = "INTERCOMPANY_DUE_FROM";
+    public const string IntercompanyDueTo = "INTERCOMPANY_DUE_TO";
     public const string TaxReceivable = "TAX_RECEIVABLE";
     public const string GrniAccrual = "GRNI_ACCRUAL";
     public const string AccountsPayable = "ACCOUNTS_PAYABLE";
@@ -65,6 +72,13 @@ public static class GlAccountCategories
         BankOutboundClearing,
         AccountsReceivable,
         InventoryAsset,
+        FixedAssetControl,
+        FixedAssetContra,
+        UnbilledReceivable,
+        DeferredRevenue,
+        PrepaidExpense,
+        IntercompanyDueFrom,
+        IntercompanyDueTo,
         TaxReceivable,
         GrniAccrual,
         AccountsPayable,
@@ -77,6 +91,12 @@ public static class GlAccountCategories
         OperatingExpense,
         General
     ];
+
+    public static bool IsFixedAssetControl(string category) => category is FixedAssetControl or FixedAssetContra;
+
+    public static bool IsRecognitionControl(string category) => category is UnbilledReceivable or DeferredRevenue or PrepaidExpense;
+
+    public static bool IsIntercompanyControl(string category) => category is IntercompanyDueFrom or IntercompanyDueTo;
 
     public static string Normalize(string? raw)
     {
@@ -133,6 +153,11 @@ public static class GlMappingPurposes
     public const string FxRealizedLoss = "FX_REALIZED_LOSS";
     public const string FxUnrealizedGain = "FX_UNREALIZED_GAIN";
     public const string FxUnrealizedLoss = "FX_UNREALIZED_LOSS";
+    public const string UnbilledReceivable = GlAccountCategories.UnbilledReceivable;
+    public const string DeferredRevenue = GlAccountCategories.DeferredRevenue;
+    public const string PrepaidExpense = GlAccountCategories.PrepaidExpense;
+    public const string IntercompanyDueFrom = GlAccountCategories.IntercompanyDueFrom;
+    public const string IntercompanyDueTo = GlAccountCategories.IntercompanyDueTo;
 
     private static readonly Dictionary<string, IReadOnlyList<string>> AllowedTypes = new(StringComparer.Ordinal)
     {
@@ -157,6 +182,11 @@ public static class GlMappingPurposes
         [FxRealizedLoss] = [GlAccountTypes.Expense],
         [FxUnrealizedGain] = [GlAccountTypes.Revenue, GlAccountTypes.Expense],
         [FxUnrealizedLoss] = [GlAccountTypes.Expense],
+        [UnbilledReceivable] = [GlAccountTypes.Asset],
+        [DeferredRevenue] = [GlAccountTypes.Liability],
+        [PrepaidExpense] = [GlAccountTypes.Asset],
+        [IntercompanyDueFrom] = [GlAccountTypes.Asset],
+        [IntercompanyDueTo] = [GlAccountTypes.Liability],
     };
 
     public static readonly IReadOnlyList<string> All = AllowedTypes.Keys.ToList();
@@ -171,8 +201,12 @@ public static class GlMappingPurposes
         RetainedEarnings,
         SupplierAdvances,
         CustomerAdvances,
-        InventoryInTransit
+        InventoryInTransit,
+        IntercompanyDueFrom,
+        IntercompanyDueTo
     ];
+
+    public static readonly IReadOnlyList<string> TaxControl = [PpnInputTax, PpnOutputTax, PphWithholdingPayable];
 
     public static string Normalize(string? raw)
     {
@@ -259,6 +293,15 @@ public sealed class GlAccount
 
         var normalizedType = GlAccountTypes.Normalize(accountType);
         var normalizedCategory = GlAccountCategories.Normalize(accountCategory);
+        var fixedAsset = GlAccountCategories.IsFixedAssetControl(normalizedCategory);
+        var recognition = GlAccountCategories.IsRecognitionControl(normalizedCategory);
+        var intercompany = GlAccountCategories.IsIntercompanyControl(normalizedCategory);
+        if (recognition && !GlMappingPurposes.GetAllowedAccountTypes(normalizedCategory).Contains(normalizedType))
+            throw new ArgumentException("Recognition control account type must match its category.", nameof(accountType));
+        if (intercompany && !GlMappingPurposes.GetAllowedAccountTypes(normalizedCategory).Contains(normalizedType))
+            throw new ArgumentException("Intercompany control account type must match its category.", nameof(accountType));
+        if (fixedAsset && normalizedType != GlAccountTypes.Asset)
+            throw new ArgumentException("Fixed asset control and contra accounts must be asset accounts.", nameof(accountType));
         var effectiveAllowPosting = normalizedCategory != GlAccountCategories.HeaderGroup && allowPosting;
 
         return new GlAccount
@@ -270,10 +313,11 @@ public sealed class GlAccount
             Name = GuardValidation.RequireName(name, nameof(name), 200),
             AccountType = normalizedType,
             AccountCategory = normalizedCategory,
-            NormalBalance = GlAccountTypes.DeriveNormalBalance(normalizedType),
+            NormalBalance = normalizedCategory == GlAccountCategories.FixedAssetContra
+                ? GlNormalBalances.Credit : GlAccountTypes.DeriveNormalBalance(normalizedType),
             ParentAccountId = parentAccountId,
             AllowPosting = effectiveAllowPosting,
-            IsControlAccount = isControlAccount,
+            IsControlAccount = fixedAsset || recognition || intercompany || isControlAccount,
             Status = MasterStatuses.Active,
             CreatedAtUtc = nowUtc,
             UpdatedAtUtc = nowUtc,
@@ -295,11 +339,20 @@ public sealed class GlAccount
         }
 
         var normalizedCategory = GlAccountCategories.Normalize(accountCategory);
+        var fixedAsset = GlAccountCategories.IsFixedAssetControl(AccountCategory);
+        var recognition = GlAccountCategories.IsRecognitionControl(AccountCategory);
+        var intercompany = GlAccountCategories.IsIntercompanyControl(AccountCategory);
+        if (normalizedCategory != AccountCategory && (intercompany || GlAccountCategories.IsIntercompanyControl(normalizedCategory)))
+            throw new ArgumentException("Create a dedicated account to use an intercompany control category.", nameof(accountCategory));
+        if (normalizedCategory != AccountCategory && (recognition || GlAccountCategories.IsRecognitionControl(normalizedCategory)))
+            throw new ArgumentException("Create a dedicated account to use a recognition control category.", nameof(accountCategory));
+        if (normalizedCategory != AccountCategory && (fixedAsset || GlAccountCategories.IsFixedAssetControl(normalizedCategory)))
+            throw new ArgumentException("Create a dedicated account to use a fixed asset control category.", nameof(accountCategory));
         Name = GuardValidation.RequireName(name, nameof(name), 200);
         AccountCategory = normalizedCategory;
         ParentAccountId = parentAccountId;
         AllowPosting = normalizedCategory != GlAccountCategories.HeaderGroup && allowPosting;
-        IsControlAccount = isControlAccount;
+        IsControlAccount = fixedAsset || recognition || intercompany || isControlAccount;
         UpdatedAtUtc = nowUtc;
         Version++;
     }
@@ -346,7 +399,8 @@ public sealed class GlAccount
                 throw new InvalidOperationException("fx_revaluation_non_monetary_account: Only monetary Asset or Liability accounts may be flagged for period-end FX revaluation (OD-18).");
             }
 
-            if (AccountCategory is GlAccountCategories.InventoryAsset or GlAccountCategories.HeaderGroup)
+            if (AccountCategory is GlAccountCategories.InventoryAsset or GlAccountCategories.HeaderGroup or GlAccountCategories.FixedAssetControl or GlAccountCategories.FixedAssetContra
+                or GlAccountCategories.DeferredRevenue or GlAccountCategories.PrepaidExpense)
             {
                 throw new InvalidOperationException("fx_revaluation_non_monetary_account: Inventory and header accounts are non-monetary and cannot be revalued (OD-18).");
             }
@@ -657,6 +711,19 @@ public static class AccountMappingValidator
             throw new InvalidOperationException($"account_not_postable: GL account '{account.AccountCode}' does not allow direct postings.");
         }
 
+        if (GlAccountCategories.IsFixedAssetControl(account.AccountCategory))
+        {
+            throw new InvalidOperationException("fixed_asset_account_reserved: Configure this account through its fixed asset class.");
+        }
+
+        if ((GlAccountCategories.IsRecognitionControl(account.AccountCategory) || GlAccountCategories.IsRecognitionControl(normalizedPurpose))
+            && account.AccountCategory != normalizedPurpose)
+            throw new InvalidOperationException("recognition_account_reserved: Recognition mappings require the matching reserved account category.");
+
+        if ((GlAccountCategories.IsIntercompanyControl(account.AccountCategory) || GlAccountCategories.IsIntercompanyControl(normalizedPurpose))
+            && account.AccountCategory != normalizedPurpose)
+            throw new InvalidOperationException("intercompany_account_reserved: Intercompany mappings require the matching reserved account category.");
+
         var allowed = GlMappingPurposes.GetAllowedAccountTypes(normalizedPurpose);
         if (!allowed.Contains(account.AccountType, StringComparer.Ordinal))
         {
@@ -767,7 +834,8 @@ public sealed record GlJournalLineInput(
     string? TransactionCurrencyCode = null,
     decimal? ExchangeRate = null,
     decimal? TransactionDebitAmount = null,
-    decimal? TransactionCreditAmount = null);
+    decimal? TransactionCreditAmount = null,
+    bool IsStandardCostVariance = false);
 
 public static class GlPostingHash
 {
@@ -836,6 +904,7 @@ public static class GlPostingHash
                     .Append('|')
                     .Append(line.TransactionCreditAmount?.ToString("F4", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
             }
+            if (line.IsStandardCostVariance) sb.Append("|STANDARD_COST_VARIANCE");
         }
 
         var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
@@ -851,6 +920,7 @@ public sealed class JournalEntry
     public Guid JournalId { get; private set; }
     public Guid TenantId { get; private set; }
     public Guid LegalEntityId { get; private set; }
+    public Guid? AccountingBookId { get; private set; }
     public Guid PeriodId { get; private set; }
     public string JournalNumber { get; private set; } = string.Empty;
     public string EntryKind { get; private set; } = JournalEntryKinds.Standard;
@@ -894,7 +964,8 @@ public sealed class JournalEntry
         Guid postedByUserId,
         DateTimeOffset postedAtUtc,
         string? transactionCurrencyCode = null,
-        decimal? exchangeRate = null)
+        decimal? exchangeRate = null,
+        Guid? accountingBookId = null)
     {
         GuardValidation.RequireNonEmptyGuid(journalId, nameof(journalId));
         GuardValidation.RequireNonEmptyGuid(tenantId, nameof(tenantId));
@@ -1007,7 +1078,8 @@ public sealed class JournalEntry
                 lineTxCcy,
                 lineRate,
                 lineTxDr,
-                lineTxCr));
+                lineTxCr,
+                input.IsStandardCostVariance));
         }
 
         if (totalDebit <= 0m || totalDebit != totalCredit)
@@ -1021,6 +1093,7 @@ public sealed class JournalEntry
             JournalId = journalId,
             TenantId = tenantId,
             LegalEntityId = legalEntityId,
+            AccountingBookId = accountingBookId,
             PeriodId = periodId,
             JournalNumber = GuardValidation.RequireMasterCode(journalNumber, nameof(journalNumber), 2, 40),
             EntryKind = normalizedKind,
@@ -1070,6 +1143,7 @@ public sealed class JournalLine
     public decimal? ExchangeRate { get; private set; }
     public decimal? TransactionDebitAmount { get; private set; }
     public decimal? TransactionCreditAmount { get; private set; }
+    public bool IsStandardCostVariance { get; private set; }
 
     private JournalLine()
     {
@@ -1094,7 +1168,8 @@ public sealed class JournalLine
         string? transactionCurrencyCode = null,
         decimal? exchangeRate = null,
         decimal? transactionDebitAmount = null,
-        decimal? transactionCreditAmount = null) =>
+        decimal? transactionCreditAmount = null,
+        bool isStandardCostVariance = false) =>
         new()
         {
             LineId = lineId,
@@ -1115,6 +1190,7 @@ public sealed class JournalLine
             TransactionCurrencyCode = transactionCurrencyCode,
             ExchangeRate = exchangeRate,
             TransactionDebitAmount = transactionDebitAmount,
+            IsStandardCostVariance = isStandardCostVariance,
             TransactionCreditAmount = transactionCreditAmount
         };
 }

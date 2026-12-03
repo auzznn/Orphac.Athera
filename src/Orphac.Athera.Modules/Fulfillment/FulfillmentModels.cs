@@ -315,8 +315,8 @@ public sealed class SalesShipment
     public Guid? DeliveryConfirmedByUserId { get; private set; }
     public Guid StockMovementId { get; private set; }
     public string StockMovementNumber { get; private set; } = string.Empty;
-    public Guid GlJournalId { get; private set; }
-    public string GlJournalNumber { get; private set; } = string.Empty;
+    public Guid? GlJournalId { get; private set; }
+    public string? GlJournalNumber { get; private set; }
     public string CurrencyCode { get; private set; } = "IDR";
     public decimal TotalDispatchedBaseQuantity { get; private set; }
     public decimal TotalCogsAmount { get; private set; }
@@ -351,8 +351,8 @@ public sealed class SalesShipment
         string deliveryNoteReference,
         Guid stockMovementId,
         string stockMovementNumber,
-        Guid glJournalId,
-        string glJournalNumber,
+        Guid? glJournalId,
+        string? glJournalNumber,
         string currencyCode,
         decimal totalDispatchedBaseQuantity,
         decimal totalCogsAmount,
@@ -362,11 +362,15 @@ public sealed class SalesShipment
         DateTimeOffset nowUtc)
     {
         var qty = decimal.Round(totalDispatchedBaseQuantity, 6, MidpointRounding.AwayFromZero);
-        var cogs = decimal.Round(totalCogsAmount, 2, MidpointRounding.AwayFromZero);
+        var cogs = decimal.Round(totalCogsAmount, 4, MidpointRounding.AwayFromZero);
         if (qty <= 0m || cogs < 0m)
         {
             throw new ArgumentOutOfRangeException(nameof(totalDispatchedBaseQuantity), "dispatch_qty_must_be_positive: Dispatched shipment requires positive quantity and non-negative COGS.");
         }
+
+        if (glJournalId.HasValue != !string.IsNullOrWhiteSpace(glJournalNumber) ||
+            (cogs > 0m && !glJournalId.HasValue))
+            throw new ArgumentException("A monetary shipment requires a journal ID and number.");
 
         return new SalesShipment
         {
@@ -389,8 +393,8 @@ public sealed class SalesShipment
             DeliveryNoteReference = GuardValidation.RequireName(deliveryNoteReference, nameof(deliveryNoteReference), 80),
             StockMovementId = GuardValidation.RequireNonEmptyGuid(stockMovementId, nameof(stockMovementId)),
             StockMovementNumber = GuardValidation.RequireCode(stockMovementNumber, nameof(stockMovementNumber), 40),
-            GlJournalId = GuardValidation.RequireNonEmptyGuid(glJournalId, nameof(glJournalId)),
-            GlJournalNumber = GuardValidation.RequireCode(glJournalNumber, nameof(glJournalNumber), 40),
+            GlJournalId = glJournalId is { } id ? GuardValidation.RequireNonEmptyGuid(id, nameof(glJournalId)) : null,
+            GlJournalNumber = glJournalNumber is null ? null : GuardValidation.RequireCode(glJournalNumber, nameof(glJournalNumber), 40),
             CurrencyCode = GuardValidation.RequireExactIsoCode(currencyCode, "IDR", 3, nameof(currencyCode)),
             TotalDispatchedBaseQuantity = qty,
             TotalCogsAmount = cogs,
@@ -490,7 +494,7 @@ public sealed class SalesShipmentLine
     {
         var qty = decimal.Round(dispatchedBaseQuantity, 6, MidpointRounding.AwayFromZero);
         var cost = decimal.Round(unitCostApplied, 6, MidpointRounding.AwayFromZero);
-        var cogs = decimal.Round(lineCogsAmount, 2, MidpointRounding.AwayFromZero);
+        var cogs = decimal.Round(lineCogsAmount, 4, MidpointRounding.AwayFromZero);
         if (qty <= 0m || cost < 0m || cogs < 0m)
         {
             throw new ArgumentOutOfRangeException(nameof(dispatchedBaseQuantity), "dispatch_qty_must_be_positive: Dispatched shipment line requires positive quantity and non-negative cost.");

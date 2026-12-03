@@ -95,7 +95,9 @@ public sealed class CustomerInvoice
     public string TaxCodeSnapshot { get; private set; } = string.Empty;
     public string TaxTreatmentClassSnapshot { get; private set; } = string.Empty;
     public decimal TaxRatePercentSnapshot { get; private set; }
+    public decimal? TaxableBaseAmountSnapshot { get; private set; }
     public bool RequiresTaxEvidenceSnapshot { get; private set; }
+    public string? TaxEvidenceDocumentTypeSnapshot { get; private set; }
     public string? TaxEvidenceReference { get; private set; }
     public string TaxDeterminationSummary { get; private set; } = string.Empty;
     public Guid? GlJournalId { get; private set; }
@@ -157,7 +159,8 @@ public sealed class CustomerInvoice
         string idempotencyKey,
         string? notes,
         Guid createdByUserId,
-        DateTimeOffset nowUtc)
+        DateTimeOffset nowUtc,
+        string? taxEvidenceDocumentTypeSnapshot = null)
     {
         if (!InvoiceDocumentTypes.All.Contains(documentType, StringComparer.Ordinal))
         {
@@ -213,6 +216,7 @@ public sealed class CustomerInvoice
             TaxTreatmentClassSnapshot = GuardValidation.RequireCode(taxTreatmentClassSnapshot, nameof(taxTreatmentClassSnapshot), 40),
             TaxRatePercentSnapshot = decimal.Round(taxRatePercentSnapshot, 4, MidpointRounding.AwayFromZero),
             RequiresTaxEvidenceSnapshot = requiresTaxEvidenceSnapshot,
+            TaxEvidenceDocumentTypeSnapshot = taxEvidenceDocumentTypeSnapshot,
             TaxEvidenceReference = GuardValidation.NormalizeOptional(taxEvidenceReference, 120, nameof(taxEvidenceReference)),
             TaxDeterminationSummary = GuardValidation.RequireName(taxDeterminationSummary, nameof(taxDeterminationSummary), 240),
             IdempotencyKey = GuardValidation.RequireName(idempotencyKey, nameof(idempotencyKey), 80),
@@ -267,7 +271,8 @@ public sealed class CustomerInvoice
         Guid arReceivableId,
         string? taxEvidenceReference,
         Guid actorUserId,
-        DateTimeOffset nowUtc)
+        DateTimeOffset nowUtc,
+        decimal? taxableBaseAmount = null)
     {
         GuardValidation.RequireNonEmptyGuid(glJournalId, nameof(glJournalId));
         GuardValidation.RequireNonEmptyGuid(arReceivableId, nameof(arReceivableId));
@@ -286,6 +291,7 @@ public sealed class CustomerInvoice
         GlJournalId = glJournalId;
         GlJournalNumber = GuardValidation.RequireCode(glJournalNumber, nameof(glJournalNumber), 40);
         ArReceivableId = arReceivableId;
+        TaxableBaseAmountSnapshot = taxableBaseAmount;
         Status = CustomerInvoiceStatuses.Posted;
         PostedByUserId = actorUserId;
         PostedAtUtc = nowUtc;

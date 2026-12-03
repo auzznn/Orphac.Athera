@@ -2992,6 +2992,11 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("character varying(240)")
                         .HasColumnName("tax_determination_summary");
 
+                    b.Property<string>("TaxEvidenceDocumentTypeSnapshot")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("tax_evidence_document_type_snapshot");
+
                     b.Property<string>("TaxEvidenceReference")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
@@ -3010,6 +3015,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
                         .HasColumnName("tax_treatment_class_snapshot");
+
+                    b.Property<decimal?>("TaxableBaseAmountSnapshot")
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("taxable_base_amount_snapshot");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -3165,8 +3174,6 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnName("unit_price");
 
                     b.HasKey("InvoiceLineId");
-
-                    b.HasAlternateKey("TenantId", "LegalEntityId", "InvoiceLineId");
 
                     b.HasIndex("TenantId", "LegalEntityId", "ShipmentLineId")
                         .HasDatabaseName("ix_customer_invoice_lines_shipment_line");
@@ -3438,6 +3445,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by_user_id");
 
+                    b.Property<string>("CsvProfileJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("csv_profile");
+
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
                         .HasMaxLength(3)
@@ -3490,6 +3501,171 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                             t.HasCheckConstraint("ck_bank_accounts_currency", "currency_code ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("ck_bank_accounts_status", "status IN ('ACTIVE', 'INACTIVE')");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Cash.BankEntryProposal", b =>
+                {
+                    b.Property<Guid>("ProposalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposal_id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("action");
+
+                    b.Property<Guid>("BankGlAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_gl_account_id");
+
+                    b.Property<Guid>("BankStatementLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_statement_line_id");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<DateTimeOffset?>("DecidedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at_utc");
+
+                    b.Property<Guid?>("DecidedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by_user_id");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("decision_reason");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
+                    b.Property<Guid?>("JournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("OffsetAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("offset_account_id");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at_utc");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_user_id");
+
+                    b.Property<Guid>("RuleSetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_set_id");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("ProposalId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "BankStatementLineId")
+                        .IsUnique()
+                        .HasFilter("status <> 'REJECTED'");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "JournalId");
+
+                    b.ToTable("bank_entry_proposals", "cash", t =>
+                        {
+                            t.HasCheckConstraint("ck_bank_entry_decision", "action IN ('BANK_CHARGE', 'BANK_INTEREST') AND\n((status = 'PENDING' AND decided_by_user_id IS NULL AND decided_at_utc IS NULL AND decision_reason IS NULL AND journal_id IS NULL)\nOR (status IN ('APPROVED', 'REJECTED') AND decided_by_user_id IS NOT NULL AND decided_by_user_id <> requested_by_user_id\n    AND decided_at_utc IS NOT NULL AND decision_reason IS NOT NULL AND length(trim(decision_reason)) > 0\n    AND (status = 'APPROVED') = (journal_id IS NOT NULL)))");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Cash.BankMatchingRuleSet", b =>
+                {
+                    b.Property<Guid>("RuleSetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_set_id");
+
+                    b.Property<Guid>("BankAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_account_id");
+
+                    b.Property<DateTimeOffset?>("DecidedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at_utc");
+
+                    b.Property<Guid?>("DecidedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by_user_id");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("decision_reason");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<DateTimeOffset>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at_utc");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_user_id");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<string>("RulesJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rules");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("RuleSetId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "BankAccountId")
+                        .IsUnique()
+                        .HasFilter("status = 'PENDING'");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "BankAccountId", "Revision")
+                        .IsUnique()
+                        .HasDatabaseName("IX_bank_matching_rule_sets_tenant_id_legal_entity_id_bank_acc~1");
+
+                    b.ToTable("bank_matching_rule_sets", "cash", t =>
+                        {
+                            t.HasCheckConstraint("ck_bank_rule_set_decision", "(status = 'PENDING' AND decided_by_user_id IS NULL AND decided_at_utc IS NULL AND decision_reason IS NULL)\nOR (status IN ('APPROVED', 'REJECTED') AND decided_by_user_id IS NOT NULL AND decided_by_user_id <> requested_by_user_id\n    AND decided_at_utc IS NOT NULL AND decision_reason IS NOT NULL AND length(trim(decision_reason)) > 0)");
                         });
                 });
 
@@ -3725,6 +3901,49 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_bank_statements_totals", "line_count >= 1 AND total_debit_amount >= 0 AND total_credit_amount >= 0");
                         });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Cash.BankStatementClose", b =>
+                {
+                    b.Property<Guid>("BankStatementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_statement_id");
+
+                    b.Property<Guid>("GlAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("gl_account_id");
+
+                    b.Property<decimal>("LedgerBalance")
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("ledger_balance");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("ReconciledAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reconciled_at_utc");
+
+                    b.Property<Guid>("ReconciledByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reconciled_by_user_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("BankStatementId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "BankStatementId");
+
+                    b.ToTable("bank_statement_closes", "cash");
                 });
 
             modelBuilder.Entity("Orphac.Athera.Modules.Cash.BankStatementLine", b =>
@@ -4007,6 +4226,20 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("base_uom_id");
 
+                    b.Property<string>("CostingMethod")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("MOVING_AVERAGE")
+                        .HasColumnName("costing_method");
+
+                    b.Property<bool>("CostingMethodLocked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("costing_method_locked");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
@@ -4091,6 +4324,8 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.ToTable("items", "catalog", t =>
                         {
+                            t.HasCheckConstraint("ck_items_costing_method", "costing_method IN ('MOVING_AVERAGE', 'FIFO', 'STANDARD') AND (item_kind = 'STOCKED_GOOD' OR costing_method = 'MOVING_AVERAGE')");
+
                             t.HasCheckConstraint("ck_items_kind", "item_kind IN ('STOCKED_GOOD', 'NON_STOCK_SERVICE')");
 
                             t.HasCheckConstraint("ck_items_lot_tracking_policy", "lot_tracking_policy IN ('NONE', 'OPTIONAL', 'REQUIRED') AND (item_kind = 'STOCKED_GOOD' OR lot_tracking_policy = 'NONE')");
@@ -4456,6 +4691,517 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.ToTable("document_sequences", "documents");
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.FixedAssets.FixedAsset", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("AssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("asset_id");
+
+                    b.Property<Guid?>("CapitalizationJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("capitalization_journal_id");
+
+                    b.Property<Guid>("ClassId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("class_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("code");
+
+                    b.Property<decimal>("Cost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("cost");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<DateTimeOffset?>("DecisionAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decision_at_utc");
+
+                    b.Property<Guid?>("DecisionByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decision_by_user_id");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
+                    b.Property<int>("LifeMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("life_months");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid?>("PolicyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("policy_id");
+
+                    b.Property<DateOnly>("PostingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("posting_date");
+
+                    b.Property<DateTimeOffset>("PreparedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("prepared_at_utc");
+
+                    b.Property<Guid>("PreparedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("prepared_by_user_id");
+
+                    b.Property<DateOnly>("ReadyOn")
+                        .HasColumnType("date")
+                        .HasColumnName("ready_on");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid?>("ReversalJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reversal_journal_id");
+
+                    b.Property<Guid?>("SourceBillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_bill_id");
+
+                    b.Property<Guid>("SourceJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_journal_id");
+
+                    b.Property<Guid>("SourceLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_line_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.HasKey("TenantId", "LegalEntityId", "AssetId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "CapitalizationJournalId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ClassId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "Code")
+                        .IsUnique()
+                        .HasFilter("status <> 'CANCELLED'");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "PolicyId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ReversalJournalId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "SourceBillId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "SourceJournalId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "SourceLineId")
+                        .IsUnique()
+                        .HasFilter("status IN ('DRAFT', 'POSTED')");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "SourceJournalId", "SourceLineId");
+
+                    b.ToTable("assets", "fixed_assets", t =>
+                        {
+                            t.HasCheckConstraint("ck_fa_asset_cost", "cost > 0 AND life_months BETWEEN 2 AND 1200 AND posting_date >= ready_on");
+
+                            t.HasCheckConstraint("ck_fa_asset_decision", "(status = 'DRAFT' AND decision_by_user_id IS NULL AND decision_at_utc IS NULL AND capitalization_journal_id IS NULL AND reversal_journal_id IS NULL)\nOR (status = 'CANCELLED' AND decision_by_user_id IS NOT NULL AND decision_at_utc IS NOT NULL AND capitalization_journal_id IS NULL AND reversal_journal_id IS NULL)\nOR (status IN ('POSTED', 'REVERSED') AND decision_by_user_id IS NOT NULL AND decision_by_user_id <> prepared_by_user_id AND decision_at_utc IS NOT NULL\n    AND capitalization_journal_id IS NOT NULL AND ((status = 'REVERSED') = (reversal_journal_id IS NOT NULL)))");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.FixedAssets.FixedAssetClass", b =>
+                {
+                    b.Property<Guid>("ClassId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("class_id");
+
+                    b.Property<Guid>("AccumulatedDepreciationAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accumulated_depreciation_account_id");
+
+                    b.Property<Guid>("AccumulatedImpairmentAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accumulated_impairment_account_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("code");
+
+                    b.Property<Guid>("CostAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cost_account_id");
+
+                    b.Property<int>("DefaultLifeMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("default_life_months");
+
+                    b.Property<Guid>("DepreciationExpenseAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("depreciation_expense_account_id");
+
+                    b.Property<Guid>("DisposalClearingAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("disposal_clearing_account_id");
+
+                    b.Property<Guid>("DisposalGainAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("disposal_gain_account_id");
+
+                    b.Property<Guid>("DisposalLossAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("disposal_loss_account_id");
+
+                    b.Property<Guid>("ImpairmentExpenseAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("impairment_expense_account_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("ClassId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "AccumulatedDepreciationAccountId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "AccumulatedImpairmentAccountId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "Code")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "LegalEntityId", "CostAccountId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "DepreciationExpenseAccountId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "DisposalClearingAccountId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "DisposalGainAccountId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "DisposalLossAccountId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ImpairmentExpenseAccountId");
+
+                    b.ToTable("asset_classes", "fixed_assets", t =>
+                        {
+                            t.HasCheckConstraint("ck_fa_class_life", "default_life_months BETWEEN 2 AND 1200");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.FixedAssets.FixedAssetFiscalRow", b =>
+                {
+                    b.Property<Guid>("FiscalRowId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fiscal_row_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<decimal>("AnnualRatePercent")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("numeric(9,6)")
+                        .HasColumnName("annual_rate_percent");
+
+                    b.Property<Guid>("AssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("asset_id");
+
+                    b.Property<string>("EvidenceReference")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("evidence_reference");
+
+                    b.Property<int>("FiscalYear")
+                        .HasColumnType("integer")
+                        .HasColumnName("fiscal_year");
+
+                    b.Property<string>("GroupCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("group_code");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<DateTimeOffset>("RecordedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at_utc");
+
+                    b.Property<Guid>("RecordedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recorded_by_user_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("FiscalRowId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "AssetId", "FiscalYear")
+                        .IsUnique();
+
+                    b.ToTable("fiscal_rows", "fixed_assets", t =>
+                        {
+                            t.HasCheckConstraint("ck_fa_fiscal_values", "fiscal_year BETWEEN 1900 AND 9999 AND annual_rate_percent BETWEEN 0 AND 100 AND amount >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.FixedAssets.FixedAssetMovement", b =>
+                {
+                    b.Property<Guid>("MovementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("movement_id");
+
+                    b.Property<Guid>("AssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("asset_id");
+
+                    b.Property<decimal>("DepreciationDelta")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("depreciation_delta");
+
+                    b.Property<bool>("DisposalDelta")
+                        .HasColumnType("boolean")
+                        .HasColumnName("disposal_delta");
+
+                    b.Property<decimal>("ImpairmentDelta")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("impairment_delta");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("PostingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("posting_id");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("sequence");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("MovementId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "AssetId", "Sequence")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "LegalEntityId", "PostingId", "AssetId")
+                        .IsUnique();
+
+                    b.ToTable("movements", "fixed_assets", t =>
+                        {
+                            t.HasCheckConstraint("ck_fa_move_sequence", "sequence > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.FixedAssets.FixedAssetPolicy", b =>
+                {
+                    b.Property<Guid>("PolicyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("policy_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("effective_from");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<decimal>("MinimumCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("minimum_cost");
+
+                    b.Property<int>("MinimumLifeMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("minimum_life_months");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("PolicyId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "EffectiveFrom")
+                        .IsUnique();
+
+                    b.ToTable("policies", "fixed_assets", t =>
+                        {
+                            t.HasCheckConstraint("ck_fa_policy_limits", "minimum_cost > 0 AND minimum_life_months BETWEEN 1 AND 1199");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.FixedAssets.FixedAssetPosting", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("PostingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("posting_id");
+
+                    b.Property<int>("AssetCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("asset_count");
+
+                    b.Property<Guid?>("AssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("asset_id");
+
+                    b.Property<DateTimeOffset?>("DecisionAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decision_at_utc");
+
+                    b.Property<Guid?>("DecisionByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decision_by_user_id");
+
+                    b.Property<decimal>("ImpactAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("impact_amount");
+
+                    b.Property<decimal>("InputAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("input_amount");
+
+                    b.Property<Guid?>("JournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("PeriodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("period_id");
+
+                    b.Property<string>("PlanHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("plan_hash");
+
+                    b.Property<DateOnly>("PostingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("posting_date");
+
+                    b.Property<DateTimeOffset>("PreparedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("prepared_at_utc");
+
+                    b.Property<Guid>("PreparedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("prepared_by_user_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid?>("ReversesPostingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reverses_posting_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.HasKey("TenantId", "LegalEntityId", "PostingId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "AssetId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "JournalId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ReversesPostingId")
+                        .IsUnique()
+                        .HasFilter("status = 'POSTED' AND reverses_posting_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "PeriodId", "Kind", "Status");
+
+                    b.ToTable("postings", "fixed_assets", t =>
+                        {
+                            t.HasCheckConstraint("ck_fa_post_decision", "(status = 'DRAFT' AND decision_by_user_id IS NULL AND decision_at_utc IS NULL AND journal_id IS NULL)\nOR (status = 'CANCELLED' AND decision_by_user_id IS NOT NULL AND decision_at_utc IS NOT NULL AND journal_id IS NULL)\nOR (status = 'POSTED' AND decision_by_user_id IS NOT NULL AND decision_by_user_id <> prepared_by_user_id AND decision_at_utc IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_fa_post_kind", "(kind = 'DEPRECIATE' AND asset_id IS NULL AND reverses_posting_id IS NULL AND input_amount = 0)\nOR (kind IN ('IMPAIR', 'DISPOSE') AND asset_id IS NOT NULL AND reverses_posting_id IS NULL AND input_amount >= 0)\nOR (kind = 'REVERSE' AND ((asset_id IS NULL) <> (reverses_posting_id IS NULL)) AND input_amount = 0)");
+
+                            t.HasCheckConstraint("ck_fa_post_plan", "asset_count > 0 AND length(plan_hash) = 64");
+                        });
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.Fulfillment.PickLine", b =>
                 {
                     b.Property<Guid>("PickLineId")
@@ -4799,12 +5545,11 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("dispatched_by_user_id");
 
-                    b.Property<Guid>("GlJournalId")
+                    b.Property<Guid?>("GlJournalId")
                         .HasColumnType("uuid")
                         .HasColumnName("gl_journal_id");
 
                     b.Property<string>("GlJournalNumber")
-                        .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
                         .HasColumnName("gl_journal_number");
@@ -4869,7 +5614,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnName("tenant_id");
 
                     b.Property<decimal>("TotalCogsAmount")
-                        .HasColumnType("numeric(18,2)")
+                        .HasColumnType("numeric(18,4)")
                         .HasColumnName("total_cogs_amount");
 
                     b.Property<decimal>("TotalDispatchedBaseQuantity")
@@ -4914,6 +5659,8 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.ToTable("shipments", "fulfillment", t =>
                         {
                             t.HasCheckConstraint("ck_shipments_currency", "currency_code ~ '^[A-Z]{3}$'");
+
+                            t.HasCheckConstraint("ck_shipments_journal", "(gl_journal_id IS NOT NULL AND gl_journal_number IS NOT NULL) OR (gl_journal_id IS NULL AND gl_journal_number IS NULL AND total_cogs_amount = 0)");
 
                             t.HasCheckConstraint("ck_shipments_status", "status IN ('DISPATCHED', 'DELIVERED')");
 
@@ -4962,7 +5709,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnName("legal_entity_id");
 
                     b.Property<decimal>("LineCogsAmount")
-                        .HasColumnType("numeric(18,2)")
+                        .HasColumnType("numeric(18,4)")
                         .HasColumnName("line_cogs_amount");
 
                     b.Property<int>("LineNumber")
@@ -5126,6 +5873,122 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("account_mappings", "gl");
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.AccountingBook", b =>
+                {
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("book_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("BookId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("accounting_books", "gl", t =>
+                        {
+                            t.HasCheckConstraint("ck_gl_accounting_books_kind", "kind = 'ADJUSTMENT'");
+
+                            t.HasCheckConstraint("ck_gl_accounting_books_status", "status = 'ACTIVE'");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.AccountingBookPeriod", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("book_id");
+
+                    b.Property<Guid>("PeriodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("period_id");
+
+                    b.Property<string>("CloseNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("close_note");
+
+                    b.Property<DateTimeOffset?>("ClosedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at_utc");
+
+                    b.Property<Guid?>("ClosedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closed_by_user_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("TenantId", "LegalEntityId", "BookId", "PeriodId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "PeriodId");
+
+                    b.ToTable("accounting_book_periods", "gl", t =>
+                        {
+                            t.HasCheckConstraint("ck_gl_accounting_book_periods_status", "status IN ('OPEN', 'CLOSED')");
+                        });
                 });
 
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.AllocationRun", b =>
@@ -5429,6 +6292,68 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.ConsolidationRun", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("RootEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("root_entity_id");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<string>("InputJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("input");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<DateTimeOffset>("PreparedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("prepared_at_utc");
+
+                    b.Property<Guid>("PreparedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("prepared_by_user_id");
+
+                    b.Property<DateTimeOffset?>("PublishedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at_utc");
+
+                    b.Property<Guid?>("PublishedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("published_by_user_id");
+
+                    b.Property<Guid?>("ReplacesRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("replaces_run_id");
+
+                    b.Property<string>("ReportJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("report");
+
+                    b.HasKey("TenantId", "RootEntityId", "RunId");
+
+                    b.HasIndex("TenantId", "RootEntityId", "ReplacesRunId");
+
+                    b.HasIndex("TenantId", "RootEntityId", "Month", "PublishedAtUtc", "PreparedAtUtc");
+
+                    b.ToTable("runs", "consolidation", t =>
+                        {
+                            t.HasCheckConstraint("ck_consolidation_month", "extract(day from month) = 1");
+
+                            t.HasCheckConstraint("ck_consolidation_publication", "(published_by_user_id IS NULL AND published_at_utc IS NULL) OR (published_at_utc IS NOT NULL AND published_by_user_id <> prepared_by_user_id AND published_by_user_id IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.CurrencyRecord", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -5597,6 +6522,38 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                             t.HasCheckConstraint("ck_gl_dimension_values_status", "status IN ('ACTIVE', 'INACTIVE')");
 
                             t.HasCheckConstraint("ck_gl_dimension_values_type", "dimension_type IN ('DEPARTMENT', 'BRANCH', 'PROJECT')");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.EntityHierarchyLink", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("ChildEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("child_entity_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid>("ParentEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_entity_id");
+
+                    b.HasKey("TenantId", "ChildEntityId");
+
+                    b.HasIndex("TenantId", "ParentEntityId");
+
+                    b.ToTable("entity_hierarchy", "intercompany", t =>
+                        {
+                            t.HasCheckConstraint("ck_ic_distinct_hierarchy", "child_entity_id <> parent_entity_id");
                         });
                 });
 
@@ -6187,6 +7144,223 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                             t.HasCheckConstraint("ck_gl_accounts_status", "status IN ('ACTIVE', 'INACTIVE')");
 
                             t.HasCheckConstraint("ck_gl_accounts_type", "account_type IN ('ASSET', 'LIABILITY', 'EQUITY', 'REVENUE', 'EXPENSE')");
+
+                            t.HasCheckConstraint("ck_gl_fixed_asset_account_type", "account_category NOT IN ('FIXED_ASSET_CONTROL', 'FIXED_ASSET_CONTRA') OR (account_type = 'ASSET' AND is_control_account AND NOT revalue_at_period_end AND ((account_category = 'FIXED_ASSET_CONTRA' AND normal_balance = 'CREDIT') OR (account_category = 'FIXED_ASSET_CONTROL' AND normal_balance = 'DEBIT')))");
+
+                            t.HasCheckConstraint("ck_gl_intercompany_account_type", "account_category NOT IN ('INTERCOMPANY_DUE_FROM', 'INTERCOMPANY_DUE_TO') OR\n(is_control_account AND ((account_category = 'INTERCOMPANY_DUE_FROM' AND account_type = 'ASSET' AND normal_balance = 'DEBIT')\nOR (account_category = 'INTERCOMPANY_DUE_TO' AND account_type = 'LIABILITY' AND normal_balance = 'CREDIT')))");
+
+                            t.HasCheckConstraint("ck_gl_recognition_account_type", "account_category NOT IN ('UNBILLED_RECEIVABLE','DEFERRED_REVENUE','PREPAID_EXPENSE') OR\n(is_control_account AND ((account_category = 'DEFERRED_REVENUE' AND account_type = 'LIABILITY' AND normal_balance = 'CREDIT' AND NOT revalue_at_period_end)\nOR (account_category = 'PREPAID_EXPENSE' AND account_type = 'ASSET' AND normal_balance = 'DEBIT' AND NOT revalue_at_period_end)\nOR (account_category = 'UNBILLED_RECEIVABLE' AND account_type = 'ASSET' AND normal_balance = 'DEBIT')))");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.IntercompanyJournalRequest", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<DateTimeOffset?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at_utc");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<Guid>("DueFromAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("due_from_account_id");
+
+                    b.Property<Guid>("DueToAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("due_to_account_id");
+
+                    b.Property<Guid?>("PayableDepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payable_department_id");
+
+                    b.Property<Guid>("PayableEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payable_entity_id");
+
+                    b.Property<string>("PayableFunctionalCurrency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("payable_functional_currency");
+
+                    b.Property<Guid?>("PayableJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payable_journal_id");
+
+                    b.Property<Guid>("PayableOffsetAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payable_offset_account_id");
+
+                    b.Property<decimal>("PayableRate")
+                        .HasPrecision(18, 8)
+                        .HasColumnType("numeric(18,8)")
+                        .HasColumnName("payable_rate");
+
+                    b.Property<Guid?>("PayableRateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payable_rate_id");
+
+                    b.Property<DateOnly>("PostingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("posting_date");
+
+                    b.Property<DateTimeOffset>("PreparedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("prepared_at_utc");
+
+                    b.Property<Guid>("PreparedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("prepared_by_user_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid?>("ReceivableDepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receivable_department_id");
+
+                    b.Property<Guid>("ReceivableEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receivable_entity_id");
+
+                    b.Property<string>("ReceivableFunctionalCurrency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("receivable_functional_currency");
+
+                    b.Property<Guid?>("ReceivableJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receivable_journal_id");
+
+                    b.Property<Guid>("ReceivableOffsetAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receivable_offset_account_id");
+
+                    b.Property<decimal>("ReceivableRate")
+                        .HasPrecision(18, 8)
+                        .HasColumnType("numeric(18,8)")
+                        .HasColumnName("receivable_rate");
+
+                    b.Property<Guid?>("ReceivableRateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receivable_rate_id");
+
+                    b.Property<Guid?>("ReversesRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reverses_request_id");
+
+                    b.Property<decimal>("TransactionAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("transaction_amount");
+
+                    b.Property<string>("TransactionCurrency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("transaction_currency");
+
+                    b.Property<DateTimeOffset?>("WithdrawnAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("withdrawn_at_utc");
+
+                    b.HasKey("TenantId", "RequestId");
+
+                    b.HasIndex("TenantId", "ReversesRequestId")
+                        .IsUnique()
+                        .HasFilter("withdrawn_at_utc IS NULL");
+
+                    b.HasIndex("TenantId", "PayableEntityId", "DueToAccountId");
+
+                    b.HasIndex("TenantId", "PayableEntityId", "PayableJournalId");
+
+                    b.HasIndex("TenantId", "PayableEntityId", "PayableOffsetAccountId");
+
+                    b.HasIndex("TenantId", "ReceivableEntityId", "DueFromAccountId");
+
+                    b.HasIndex("TenantId", "ReceivableEntityId", "ReceivableJournalId");
+
+                    b.HasIndex("TenantId", "ReceivableEntityId", "ReceivableOffsetAccountId");
+
+                    b.ToTable("journal_pairs", "intercompany", t =>
+                        {
+                            t.HasCheckConstraint("ck_ic_journal_basis", "receivable_entity_id <> payable_entity_id AND transaction_amount > 0\nAND receivable_rate > 0 AND payable_rate > 0 AND (reverses_request_id IS NULL OR request_id <> reverses_request_id)");
+
+                            t.HasCheckConstraint("ck_ic_journal_decision", "(approved_by_user_id IS NULL AND approved_at_utc IS NULL AND receivable_journal_id IS NULL AND payable_journal_id IS NULL)\nOR (approved_by_user_id IS NOT NULL AND approved_by_user_id <> prepared_by_user_id\n    AND approved_at_utc IS NOT NULL AND receivable_journal_id IS NOT NULL AND payable_journal_id IS NOT NULL AND withdrawn_at_utc IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.IntercompanyOrderPair", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("PairId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pair_id");
+
+                    b.Property<Guid>("BuyerEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("buyer_entity_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid>("PurchaseOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_order_id");
+
+                    b.Property<Guid>("PurchaseRevisionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_revision_id");
+
+                    b.Property<Guid>("SalesOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sales_order_id");
+
+                    b.Property<Guid>("SalesRevisionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sales_revision_id");
+
+                    b.Property<Guid>("SellerEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("seller_entity_id");
+
+                    b.HasKey("TenantId", "PairId");
+
+                    b.HasIndex("TenantId", "BuyerEntityId", "PurchaseOrderId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "SellerEntityId", "SalesOrderId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "BuyerEntityId", "PurchaseOrderId", "PurchaseRevisionId");
+
+                    b.HasIndex("TenantId", "SellerEntityId", "SalesOrderId", "SalesRevisionId");
+
+                    b.ToTable("order_pairs", "intercompany", t =>
+                        {
+                            t.HasCheckConstraint("ck_ic_distinct_order_entities", "buyer_entity_id <> seller_entity_id");
                         });
                 });
 
@@ -6238,6 +7412,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<Guid>("JournalId")
                         .HasColumnType("uuid")
                         .HasColumnName("journal_id");
+
+                    b.Property<Guid?>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
 
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
@@ -6342,6 +7520,8 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.HasKey("JournalId");
 
+                    b.HasIndex("TenantId", "LegalEntityId", "AccountingBookId");
+
                     b.HasIndex("TenantId", "LegalEntityId", "JournalNumber")
                         .IsUnique();
 
@@ -6404,6 +7584,12 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<decimal?>("ExchangeRate")
                         .HasColumnType("numeric(18,8)")
                         .HasColumnName("exchange_rate");
+
+                    b.Property<bool>("IsStandardCostVariance")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_standard_cost_variance");
 
                     b.Property<Guid?>("ItemId")
                         .HasColumnType("uuid")
@@ -6488,6 +7674,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<Guid>("JournalRequestId")
                         .HasColumnType("uuid")
                         .HasColumnName("journal_request_id");
+
+                    b.Property<Guid?>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
 
                     b.Property<Guid?>("AutoReversalJournalId")
                         .HasColumnType("uuid")
@@ -6596,6 +7786,8 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_journal_requests_posted_journal")
                         .HasFilter("posted_journal_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "AccountingBookId");
 
                     b.HasIndex("TenantId", "LegalEntityId", "AutoReversalJournalId");
 
@@ -7133,7 +8325,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.ToTable("period_close_tasks", "gl", t =>
                         {
-                            t.HasCheckConstraint("ck_gl_period_close_tasks_code", "task_code IN ('DISPATCHED_UNINVOICED_REVIEWED')");
+                            t.HasCheckConstraint("ck_gl_period_close_tasks_code", "task_code IN ('DISPATCHED_UNINVOICED_REVIEWED', 'STANDARD_COST_VARIANCE_REVIEWED')");
                         });
                 });
 
@@ -8463,6 +9655,187 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.FifoCostLayer", b =>
+                {
+                    b.Property<Guid>("CostLayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cost_layer_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<long>("ReceiptSequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("receipt_sequence");
+
+                    b.Property<Guid>("ReceiptValuationEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receipt_valuation_entry_id");
+
+                    b.Property<decimal>("RemainingQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("remaining_quantity");
+
+                    b.Property<decimal>("RemainingValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("remaining_value");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("UnbilledQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("unbilled_quantity");
+
+                    b.Property<Guid>("ValuationPoolId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("valuation_pool_id");
+
+                    b.HasKey("CostLayerId");
+
+                    b.HasIndex("ReceiptValuationEntryId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ValuationPoolId", "ReceiptSequence")
+                        .HasDatabaseName("ix_cost_layers_pool_sequence")
+                        .HasFilter("remaining_quantity > 0");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ValuationPoolId", "ReceiptValuationEntryId");
+
+                    b.ToTable("cost_layers", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_cost_layers_balance", "remaining_quantity >= 0 AND remaining_value >= 0 AND unbilled_quantity BETWEEN 0 AND remaining_quantity AND (remaining_quantity > 0 OR remaining_value = 0)");
+
+                            t.HasCheckConstraint("ck_cost_layers_sequence", "receipt_sequence > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.FifoCostLayerActivity", b =>
+                {
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<Guid>("CostLayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cost_layer_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<decimal>("QuantityDelta")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("quantity_delta");
+
+                    b.Property<Guid?>("SupplierBillLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_bill_line_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("UnbilledQuantityDelta")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("unbilled_quantity_delta");
+
+                    b.Property<Guid?>("ValuationEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("valuation_entry_id");
+
+                    b.Property<Guid>("ValuationPoolId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("valuation_pool_id");
+
+                    b.Property<decimal>("ValueDelta")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("value_delta");
+
+                    b.HasKey("ActivityId");
+
+                    b.HasIndex("CostLayerId", "SupplierBillLineId")
+                        .IsUnique()
+                        .HasFilter("supplier_bill_line_id IS NOT NULL");
+
+                    b.HasIndex("CostLayerId", "ValuationEntryId")
+                        .IsUnique()
+                        .HasFilter("valuation_entry_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "SupplierBillLineId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ValuationPoolId", "CostLayerId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ValuationPoolId", "ValuationEntryId")
+                        .HasDatabaseName("IX_cost_layer_activity_tenant_id_legal_entity_id_valuation_po~1");
+
+                    b.ToTable("cost_layer_activity", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_cost_layer_activity_source", "(valuation_entry_id IS NOT NULL AND supplier_bill_line_id IS NULL AND ((quantity_delta < 0 AND value_delta <= 0 AND unbilled_quantity_delta BETWEEN quantity_delta AND 0) OR (quantity_delta > 0 AND value_delta >= 0 AND unbilled_quantity_delta BETWEEN 0 AND quantity_delta) OR (quantity_delta = 0 AND value_delta <> 0 AND unbilled_quantity_delta = 0))) OR (valuation_entry_id IS NULL AND supplier_bill_line_id IS NOT NULL AND quantity_delta = 0 AND unbilled_quantity_delta < 0)");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.FifoTransitBillAdjustment", b =>
+                {
+                    b.Property<Guid>("AdjustmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("adjustment_id");
+
+                    b.Property<decimal>("CoveredQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("covered_quantity");
+
+                    b.Property<Guid>("DispatchActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dispatch_activity_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("SupplierBillLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_bill_line_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("TransferOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transfer_order_id");
+
+                    b.Property<decimal>("ValueDelta")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("value_delta");
+
+                    b.HasKey("AdjustmentId");
+
+                    b.HasIndex("DispatchActivityId", "SupplierBillLineId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "LegalEntityId", "DispatchActivityId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "SupplierBillLineId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "TransferOrderId");
+
+                    b.ToTable("fifo_transit_bill_adjustments", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_fifo_transit_bill_qty", "covered_quantity > 0");
+                        });
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.Inventory.InventoryAdjustment", b =>
                 {
                     b.Property<Guid>("AdjustmentId")
@@ -8832,6 +10205,207 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.LandedCostTransitFragment", b =>
+                {
+                    b.Property<Guid>("FragmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fragment_id");
+
+                    b.Property<Guid>("DispatchActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dispatch_activity_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("TransferOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transfer_order_id");
+
+                    b.Property<decimal>("ValueDelta")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("value_delta");
+
+                    b.Property<Guid>("VoucherLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("voucher_line_id");
+
+                    b.HasKey("FragmentId");
+
+                    b.HasIndex("VoucherLineId", "DispatchActivityId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "LegalEntityId", "DispatchActivityId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "TransferOrderId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "VoucherLineId");
+
+                    b.ToTable("landed_cost_transit_fragments", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_landed_cost_transit_value", "value_delta <> 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.LandedCostVoucher", b =>
+                {
+                    b.Property<Guid>("VoucherId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("voucher_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at_utc");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<string>("Basis")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("basis");
+
+                    b.Property<Guid?>("CorrectsVoucherId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("corrects_voucher_id");
+
+                    b.Property<string>("Evidence")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("evidence");
+
+                    b.Property<Guid?>("JournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<DateOnly>("PostingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("posting_date");
+
+                    b.Property<DateTimeOffset>("PreparedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("prepared_at_utc");
+
+                    b.Property<Guid>("PreparedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("prepared_by_user_id");
+
+                    b.Property<Guid>("SourceBillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_bill_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("VoucherId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "CorrectsVoucherId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_landed_cost_correction")
+                        .HasFilter("corrects_voucher_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "JournalId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "SourceBillId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_landed_cost_source")
+                        .HasFilter("corrects_voucher_id IS NULL");
+
+                    b.ToTable("landed_cost_vouchers", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_landed_cost_voucher_approval", "(status = 'DRAFT' AND journal_id IS NULL AND approved_by_user_id IS NULL AND approved_at_utc IS NULL) OR (status = 'POSTED' AND journal_id IS NOT NULL AND approved_by_user_id IS NOT NULL AND approved_by_user_id <> prepared_by_user_id AND approved_at_utc IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_landed_cost_voucher_basis", "basis IN ('QUANTITY', 'VALUE', 'WEIGHT') AND ((corrects_voucher_id IS NULL AND amount > 0) OR (corrects_voucher_id IS NOT NULL AND amount < 0))");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.LandedCostVoucherLine", b =>
+                {
+                    b.Property<Guid>("LineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("line_id");
+
+                    b.Property<decimal?>("ExpenseAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("expense_amount");
+
+                    b.Property<decimal?>("InTransitAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("in_transit_amount");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<decimal?>("OnHandAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("on_hand_amount");
+
+                    b.Property<Guid>("ReceiptLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receipt_line_id");
+
+                    b.Property<decimal?>("StandardVarianceAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("standard_variance_amount");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal?>("VerifiedWeight")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("verified_weight");
+
+                    b.Property<Guid>("VoucherId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("voucher_id");
+
+                    b.HasKey("LineId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ReceiptLineId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "VoucherId", "ReceiptLineId")
+                        .IsUnique();
+
+                    b.ToTable("landed_cost_voucher_lines", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_landed_cost_line_amounts", "(on_hand_amount IS NULL AND in_transit_amount IS NULL AND expense_amount IS NULL AND standard_variance_amount IS NULL) OR (on_hand_amount IS NOT NULL AND on_hand_amount >= 0 AND in_transit_amount IS NOT NULL AND in_transit_amount >= 0 AND expense_amount IS NOT NULL AND expense_amount >= 0 AND standard_variance_amount IS NOT NULL AND standard_variance_amount >= 0) OR (on_hand_amount <= 0 AND in_transit_amount <= 0 AND expense_amount <= 0 AND standard_variance_amount <= 0 AND on_hand_amount IS NOT NULL AND in_transit_amount IS NOT NULL AND expense_amount IS NOT NULL AND standard_variance_amount IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_landed_cost_verified_weight", "verified_weight IS NULL OR verified_weight > 0");
+                        });
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.Inventory.MovementLine", b =>
                 {
                     b.Property<Guid>("MovementLineId")
@@ -8981,6 +10555,128 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                             t.HasCheckConstraint("ck_reservation_seq_nonneg", "last_number >= 0");
 
                             t.HasCheckConstraint("ck_reservation_seq_year", "fiscal_year >= 2000 AND fiscal_year <= 2100");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.StandardCostTransitAdjustment", b =>
+                {
+                    b.Property<Guid>("AdjustmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("adjustment_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("TransferOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transfer_order_id");
+
+                    b.Property<decimal>("ValueDelta")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("value_delta");
+
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("version_id");
+
+                    b.HasKey("AdjustmentId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "TransferOrderId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "VersionId", "TransferOrderId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_standard_cost_transit_adjustments_tenant_id_legal_entity_i~1");
+
+                    b.ToTable("standard_cost_transit_adjustments", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_standard_transit_adjustment_value", "value_delta <> 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.StandardCostVersion", b =>
+                {
+                    b.Property<Guid>("StandardCostVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("standard_cost_version_id");
+
+                    b.Property<DateTimeOffset?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at_utc");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("effective_from");
+
+                    b.Property<string>("EvidenceReference")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("evidence_reference");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<DateTimeOffset>("PreparedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("prepared_at_utc");
+
+                    b.Property<Guid>("PreparedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("prepared_by_user_id");
+
+                    b.Property<Guid?>("RevaluationJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revaluation_journal_id");
+
+                    b.Property<decimal>("StandardUnitCost")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("standard_unit_cost");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid?>("VarianceDepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("variance_department_id");
+
+                    b.HasKey("StandardCostVersionId");
+
+                    b.HasIndex("TenantId", "ItemId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "RevaluationJournalId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ItemId", "EffectiveFrom")
+                        .IsUnique()
+                        .HasDatabaseName("ux_standard_cost_item_date");
+
+                    b.ToTable("standard_cost_versions", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_standard_cost_version_amount", "standard_unit_cost > 0");
+
+                            t.HasCheckConstraint("ck_standard_cost_version_approval", "(status = 'DRAFT' AND approved_by_user_id IS NULL AND approved_at_utc IS NULL AND revaluation_journal_id IS NULL) OR (status = 'APPROVED' AND approved_by_user_id IS NOT NULL AND approved_by_user_id <> prepared_by_user_id AND approved_at_utc IS NOT NULL AND approved_at_utc >= prepared_at_utc)");
                         });
                 });
 
@@ -9766,7 +11462,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_valuation_entries_type", "entry_type IN ('OPENING_BALANCE', 'RECEIPT_ACCEPTANCE', 'OPERATIONAL_ISSUE', 'INVOICE_PRICE_ADJUSTMENT', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND', 'INVENTORY_ADJUSTMENT', 'STOCK_COUNT_VARIANCE', 'BONUS_GOODS_RECEIPT', 'TRANSFER_DISPATCH', 'TRANSFER_RECEIPT')");
 
-                            t.HasCheckConstraint("ck_valuation_entries_values", "previous_pool_base_quantity >= 0 AND previous_pool_carrying_value >= 0 AND previous_moving_average_cost >= 0 AND new_pool_base_quantity >= 0 AND new_pool_carrying_value >= 0 AND new_moving_average_cost >= 0 AND ((entry_type IN ('OPENING_BALANCE', 'RECEIPT_ACCEPTANCE', 'TRANSFER_RECEIPT') AND quantity_delta > 0 AND value_delta > 0 AND unit_cost_applied > 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type IN ('OPERATIONAL_ISSUE', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND', 'TRANSFER_DISPATCH') AND quantity_delta < 0 AND value_delta < 0 AND unit_cost_applied > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type = 'INVOICE_PRICE_ADJUSTMENT' AND quantity_delta = 0 AND value_delta <> 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND gl_journal_id IS NOT NULL) OR (entry_type = 'BONUS_GOODS_RECEIPT' AND quantity_delta > 0 AND value_delta = 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (entry_type IN ('INVENTORY_ADJUSTMENT', 'STOCK_COUNT_VARIANCE') AND gl_journal_id IS NOT NULL AND ((quantity_delta > 0 AND value_delta > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (quantity_delta < 0 AND value_delta < 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (quantity_delta = 0 AND value_delta <> 0 AND new_pool_carrying_value > 0))))");
+                            t.HasCheckConstraint("ck_valuation_entries_values", "previous_pool_base_quantity >= 0 AND previous_pool_carrying_value >= 0 AND previous_moving_average_cost >= 0 AND new_pool_base_quantity >= 0 AND new_pool_carrying_value >= 0 AND new_moving_average_cost >= 0 AND ((entry_type IN ('OPENING_BALANCE', 'RECEIPT_ACCEPTANCE', 'TRANSFER_RECEIPT') AND quantity_delta > 0 AND value_delta > 0 AND unit_cost_applied > 0 AND new_pool_base_quantity > 0 AND new_pool_carrying_value > 0 AND new_moving_average_cost > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type IN ('OPERATIONAL_ISSUE', 'PURCHASE_RETURN_OUTBOUND', 'SALES_DISPATCH_OUTBOUND', 'TRANSFER_DISPATCH') AND quantity_delta < 0 AND value_delta < 0 AND unit_cost_applied > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND gl_journal_id IS NOT NULL) OR (entry_type IN ('OPERATIONAL_ISSUE', 'SALES_DISPATCH_OUTBOUND', 'TRANSFER_DISPATCH', 'PURCHASE_RETURN_OUTBOUND', 'INVENTORY_ADJUSTMENT', 'STOCK_COUNT_VARIANCE', 'TRANSFER_RECEIPT') AND ((entry_type = 'TRANSFER_RECEIPT' AND quantity_delta > 0) OR (entry_type <> 'TRANSFER_RECEIPT' AND quantity_delta < 0)) AND value_delta = 0 AND unit_cost_applied = 0 AND previous_pool_carrying_value = new_pool_carrying_value AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL AND (entry_type = 'PURCHASE_RETURN_OUTBOUND' OR gl_journal_id IS NULL)) OR (entry_type = 'INVOICE_PRICE_ADJUSTMENT' AND quantity_delta = 0 AND value_delta <> 0 AND new_pool_base_quantity > 0 AND gl_journal_id IS NOT NULL) OR (entry_type = 'BONUS_GOODS_RECEIPT' AND quantity_delta > 0 AND value_delta = 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (entry_type IN ('INVENTORY_ADJUSTMENT', 'STOCK_COUNT_VARIANCE') AND gl_journal_id IS NOT NULL AND ((quantity_delta > 0 AND value_delta > 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (quantity_delta < 0 AND value_delta < 0 AND stock_movement_id IS NOT NULL AND movement_line_id IS NOT NULL) OR (quantity_delta = 0 AND value_delta <> 0 AND new_pool_carrying_value > 0))))");
                         });
                 });
 
@@ -13023,6 +14719,305 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.Recognition.DispatchAccrual", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("AccrualId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accrual_id");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
+                    b.Property<decimal>("FunctionalAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("functional_amount");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("Rate")
+                        .HasPrecision(18, 8)
+                        .HasColumnType("numeric(18,8)")
+                        .HasColumnName("rate");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<Guid>("RevenueAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revenue_account_id");
+
+                    b.Property<Guid>("ShipmentLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shipment_line_id");
+
+                    b.Property<decimal>("TransactionAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("transaction_amount");
+
+                    b.Property<Guid>("UnbilledAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unbilled_account_id");
+
+                    b.HasKey("TenantId", "LegalEntityId", "AccrualId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "RevenueAccountId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ShipmentLineId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "UnbilledAccountId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "RequestId", "ShipmentLineId")
+                        .IsUnique();
+
+                    b.ToTable("dispatch_accruals", "recognition", t =>
+                        {
+                            t.HasCheckConstraint("ck_rec_accrual_amounts", "quantity > 0 AND transaction_amount > 0 AND functional_amount > 0 AND rate > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Recognition.InvoiceAccrualClearance", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("AccrualId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accrual_id");
+
+                    b.Property<Guid>("InvoiceLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invoice_line_id");
+
+                    b.Property<decimal>("FunctionalAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("functional_amount");
+
+                    b.Property<Guid>("JournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_id");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("TransactionAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("transaction_amount");
+
+                    b.HasKey("TenantId", "LegalEntityId", "AccrualId", "InvoiceLineId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "InvoiceLineId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "LegalEntityId", "JournalId");
+
+                    b.ToTable("invoice_clearances", "recognition", t =>
+                        {
+                            t.HasCheckConstraint("ck_rec_clearance_amounts", "quantity > 0 AND transaction_amount >= 0 AND functional_amount >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Recognition.RecognitionRequest", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateOnly?>("BeginsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("begins_on");
+
+                    b.Property<Guid?>("ControlAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("control_account_id");
+
+                    b.Property<DateTimeOffset?>("DecidedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at_utc");
+
+                    b.Property<Guid?>("DecidedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by_user_id");
+
+                    b.Property<DateOnly?>("EndsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("ends_on");
+
+                    b.Property<string>("Evidence")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("evidence");
+
+                    b.Property<Guid?>("JournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("PeriodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("period_id");
+
+                    b.Property<string>("PlanHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("plan_hash");
+
+                    b.Property<DateOnly>("PostingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("posting_date");
+
+                    b.Property<DateTimeOffset>("PreparedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("prepared_at_utc");
+
+                    b.Property<Guid>("PreparedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("prepared_by_user_id");
+
+                    b.Property<Guid?>("ReversalJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reversal_journal_id");
+
+                    b.Property<Guid?>("ReversesRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reverses_request_id");
+
+                    b.Property<Guid?>("SourceBillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_bill_id");
+
+                    b.Property<Guid?>("SourceJournalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_journal_id");
+
+                    b.Property<Guid?>("SourceLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_line_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.HasKey("TenantId", "LegalEntityId", "RequestId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ControlAccountId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "JournalId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ReversalJournalId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ReversesRequestId")
+                        .IsUnique()
+                        .HasFilter("reverses_request_id IS NOT NULL AND status IN ('DRAFT','POSTED')");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "SourceBillId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "SourceLineId")
+                        .IsUnique()
+                        .HasFilter("source_line_id IS NOT NULL AND status IN ('DRAFT','POSTED')");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "PeriodId", "Status");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "SourceJournalId", "SourceLineId");
+
+                    b.ToTable("requests", "recognition", t =>
+                        {
+                            t.HasCheckConstraint("ck_rec_request_decision", "(status = 'DRAFT' AND decided_by_user_id IS NULL AND decided_at_utc IS NULL AND journal_id IS NULL AND reversal_journal_id IS NULL)\nOR (status = 'CANCELLED' AND decided_by_user_id IS NOT NULL AND decided_at_utc IS NOT NULL AND journal_id IS NULL AND reversal_journal_id IS NULL)\nOR (status IN ('POSTED','REVERSED') AND decided_by_user_id <> prepared_by_user_id AND decided_at_utc IS NOT NULL\n    AND journal_id IS NOT NULL AND ((status = 'REVERSED') = (reversal_journal_id IS NOT NULL)))");
+
+                            t.HasCheckConstraint("ck_rec_request_hash", "length(plan_hash) = 64");
+
+                            t.HasCheckConstraint("ck_rec_request_kind", "(kind IN ('DEFERRED_REVENUE','PREPAID_EXPENSE') AND source_journal_id IS NOT NULL AND source_line_id IS NOT NULL\n    AND control_account_id IS NOT NULL AND begins_on IS NOT NULL AND ends_on >= begins_on AND amount > 0 AND reverses_request_id IS NULL)\nOR (kind = 'PERIOD_RUN' AND source_journal_id IS NULL AND source_line_id IS NULL AND control_account_id IS NULL\n    AND begins_on IS NULL AND ends_on IS NULL AND amount > 0 AND reverses_request_id IS NULL)\nOR (kind = 'REVERSAL' AND source_journal_id IS NULL AND source_line_id IS NULL AND control_account_id IS NULL\n    AND begins_on IS NULL AND ends_on IS NULL AND amount > 0 AND reverses_request_id IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Recognition.ScheduleRelease", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<Guid>("ScheduleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("schedule_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("amount");
+
+                    b.HasKey("TenantId", "LegalEntityId", "RequestId", "ScheduleId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ScheduleId");
+
+                    b.ToTable("schedule_releases", "recognition", t =>
+                        {
+                            t.HasCheckConstraint("ck_rec_release_amount", "amount > 0");
+                        });
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.Sales.SalesOrder", b =>
                 {
                     b.Property<Guid>("SalesOrderId")
@@ -13600,6 +15595,19 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<DateTimeOffset?>("DecidedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at_utc");
+
+                    b.Property<Guid?>("DecidedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by_user_id");
+
+                    b.Property<string>("DecisionNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("decision_note");
+
                     b.Property<string>("Direction")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -13614,6 +15622,11 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("effective_to");
 
+                    b.Property<string>("EvidenceDocumentType")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("evidence_document_type");
+
                     b.Property<Guid>("LegalEntityId")
                         .HasColumnType("uuid")
                         .HasColumnName("legal_entity_id");
@@ -13627,6 +15640,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<decimal>("NominalRatePercent")
                         .HasColumnType("numeric(7,4)")
                         .HasColumnName("nominal_rate_percent");
+
+                    b.Property<Guid?>("ProposedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposed_by_user_id");
 
                     b.Property<bool>("RequiresCounterpartyNpwp")
                         .HasColumnType("boolean")
@@ -13652,6 +15669,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
                         .HasColumnName("statutory_reference_note");
+
+                    b.Property<DateOnly?>("SupersededOn")
+                        .HasColumnType("date")
+                        .HasColumnName("superseded_on");
 
                     b.Property<Guid?>("TaxAccountId")
                         .HasColumnType("uuid")
@@ -13697,7 +15718,8 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.HasIndex("TenantId", "LegalEntityId", "TaxAccountId");
 
                     b.HasIndex("TenantId", "LegalEntityId", "Code", "EffectiveFrom")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("status = 'ACTIVE'");
 
                     b.ToTable("tax_codes", "tax", t =>
                         {
@@ -13713,7 +15735,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_tax_codes_review", "review_status IN ('UNREVIEWED_CONFIGURABLE', 'REVIEWED_INTERNAL')");
 
-                            t.HasCheckConstraint("ck_tax_codes_status", "status IN ('ACTIVE', 'INACTIVE')");
+                            t.HasCheckConstraint("ck_tax_codes_status", "status IN ('ACTIVE', 'INACTIVE', 'PENDING_APPROVAL', 'REJECTED')");
 
                             t.HasCheckConstraint("ck_tax_codes_treatment", "treatment_class IN ('STANDARD_TAXABLE', 'SPECIAL_DPP_11_12', 'ZERO_RATED', 'EXEMPT', 'NOT_COLLECTED_FACILITY', 'WITHHOLDING_DEDUCTION')");
                         });
@@ -13752,6 +15774,11 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<decimal>("EffectiveRatePercent")
                         .HasColumnType("numeric(7,4)")
                         .HasColumnName("effective_rate_percent");
+
+                    b.Property<string>("EvidenceDocumentType")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("evidence_document_type");
 
                     b.Property<string>("EvidenceStatus")
                         .IsRequired()
@@ -13856,6 +15883,81 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                             t.HasCheckConstraint("ck_tax_determinations_amounts", "gross_amount > 0 AND taxable_base_amount >= 0 AND nominal_rate_percent >= 0 AND effective_rate_percent >= 0 AND tax_amount >= 0");
 
                             t.HasCheckConstraint("ck_tax_determinations_role", "tax_role IN ('PPN_INPUT', 'PPH_WITHHOLDING', 'PPN_INPUT_REVERSAL')");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Tax.TaxPeriod", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("TaxPeriodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tax_period_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("code");
+
+                    b.Property<Guid?>("DecidedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by");
+
+                    b.Property<string>("DecisionNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("decision_note");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("end_date");
+
+                    b.Property<string>("RequestNote")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("request_note");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by");
+
+                    b.Property<string>("RequestedStatus")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("requested_status");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("TenantId", "LegalEntityId", "TaxPeriodId");
+
+                    b.ToTable("tax_periods", "tax", t =>
+                        {
+                            t.HasCheckConstraint("ck_tax_period_dates", "end_date >= start_date");
+
+                            t.HasCheckConstraint("ck_tax_period_requested_status", "requested_status IN ('OPEN', 'LOCKED')");
+
+                            t.HasCheckConstraint("ck_tax_period_status", "status IN ('DRAFT', 'OPEN', 'LOCKED', 'REJECTED')");
                         });
                 });
 
@@ -14559,6 +16661,32 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.Cash.BankEntryProposal", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Cash.BankStatementLine", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "BankStatementLineId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "BankStatementLineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "JournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Cash.BankMatchingRuleSet", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Cash.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "BankAccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "BankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.Cash.BankPaymentMatch", b =>
                 {
                     b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
@@ -14638,6 +16766,16 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId", "BankAccountId")
                         .HasPrincipalKey("TenantId", "LegalEntityId", "BankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Cash.BankStatementClose", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Cash.BankStatement", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "BankStatementId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "BankStatementId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -14803,6 +16941,215 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.FixedAssets.FixedAsset", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.DimensionValue", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DepartmentId")
+                        .HasPrincipalKey("TenantId", "DimensionValueId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "CapitalizationJournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.FixedAssets.FixedAssetClass", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ClassId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "ClassId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.FixedAssets.FixedAssetPolicy", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "PolicyId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "PolicyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ReversalJournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.AccountsPayable.SupplierBill", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "SourceBillId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "SupplierBillId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "SourceJournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalLine", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "SourceJournalId", "SourceLineId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId", "LineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.FixedAssets.FixedAssetClass", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.GlAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "AccumulatedDepreciationAccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.GlAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "AccumulatedImpairmentAccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_asset_classes_accounts_tenant_id_legal_entity_id_accumulat~1");
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.GlAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "CostAccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.GlAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "DepreciationExpenseAccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.GlAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "DisposalClearingAccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.GlAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "DisposalGainAccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.GlAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "DisposalLossAccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.GlAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ImpairmentExpenseAccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.FixedAssets.FixedAssetFiscalRow", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.FixedAssets.FixedAsset", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "AssetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.FixedAssets.FixedAssetMovement", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.FixedAssets.FixedAsset", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "AssetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.FixedAssets.FixedAssetPosting", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "PostingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.FixedAssets.FixedAssetPolicy", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.FixedAssets.FixedAssetPosting", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.FixedAssets.FixedAsset", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "AssetId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "JournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.FinancialPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "PeriodId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "PeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.FixedAssets.FixedAssetPosting", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ReversesPostingId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.Fulfillment.PickLine", b =>
                 {
                     b.HasOne("Orphac.Athera.Modules.Fulfillment.PickOrder", null)
@@ -14867,8 +17214,7 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId", "GlJournalId")
                         .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Orphac.Athera.Modules.Fulfillment.PickOrder", null)
                         .WithMany()
@@ -14936,6 +17282,33 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.AccountingBook", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.AccountingBookPeriod", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.AccountingBook", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "BookId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.FinancialPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "PeriodId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "PeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.AllocationScheduleTarget", b =>
                 {
                     b.HasOne("Orphac.Athera.Modules.GeneralLedger.AllocationSchedule", null)
@@ -14954,6 +17327,21 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "LegalEntityId", "BudgetVersionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.ConsolidationRun", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RootEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.ConsolidationRun", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RootEntityId", "ReplacesRunId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.CurrencyRecord", b =>
@@ -14987,6 +17375,23 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.HasOne("Orphac.Athera.Modules.Platform.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.EntityHierarchyLink", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ChildEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ParentEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -15062,6 +17467,85 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.IntercompanyJournalRequest", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.IntercompanyJournalRequest", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ReversesRequestId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.GlAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PayableEntityId", "DueToAccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PayableEntityId", "PayableJournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.GlAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PayableEntityId", "PayableOffsetAccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.GlAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ReceivableEntityId", "DueFromAccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ReceivableEntityId", "ReceivableJournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.GlAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ReceivableEntityId", "ReceivableOffsetAccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.IntercompanyOrderPair", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Procurement.PurchaseOrder", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BuyerEntityId", "PurchaseOrderId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "PurchaseOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Sales.SalesOrder", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SellerEntityId", "SalesOrderId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "SalesOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Procurement.PurchaseOrderRevision", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BuyerEntityId", "PurchaseOrderId", "PurchaseRevisionId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "PurchaseOrderId", "RevisionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Sales.SalesOrderRevision", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SellerEntityId", "SalesOrderId", "SalesRevisionId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "SalesOrderId", "RevisionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.JournalAuditNumber", b =>
                 {
                     b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
@@ -15081,6 +17565,12 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
             modelBuilder.Entity("Orphac.Athera.Modules.GeneralLedger.JournalEntry", b =>
                 {
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.AccountingBook", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "AccountingBookId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "BookId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Orphac.Athera.Modules.GeneralLedger.FinancialPeriod", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId", "PeriodId")
@@ -15138,6 +17628,12 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "LegalEntityId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.AccountingBook", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "AccountingBookId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "BookId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
                         .WithMany()
@@ -15502,6 +17998,69 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.FifoCostLayer", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Inventory.ValuationPool", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ValuationPoolId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "ValuationPoolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Inventory.ValuationEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ValuationPoolId", "ReceiptValuationEntryId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "ValuationPoolId", "ValuationEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.FifoCostLayerActivity", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.AccountsPayable.SupplierBillLine", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "SupplierBillLineId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "SupplierBillLineId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.Inventory.FifoCostLayer", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ValuationPoolId", "CostLayerId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "ValuationPoolId", "CostLayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Inventory.ValuationEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ValuationPoolId", "ValuationEntryId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "ValuationPoolId", "ValuationEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.FifoTransitBillAdjustment", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Inventory.FifoCostLayerActivity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "DispatchActivityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "ActivityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.AccountsPayable.SupplierBillLine", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "SupplierBillLineId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "SupplierBillLineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Inventory.InventoryTransferOrder", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "TransferOrderId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "TransferOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.Inventory.InvoicePriceAdjustment", b =>
                 {
                     b.HasOne("Orphac.Athera.Modules.Catalog.Item", null)
@@ -15535,6 +18094,69 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId", "ValuationPoolId")
                         .HasPrincipalKey("TenantId", "LegalEntityId", "ValuationPoolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.LandedCostTransitFragment", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Inventory.FifoCostLayerActivity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "DispatchActivityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "ActivityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Inventory.InventoryTransferOrder", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "TransferOrderId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "TransferOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Inventory.LandedCostVoucherLine", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "VoucherLineId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "LineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.LandedCostVoucher", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Inventory.LandedCostVoucher", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "CorrectsVoucherId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "VoucherId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "JournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.AccountsPayable.SupplierBill", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "SourceBillId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "SupplierBillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.LandedCostVoucherLine", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Procurement.ValuedAcceptanceLine", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ReceiptLineId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "ValuedAcceptanceLineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Inventory.LandedCostVoucher", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "VoucherId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "VoucherId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -15606,6 +18228,46 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "LegalEntityId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.StandardCostTransitAdjustment", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Inventory.InventoryTransferOrder", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "TransferOrderId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "TransferOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Inventory.StandardCostVersion", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "VersionId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "StandardCostVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Inventory.StandardCostVersion", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Catalog.Item", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ItemId")
+                        .HasPrincipalKey("TenantId", "ItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "RevaluationJournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Orphac.Athera.Modules.Inventory.StockLocationBalance", b =>
@@ -16533,6 +19195,153 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.Recognition.DispatchAccrual", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Recognition.RecognitionRequest", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "RequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.GlAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "RevenueAccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Fulfillment.SalesShipmentLine", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ShipmentLineId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "ShipmentLineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.GlAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "UnbilledAccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Recognition.InvoiceAccrualClearance", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Recognition.DispatchAccrual", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "AccrualId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Billing.CustomerInvoiceLine", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "InvoiceLineId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "InvoiceLineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "JournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Recognition.RecognitionRequest", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.GlAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ControlAccountId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "AccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "JournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.FinancialPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "PeriodId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "PeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ReversalJournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.Recognition.RecognitionRequest", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ReversesRequestId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.AccountsPayable.SupplierBill", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "SourceBillId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "SupplierBillId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "SourceJournalId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.GeneralLedger.JournalLine", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "SourceJournalId", "SourceLineId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId", "JournalId", "LineId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Recognition.ScheduleRelease", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Recognition.RecognitionRequest", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "RequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Recognition.RecognitionRequest", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ScheduleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.Sales.SalesOrder", b =>
                 {
                     b.HasOne("Orphac.Athera.Modules.Identity.TenantMembership", null)
@@ -16662,6 +19471,16 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId", "TaxCodeId")
                         .HasPrincipalKey("TenantId", "LegalEntityId", "TaxCodeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Tax.TaxPeriod", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

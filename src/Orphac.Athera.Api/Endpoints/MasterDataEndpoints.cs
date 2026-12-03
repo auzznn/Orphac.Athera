@@ -880,7 +880,18 @@ public static class MasterDataEndpoints
                 httpContext,
                 async (scope, innerCt) =>
                 {
-                    var item = await db.Items.SingleOrDefaultAsync(i => i.TenantId == tenantId && i.ItemId == itemId, innerCt);
+                    if (request.CostingMethod is not null &&
+                        !scope.EntityScope.EffectivePermissions.Contains(PermissionCodes.FinanceConfigManage, StringComparer.Ordinal))
+                    {
+                        return EndpointSupport.Forbidden(httpContext, "item_costing_permission_required", "Finance configuration permission is required to change costing.");
+                    }
+
+                    var item = request.CostingMethod is null
+                        ? await db.Items.SingleOrDefaultAsync(i => i.TenantId == tenantId && i.ItemId == itemId, innerCt)
+                        : (await db.Items.FromSqlInterpolated($"""
+                            SELECT * FROM catalog.items WHERE tenant_id = {tenantId} AND item_id = {itemId}
+                            FOR NO KEY UPDATE
+                            """).ToListAsync(innerCt)).SingleOrDefault();
                     if (item is null)
                     {
                         return EndpointSupport.NotFound(httpContext, "item_not_found", "Item was not found in this tenant.");
@@ -926,6 +937,11 @@ public static class MasterDataEndpoints
                             nowUtc,
                             request.LotTrackingPolicy);
 
+                        if (request.CostingMethod is { } costingMethod)
+                        {
+                            item.SelectCostingMethod(costingMethod, nowUtc);
+                        }
+
                         if (!string.IsNullOrWhiteSpace(request.Status))
                         {
                             var normalizedStatus = MasterStatuses.Normalize(request.Status);
@@ -944,6 +960,15 @@ public static class MasterDataEndpoints
                         return EndpointSupport.BadRequest(httpContext, "invalid_item", ex.Message);
                     }
 
+                    catch (InvalidOperationException ex) when (ex.Message.StartsWith("item_costing_method_locked:", StringComparison.Ordinal))
+                    {
+                        return EndpointSupport.Conflict(httpContext, "item_costing_method_locked", "The first valued movement has fixed the costing method.");
+                    }
+                    catch (InvalidOperationException ex) when (ex.Message.StartsWith("item_costing_method_stock_only:", StringComparison.Ordinal))
+                    {
+                        return EndpointSupport.BadRequest(httpContext, "item_costing_method_stock_only", "Select a costing method for stocked items only.");
+                    }
+
                     EndpointSupport.RecordAuditAndOutbox(
                         db,
                         tenantId,
@@ -955,7 +980,7 @@ public static class MasterDataEndpoints
                         $"Updated item {item.ItemCode} (Status={item.Status}, Scope={item.EntityScopeMode})",
                         "catalog.item.updated",
                         $"item-updated:{item.ItemId:D}:v{item.Version}",
-                        new { item.ItemId, item.ItemCode, item.Status, item.EntityScopeMode, item.Version },
+                        new { item.ItemId, item.ItemCode, item.Status, item.EntityScopeMode, item.CostingMethod, item.Version },
                         nowUtc);
 
                     await db.SaveChangesAsync(innerCt);
@@ -1450,6 +1475,8 @@ public static class MasterDataEndpoints
             item.CreatedAtUtc,
             item.UpdatedAtUtc,
             item.DeactivatedAtUtc,
-            item.Version);
+            item.Version,
+            item.CostingMethod,
+            item.CostingMethodLocked);
     }
 }

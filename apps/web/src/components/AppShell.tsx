@@ -9,7 +9,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   CreditCard,
   FileSpreadsheet,
   FileText,
@@ -46,8 +45,9 @@ import {
   logoutSession,
   WorkspacesResponse,
 } from "@/lib/api/client";
-import { hasSavedLocalePreference, useLocale } from "@/lib/i18n/LocaleProvider";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { StarTrails } from "@/components/StarTrail";
 
 const SessionContext = createContext<CurrentUserResponse | null>(null);
 const WorkspacesContext = createContext<WorkspacesResponse | null>(null);
@@ -103,7 +103,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const routerRef = useRef(router);
   const pathname = usePathname();
   const params = useParams<{ tenantId?: string; entityId?: string }>();
-  const { t, setLocale } = useLocale();
+  const { t } = useLocale();
 
   const [user, setUser] = useState<CurrentUserResponse | null>(null);
   const [workspaces, setWorkspaces] = useState<WorkspacesResponse | null>(null);
@@ -173,12 +173,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         setUser(current);
         setWorkspaces(ws);
         setLoadError(null);
-        if (
-          !hasSavedLocalePreference() &&
-          (current.preferredLocale === "id-ID" || current.preferredLocale === "en-US")
-        ) {
-          setLocale(current.preferredLocale);
-        }
       })
       .catch((err) => {
         if (!active) return;
@@ -198,7 +192,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [setLocale, retryNonce, t.login.errors.upstream_unavailable]);
+  }, [retryNonce, t.login.errors.upstream_unavailable]);
 
   useEffect(() => {
     if (!mobileNavOpen && !scopeMenuOpen) return;
@@ -262,10 +256,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (loadError) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+      <div className="night-sky night-page relative isolate flex min-h-dvh items-center justify-center overflow-hidden px-4">
+        <StarTrails className="absolute inset-0 -z-10 h-full w-full" />
         <div
           role="alert"
-          className="w-full max-w-md rounded-md border border-hairline bg-surface p-6"
+          className="night-sheet w-full max-w-md rounded-md border border-hairline bg-surface p-6"
         >
           <div className="flex items-start gap-3 text-danger">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -297,8 +292,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (loading && !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
-        <div className="w-full max-w-md rounded-md border border-hairline bg-surface p-6">
+      <div className="night-sky night-page relative isolate flex min-h-dvh items-center justify-center overflow-hidden px-4">
+        <StarTrails className="absolute inset-0 -z-10 h-full w-full" />
+        <div className="night-sheet w-full max-w-md rounded-md border border-hairline bg-surface p-6">
           <div className="h-4 w-40 animate-pulse rounded-xs bg-canvas" />
           <p className="mt-3 text-sm text-pebble">{t.shell.loadingSession}</p>
         </div>
@@ -556,13 +552,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         baseEntityPath &&
         (permissionSet.has("finance.read") ||
           permissionSet.has("finance.config.manage") ||
-          permissionSet.has("finance.journal.post"))
+          permissionSet.has("finance.journal.post") ||
+          permissionSet.has("finance.journal.approve") ||
+          permissionSet.has("finance.period.approve"))
           ? `${baseEntityPath}/finance`
           : null,
       permitted:
         permissionSet.has("finance.read") ||
         permissionSet.has("finance.config.manage") ||
-        permissionSet.has("finance.journal.post"),
+        permissionSet.has("finance.journal.post") ||
+        permissionSet.has("finance.journal.approve") ||
+        permissionSet.has("finance.period.approve"),
       active: pathname.endsWith("/finance"),
     },
     (() => {
@@ -645,7 +645,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onClick={() => setMobileNavOpen(false)}
           title={navCollapsed ? item.label : undefined}
           className={`flex min-h-10 items-center gap-2.5 rounded-sm px-3 py-2 text-[13px] font-medium ${
-            item.active ? "bg-cobalt-wash font-semibold text-ink" : "text-pebble hover:bg-canvas hover:text-ink"
+            item.active
+              ? "relative bg-canvas font-semibold text-ink before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-ink"
+              : "text-pebble hover:bg-canvas hover:text-ink"
           } ${collapsedCls}`}
         >
           {icon}
@@ -780,7 +782,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
               <Link href="/" aria-label="Athera" className="inline-flex shrink-0 items-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/brand/athera-mark-small.svg" alt="" width={22} height={22} className="h-[22px] w-auto" />
+                <img
+                  src="/brand/athera-mark-small.svg"
+                  alt=""
+                  width={22}
+                  height={22}
+                  className="h-[22px] w-auto dark:hidden"
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/brand/athera-mark-small-night.svg"
+                  alt=""
+                  width={22}
+                  height={22}
+                  className="hidden h-[22px] w-auto dark:block"
+                />
               </Link>
               <span className="min-w-0 truncate text-sm font-semibold text-ink">{currentPageLabel}</span>
             </header>
@@ -789,7 +805,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div
                 aria-hidden="true"
                 onClick={() => setMobileNavOpen(false)}
-                className="fixed inset-0 z-30 bg-ink/32 lg:hidden"
+                className="fixed inset-0 z-30 bg-night/32 dark:bg-night/70 lg:hidden"
               />
             ) : null}
 
@@ -819,7 +835,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     alt=""
                     width={132}
                     height={28}
-                    className="h-[22px] w-auto"
+                    className="h-[22px] w-auto dark:hidden"
+                  />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/brand/athera-lockup-night.svg"
+                    alt=""
+                    width={132}
+                    height={28}
+                    className="hidden h-[22px] w-auto dark:block"
                   />
                 </Link>
                 <button
@@ -929,7 +953,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </nav>
               </div>
 
-              <div className="border-t border-hairline p-2.5">
+              <div className={`flex items-center gap-1.5 border-t border-hairline p-2.5 ${navCollapsed ? "lg:flex-col" : ""}`}>
                 <Link
                   href="/profile"
                   aria-label={t.profile.title}
@@ -939,9 +963,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     setMobileNavOpen(false);
                     setScopeMenuOpen(false);
                   }}
-                  className={`flex min-h-11 w-full items-center gap-2.5 rounded-sm px-2 text-left hover:bg-canvas ${
-                    isProfile ? "bg-cobalt-wash text-ink" : "text-ink"
-                  } ${navCollapsed ? "lg:justify-center lg:px-0" : ""}`}
+                  className={`flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-sm px-2 text-left hover:bg-canvas ${
+                    isProfile ? "bg-canvas text-ink" : "text-ink"
+                  } ${navCollapsed ? "lg:w-full lg:flex-none lg:justify-center lg:px-0" : ""}`}
                 >
                   <span className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-inkline text-[11px] font-semibold text-canvas">
                     {userInitials}
@@ -950,35 +974,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <span className="block truncate text-[13px] font-semibold leading-tight">
                       {t.profile.title}
                     </span>
-                    <span className="block truncate text-xs leading-tight text-pebble">
+                    <span className="block truncate text-xs leading-tight text-faint">
                       {user.displayName}
                     </span>
                   </span>
-                  <ChevronRight
-                    className="ml-auto h-3.5 w-3.5 shrink-0 text-pebble lg:hidden"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
                 </Link>
-                <div className={`mt-2.5 flex ${navCollapsed ? "lg:justify-center" : ""}`}>
-                  <button
+                <button
                     type="button"
                     onClick={(event) => {
                       event.currentTarget.focus();
                       setConfirmSignOut(true);
                     }}
                     disabled={signingOut}
-                    title={navCollapsed ? t.shell.signOut : undefined}
-                    className={`inline-flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60 lg:min-h-9 ${
-                      navCollapsed ? "lg:h-9 lg:w-9 lg:px-0" : "lg:w-auto"
-                    }`}
+                    title={t.shell.signOut}
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-hairline bg-surface text-ink hover:bg-canvas disabled:opacity-60 lg:h-9 lg:w-9"
                   >
-                    <LogOut className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                    <span className={navCollapsed ? "lg:sr-only" : ""}>
-                      {signingOut ? t.shell.signingOut : t.shell.signOut}
-                    </span>
+                    <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                    <span className="sr-only">{signingOut ? t.shell.signingOut : t.shell.signOut}</span>
                   </button>
-                </div>
               </div>
             </aside>
 

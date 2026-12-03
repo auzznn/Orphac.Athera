@@ -1,0 +1,13 @@
+# S34 accounting acceptance walkthrough
+
+Use a synthetic legal entity with November and December open, a finance preparer, an independent approver, and a finance reader. Configure the unbilled receivable, deferred revenue, and prepaid expense mappings on dedicated control accounts. Keep the source documents and journal numbers with the review.
+
+1. Dispatch four units with an approved net unit price of Rp 150,000 in November. Post one invoice for two units in November. Confirm that the November close checklist reports recognition due and that the legacy review acknowledgement cannot clear it.
+2. In Finance → Pengakuan / Recognition, preview and prepare the November run. Expect one unbilled dispatch line for Rp 300,000. Have a different user approve it with recent authentication. Verify the Rp 300,000 debit to unbilled receivables and credit to sales revenue. Confirm that the checklist now shows recognition posted.
+3. Invoice one of the remaining units in December. Confirm that trade receivables and tax still come from the invoice, that Rp 150,000 of unbilled receivable clears, and that December sales revenue excludes the amount already recognized in November. Repeat for the final unit. Retry an already posted invoice and verify no duplicate clearing journal.
+4. Repeat with the first December invoice already posted when Finance prepares November. Verify the November accrual and December clearing dates and their source references. For a foreign-currency sale, compare the approved dispatch, closing, and invoicing rates against the historical balance, unrealized revaluation, and realized difference.
+5. Record a posted Rp 300,000 service revenue source dated in November with evidence of advance billing. Prepare a schedule covering November 21 through December 20 inclusive. Have a different user approve the deferral. Expect Rp 100,000 released by November 30 and Rp 200,000 released by the end of December. Confirm the deferred balance ends at zero.
+6. Record an eligible supplier expense or manual expense source for a prepaid service. Prepare and independently approve the schedule. Verify the reclassification into prepaid expense and the monthly release to the original expense account. Check that all releases add back to the original cost.
+7. Try to approve a request as its preparer, submit a source from another entity, and reuse a source line. Confirm the requests fail without journal effects. Try to reverse a schedule with a later release. Reverse the later release through its own request and confirm the linked journals and register totals.
+
+Product Owner acceptance is pending. Record the amounts, posting dates, journal numbers, and supporting evidence for each step.

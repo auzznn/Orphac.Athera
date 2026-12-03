@@ -1,14 +1,17 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Orphac.Athera.Api.Contracts;
+using Orphac.Athera.Api.Endpoints;
 using Orphac.Athera.IntegrationTests.Infrastructure;
 using Orphac.Athera.Modules.AccountsPayable;
 using Orphac.Athera.Modules.Approval;
 using Orphac.Athera.Modules.Catalog;
+using Orphac.Athera.Modules.Documents;
 using Orphac.Athera.Modules.GeneralLedger;
 using Orphac.Athera.Modules.Identity;
 using Orphac.Athera.Modules.Inventory;
@@ -254,11 +257,343 @@ public sealed partial class S09SupplierInvoicePostgresTests
     }
 
     [Fact]
-    public async Task S09_API_01_OperationalIssueThreeWayMatchValuationApTaxesAndSavepointRollback()
+    public async Task S32_PG_01_StandardReceiptRevaluationAndVarianceReview()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx, seedPostedBill: false, withTransitMapping: true);
+        var now = DateTimeOffset.UtcNow;
+        var firstDate = new DateOnly(2026, 11, 1);
+        await using (var costs = fx.CreateMigratorDbContext())
+        {
+            var item = await costs.Items.SingleAsync(item => item.ItemId == world.ItemValveId);
+            item.SelectCostingMethod(ItemCostingMethods.Standard, now);
+            foreach (var (user, permission) in new[]
+            {
+                (world.ApClerkId, PermissionCodes.FinanceConfigManage),
+                (world.ApClerkId, PermissionCodes.FinanceJournalApprove),
+                (world.ControllerId, PermissionCodes.FinanceJournalApprove),
+            })
+                costs.EntityAccessGrants.Add(EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id,
+                    user, permission, now.AddMinutes(-1), null, now));
+            await costs.SaveChangesAsync();
+        }
+
+        using var factory = fx.CreateApiFactory();
+        using var buyer = await CreateSignedInClientAsync(factory, world.ProcurementOnlyEmail, world.Password);
+        using var preparer = await CreateSignedInClientAsync(factory, world.ApClerkEmail, world.Password);
+        using var controller = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(preparer, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(controller, world.Password);
+        var api = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}";
+        var standardCosts = $"{api}/inventory/standard-costs";
+        var initialResponse = await preparer.PostAsJsonAsync(standardCosts, new ReportsEndpoints.PrepareStandardCostRequest(
+            world.ItemValveId, firstDate, 50_000m, "Approved supplier benchmarks"));
+        Assert.True(initialResponse.StatusCode == HttpStatusCode.Created, await initialResponse.Content.ReadAsStringAsync());
+        var initial = (await initialResponse.Content.ReadFromJsonAsync<ReportsEndpoints.StandardCostVersionDto>(JsonOptions))!;
+        var approveUrl = $"{standardCosts}/{initial.StandardCostVersionId:D}/approve";
+        var approveRequest = new ReportsEndpoints.ApproveStandardCostRequest(null);
+        var self = await preparer.PostAsJsonAsync(approveUrl, approveRequest);
+        Assert.Equal(HttpStatusCode.Forbidden, self.StatusCode);
+        Assert.Contains("four_eyes_violation", await self.Content.ReadAsStringAsync());
+        var approved = await controller.PostAsJsonAsync(approveUrl, approveRequest);
+        Assert.True(approved.StatusCode == HttpStatusCode.OK, await approved.Content.ReadAsStringAsync());
+        Assert.Null((await approved.Content.ReadFromJsonAsync<ReportsEndpoints.StandardCostVersionDto>(JsonOptions))!.RevaluationJournalId);
+
+        await AcceptPoStockAsync(buyer, controller, world.TenantAId, world.EntityA1Id, world.SupplierPkpId, world.ItemValveId,
+            world.PcsUomId, 10m, 40_000m, new DateOnly(2026, 11, 8), "SJ-S32-01", "idem-s32-receipt");
+        var issueResponse = await controller.PostAsJsonAsync($"{api}/inventory/issues", new CreateOperationalIssueRequest(
+            world.ItemValveId, null, null, 2m, new DateOnly(2026, 11, 9), "S32-ISSUE", "idem-s32-issue", null));
+        Assert.Equal(HttpStatusCode.Created, issueResponse.StatusCode);
+        Assert.Equal(100_000m, (await issueResponse.Content.ReadFromJsonAsync<OperationalIssueOutcomeDto>(JsonOptions))!.IssuedCarryingAmount);
+        var transferId = await DispatchCostingTransferAsync(fx, world, 3m, new DateOnly(2026, 11, 9), now);
+
+        await using var db = fx.CreateMigratorDbContext();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var receipt = await db.ValuationEntries.SingleAsync(entry => entry.ItemId == world.ItemValveId &&
+            entry.EntryType == ValuationEntryTypes.ReceiptAcceptance);
+        Assert.Equal(500_000m, receipt.ValueDelta);
+        var receiptJournal = await db.JournalLines.Where(line => line.JournalId == receipt.GlJournalId).ToListAsync();
+        Assert.Equal(500_000m, receiptJournal.Sum(line => line.DebitAmount));
+        Assert.Contains(receiptJournal, line => line.CreditAmount == 400_000m);
+        Assert.Contains(receiptJournal, line => line.CreditAmount == 100_000m);
+
+        var period = await db.FinancialPeriods.SingleAsync(p => p.LegalEntityId == world.EntityA1Id && p.PeriodNumber == 11);
+        Assert.Equal(CloseChecklistStatuses.Pending, (await StandardCostCloseReview.CheckAsync(db, period, CancellationToken.None))!.Status);
+        var reviewed = await StandardCostCloseReview.AcknowledgeAsync(db, world.TenantAId, world.EntityA1Id, period.PeriodId,
+            "Reviewed purchase variance", world.ControllerId, now, CancellationToken.None);
+        Assert.True(reviewed.Ok, reviewed.Detail);
+        Assert.Equal(CloseChecklistStatuses.Done, (await StandardCostCloseReview.CheckAsync(db, period, CancellationToken.None))!.Status);
+
+        var version = await StandardCostService.PrepareAsync(db, world.TenantAId, world.EntityA1Id, world.ItemValveId,
+            new DateOnly(2026, 11, 10), 55_000m, "Approved cost change", world.ApClerkId, now, CancellationToken.None);
+        var revalued = await StandardCostService.ApproveAsync(db, world.TenantAId, world.EntityA1Id,
+            version.StandardCostVersionId, null, world.ControllerId, now, CancellationToken.None);
+        Assert.NotNull(revalued.RevaluationJournalId);
+        Assert.Equal(275_000m, await db.ValuationPools.Where(pool => pool.ItemId == world.ItemValveId)
+            .Select(pool => pool.CarryingValueAmount).SingleAsync());
+        Assert.Equal(15_000m, await db.StandardCostTransitAdjustments.Where(change => change.TransferOrderId == transferId)
+            .Select(change => change.ValueDelta).SingleAsync());
+        Assert.Equal(40_000m, await db.JournalLines.Where(line => line.JournalId == revalued.RevaluationJournalId).SumAsync(line => line.DebitAmount));
+        Assert.Equal(CloseChecklistStatuses.Pending, (await StandardCostCloseReview.CheckAsync(db, period, CancellationToken.None))!.Status);
+        Assert.Equal(2, (await StandardCostCloseReview.ListAsync(db, period, CancellationToken.None)).Count);
+        var received = await InventoryOperationsService.ReceiveTransferOrderAsync(db, world.TenantAId, world.EntityA1Id,
+            transferId, new DateOnly(2026, 11, 11), world.ProcurementOnlyId, now, CancellationToken.None);
+        Assert.Null(received.Error);
+        Assert.Equal(165_000m, (await db.ValuationEntries.SingleAsync(entry => entry.SourceDocumentId == transferId &&
+            entry.EntryType == ValuationEntryTypes.TransferReceipt)).ValueDelta);
+        Assert.Equal(440_000m, await db.ValuationPools.Where(pool => pool.ItemId == world.ItemValveId)
+            .Select(pool => pool.CarryingValueAmount).SingleAsync());
+        await transaction.CommitAsync();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task S38_PG_ApprovedBillCannotPostWithSuccessorWithholding(bool rejectOnce)
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
         var world = await SeedWorldAsync(fx, seedPostedBill: false);
+        await using (var db = fx.CreateMigratorDbContext())
+        {
+            var now = DateTimeOffset.UtcNow;
+            db.EntityAccessGrants.AddRange(
+                EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, world.ApClerkId, PermissionCodes.FinanceConfigManage, now, null, now),
+                EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, world.ControllerId, PermissionCodes.FinancePeriodApprove, now, null, now));
+            await db.SaveChangesAsync();
+        }
+        using var factory = fx.CreateApiFactory();
+        using var buyer = await CreateSignedInClientAsync(factory, world.ProcurementOnlyEmail, world.Password);
+        using var maker = await CreateSignedInClientAsync(factory, world.ApClerkEmail, world.Password);
+        using var checker = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(checker, world.Password);
+        var (po, _, accrual) = await AcceptPoStockAsync(buyer, checker, world.TenantAId, world.EntityA1Id,
+            world.SupplierPkpId, world.ItemValveId, world.PcsUomId, 10m, 50_000m,
+            new DateOnly(2026, 11, 8), "SJ-S38-WH", "s38-wh-receipt");
+        var root = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}";
+        var date = new DateOnly(2026, 11, 10);
+        using var created = await maker.PostAsJsonAsync($"{root}/payables/bills", new CreateSupplierBillRequest(
+            SupplierBillTypes.PoThreeWayMatch, po.PurchaseOrderId, "WH-S38", "SAMPLE-FAKTUR", "SAMPLE-WITHHOLDING",
+            date, date.AddDays(30), "IDR", 555_000m, null,
+            [new BillLineInputRequest(accrual.ReceiptAccrualLineId, 10m, 50_000m, world.PpnInputId, world.Pph23Id, null)]));
+        Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync());
+        var bill = (await created.Content.ReadFromJsonAsync<SupplierBillDetailResponse>(JsonOptions))!.Bill;
+        var billPath = $"{root}/payables/bills/{bill.SupplierBillId}";
+        Assert.Equal(HttpStatusCode.OK, (await maker.PostAsJsonAsync($"{billPath}/submit", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await checker.PostAsJsonAsync($"{billPath}/decision",
+            new DecideSupplierBillRequest(ApprovalDecisions.Approved, "Approved original payable", false, false, null))).StatusCode);
+
+        using var proposed = await maker.PostAsJsonAsync($"{root}/finance/tax-codes",
+            new CreateTaxCodeRequest("PPH23-SVC-2", "Synthetic successor", TaxFamilies.Pph, TaxDirections.Withholding,
+                TaxTreatmentClasses.WithholdingDeduction, 4m, 1, 1, true, true, null, date, null, null, "Bukti Potong test"));
+        Assert.True(proposed.IsSuccessStatusCode, await proposed.Content.ReadAsStringAsync());
+        var successor = (await proposed.Content.ReadFromJsonAsync<TaxCodeDto>(JsonOptions))!;
+        using var decision = await checker.PostAsJsonAsync($"{root}/finance/tax-codes/{successor.TaxCodeId}/decision",
+            new DecideTaxCodeRequest(true, "Synthetic cutover"));
+        Assert.True(decision.IsSuccessStatusCode, await decision.Content.ReadAsStringAsync());
+        using var blocked = await checker.PostAsJsonAsync($"{billPath}/post", new PostSupplierBillRequest(date, "s38-wh-post"));
+        Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode);
+        Assert.Contains("bill_withholding_version_changed", await blocked.Content.ReadAsStringAsync());
+        await using var probe = fx.CreateMigratorDbContext();
+        var requeued = await probe.SupplierBills.SingleAsync(b => b.SupplierBillId == bill.SupplierBillId);
+        Assert.Equal(SupplierBillStatuses.PendingApproval, requeued.Status);
+        Assert.Equal("WH-S38", requeued.SupplierInvoiceNumber);
+        Assert.Equal(20_000m, requeued.WithholdingTaxTotal);
+        Assert.Equal(535_000m, requeued.NetPayableAmount);
+        Assert.False(await probe.PayableItems.AnyAsync(p => p.SupplierBillId == bill.SupplierBillId));
+        var pending = await probe.DocumentApprovals.SingleAsync(a => a.SourceDocumentId == bill.SupplierBillId && a.Status == DocumentApprovalStatuses.Pending);
+        Assert.Equal(world.ApClerkId, pending.RequestedByUserId);
+        Assert.Equal(2, pending.RevisionNumber);
+        Assert.True(await probe.AuditEvents.AnyAsync(a => a.EventType == "AP_BILL_WITHHOLDING_REAPPROVAL_REQUESTED"));
+        Assert.Equal(HttpStatusCode.Conflict, (await checker.PostAsJsonAsync($"{billPath}/post",
+            new PostSupplierBillRequest(date, "s38-wh-post"))).StatusCode);
+        if (rejectOnce)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await checker.PostAsJsonAsync($"{billPath}/decision",
+                new DecideSupplierBillRequest(ApprovalDecisions.Rejected, "Review revised proposal again", false, false, null))).StatusCode);
+            using var resubmitted = await maker.PostAsJsonAsync($"{billPath}/submit", new { });
+            Assert.True(resubmitted.IsSuccessStatusCode, await resubmitted.Content.ReadAsStringAsync());
+            var newRevision = await probe.DocumentApprovals.AsNoTracking()
+                .SingleAsync(a => a.SourceDocumentId == bill.SupplierBillId && a.RevisionNumber == 3);
+            Assert.Equal(DocumentApprovalStatuses.Pending, newRevision.Status);
+            Assert.Equal(world.ApClerkId, newRevision.RequestedByUserId);
+            Assert.Equal(3, await probe.DocumentApprovals.Where(a => a.SourceDocumentId == bill.SupplierBillId)
+                .Select(a => a.SourceRevisionId).Distinct().CountAsync());
+        }
+        Assert.Equal(HttpStatusCode.OK, (await checker.PostAsJsonAsync($"{billPath}/decision",
+            new DecideSupplierBillRequest(ApprovalDecisions.Approved, "Approved recomputed payable", false, false, null))).StatusCode);
+        using var posted = await checker.PostAsJsonAsync($"{billPath}/post", new PostSupplierBillRequest(date, "s38-wh-post"));
+        Assert.True(posted.StatusCode == HttpStatusCode.Created, await posted.Content.ReadAsStringAsync());
+        Assert.Equal(535_000m, (await probe.PayableItems.SingleAsync(p => p.SupplierBillId == bill.SupplierBillId)).NetPayableAmount);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task S32_PG_02_LandedCostPostsAndCorrectsAgainstCurrentReceiptCoverage(bool fifo)
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx, seedPostedBill: false, fifo);
+        var day = new DateOnly(2026, 11, 8);
+        var now = DateTimeOffset.UtcNow;
+        var department = Guid.NewGuid();
+        var evidence = Guid.NewGuid();
+        Guid expenseAccountId;
+        await using (var db = fx.CreateMigratorDbContext())
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT set_config('app.tenant_id', {world.TenantAId.ToString("D")}, true)");
+            expenseAccountId = await db.GlAccounts.Where(account => account.LegalEntityId == world.EntityA1Id &&
+                account.AccountCode == "5100").Select(account => account.AccountId).SingleAsync();
+            db.DimensionValues.Add(DimensionValue.Create(department, world.TenantAId, DimensionTypes.Department,
+                "FRGHT", "Inbound freight", DimensionEntityScopes.AllEntities, now));
+            db.BusinessDocuments.Add(BusinessDocument.Create(evidence, world.TenantAId, world.EntityA1Id, "DOC-S32-FRT",
+                "freight.pdf", "application/pdf", DocumentCategories.General, Encoding.UTF8.GetBytes("%PDF-1.4\nFreight evidence"),
+                "Inbound freight", world.ApClerkId, now));
+            foreach (var (user, permission) in new[]
+            {
+                (world.ApClerkId, PermissionCodes.FinanceConfigManage),
+                (world.ControllerId, PermissionCodes.FinanceJournalApprove),
+            })
+                db.EntityAccessGrants.Add(EntityAccessGrant.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id,
+                    user, permission, now.AddMinutes(-1), null, now));
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+
+        using var factory = fx.CreateApiFactory();
+        using var buyer = await CreateSignedInClientAsync(factory, world.ProcurementOnlyEmail, world.Password);
+        using var preparer = await CreateSignedInClientAsync(factory, world.ApClerkEmail, world.Password);
+        using var approver = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(preparer, world.Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(approver, world.Password);
+        var scope = $"/api/workspaces/{world.TenantAId:D}/entities/{world.EntityA1Id:D}";
+        var landed = $"{scope}/inventory/landed-costs";
+        var (_, _, receipt) = await AcceptPoStockAsync(buyer, approver, world.TenantAId, world.EntityA1Id, world.SupplierPkpId,
+            world.ItemValveId, world.PcsUomId, 10m, 50_000m, day, "SJ-S32-02", "idem-s32-landed");
+        var issue = await approver.PostAsJsonAsync($"{scope}/inventory/issues", new CreateOperationalIssueRequest(
+            world.ItemValveId, null, null, 2m, day.AddDays(1), "S32-FRGHT-ISSUE", "idem-s32-landed-issue", null));
+        Assert.Equal(HttpStatusCode.Created, issue.StatusCode);
+        var transferId = fifo ? await DispatchCostingTransferAsync(fx, world, 3m, day.AddDays(1), now) : (Guid?)null;
+
+        var charge = await preparer.PostAsJsonAsync($"{scope}/payables/expense-bills", new ReportsEndpoints.CreateNonPoExpenseBillRequest(
+            world.SupplierPkpId, "S32-FRGHT-01", day, day.AddDays(30), expenseAccountId, department,
+            null, null, evidence, 100_000m, 0m, "Freight for accepted goods"));
+        Assert.Equal(HttpStatusCode.Created, charge.StatusCode);
+        var billId = (await charge.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("bill").GetProperty("supplierBillId").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await approver.PostAsJsonAsync($"{scope}/payables/expense-bills/{billId:D}/approve-post",
+            new { postingDate = day })).StatusCode);
+
+        var choices = await preparer.GetFromJsonAsync<ReportsEndpoints.LandedCostChoices>($"{landed}/choices?billSearch=S32-FRGHT-01");
+        Assert.Contains(choices!.Bills, bill => bill.BillId == billId);
+        Assert.Contains(choices.Receipts, line => line.ReceiptLineId == receipt.ValuedAcceptanceLineId);
+        var date = day.AddDays(2);
+        var request = new ReportsEndpoints.PrepareLandedCostRequest(billId, date, fifo ? "WEIGHT" : "VALUE",
+            "Freight invoice and transport documentation", [new LandedCostReceiptInput(receipt.ValuedAcceptanceLineId, fifo ? 20m : null)]);
+        var create = await preparer.PostAsJsonAsync(landed, request);
+        Assert.True(create.StatusCode == HttpStatusCode.Created, await create.Content.ReadAsStringAsync());
+        var draft = (await create.Content.ReadFromJsonAsync<ReportsEndpoints.LandedCostDetailDto>(JsonOptions))!;
+        Assert.Equal(HttpStatusCode.Conflict, (await preparer.PostAsJsonAsync(landed, request)).StatusCode);
+
+        var postUrl = $"{landed}/{draft.Voucher.VoucherId:D}/approve";
+        Assert.Equal(HttpStatusCode.Forbidden, (await preparer.PostAsJsonAsync(postUrl, new { })).StatusCode);
+        var posted = await approver.PostAsJsonAsync(postUrl, new { });
+        Assert.True(posted.StatusCode == HttpStatusCode.OK, await posted.Content.ReadAsStringAsync());
+        var allocation = (await posted.Content.ReadFromJsonAsync<ReportsEndpoints.LandedCostDetailDto>(JsonOptions))!;
+        Assert.NotNull(allocation.Voucher.JournalId);
+        Assert.Equal(fifo ? 50_000m : 80_000m, allocation.Lines.Single().OnHandAmount);
+        Assert.Equal(fifo ? 30_000m : 0m, allocation.Lines.Single().InTransitAmount);
+        Assert.Equal(20_000m, allocation.Lines.Single().ExpenseAmount);
+        var replay = await approver.PostAsJsonAsync(postUrl, new { });
+        Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
+        Assert.Equal(allocation.Voucher.JournalId, (await replay.Content.ReadFromJsonAsync<ReportsEndpoints.LandedCostDetailDto>(JsonOptions))!.Voucher.JournalId);
+
+        if (transferId is { } transfer)
+        {
+            await using var db = fx.CreateMigratorDbContext();
+            await using var tx = await db.Database.BeginTransactionAsync();
+            var received = await InventoryOperationsService.ReceiveTransferOrderAsync(db, world.TenantAId, world.EntityA1Id,
+                transfer, date.AddDays(1), world.ProcurementOnlyId, now, CancellationToken.None);
+            Assert.Null(received.Error);
+            Assert.Equal(180_000m, (await db.ValuationEntries.SingleAsync(entry =>
+                entry.SourceDocumentId == transfer && entry.EntryType == ValuationEntryTypes.TransferReceipt)).ValueDelta);
+            await tx.CommitAsync();
+        }
+
+        var corrected = await preparer.PostAsJsonAsync($"{landed}/{draft.Voucher.VoucherId:D}/correction",
+            new ReportsEndpoints.PrepareLandedCostCorrectionRequest(date.AddDays(2), "Freight evidence corrected"));
+        Assert.True(corrected.StatusCode == HttpStatusCode.Created, await corrected.Content.ReadAsStringAsync());
+        var correctionDraft = (await corrected.Content.ReadFromJsonAsync<ReportsEndpoints.LandedCostDetailDto>(JsonOptions))!;
+        var correctionResponse = await approver.PostAsJsonAsync($"{landed}/{correctionDraft.Voucher.VoucherId:D}/approve", new { });
+        Assert.True(correctionResponse.StatusCode == HttpStatusCode.OK, await correctionResponse.Content.ReadAsStringAsync());
+        var correction = (await correctionResponse.Content.ReadFromJsonAsync<ReportsEndpoints.LandedCostDetailDto>(JsonOptions))!;
+        Assert.Equal(draft.Voucher.VoucherId, correction.Voucher.CorrectsVoucherId);
+        Assert.Equal(-80_000m, correction.Lines.Single().OnHandAmount);
+        Assert.Equal(-20_000m, correction.Lines.Single().ExpenseAmount);
+
+        await using var verify = fx.CreateMigratorDbContext();
+        var pool = await verify.ValuationPools.SingleAsync(value => value.ItemId == world.ItemValveId);
+        Assert.Equal(400_000m, pool.CarryingValueAmount);
+        var originalLines = await verify.JournalLines.Where(line => line.JournalId == allocation.Voucher.JournalId).ToListAsync();
+        var correctedLines = await verify.JournalLines.Where(line => line.JournalId == correction.Voucher.JournalId).ToListAsync();
+        Assert.Equal(100_000m, originalLines.Sum(line => line.DebitAmount));
+        Assert.Equal(100_000m, originalLines.Sum(line => line.CreditAmount));
+        Assert.Equal(100_000m, correctedLines.Sum(line => line.CreditAmount));
+        Assert.Equal(100_000m, correctedLines.Sum(line => line.DebitAmount));
+
+        await using var connection = new NpgsqlConnection(fx.RuntimeConnectionString);
+        await connection.OpenAsync();
+        foreach (var tenant in new Guid?[] { null, world.TenantBId, world.TenantAId })
+        {
+            await using var tx = await connection.BeginTransactionAsync();
+            if (tenant is { } id)
+            {
+                await using var scopeTenant = new NpgsqlCommand("SELECT set_config('app.tenant_id', $1, true)", connection, tx);
+                scopeTenant.Parameters.AddWithValue(id.ToString());
+                await scopeTenant.ExecuteNonQueryAsync();
+            }
+            await using var visible = new NpgsqlCommand("SELECT count(*) FROM inventory.landed_cost_vouchers", connection, tx);
+            Assert.Equal(tenant == world.TenantAId ? 2L : 0L, (long)(await visible.ExecuteScalarAsync())!);
+            await tx.RollbackAsync();
+        }
+    }
+
+    private static async Task<Guid> DispatchCostingTransferAsync(PostgresTestDatabaseFixture fx, S09SeedWorld world,
+        decimal quantity, DateOnly day, DateTimeOffset now)
+    {
+        await using var db = fx.CreateMigratorDbContext();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var layout = await InventoryAvailabilityService.EnsureDefaultWarehouseAndLocationsAsync(
+            db, world.TenantAId, world.EntityA1Id, now, CancellationToken.None);
+        var from = layout.ResolveForStatus(StockStatuses.Unrestricted);
+        var warehouse = Warehouse.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, "COST-DEST", "Costing Destination", false, now);
+        var location = WarehouseLocation.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id,
+            warehouse.WarehouseId, "COST-STORAGE", "Costing Storage", LocationZoneTypes.Storage, true, now);
+        db.Warehouses.Add(warehouse);
+        db.WarehouseLocations.Add(location);
+        await db.SaveChangesAsync();
+        var order = await InventoryOperationsService.CreateTransferOrderAsync(db, world.TenantAId, world.EntityA1Id,
+            world.ItemValveId, from.WarehouseId, from.LocationId, warehouse.WarehouseId, location.LocationId,
+            quantity, day, "Verify in-transit costing", world.ControllerId, now, CancellationToken.None);
+        Assert.Null(order.Error);
+        var orderId = order.Transfer!.TransferOrderId;
+        var dispatch = await InventoryOperationsService.DispatchTransferOrderAsync(db, world.TenantAId, world.EntityA1Id,
+            orderId, world.ControllerId, now, CancellationToken.None);
+        Assert.Null(dispatch.Error);
+        await tx.CommitAsync();
+        return orderId;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task S09_API_01_OperationalIssueThreeWayMatchValuationApTaxesAndSavepointRollback(bool fifo)
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx, seedPostedBill: false, fifo);
 
         using var factory = fx.CreateApiFactory();
         using var buyer = await CreateSignedInClientAsync(factory, world.ProcurementOnlyEmail, world.Password);
@@ -289,6 +624,34 @@ public sealed partial class S09SupplierInvoicePostgresTests
             .Content.ReadFromJsonAsync<JournalDetailDto>(JsonOptions))!;
         Assert.Equal(3_000_000m, issJrn.Lines.Single(l => l.AccountCode == "5100").DebitAmount);
         Assert.Equal(3_000_000m, issJrn.Lines.Single(l => l.AccountCode == "1300").CreditAmount);
+
+        Guid? fifoTransferId = null;
+        if (fifo)
+        {
+            await using var stockDb = fx.CreateMigratorDbContext();
+            await using var tx = await stockDb.Database.BeginTransactionAsync();
+            var now = DateTimeOffset.UtcNow;
+            var layout = await InventoryAvailabilityService.EnsureDefaultWarehouseAndLocationsAsync(
+                stockDb, world.TenantAId, world.EntityA1Id, now, CancellationToken.None);
+            var from = layout.ResolveForStatus(StockStatuses.Unrestricted);
+            var target = Warehouse.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id, "FIFO-DEST",
+                "FIFO Destination", false, now);
+            var destination = WarehouseLocation.Create(Guid.NewGuid(), world.TenantAId, world.EntityA1Id,
+                target.WarehouseId, "FIFO-STORAGE", "FIFO Storage", LocationZoneTypes.Storage, true, now);
+            stockDb.Warehouses.Add(target);
+            stockDb.WarehouseLocations.Add(destination);
+            await stockDb.SaveChangesAsync();
+            var order = await InventoryOperationsService.CreateTransferOrderAsync(stockDb, world.TenantAId, world.EntityA1Id,
+                world.ItemValveId, from.WarehouseId, from.LocationId, target.WarehouseId, destination.LocationId,
+                10m, new DateOnly(2026, 11, 9), "Test bill while in transit", world.ControllerId, now, CancellationToken.None);
+            Assert.Null(order.Error);
+            fifoTransferId = order.Transfer!.TransferOrderId;
+            var dispatch = await InventoryOperationsService.DispatchTransferOrderAsync(stockDb, world.TenantAId, world.EntityA1Id,
+                fifoTransferId.Value, world.ControllerId, now, CancellationToken.None);
+            Assert.Null(dispatch.Error);
+            Assert.Equal(500_000m, dispatch.Transfer!.DispatchedCarryingAmount);
+            await tx.CommitAsync();
+        }
 
         // 2. Preview positive variance bill: 100 @ 55.000 + PPN-IN-11 (605.000) + PPH23-SVC-2 (110.000), DeclaredGross = 6.105.000
         var previewRes = await apClerk.PostAsJsonAsync($"{apBase}/bills/preview", new PreviewSupplierBillRequest(
@@ -333,6 +696,21 @@ public sealed partial class S09SupplierInvoicePostgresTests
             new PostSupplierBillRequest(new DateOnly(2026, 11, 10), "idem-post-main-01"));
         Assert.Equal(HttpStatusCode.Created, postRes.StatusCode);
         var postedBill = (await postRes.Content.ReadFromJsonAsync<SupplierBillDetailResponse>(JsonOptions))!;
+        var inputTax = Assert.Single(postedBill.TaxDeterminations, t => t.TaxRole == TaxDeterminationRoles.PpnInput);
+        Assert.Equal(world.PpnInputId, inputTax.TaxCodeId);
+        Assert.Equal("Faktur test", inputTax.EvidenceDocumentType);
+        Assert.Equal(TaxEvidenceStatuses.EvidenceProvided, inputTax.EvidenceStatus);
+        Assert.Equal("010.001-26.00000001", inputTax.DocumentaryEvidenceRef);
+        var withholding = Assert.Single(postedBill.TaxDeterminations, t => t.TaxRole == TaxDeterminationRoles.PphWithholding);
+        Assert.Equal("Bukti Potong test", withholding.EvidenceDocumentType);
+        Assert.Equal("BUPOT-001", withholding.DocumentaryEvidenceRef);
+        var evidence = (await controller.GetFromJsonAsync<TaxRegisterPage>(
+            $"{glBase}/tax-registers/EVIDENCE?From=2026-11-10&To=2026-11-10&EvidenceStatus=SUPPLIED", JsonOptions))!;
+        var reported = evidence.Items.Where(r => r.SourceId == postedBill.Bill.SupplierBillId).ToList();
+        Assert.Equal(2, reported.Count);
+        Assert.Contains(reported, r => r.Register == "PPN_INPUT" && r.EvidenceDocumentType == "Faktur test"
+            && r.JournalId == postedBill.Bill.PostedJournalId);
+        Assert.Contains(reported, r => r.Register == "PPH_WITHHOLDING" && r.EvidenceDocumentType == "Bukti Potong test");
         Assert.Equal(SupplierBillStatuses.Posted, postedBill.Bill.Status);
         Assert.NotNull(postedBill.Bill.PostedJournalId);
         Assert.NotNull(postedBill.PayableItem);
@@ -345,11 +723,26 @@ public sealed partial class S09SupplierInvoicePostgresTests
         Assert.Equal(6_105_000m, jrn.TotalDebit);
         Assert.Equal(6_105_000m, jrn.TotalCredit);
         Assert.Equal(5_000_000m, jrn.Lines.Where(l => l.AccountCode == "2110").Sum(l => l.DebitAmount));
-        Assert.Equal(200_000m, jrn.Lines.Where(l => l.AccountCode == "1300").Sum(l => l.DebitAmount));
+        Assert.Equal(fifo ? 150_000m : 200_000m, jrn.Lines.Where(l => l.AccountCode == "1300").Sum(l => l.DebitAmount));
+        Assert.Equal(fifo ? 50_000m : 0m, jrn.Lines.Where(l => l.AccountCode == "1310").Sum(l => l.DebitAmount));
         Assert.Equal(300_000m, jrn.Lines.Where(l => l.AccountCode == "5200").Sum(l => l.DebitAmount));
         Assert.Equal(605_000m, jrn.Lines.Where(l => l.AccountCode == "1410").Sum(l => l.DebitAmount));
         Assert.Equal(110_000m, jrn.Lines.Where(l => l.AccountCode == "2220").Sum(l => l.CreditAmount));
         Assert.Equal(5_995_000m, jrn.Lines.Where(l => l.AccountCode == "2100").Sum(l => l.CreditAmount));
+
+        if (fifoTransferId is { } transferId)
+        {
+            await using var stockDb = fx.CreateMigratorDbContext();
+            await using var tx = await stockDb.Database.BeginTransactionAsync();
+            var received = await InventoryOperationsService.ReceiveTransferOrderAsync(stockDb, world.TenantAId, world.EntityA1Id,
+                transferId, new DateOnly(2026, 11, 11), world.ProcurementOnlyId, DateTimeOffset.UtcNow, CancellationToken.None);
+            Assert.Null(received.Error);
+            var value = await stockDb.ValuationEntries.SingleAsync(entry =>
+                entry.SourceDocumentId == transferId && entry.EntryType == ValuationEntryTypes.TransferReceipt);
+            Assert.Equal(550_000m, value.ValueDelta);
+            Assert.Equal(1, await stockDb.FifoTransitBillAdjustments.CountAsync(adjustment => adjustment.TransferOrderId == transferId));
+            await tx.CommitAsync();
+        }
 
         // Verify inventory pool updated to 40 PCS / Rp 2.200.000 / Rp 55.000 avg, ReceiptAccrual CLEARED, and outbox rows emitted
         var stockDetail = (await (await controller.GetAsync($"{invBase}/items/{world.ItemValveId:D}/detail"))
@@ -393,7 +786,12 @@ public sealed partial class S09SupplierInvoicePostgresTests
         Assert.Equal(-120_000m, zeroBill1.Bill.TotalPnlVarianceAmount);
         Assert.Equal(HttpStatusCode.OK, (await apClerk.PostAsJsonAsync($"{apBase}/bills/{zeroBill1.Bill.SupplierBillId:D}/submit", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await controller.PostAsJsonAsync($"{apBase}/bills/{zeroBill1.Bill.SupplierBillId:D}/decision", new DecideSupplierBillRequest(ApprovalDecisions.Approved, "Neg var OK", true, false, null))).StatusCode);
-        Assert.Equal(HttpStatusCode.Created, (await controller.PostAsJsonAsync($"{apBase}/bills/{zeroBill1.Bill.SupplierBillId:D}/post", new PostSupplierBillRequest(new DateOnly(2026, 11, 10), "idem-post-zero-1"))).StatusCode);
+        using var postWithoutEvidence = await controller.PostAsJsonAsync($"{apBase}/bills/{zeroBill1.Bill.SupplierBillId:D}/post", new PostSupplierBillRequest(new DateOnly(2026, 11, 10), "idem-post-zero-1"));
+        Assert.Equal(HttpStatusCode.Created, postWithoutEvidence.StatusCode);
+        var noEvidence = Assert.Single((await postWithoutEvidence.Content.ReadFromJsonAsync<SupplierBillDetailResponse>(JsonOptions))!.TaxDeterminations);
+        Assert.Equal("Faktur test", noEvidence.EvidenceDocumentType);
+        Assert.Equal(TaxEvidenceStatuses.EvidencePendingReview, noEvidence.EvidenceStatus);
+        Assert.Null(noEvidence.DocumentaryEvidenceRef);
 
         // Second partial bill (40 @ 50k exact) submits, approves, and completes clearing
         var zeroBill2Res = await apClerk.PostAsJsonAsync($"{apBase}/bills", new CreateSupplierBillRequest(
@@ -810,7 +1208,7 @@ public sealed partial class S09SupplierInvoicePostgresTests
         return (approved, poLine, grn);
     }
 
-    private static async Task<S09SeedWorld> SeedWorldAsync(PostgresTestDatabaseFixture fx, bool seedPostedBill)
+    private static async Task<S09SeedWorld> SeedWorldAsync(PostgresTestDatabaseFixture fx, bool seedPostedBill, bool fifo = false, bool withTransitMapping = false)
     {
         const string pw = "Pass!word1234";
         var (apClerkId, apClerkEmail, _) = await fx.CreateTestUserAsync("siti.s09@test.local", "Siti S09 AP Clerk", pw);
@@ -909,19 +1307,33 @@ public sealed partial class S09SupplierInvoicePostgresTests
             AccountMapping.Create(Guid.NewGuid(), tenantAId, entityA1Id, GlMappingPurposes.PpnInputTax, ppnAcc, "PPN-In", controllerId, now),
             AccountMapping.Create(Guid.NewGuid(), tenantAId, entityA1Id, GlMappingPurposes.PphWithholdingPayable, pphAcc, "PPh23", controllerId, now));
 
-        var ppnCode = TaxCode.Create(Guid.NewGuid(), tenantAId, entityA1Id, "PPN-IN-11", "PPN Masukan 11%", TaxFamilies.Ppn, TaxDirections.Input, TaxTreatmentClasses.StandardTaxable, 11m, 1, 1, false, false, ppnAcc.AccountId, new DateOnly(2026, 1, 1), null, TaxReviewStatuses.UnreviewedConfigurable, null, now);
-        var pph23Code = TaxCode.Create(Guid.NewGuid(), tenantAId, entityA1Id, "PPH23-SVC-2", "PPh 23 Jasa 2%", TaxFamilies.Pph, TaxDirections.Withholding, TaxTreatmentClasses.WithholdingDeduction, 2m, 1, 1, false, true, pphAcc.AccountId, new DateOnly(2026, 1, 1), null, TaxReviewStatuses.UnreviewedConfigurable, null, now);
+        var ppnCode = TaxCode.Create(Guid.NewGuid(), tenantAId, entityA1Id, "PPN-IN-11", "PPN Masukan 11%", TaxFamilies.Ppn, TaxDirections.Input, TaxTreatmentClasses.StandardTaxable, 11m, 1, 1, true, false, ppnAcc.AccountId, new DateOnly(2026, 1, 1), null, TaxReviewStatuses.UnreviewedConfigurable, null, now);
+        var pph23Code = TaxCode.Create(Guid.NewGuid(), tenantAId, entityA1Id, "PPH23-SVC-2", "PPh 23 Jasa 2%", TaxFamilies.Pph, TaxDirections.Withholding, TaxTreatmentClasses.WithholdingDeduction, 2m, 1, 1, true, true, pphAcc.AccountId, new DateOnly(2026, 1, 1), null, TaxReviewStatuses.UnreviewedConfigurable, null, now);
+        ppnCode.Propose(apClerkId, "Faktur test");
+        ppnCode.Decide(controllerId, true, "Synthetic test configuration", now);
+        pph23Code.Propose(apClerkId, "Bukti Potong test");
+        pph23Code.Decide(controllerId, true, "Synthetic test configuration", now);
         db.TaxCodes.AddRange(ppnCode, pph23Code);
 
         var supPkp = Partner.Create(Guid.NewGuid(), tenantAId, "SUP-A", "PT Sumber Makmur PKP", "Sumber Makmur", true, false, "01.123.456.7-011.000", TaxPkpStatuses.Pkp, EntityScopeModes.AllEntities, now);
         var supNoNpwp = Partner.Create(Guid.NewGuid(), tenantAId, "SUP-NONPWP", "CV Tanpa NPWP", "Tanpa NPWP", true, false, null, TaxPkpStatuses.NonPkp, EntityScopeModes.AllEntities, now);
         db.Partners.AddRange(supPkp, supNoNpwp);
 
+        if (fifo || withTransitMapping)
+        {
+            var transit = GlAccount.Create(Guid.NewGuid(), tenantAId, entityA1Id, "1310", "Inventory in transit",
+                GlAccountTypes.Asset, GlAccountCategories.InventoryAsset, null, true, true, now);
+            db.GlAccounts.Add(transit);
+            db.AccountMappings.Add(AccountMapping.Create(Guid.NewGuid(), tenantAId, entityA1Id,
+                GlMappingPurposes.InventoryInTransit, transit, "Inventory transfers", controllerId, now));
+        }
+
         var pcs = UnitOfMeasure.Create(Guid.NewGuid(), tenantAId, "PCS", "Pieces", 0, now);
         db.UnitsOfMeasure.Add(pcs);
 
         var itemValve = Item.Create(Guid.NewGuid(), tenantAId, "ITM-S09-VALVE-01", "Katup Industri PN16 50mm", ItemKinds.StockedGood, pcs.UomId, pcs.UomId, pcs.UomId, EntityScopeModes.AllEntities, now);
         var itemZeroCov = Item.Create(Guid.NewGuid(), tenantAId, "ITM-S09-ZERO-01", "Seal Gasket Industri", ItemKinds.StockedGood, pcs.UomId, pcs.UomId, pcs.UomId, EntityScopeModes.AllEntities, now);
+        if (fifo) itemValve.SelectCostingMethod(ItemCostingMethods.Fifo, now);
         db.Items.AddRange(itemValve, itemZeroCov);
         await db.SaveChangesAsync();
 

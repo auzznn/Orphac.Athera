@@ -57,8 +57,9 @@ async function captureFullPageScreenshot(page: Page, filename: string) {
 
 test.describe("S16 Accounting Reports, Control Reconciliations & Period Close", () => {
   test("S16-E2E-01 Reconciliation & Period Close cockpit, Trial Balance + GL Drilldown, P&L & Balance Sheet, Close + Reopen cycle, Read-only NUSA-SBY & Mobile 390px", async ({
-    page,
+    page, browser,
   }) => {
+    test.setTimeout(100_000);
     await signInAs(page, "budi.santoso@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/reports`);
 
@@ -100,15 +101,43 @@ test.describe("S16 Accounting Reports, Control Reconciliations & Period Close", 
     if ((await closeBtn.count()) > 0) {
       await closeBtn.click();
       await expect(page.getByText(/Daftar periksa penutupan|Close checklist/i)).toBeVisible({ timeout: 15000 });
+      await expect(page.getByText(/Pengakuan pendapatan dan beban dibukukan|Revenue and expense recognition posted/)).toBeVisible();
       await assertNoLayoutClipping(page);
       await captureFullPageScreenshot(page, "04-period-close-drawer-desktop.png");
 
-      // When earlier specs left dispatched-but-uninvoiced lines, acknowledge the current list first.
-      const ackNote = page.locator("#dispatched-ack-note");
-      if ((await ackNote.count()) > 0) {
-        await ackNote.fill("Sisa pengiriman difakturkan awal Desember (E2E)");
-        await page.getByRole("button", { name: /Tandai sudah ditinjau|Mark as reviewed/i }).click();
-        await expect(ackNote).toHaveCount(0);
+      const openRecognition = page.getByRole("link", { name: /Buka Pengakuan|Open Recognition/ });
+      if (await openRecognition.isVisible()) {
+        const reportsUrl = page.url();
+        const financeUrl = (await openRecognition.getAttribute("href"))!;
+        const preparerContext = await browser.newContext();
+        try {
+          const preparer = await preparerContext.newPage();
+          await signInAs(preparer, "siti.rahayu@demo.athera.local");
+          await preparer.goto(financeUrl);
+          await preparer.getByRole("button", { name: /Siapkan akhir periode|Prepare period run/ }).click();
+          await preparer.getByLabel(/Periode pembukuan|Accounting period/).selectOption({ label: "2026-11" });
+          await preparer.getByLabel(/Dasar dan bukti|Reason and evidence/).fill("S16 review of November dispatch cutoff");
+          await preparer.getByRole("button", { name: /Simpan pengajuan|Save request/ }).click();
+          await expect(preparer.getByText("S16 review of November dispatch cutoff", { exact: true })).toBeVisible();
+        } finally {
+          await preparerContext.close();
+        }
+        await openRecognition.click();
+        const request = page.getByRole("listitem").filter({ hasText: "S16 review of November dispatch cutoff" });
+        await request.getByRole("button", { name: /Tinjau dan setujui|Review and approve/ }).click();
+        const post = page.getByRole("button", { name: /^Bukukan$|^Post recognition$/ });
+        await post.click();
+        const posted = page.getByText(/Pengakuan dibukukan|Recognition posted/);
+        await expect(posted.or(page.getByRole("dialog"))).toBeVisible();
+        if (await page.getByRole("dialog").isVisible()) {
+          await completeStepUp(page);
+          await post.click();
+        }
+        await expect(posted).toBeVisible();
+        await page.goto(reportsUrl);
+        await waitForReportsLoaded(page);
+        await page.getByRole("tab", { name: /Rekonsiliasi & Tutup Buku|Reconciliation & Close/i }).click();
+        await closeBtn.click();
       }
 
       await page.locator("#period-action-note").fill("Verifikasi tutup buku S16 E2E");

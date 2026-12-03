@@ -1,0 +1,4 @@
+  Passed Orphac.Athera.IntegrationTests.S34RecognitionPostgresTests.S34_PG_02_TimedSchedulesRoundExactlyAndRequireIndependentApprovalAndLinkedCorrection [37 s]
+  Passed Orphac.Athera.IntegrationTests.S14BillingPostgresTests.S34_PG_01_DispatchRecognitionBlocksCloseAndInvoiceClearsExactlyOnce(foreignCurrency: True) [40 s]
+  Passed Orphac.Athera.IntegrationTests.S34RecognitionPostgresTests.S34_PG_03_EmptyMigrationRoundTripsWithForcedTenantPolicies [6 s]
+  Passed Orphac.Athera.IntegrationTests.S14BillingPostgresTests.S34_PG_01_DispatchRecognitionBlocksCloseAndInvoiceClearsExactlyOnce(foreignCurrency: False) [19 s]

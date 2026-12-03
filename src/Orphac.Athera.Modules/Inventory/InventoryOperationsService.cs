@@ -20,6 +20,10 @@ public static class InventoryOperationsService
         return accId.HasValue ? (accId, null) : (null, new ServiceError(409, "gl_mapping_missing", $"GL mapping '{purpose}' is required."));
     }
 
+    private static Task<string> GetFunctionalCurrencyAsync(AtheraDbContext db, Guid tenantId, Guid entityId, CancellationToken ct) =>
+        db.LegalEntities.Where(entity => entity.TenantId == tenantId && entity.LegalEntityId == entityId)
+            .Select(entity => entity.FunctionalCurrencyCode).SingleAsync(ct);
+
     public static async Task<(InventoryAdjustment? Adjustment, ServiceError? Error)> CreateAdjustmentAsync(
         AtheraDbContext db, Guid tenantId, Guid entityId, string kind, Guid itemId, Guid warehouseId, Guid locationId,
         decimal quantityDelta, decimal? unitCostOverride, decimal valueDelta, Guid? offsetAccountId, Guid? departmentId,
@@ -50,7 +54,8 @@ public static class InventoryOperationsService
         if (actorUserId == adj.PreparedByUserId) return (null, new ServiceError(403, "four_eyes_violation", "Approver must differ from preparer."));
 
         var item = await db.Items.AsNoTracking().SingleAsync(i => i.TenantId == tenantId && i.ItemId == adj.ItemId, ct);
-        var locked = await InventoryValuationService.EnsureAndLockItemTargetsAsync(db, tenantId, entityId, "IDR", [(item.ItemId, item.BaseUomId)], nowUtc, ct);
+        var currency = await GetFunctionalCurrencyAsync(db, tenantId, entityId, ct);
+        var locked = await InventoryValuationService.EnsureAndLockItemTargetsAsync(db, tenantId, entityId, currency, [(item.ItemId, item.BaseUomId)], nowUtc, ct, adj.PostingDate);
         var pos = locked.PositionsByItem[item.ItemId];
         var pool = locked.PoolsByItem[item.ItemId];
         var loc = await InventoryAvailabilityService.EnsureAndLockLocationBalanceAsync(
@@ -63,7 +68,7 @@ public static class InventoryOperationsService
 
         try
         {
-            if (adj.AdjustmentKind == InventoryAdjustmentKinds.BonusGoods)
+            if (adj.AdjustmentKind == InventoryAdjustmentKinds.BonusGoods && pool.StandardCost is null)
             {
                 var step = pool.ApplyBonusGoodsReceipt(adj.QuantityDelta, nowUtc);
                 pos.ApplyInboundReceipt(adj.QuantityDelta, StockStatuses.Unrestricted, nowUtc);
@@ -78,12 +83,15 @@ public static class InventoryOperationsService
                 db.MovementLines.Add(MovementLine.CreateInternalLeg(movLineId, tenantId, entityId, movId.Value, 1, pos.StockPositionId,
                     item.ItemId, item.BaseUomId, adj.AdjustmentId, StockStatuses.Unrestricted, adj.QuantityDelta, 0m, adj.WarehouseId, adj.LocationId, null));
                 valId = Guid.NewGuid();
-                db.ValuationEntries.Add(ValuationEntry.Record(valId.Value, tenantId, entityId, pool.ValuationPoolId, item.ItemId,
-                    ValuationEntryTypes.BonusGoodsReceipt, adj.PostingDate, "IDR", movId.Value, movLineId, "INVENTORY_ADJUSTMENT", adj.AdjustmentId,
+                StageReceipt(db, pool, ValuationEntry.Record(valId.Value, tenantId, entityId, pool.ValuationPoolId, item.ItemId,
+                    ValuationEntryTypes.BonusGoodsReceipt, adj.PostingDate, currency, movId.Value, movLineId, "INVENTORY_ADJUSTMENT", adj.AdjustmentId,
                     adj.AdjustmentNumber, adj.QuantityDelta, 0m, 0m, step, null, actorUserId, nowUtc));
             }
             else if (adj.AdjustmentKind == InventoryAdjustmentKinds.ValueAdjustment)
             {
+                if (pool.StandardCost is not null)
+                    return (null, new ServiceError(409, "standard_cost_version_required", "Use an approved standard cost version to change the carrying value."));
+
                 var (invAcc, err) = await RequireMappedAsync(db, tenantId, entityId, GlMappingPurposes.InventoryAsset, ct);
                 if (err is not null) return (null, err);
                 var step = pool.ApplyValueAdjustment(adj.ValueDelta, nowUtc);
@@ -93,30 +101,42 @@ public static class InventoryOperationsService
                     ? [new(invAcc!.Value, $"Inv Value Adj {adj.AdjustmentNumber}", absVal, 0m, ItemId: item.ItemId), new(adj.OffsetAccountId!.Value, adj.Reason, 0m, absVal, ItemId: item.ItemId, DepartmentId: adj.DepartmentId)]
                     : [new(adj.OffsetAccountId!.Value, adj.Reason, absVal, 0m, ItemId: item.ItemId, DepartmentId: adj.DepartmentId), new(invAcc!.Value, $"Inv Value Adj {adj.AdjustmentNumber}", 0m, absVal, ItemId: item.ItemId)];
                 var jrn = await GlPostingKernel.PostJournalAsync(db, new GlPostJournalCommand(
-                    tenantId, entityId, "IDR", adj.PostingDate, "IDR", $"Inventory Value Adjustment {adj.AdjustmentNumber}",
+                    tenantId, entityId, currency, adj.PostingDate, currency, $"Inventory Value Adjustment {adj.AdjustmentNumber}",
                     "INVENTORY", "INVENTORY_ADJUSTMENT", adj.AdjustmentId.ToString("D"), $"inv:adj:{adj.AdjustmentId:D}", lines, actorUserId, nowUtc), ct);
                 if (!jrn.Succeeded || jrn.Journal is null) return (null, new ServiceError(jrn.FailureHttpStatus, jrn.ErrorCode!, jrn.ErrorDetail!));
                 jrnId = jrn.Journal.JournalId;
                 valId = Guid.NewGuid();
-                db.ValuationEntries.Add(ValuationEntry.RecordValueAdjustment(valId.Value, tenantId, entityId, pool.ValuationPoolId, item.ItemId,
-                    adj.PostingDate, "IDR", adj.AdjustmentId, adj.AdjustmentNumber, postedVal, step, jrnId.Value, actorUserId, nowUtc));
+                var entry = ValuationEntry.RecordValueAdjustment(valId.Value, tenantId, entityId, pool.ValuationPoolId, item.ItemId,
+                    adj.PostingDate, currency, adj.AdjustmentId, adj.AdjustmentNumber, postedVal, step, jrnId.Value, actorUserId, nowUtc);
+                pool.FifoBook?.RecordValueAdjustment(entry);
+                db.ValuationEntries.Add(entry);
             }
-            else if (adj.AdjustmentKind == InventoryAdjustmentKinds.QtyIncrease)
+            else if (adj.AdjustmentKind is InventoryAdjustmentKinds.QtyIncrease or InventoryAdjustmentKinds.BonusGoods)
             {
+                var bonusAtStandard = adj.AdjustmentKind == InventoryAdjustmentKinds.BonusGoods;
                 var (invAcc, err) = await RequireMappedAsync(db, tenantId, entityId, GlMappingPurposes.InventoryAsset, ct);
                 if (err is not null) return (null, err);
-                var unitCost = adj.UnitCostOverride ?? pool.MovingAverageUnitCost;
+                var offsetAccount = adj.OffsetAccountId;
+                if (bonusAtStandard)
+                {
+                    var (variance, varianceError) = await RequireMappedAsync(db, tenantId, entityId, GlMappingPurposes.PurchasePriceVariance, ct);
+                    if (varianceError is not null) return (null, varianceError);
+                    offsetAccount = variance;
+                }
+                var unitCost = pool.StandardCost?.StandardUnitCost ?? adj.UnitCostOverride ?? pool.MovingAverageUnitCost;
                 if (unitCost <= 0m) return (null, new ServiceError(400, "unit_cost_required", "Positive unit cost is required for quantity increase on an empty pool."));
-                postedVal = decimal.Round(adj.QuantityDelta * unitCost, 2, MidpointRounding.AwayFromZero);
+                postedVal = decimal.Round(adj.QuantityDelta * unitCost, pool.StandardCost is null ? 2 : 4, MidpointRounding.AwayFromZero);
                 var step = pool.ApplyReceiptValuation(adj.QuantityDelta, postedVal, nowUtc);
                 pos.ApplyInboundReceipt(adj.QuantityDelta, StockStatuses.Unrestricted, nowUtc);
                 loc.AdjustOnHand(adj.QuantityDelta, nowUtc);
 
                 var jrn = await GlPostingKernel.PostJournalAsync(db, new GlPostJournalCommand(
-                    tenantId, entityId, "IDR", adj.PostingDate, "IDR", $"Inventory Qty Increase {adj.AdjustmentNumber}",
+                    tenantId, entityId, currency, adj.PostingDate, currency, $"Inventory Qty Increase {adj.AdjustmentNumber}",
                     "INVENTORY", "INVENTORY_ADJUSTMENT", adj.AdjustmentId.ToString("D"), $"inv:adj:{adj.AdjustmentId:D}",
                     [new(invAcc!.Value, $"Inv Adj+ {adj.AdjustmentNumber}", postedVal, 0m, ItemId: item.ItemId),
-                     new(adj.OffsetAccountId!.Value, adj.Reason, 0m, postedVal, ItemId: item.ItemId, DepartmentId: adj.DepartmentId)],
+                     new(offsetAccount!.Value, adj.Reason, 0m, postedVal, ItemId: item.ItemId,
+                         DepartmentId: bonusAtStandard ? pool.StandardCost!.VarianceDepartmentId : adj.DepartmentId,
+                         IsStandardCostVariance: bonusAtStandard)],
                     actorUserId, nowUtc), ct);
                 if (!jrn.Succeeded || jrn.Journal is null) return (null, new ServiceError(jrn.FailureHttpStatus, jrn.ErrorCode!, jrn.ErrorDetail!));
                 jrnId = jrn.Journal.JournalId;
@@ -130,8 +150,8 @@ public static class InventoryOperationsService
                 db.MovementLines.Add(MovementLine.Create(movLineId, tenantId, entityId, movId.Value, 1, pos.StockPositionId,
                     item.ItemId, item.BaseUomId, adj.AdjustmentId, StockStatuses.Unrestricted, adj.QuantityDelta, unitCost, postedVal, adj.WarehouseId, adj.LocationId, null));
                 valId = Guid.NewGuid();
-                db.ValuationEntries.Add(ValuationEntry.Record(valId.Value, tenantId, entityId, pool.ValuationPoolId, item.ItemId,
-                    ValuationEntryTypes.InventoryAdjustment, adj.PostingDate, "IDR", movId.Value, movLineId, "INVENTORY_ADJUSTMENT", adj.AdjustmentId,
+                StageReceipt(db, pool, ValuationEntry.Record(valId.Value, tenantId, entityId, pool.ValuationPoolId, item.ItemId,
+                    ValuationEntryTypes.InventoryAdjustment, adj.PostingDate, currency, movId.Value, movLineId, "INVENTORY_ADJUSTMENT", adj.AdjustmentId,
                     adj.AdjustmentNumber, adj.QuantityDelta, postedVal, unitCost, step, jrnId.Value, actorUserId, nowUtc));
             }
             else // QTY_DECREASE
@@ -146,14 +166,15 @@ public static class InventoryOperationsService
                 loc.AdjustOnHand(-absQty, nowUtc);
                 postedVal = -issue.IssuedCarryingAmount;
 
-                var jrn = await GlPostingKernel.PostJournalAsync(db, new GlPostJournalCommand(
-                    tenantId, entityId, "IDR", adj.PostingDate, "IDR", $"Inventory Qty Decrease {adj.AdjustmentNumber}",
+                var quantityOnly = pool.FifoBook is not null && issue.IssuedCarryingAmount == 0m;
+                var jrn = await PostInventoryJournalAsync(db, new GlPostJournalCommand(
+                    tenantId, entityId, currency, adj.PostingDate, currency, $"Inventory Qty Decrease {adj.AdjustmentNumber}",
                     "INVENTORY", "INVENTORY_ADJUSTMENT", adj.AdjustmentId.ToString("D"), $"inv:adj:{adj.AdjustmentId:D}",
                     [new(adj.OffsetAccountId!.Value, adj.Reason, issue.IssuedCarryingAmount, 0m, ItemId: item.ItemId, DepartmentId: adj.DepartmentId),
                      new(invAcc!.Value, $"Inv Adj- {adj.AdjustmentNumber}", 0m, issue.IssuedCarryingAmount, ItemId: item.ItemId)],
-                    actorUserId, nowUtc), ct);
-                if (!jrn.Succeeded || jrn.Journal is null) return (null, new ServiceError(jrn.FailureHttpStatus, jrn.ErrorCode!, jrn.ErrorDetail!));
-                jrnId = jrn.Journal.JournalId;
+                    actorUserId, nowUtc), quantityOnly, ct);
+                if (!jrn.Succeeded || (!quantityOnly && jrn.Journal is null)) return (null, new ServiceError(jrn.FailureHttpStatus, jrn.ErrorCode!, jrn.ErrorDetail!));
+                jrnId = jrn.Journal?.JournalId;
 
                 var seq = await InventoryValuationService.IncrementEntityYearSequenceAsync(db, "inventory.movement_sequences", tenantId, entityId, adj.PostingDate.Year, ct);
                 var movNo = $"MOV-{adj.PostingDate.Year}-{seq.ToString("D5", CultureInfo.InvariantCulture)}";
@@ -162,11 +183,11 @@ public static class InventoryOperationsService
                 db.StockMovements.Add(StockMovement.Create(movId.Value, tenantId, entityId, movNo, StockMovementTypes.InventoryAdjustment,
                     adj.PostingDate, "INVENTORY", "INVENTORY_ADJUSTMENT", adj.AdjustmentId, adj.AdjustmentNumber, $"inv:adj:{adj.AdjustmentId:D}", adj.Reason, actorUserId, nowUtc));
                 db.MovementLines.Add(MovementLine.CreateOutboundIssue(movLineId, tenantId, entityId, movId.Value, 1, pos.StockPositionId,
-                    item.ItemId, item.BaseUomId, adj.AdjustmentId, absQty, issue.AppliedUnitCost, issue.IssuedCarryingAmount, adj.WarehouseId, adj.LocationId, null));
+                    item.ItemId, item.BaseUomId, adj.AdjustmentId, absQty, issue.AppliedUnitCost, issue.IssuedCarryingAmount, adj.WarehouseId, adj.LocationId, null, allowZeroCost: pool.FifoBook is not null));
                 valId = Guid.NewGuid();
-                db.ValuationEntries.Add(ValuationEntry.Record(valId.Value, tenantId, entityId, pool.ValuationPoolId, item.ItemId,
-                    ValuationEntryTypes.InventoryAdjustment, adj.PostingDate, "IDR", movId.Value, movLineId, "INVENTORY_ADJUSTMENT", adj.AdjustmentId,
-                    adj.AdjustmentNumber, -absQty, -issue.IssuedCarryingAmount, issue.AppliedUnitCost, issue.ValuationStep, jrnId.Value, actorUserId, nowUtc));
+                StageIssue(db, pool, ValuationEntry.Record(valId.Value, tenantId, entityId, pool.ValuationPoolId, item.ItemId,
+                    ValuationEntryTypes.InventoryAdjustment, adj.PostingDate, currency, movId.Value, movLineId, "INVENTORY_ADJUSTMENT", adj.AdjustmentId,
+                    adj.AdjustmentNumber, -absQty, -issue.IssuedCarryingAmount, issue.AppliedUnitCost, issue.ValuationStep, jrnId, actorUserId, nowUtc));
             }
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
@@ -213,7 +234,8 @@ public static class InventoryOperationsService
         if (actorUserId == count.PreparedByUserId) return (null, new ServiceError(403, "four_eyes_violation", "Approver must differ from preparer."));
 
         var item = await db.Items.AsNoTracking().SingleAsync(i => i.TenantId == tenantId && i.ItemId == count.ItemId, ct);
-        var locked = await InventoryValuationService.EnsureAndLockItemTargetsAsync(db, tenantId, entityId, "IDR", [(item.ItemId, item.BaseUomId)], nowUtc, ct);
+        var currency = await GetFunctionalCurrencyAsync(db, tenantId, entityId, ct);
+        var locked = await InventoryValuationService.EnsureAndLockItemTargetsAsync(db, tenantId, entityId, currency, [(item.ItemId, item.BaseUomId)], nowUtc, ct, count.CountDate);
         var pos = locked.PositionsByItem[item.ItemId];
         var pool = locked.PoolsByItem[item.ItemId];
         var loc = await InventoryAvailabilityService.EnsureAndLockLocationBalanceAsync(
@@ -234,7 +256,7 @@ public static class InventoryOperationsService
         Guid movId = Guid.NewGuid();
         Guid movLineId = Guid.NewGuid();
         Guid valId = Guid.NewGuid();
-        Guid jrnId;
+        Guid? jrnId;
         decimal varVal;
 
         try
@@ -244,15 +266,15 @@ public static class InventoryOperationsService
 
             if (variance > 0m)
             {
-                var unitCost = count.UnitCostOverride ?? pool.MovingAverageUnitCost;
+                var unitCost = pool.StandardCost?.StandardUnitCost ?? count.UnitCostOverride ?? pool.MovingAverageUnitCost;
                 if (unitCost <= 0m) return (null, new ServiceError(400, "unit_cost_required", "Positive unit cost required for count overage on empty pool."));
-                varVal = decimal.Round(variance * unitCost, 2, MidpointRounding.AwayFromZero);
+                varVal = decimal.Round(variance * unitCost, pool.StandardCost is null ? 2 : 4, MidpointRounding.AwayFromZero);
                 var step = pool.ApplyReceiptValuation(variance, varVal, nowUtc);
                 pos.ApplyInboundReceipt(variance, StockStatuses.Unrestricted, nowUtc);
                 loc.AdjustOnHand(variance, nowUtc);
 
                 var jrn = await GlPostingKernel.PostJournalAsync(db, new GlPostJournalCommand(
-                    tenantId, entityId, "IDR", count.CountDate, "IDR", $"Stock Count Overage {count.CountNumber}",
+                    tenantId, entityId, currency, count.CountDate, currency, $"Stock Count Overage {count.CountNumber}",
                     "INVENTORY", "STOCK_COUNT", count.StockCountId.ToString("D"), $"inv:cnt:{count.StockCountId:D}",
                     [new(invAcc!.Value, $"Count+ {count.CountNumber}", varVal, 0m, ItemId: item.ItemId),
                      new(count.OffsetAccountId, count.Reason, 0m, varVal, ItemId: item.ItemId, DepartmentId: count.DepartmentId)],
@@ -264,8 +286,8 @@ public static class InventoryOperationsService
                     count.CountDate, "INVENTORY", "STOCK_COUNT", count.StockCountId, count.CountNumber, $"inv:cnt:{count.StockCountId:D}", count.Reason, actorUserId, nowUtc));
                 db.MovementLines.Add(MovementLine.Create(movLineId, tenantId, entityId, movId, 1, pos.StockPositionId,
                     item.ItemId, item.BaseUomId, count.StockCountId, StockStatuses.Unrestricted, variance, unitCost, varVal, count.WarehouseId, count.LocationId, null));
-                db.ValuationEntries.Add(ValuationEntry.Record(valId, tenantId, entityId, pool.ValuationPoolId, item.ItemId,
-                    ValuationEntryTypes.StockCountVariance, count.CountDate, "IDR", movId, movLineId, "STOCK_COUNT", count.StockCountId,
+                StageReceipt(db, pool, ValuationEntry.Record(valId, tenantId, entityId, pool.ValuationPoolId, item.ItemId,
+                    ValuationEntryTypes.StockCountVariance, count.CountDate, currency, movId, movLineId, "STOCK_COUNT", count.StockCountId,
                     count.CountNumber, variance, varVal, unitCost, step, jrnId, actorUserId, nowUtc));
             }
             else
@@ -278,21 +300,22 @@ public static class InventoryOperationsService
                 loc.AdjustOnHand(-shortage, nowUtc);
                 varVal = -issue.IssuedCarryingAmount;
 
-                var jrn = await GlPostingKernel.PostJournalAsync(db, new GlPostJournalCommand(
-                    tenantId, entityId, "IDR", count.CountDate, "IDR", $"Stock Count Shortage {count.CountNumber}",
+                var quantityOnly = pool.FifoBook is not null && issue.IssuedCarryingAmount == 0m;
+                var jrn = await PostInventoryJournalAsync(db, new GlPostJournalCommand(
+                    tenantId, entityId, currency, count.CountDate, currency, $"Stock Count Shortage {count.CountNumber}",
                     "INVENTORY", "STOCK_COUNT", count.StockCountId.ToString("D"), $"inv:cnt:{count.StockCountId:D}",
                     [new(count.OffsetAccountId, count.Reason, issue.IssuedCarryingAmount, 0m, ItemId: item.ItemId, DepartmentId: count.DepartmentId),
                      new(invAcc!.Value, $"Count- {count.CountNumber}", 0m, issue.IssuedCarryingAmount, ItemId: item.ItemId)],
-                    actorUserId, nowUtc), ct);
-                if (!jrn.Succeeded || jrn.Journal is null) return (null, new ServiceError(jrn.FailureHttpStatus, jrn.ErrorCode!, jrn.ErrorDetail!));
-                jrnId = jrn.Journal.JournalId;
+                    actorUserId, nowUtc), quantityOnly, ct);
+                if (!jrn.Succeeded || (!quantityOnly && jrn.Journal is null)) return (null, new ServiceError(jrn.FailureHttpStatus, jrn.ErrorCode!, jrn.ErrorDetail!));
+                jrnId = jrn.Journal?.JournalId;
 
                 db.StockMovements.Add(StockMovement.Create(movId, tenantId, entityId, movNo, StockMovementTypes.StockCountVariance,
                     count.CountDate, "INVENTORY", "STOCK_COUNT", count.StockCountId, count.CountNumber, $"inv:cnt:{count.StockCountId:D}", count.Reason, actorUserId, nowUtc));
                 db.MovementLines.Add(MovementLine.CreateOutboundIssue(movLineId, tenantId, entityId, movId, 1, pos.StockPositionId,
-                    item.ItemId, item.BaseUomId, count.StockCountId, shortage, issue.AppliedUnitCost, issue.IssuedCarryingAmount, count.WarehouseId, count.LocationId, null));
-                db.ValuationEntries.Add(ValuationEntry.Record(valId, tenantId, entityId, pool.ValuationPoolId, item.ItemId,
-                    ValuationEntryTypes.StockCountVariance, count.CountDate, "IDR", movId, movLineId, "STOCK_COUNT", count.StockCountId,
+                    item.ItemId, item.BaseUomId, count.StockCountId, shortage, issue.AppliedUnitCost, issue.IssuedCarryingAmount, count.WarehouseId, count.LocationId, null, allowZeroCost: pool.FifoBook is not null));
+                StageIssue(db, pool, ValuationEntry.Record(valId, tenantId, entityId, pool.ValuationPoolId, item.ItemId,
+                    ValuationEntryTypes.StockCountVariance, count.CountDate, currency, movId, movLineId, "STOCK_COUNT", count.StockCountId,
                     count.CountNumber, -shortage, -issue.IssuedCarryingAmount, issue.AppliedUnitCost, issue.ValuationStep, jrnId, actorUserId, nowUtc));
             }
         }
@@ -330,7 +353,11 @@ public static class InventoryOperationsService
     public static async Task<(InventoryTransferOrder? Transfer, ServiceError? Error)> DispatchTransferOrderAsync(
         AtheraDbContext db, Guid tenantId, Guid entityId, Guid transferOrderId, Guid actorUserId, DateTimeOffset nowUtc, CancellationToken ct)
     {
-        var order = await db.InventoryTransferOrders.SingleOrDefaultAsync(t => t.TenantId == tenantId && t.LegalEntityId == entityId && t.TransferOrderId == transferOrderId, ct);
+        var order = (await db.InventoryTransferOrders.FromSqlInterpolated($"""
+            SELECT * FROM inventory.inventory_transfer_orders
+            WHERE tenant_id = {tenantId} AND legal_entity_id = {entityId} AND transfer_order_id = {transferOrderId}
+            FOR UPDATE
+            """).ToListAsync(ct)).SingleOrDefault();
         if (order is null) return (null, new ServiceError(404, "transfer_not_found", "Transfer order not found."));
         if (order.Status != InventoryOperationStatuses.Submitted) return (order, null);
 
@@ -340,7 +367,8 @@ public static class InventoryOperationsService
         if (e2 is not null) return (null, e2);
 
         var item = await db.Items.AsNoTracking().SingleAsync(i => i.TenantId == tenantId && i.ItemId == order.ItemId, ct);
-        var locked = await InventoryValuationService.EnsureAndLockItemTargetsAsync(db, tenantId, entityId, "IDR", [(item.ItemId, item.BaseUomId)], nowUtc, ct);
+        var currency = await GetFunctionalCurrencyAsync(db, tenantId, entityId, ct);
+        var locked = await InventoryValuationService.EnsureAndLockItemTargetsAsync(db, tenantId, entityId, currency, [(item.ItemId, item.BaseUomId)], nowUtc, ct, order.TransferDate);
         var pos = locked.PositionsByItem[item.ItemId];
         var pool = locked.PoolsByItem[item.ItemId];
         var fromLoc = await InventoryAvailabilityService.EnsureAndLockLocationBalanceAsync(
@@ -353,13 +381,14 @@ public static class InventoryOperationsService
         pos.ApplyOutboundIssue(order.Quantity, nowUtc);
         fromLoc.AdjustOnHand(-order.Quantity, nowUtc);
 
-        var jrn = await GlPostingKernel.PostJournalAsync(db, new GlPostJournalCommand(
-            tenantId, entityId, "IDR", order.TransferDate, "IDR", $"Transfer Dispatch {order.TransferNumber}",
+        var quantityOnly = pool.FifoBook is not null && issue.IssuedCarryingAmount == 0m;
+        var jrn = await PostInventoryJournalAsync(db, new GlPostJournalCommand(
+            tenantId, entityId, currency, order.TransferDate, currency, $"Transfer Dispatch {order.TransferNumber}",
             "INVENTORY", "TRANSFER_ORDER", order.TransferOrderId.ToString("D"), $"inv:xfer-out:{order.TransferOrderId:D}",
             [new(transitAcc!.Value, $"In-Transit {order.TransferNumber}", issue.IssuedCarryingAmount, 0m, ItemId: item.ItemId),
              new(invAcc!.Value, $"Dispatch {order.TransferNumber}", 0m, issue.IssuedCarryingAmount, ItemId: item.ItemId)],
-            actorUserId, nowUtc), ct);
-        if (!jrn.Succeeded || jrn.Journal is null) return (null, new ServiceError(jrn.FailureHttpStatus, jrn.ErrorCode!, jrn.ErrorDetail!));
+            actorUserId, nowUtc), quantityOnly, ct);
+        if (!jrn.Succeeded || (!quantityOnly && jrn.Journal is null)) return (null, new ServiceError(jrn.FailureHttpStatus, jrn.ErrorCode!, jrn.ErrorDetail!));
 
         var seq = await InventoryValuationService.IncrementEntityYearSequenceAsync(db, "inventory.movement_sequences", tenantId, entityId, order.TransferDate.Year, ct);
         var movNo = $"MOV-{order.TransferDate.Year}-{seq.ToString("D5", CultureInfo.InvariantCulture)}";
@@ -368,12 +397,12 @@ public static class InventoryOperationsService
         db.StockMovements.Add(StockMovement.Create(movId, tenantId, entityId, movNo, StockMovementTypes.TransferDispatch,
             order.TransferDate, "INVENTORY", "TRANSFER_ORDER", order.TransferOrderId, order.TransferNumber, $"inv:xfer-out:{order.TransferOrderId:D}", order.Reason, actorUserId, nowUtc));
         db.MovementLines.Add(MovementLine.CreateOutboundIssue(movLineId, tenantId, entityId, movId, 1, pos.StockPositionId,
-            item.ItemId, item.BaseUomId, order.TransferOrderId, order.Quantity, issue.AppliedUnitCost, issue.IssuedCarryingAmount, order.FromWarehouseId, order.FromLocationId, null));
-        db.ValuationEntries.Add(ValuationEntry.Record(Guid.NewGuid(), tenantId, entityId, pool.ValuationPoolId, item.ItemId,
-            ValuationEntryTypes.TransferDispatch, order.TransferDate, "IDR", movId, movLineId, "TRANSFER_ORDER", order.TransferOrderId,
-            order.TransferNumber, -order.Quantity, -issue.IssuedCarryingAmount, issue.AppliedUnitCost, issue.ValuationStep, jrn.Journal.JournalId, actorUserId, nowUtc));
+            item.ItemId, item.BaseUomId, order.TransferOrderId, order.Quantity, issue.AppliedUnitCost, issue.IssuedCarryingAmount, order.FromWarehouseId, order.FromLocationId, null, allowZeroCost: pool.FifoBook is not null));
+        StageIssue(db, pool, ValuationEntry.Record(Guid.NewGuid(), tenantId, entityId, pool.ValuationPoolId, item.ItemId,
+            ValuationEntryTypes.TransferDispatch, order.TransferDate, currency, movId, movLineId, "TRANSFER_ORDER", order.TransferOrderId,
+            order.TransferNumber, -order.Quantity, -issue.IssuedCarryingAmount, issue.AppliedUnitCost, issue.ValuationStep, jrn.Journal?.JournalId, actorUserId, nowUtc));
 
-        order.MarkDispatched(actorUserId, issue.IssuedCarryingAmount, movId, jrn.Journal.JournalId, nowUtc);
+        order.MarkDispatched(actorUserId, issue.IssuedCarryingAmount, movId, jrn.Journal?.JournalId, nowUtc);
         await db.SaveChangesAsync(ct);
         return (order, null);
     }
@@ -381,7 +410,11 @@ public static class InventoryOperationsService
     public static async Task<(InventoryTransferOrder? Transfer, ServiceError? Error)> ReceiveTransferOrderAsync(
         AtheraDbContext db, Guid tenantId, Guid entityId, Guid transferOrderId, DateOnly receiptDate, Guid actorUserId, DateTimeOffset nowUtc, CancellationToken ct)
     {
-        var order = await db.InventoryTransferOrders.SingleOrDefaultAsync(t => t.TenantId == tenantId && t.LegalEntityId == entityId && t.TransferOrderId == transferOrderId, ct);
+        var order = (await db.InventoryTransferOrders.FromSqlInterpolated($"""
+            SELECT * FROM inventory.inventory_transfer_orders
+            WHERE tenant_id = {tenantId} AND legal_entity_id = {entityId} AND transfer_order_id = {transferOrderId}
+            FOR UPDATE
+            """).ToListAsync(ct)).SingleOrDefault();
         if (order is null) return (null, new ServiceError(404, "transfer_not_found", "Transfer order not found."));
         if (order.Status == InventoryOperationStatuses.Received) return (order, null);
         if (order.Status != InventoryOperationStatuses.Dispatched) return (null, new ServiceError(409, "transfer_not_dispatched", "Transfer order must be DISPATCHED before receipt."));
@@ -393,24 +426,35 @@ public static class InventoryOperationsService
         if (e2 is not null) return (null, e2);
 
         var item = await db.Items.AsNoTracking().SingleAsync(i => i.TenantId == tenantId && i.ItemId == order.ItemId, ct);
-        var locked = await InventoryValuationService.EnsureAndLockItemTargetsAsync(db, tenantId, entityId, "IDR", [(item.ItemId, item.BaseUomId)], nowUtc, ct);
+        var currency = await GetFunctionalCurrencyAsync(db, tenantId, entityId, ct);
+        var locked = await InventoryValuationService.EnsureAndLockItemTargetsAsync(db, tenantId, entityId, currency, [(item.ItemId, item.BaseUomId)], nowUtc, ct, receiptDate);
         var pos = locked.PositionsByItem[item.ItemId];
         var pool = locked.PoolsByItem[item.ItemId];
         var toLoc = await InventoryAvailabilityService.EnsureAndLockLocationBalanceAsync(
             db, tenantId, entityId, pos.StockPositionId, item.ItemId, item.BaseUomId, order.ToWarehouseId, order.ToLocationId, null, StockStatuses.Unrestricted, nowUtc, ct);
 
-        var step = pool.ApplyReceiptValuation(order.Quantity, order.DispatchedCarryingAmount, nowUtc);
+        var carryingAmount = order.DispatchedCarryingAmount;
+        if (pool.FifoBook is not null)
+            carryingAmount += await FifoTransitBilling.AdditionalTransferValueAsync(db, tenantId, entityId, order.TransferOrderId, ct);
+        if (pool.StandardCost is not null)
+            carryingAmount += await db.StandardCostTransitAdjustments.Where(adjustment => adjustment.TenantId == tenantId &&
+                adjustment.LegalEntityId == entityId && adjustment.TransferOrderId == order.TransferOrderId).SumAsync(adjustment => adjustment.ValueDelta, ct);
+
+        var zeroCostReceipt = pool.FifoBook is not null && carryingAmount == 0m;
+        var step = zeroCostReceipt ? pool.ApplyBonusGoodsReceipt(order.Quantity, nowUtc)
+            : pool.ApplyReceiptValuation(order.Quantity, carryingAmount, nowUtc);
         pos.ApplyInboundReceipt(order.Quantity, StockStatuses.Unrestricted, nowUtc);
         toLoc.AdjustOnHand(order.Quantity, nowUtc);
-        var unitCost = decimal.Round(order.DispatchedCarryingAmount / order.Quantity, 6, MidpointRounding.AwayFromZero);
+        var unitCost = decimal.Round(carryingAmount / order.Quantity, 6, MidpointRounding.AwayFromZero);
 
-        var jrn = await GlPostingKernel.PostJournalAsync(db, new GlPostJournalCommand(
-            tenantId, entityId, "IDR", receiptDate, "IDR", $"Transfer Receipt {order.TransferNumber}",
+        var quantityOnly = zeroCostReceipt;
+        var jrn = await PostInventoryJournalAsync(db, new GlPostJournalCommand(
+            tenantId, entityId, currency, receiptDate, currency, $"Transfer Receipt {order.TransferNumber}",
             "INVENTORY", "TRANSFER_ORDER", order.TransferOrderId.ToString("D"), $"inv:xfer-in:{order.TransferOrderId:D}",
-            [new(invAcc!.Value, $"Receive {order.TransferNumber}", order.DispatchedCarryingAmount, 0m, ItemId: item.ItemId),
-             new(transitAcc!.Value, $"Clear In-Transit {order.TransferNumber}", 0m, order.DispatchedCarryingAmount, ItemId: item.ItemId)],
-            actorUserId, nowUtc), ct);
-        if (!jrn.Succeeded || jrn.Journal is null) return (null, new ServiceError(jrn.FailureHttpStatus, jrn.ErrorCode!, jrn.ErrorDetail!));
+            [new(invAcc!.Value, $"Receive {order.TransferNumber}", carryingAmount, 0m, ItemId: item.ItemId),
+             new(transitAcc!.Value, $"Clear In-Transit {order.TransferNumber}", 0m, carryingAmount, ItemId: item.ItemId)],
+            actorUserId, nowUtc), quantityOnly, ct);
+        if (!jrn.Succeeded || (!quantityOnly && jrn.Journal is null)) return (null, new ServiceError(jrn.FailureHttpStatus, jrn.ErrorCode!, jrn.ErrorDetail!));
 
         var seq = await InventoryValuationService.IncrementEntityYearSequenceAsync(db, "inventory.movement_sequences", tenantId, entityId, receiptDate.Year, ct);
         var movNo = $"MOV-{receiptDate.Year}-{seq.ToString("D5", CultureInfo.InvariantCulture)}";
@@ -418,14 +462,39 @@ public static class InventoryOperationsService
         var movLineId = Guid.NewGuid();
         db.StockMovements.Add(StockMovement.Create(movId, tenantId, entityId, movNo, StockMovementTypes.TransferReceipt,
             receiptDate, "INVENTORY", "TRANSFER_ORDER", order.TransferOrderId, order.TransferNumber, $"inv:xfer-in:{order.TransferOrderId:D}", order.Reason, actorUserId, nowUtc));
-        db.MovementLines.Add(MovementLine.Create(movLineId, tenantId, entityId, movId, 1, pos.StockPositionId,
-            item.ItemId, item.BaseUomId, order.TransferOrderId, StockStatuses.Unrestricted, order.Quantity, unitCost, order.DispatchedCarryingAmount, order.ToWarehouseId, order.ToLocationId, null));
-        db.ValuationEntries.Add(ValuationEntry.Record(Guid.NewGuid(), tenantId, entityId, pool.ValuationPoolId, item.ItemId,
-            ValuationEntryTypes.TransferReceipt, receiptDate, "IDR", movId, movLineId, "TRANSFER_ORDER", order.TransferOrderId,
-            order.TransferNumber, order.Quantity, order.DispatchedCarryingAmount, unitCost, step, jrn.Journal.JournalId, actorUserId, nowUtc));
+        db.MovementLines.Add(zeroCostReceipt
+            ? MovementLine.CreateInternalLeg(movLineId, tenantId, entityId, movId, 1, pos.StockPositionId,
+                item.ItemId, item.BaseUomId, order.TransferOrderId, StockStatuses.Unrestricted, order.Quantity, 0m,
+                order.ToWarehouseId, order.ToLocationId, null)
+            : MovementLine.Create(movLineId, tenantId, entityId, movId, 1, pos.StockPositionId,
+                item.ItemId, item.BaseUomId, order.TransferOrderId, StockStatuses.Unrestricted, order.Quantity, unitCost,
+                carryingAmount, order.ToWarehouseId, order.ToLocationId, null));
+        var receipt = ValuationEntry.Record(Guid.NewGuid(), tenantId, entityId, pool.ValuationPoolId, item.ItemId,
+            ValuationEntryTypes.TransferReceipt, receiptDate, currency, movId, movLineId, "TRANSFER_ORDER", order.TransferOrderId,
+            order.TransferNumber, order.Quantity, carryingAmount, unitCost, step, jrn.Journal?.JournalId, actorUserId, nowUtc);
+        if (pool.FifoBook is { } book)
+            await book.RecordTransferReceiptAsync(receipt, order.DispatchMovementId!.Value, ct);
+        db.ValuationEntries.Add(receipt);
 
-        order.MarkReceived(actorUserId, movId, jrn.Journal.JournalId, nowUtc);
+        order.MarkReceived(actorUserId, movId, jrn.Journal?.JournalId, nowUtc, carryingAmount);
         await db.SaveChangesAsync(ct);
         return (order, null);
     }
+    private static Task<GlPostingOutcome> PostInventoryJournalAsync(
+        AtheraDbContext db, GlPostJournalCommand command, bool quantityOnly, CancellationToken ct) =>
+        quantityOnly ? GlPostingKernel.ValidateQuantityOnlyStockMovementAsync(db, command, ct)
+            : GlPostingKernel.PostJournalAsync(db, command, ct);
+
+    private static void StageReceipt(AtheraDbContext db, ValuationPool pool, ValuationEntry receipt)
+    {
+        pool.FifoBook?.RecordReceipt(receipt, 0m);
+        db.ValuationEntries.Add(receipt);
+    }
+
+    private static void StageIssue(AtheraDbContext db, ValuationPool pool, ValuationEntry issue)
+    {
+        pool.FifoBook?.RecordIssue(issue);
+        db.ValuationEntries.Add(issue);
+    }
+
 }

@@ -29,7 +29,9 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
         TestDataProtection.Shared.Value.ApplyEnvironment();
     }
 
-    public async Task InitializeAsync()
+    public Task InitializeAsync() => InitializeAsync(null);
+
+    public async Task InitializeAsync(string? targetMigration)
     {
         await using var adminConn = new NpgsqlConnection(_adminConnectionString);
         await adminConn.OpenAsync();
@@ -69,7 +71,7 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
         RuntimeConnectionString = appBuilder.ConnectionString;
 
         await using var db = CreateMigratorDbContext();
-        await db.Database.MigrateAsync();
+        await db.Database.MigrateAsync(targetMigration);
     }
 
     public AtheraDbContext CreateMigratorDbContext()

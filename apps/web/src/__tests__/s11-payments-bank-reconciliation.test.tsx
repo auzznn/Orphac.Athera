@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import PaymentsPage from "@/app/(shell)/w/[tenantId]/[entityId]/payments/page";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
@@ -41,6 +41,13 @@ const createProposalMock = vi.fn();
 const simulateFileMock = vi.fn();
 const releaseMock = vi.fn();
 const reconcileMock = vi.fn();
+const reverseMatchMock = vi.fn();
+const eligiblePaymentsMock = vi.fn();
+const saveCsvProfileMock = vi.fn();
+const loadRulesMock = vi.fn();
+const proposeRulesMock = vi.fn();
+const loadEntriesMock = vi.fn();
+const closeStatementMock = vi.fn();
 
 const overviewFixture: PaymentsOverviewResponse = {
   od06PolicyNotice: "OD-06 safe defaults active",
@@ -204,6 +211,7 @@ const overviewFixture: PaymentsOverviewResponse = {
     },
   ],
   matches: [],
+  reconciledTotal: "0",
   clearingProof: {
     glOutboundClearingCreditNetBalance: 2220000,
     subledgerOpenClearingBalance: 2220000,
@@ -212,6 +220,9 @@ const overviewFixture: PaymentsOverviewResponse = {
     glMainOperatingBankNetBalance: 0,
   },
   serverTimestampUtc: "2026-11-15T04:00:00Z",
+  hasMoreStatements: false,
+  hasMoreStatementLines: false,
+  hasMoreMatches: false,
 };
 
 const pendingDetailFixture: SupplierPaymentDetailResponse = {
@@ -288,6 +299,12 @@ vi.mock("@/lib/api/client", async () => {
       serverTimestampUtc: "2026-11-15T00:00:00Z",
     }),
     fetchPaymentsOverview: (...args: unknown[]) => overviewMock(...args),
+    fetchEligibleBankPayments: (...args: unknown[]) => eligiblePaymentsMock(...args),
+    fetchBankCsvProfile: async () => ({
+      delimiter: ",", dateFormat: "yyyy-MM-dd", decimalSeparator: ".", dateColumn: "ValueDate",
+      directionColumn: "Direction", amountColumn: "Amount", referenceColumn: "BankReference", debitValue: "DEBIT", creditValue: "CREDIT",
+    }),
+    saveBankCsvProfile: (...args: unknown[]) => saveCsvProfileMock(...args),
     fetchSupplierPaymentDetail: (...args: unknown[]) => detailMock(...args),
     createSupplierPaymentProposal: (...args: unknown[]) => createProposalMock(...args),
     simulateSupplierPaymentFile: (...args: unknown[]) => simulateFileMock(...args),
@@ -296,8 +313,11 @@ vi.mock("@/lib/api/client", async () => {
     rejectReleasedSupplierPayment: vi.fn(),
     importBankStatement: vi.fn(),
     reconcileBankStatementLine: (...args: unknown[]) => reconcileMock(...args),
-    reverseBankPaymentMatch: vi.fn(),
+    reverseBankPaymentMatch: (...args: unknown[]) => reverseMatchMock(...args),
     upsertBankAccount: vi.fn(),
+    bankMatchingRulesApi: () => ({ load: loadRulesMock, propose: proposeRulesMock }),
+    bankEntriesApi: () => ({ load: loadEntriesMock }),
+    reconcileBankStatement: (...args: unknown[]) => closeStatementMock(...args),
   };
 });
 
@@ -316,7 +336,104 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
     };
     activePermissions = ["workspace.view", "ap.read", "ap.manage", "finance.read"];
     overviewMock.mockResolvedValue(overviewFixture);
+    eligiblePaymentsMock.mockResolvedValue({ items: [overviewFixture.payments[1]], hasMore: false });
     detailMock.mockResolvedValue(pendingDetailFixture);
+  });
+
+  it("proposes reordered matching rules without allowing their maker to approve them", async () => {
+    activePermissions.push("finance.config.manage", "finance.period.approve");
+    const first = { direction: "DEBIT", descriptionContains: "bank", action: "PAYMENT_REFERENCE" };
+    const second = { direction: "DEBIT", descriptionContains: "bank fee", action: "BANK_CHARGE" };
+    loadRulesMock.mockResolvedValue({ active: { revision: 1, rules: [first, second] }, pending: null });
+    proposeRulesMock.mockResolvedValue({ revision: 2, requestedByUserId: mockUser.userId, rules: [second, first] });
+    render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: "Rekening Bank & Bukti Kliring 1120" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Aturan pencocokan" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit urutan aturan" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Naik" })[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Usulkan revisi" }));
+    expect(await screen.findByText("Revisi menunggu 2")).toBeInTheDocument();
+    expect(proposeRulesMock).toHaveBeenCalledWith([second, first]);
+    expect(screen.queryByRole("button", { name: "Setujui revisi" })).not.toBeInTheDocument();
+  });
+
+  it("shows legacy optional mappings and sends an explicit blank when cleared", async () => {
+    activePermissions.push("finance.config.manage");
+    saveCsvProfileMock.mockImplementation(async (_tenant, _entity, _bank, profile) => profile);
+    render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: "Rekening Bank & Bukti Kliring 1120" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit pemetaan CSV" }));
+    const description = await screen.findByLabelText("Kolom deskripsi (opsional)");
+    expect(description).toHaveValue("Description");
+    fireEvent.change(description, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan pemetaan" }));
+    expect(await screen.findByText("Pemetaan CSV disimpan.")).toBeInTheDocument();
+    expect(saveCsvProfileMock).toHaveBeenCalledWith(TENANT_ID, ENTITY_ID, expect.any(String),
+      expect.objectContaining({ descriptionColumn: "" }));
+    expect(description).toHaveValue("");
+  });
+
+  it("shows the exact proposed amount without allowing the maker to decide", async () => {
+    activePermissions.push("finance.journal.post", "finance.period.approve");
+    loadEntriesMock.mockResolvedValue({ amount: "900719925474099.1001", currencyCode: "IDR", accounts: [],
+      proposals: [{ proposalId: "pending", status: "PENDING", action: "BANK_CHARGE", requestedByUserId: mockUser.userId }] });
+    render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: /rekonsiliasi/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Biaya / bunga" }));
+    expect(await screen.findByText("IDR 900719925474099.1001")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Setujui dan posting" })).not.toBeInTheDocument();
+  });
+
+  it("shows frozen evidence after finalizing a statement", async () => {
+    activePermissions.push("finance.period.approve");
+    const reconciliation = { glAccountId: "gl", ledgerBalance: "497780000.0000", reconciledByUserId: "checker",
+      reconciledAtUtc: "2026-11-15T03:00:00Z", reason: "Reviewed bank ledger" };
+    closeStatementMock.mockImplementation(async () => {
+      overviewMock.mockResolvedValue({ ...overviewFixture, bankStatements: [{ ...overviewFixture.bankStatements[0], reconciliation }] });
+      return reconciliation;
+    });
+    render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: /rekonsiliasi/i }));
+    fireEvent.change(screen.getByLabelText("Alasan rekonsiliasi"), { target: { value: "Reviewed bank ledger" } });
+    fireEvent.click(screen.getByRole("button", { name: "Rekonsiliasi dan bekukan" }));
+    expect(await screen.findByText("Direkonsiliasi dan dibekukan")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Rekonsiliasi dan bekukan" })).not.toBeInTheDocument();
+  });
+
+  it("pages statements and lines independently and keeps the selected pages on refresh", async () => {
+    activePermissions.push("finance.period.approve", "finance.journal.post");
+    const olderStatement = { ...overviewFixture.bankStatements[0], bankStatementId: "old-stmt", statementNumber: "OSTMT" };
+    const olderLine = { ...overviewFixture.statementLines[0], bankStatementId: "old-stmt", bankStatementLineId: "old-line",
+      statementNumber: "OSTMT", bankReference: "OLINE" };
+    overviewMock.mockImplementation(async (_tenant, _entity, { statementPage, linePage }) => ({
+      ...overviewFixture,
+      bankStatements: statementPage ? [olderStatement] : overviewFixture.bankStatements,
+      statementLines: linePage ? [olderLine] : overviewFixture.statementLines,
+      hasMoreStatements: statementPage === 0,
+      hasMoreStatementLines: linePage === 0,
+    }));
+    closeStatementMock.mockResolvedValue({});
+    render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: /rekonsiliasi/i }));
+    const statementNav = screen.getByRole("navigation", { name: "Halaman rekening koran" });
+    fireEvent.click(within(statementNav).getByRole("button", { name: "Berikutnya" }));
+    expect(await within(statementNav).findByText("Halaman 2")).toBeVisible();
+    expect(screen.getByText(/OSTMT/)).toBeVisible();
+    expect(screen.getByText(/TRF-BCA-20261115-01/)).toBeVisible();
+    const lineNav = screen.getByRole("navigation", { name: "Halaman baris rekening koran" });
+    fireEvent.click(within(lineNav).getByRole("button", { name: "Berikutnya" }));
+    expect(await screen.findByText(/OLINE/)).toBeVisible();
+    expect(within(lineNav).getByRole("button", { name: "Berikutnya" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Alasan rekonsiliasi"), { target: { value: "Reviewed older statement" } });
+    fireEvent.click(screen.getByRole("button", { name: "Rekonsiliasi dan bekukan" }));
+    await waitFor(() => {
+      expect(closeStatementMock).toHaveBeenCalledWith(TENANT_ID, ENTITY_ID, "old-stmt", "Reviewed older statement");
+      expect(overviewMock).toHaveBeenLastCalledWith(TENANT_ID, ENTITY_ID, { statementPage: 1, linePage: 1, matchPage: 0 });
+    });
+    await waitFor(() => expect(within(lineNav).getByRole("button", { name: "Sebelumnya" })).toBeEnabled());
+    fireEvent.click(within(lineNav).getByRole("button", { name: "Sebelumnya" }));
+    expect(await screen.findByText(/TRF-BCA-20261115-01/)).toBeVisible();
+    expect(within(statementNav).getByText("Halaman 2")).toBeVisible();
   });
 
   it("renders clearing KPIs with 1120 reconciled proof and enforces OD-02 self-release SoD notice", async () => {
@@ -392,6 +509,7 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
       reversalReason: null,
       matchedByEmail: "budi.santoso@demo.athera.local",
       matchedAtUtc: "2026-11-15T05:00:00Z",
+      statementFrozen: false,
     };
     reconcileMock.mockResolvedValueOnce(matchResponse);
 
@@ -424,11 +542,74 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
       expect(screen.getByTestId("reconcile-line-TRF-BCA-20261115-01")).toBeInTheDocument();
     });
     fireEvent.click(screen.getByTestId("reconcile-line-TRF-BCA-20261115-01"));
+    await screen.findByRole("option", { name: /PAY-2026-00001/ });
     fireEvent.click(screen.getByRole("button", { name: /Konfirmasi & Posting Dr 1120 \/ Cr 1110/ }));
 
     await waitFor(() => {
       expect(reconcileMock).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("searches the server and reconciles to an older payment not in the overview", async () => {
+    activePermissions.push("finance.journal.post");
+    eligiblePaymentsMock.mockResolvedValueOnce({ items: [], hasMore: false });
+    eligiblePaymentsMock.mockResolvedValueOnce({ items: [{
+      ...overviewFixture.payments[1], supplierPaymentId: "older-payment", paymentNumber: "PAY-OLD", releaseReference: "BANK-8",
+    }], hasMore: false });
+    reconcileMock.mockResolvedValueOnce({});
+    render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: /rekonsiliasi/i }));
+    fireEvent.click(screen.getByTestId("reconcile-line-TRF-BCA-20261115-01"));
+    expect(await screen.findByText("Tidak ada pembayaran yang cocok")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Referensi pembayaran"), { target: { value: "BANK-8" } });
+    fireEvent.change(screen.getByLabelText("Saldo kliring"), { target: { value: "2220000" } });
+    fireEvent.change(screen.getByLabelText("Tanggal pembayaran"), { target: { value: "2026-11-15" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cari pembayaran" }));
+    expect(await screen.findByRole("option", { name: /PAY-OLD/ })).toBeInTheDocument();
+    expect(eligiblePaymentsMock).toHaveBeenLastCalledWith(TENANT_ID, ENTITY_ID, "line-1",
+      { amount: "2220000", paymentDate: "2026-11-15", reference: "BANK-8" });
+    fireEvent.click(screen.getByRole("button", { name: /Konfirmasi & Posting Dr 1120 \/ Cr 1110/ }));
+    await waitFor(() => expect(reconcileMock).toHaveBeenCalledWith(TENANT_ID, ENTITY_ID,
+      expect.objectContaining({ supplierPaymentId: "older-payment" })));
+  });
+
+  it("finds and reverses a backdated match outside the first 100 without leaving its page", async () => {
+    activePermissions.push("finance.journal.post");
+    const oldMatch = {
+      bankPaymentMatchId: "old-match", matchNumber: "BMK-OLD", bankAccountId: "bank-1", bankAccountCode: "BCA-IDR-001",
+      bankStatementId: "stmt-1", statementNumber: "BST-2026-00001", bankStatementLineId: "line-1", bankReference: "TRF-OLD",
+      supplierPaymentId: "pay-old", paymentDisplayNumber: "PAY-OLD", postingDate: "2026-11-14", matchedAmount: 500000,
+      status: "POSTED", clearingGlJournalId: "old-journal", clearingGlJournalNumber: "JRN-OLD", matchedAtUtc: "2026-11-15T05:00:00Z",
+      statementFrozen: false,
+    };
+    const recent = Array.from({ length: 100 }, (_, index) => ({
+      ...oldMatch, bankPaymentMatchId: `later-${index}`, matchNumber: `BMK-LATER-${index}`, postingDate: "2026-11-15", status: "REVERSED",
+    }));
+    let reversed = false;
+    reverseMatchMock.mockImplementationOnce(async () => { reversed = true; });
+    overviewMock.mockImplementation(async (_tenant, _entity, { matchPage }) => ({
+      ...overviewFixture, hasMoreMatches: !matchPage,
+      reconciledTotal: reversed ? "0" : "900719925474099.1001",
+      matches: matchPage ? [{ ...oldMatch, status: reversed ? "REVERSED" : "POSTED" }] : recent,
+    }));
+    render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: /rekonsiliasi/i }));
+    const reconciledKpi = within(screen.getByText("Mutasi Kas 1110 Terekonsiliasi").parentElement!);
+    expect(reconciledKpi.getByText("Rp 900.719.925.474.099,1001")).toBeVisible();
+    expect(screen.queryByText("BMK-OLD")).not.toBeInTheDocument();
+    const navigation = screen.getByRole("navigation", { name: "Halaman pencocokan bank" });
+    fireEvent.click(within(navigation).getByRole("button", { name: "Berikutnya" }));
+    expect(await screen.findByText("BMK-OLD")).toBeVisible();
+    expect(reconciledKpi.getByText("Rp 900.719.925.474.099,1001")).toBeVisible();
+    const reverse = document.getElementById("pay-reverse-match-BMK-OLD")!;
+    fireEvent.click(reverse);
+    await waitFor(() => expect(reverse).not.toBeInTheDocument());
+    expect(reverseMatchMock).toHaveBeenCalledWith(TENANT_ID, ENTITY_ID, "old-match",
+      expect.objectContaining({ reversalPostingDate: expect.any(String), reason: expect.any(String) }));
+    expect(overviewMock).toHaveBeenLastCalledWith(TENANT_ID, ENTITY_ID, { statementPage: 0, linePage: 0, matchPage: 1 });
+    expect(within(navigation).getByText("Halaman 2")).toBeVisible();
+    expect(screen.getByText("BMK-OLD")).toBeVisible();
+    expect(reconciledKpi.getByText("Rp 0")).toBeVisible();
   });
 
   it("shows read-only banner and hides mutating actions when actor holds only ap.read", async () => {

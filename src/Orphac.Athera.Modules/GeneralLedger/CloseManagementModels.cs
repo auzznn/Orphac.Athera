@@ -5,6 +5,7 @@ namespace Orphac.Athera.Modules.GeneralLedger;
 public static class PeriodCloseTaskCodes
 {
     public const string DispatchedUninvoicedReviewed = "DISPATCHED_UNINVOICED_REVIEWED";
+    public const string StandardCostVarianceReviewed = "STANDARD_COST_VARIANCE_REVIEWED";
 }
 
 /// <summary>Insert-only evidence that a manual close-checklist task was done for one close cycle of a period.</summary>

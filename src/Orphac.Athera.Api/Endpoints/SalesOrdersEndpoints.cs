@@ -216,8 +216,20 @@ public static class SalesOrdersEndpoints
                         query = query.Where(o => o.Status == normStatus);
                     }
 
+                    if (!string.IsNullOrWhiteSpace(search))
+                    {
+                        var term = search.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+                        var pattern = $"%{term}%";
+                        query = query.Where(so => EF.Functions.ILike(so.DraftCode, pattern, "\\")
+                            || (so.SoNumber != null && EF.Functions.ILike(so.SoNumber, pattern, "\\"))
+                            || (so.CustomerReference != null && EF.Functions.ILike(so.CustomerReference, pattern, "\\"))
+                            || db.Partners.Any(p => p.TenantId == tenantId && p.PartnerId == so.CustomerPartnerId
+                                && (EF.Functions.ILike(p.DisplayName, pattern, "\\") || EF.Functions.ILike(p.PartnerCode, pattern, "\\"))));
+                    }
+
                     var orders = await query
                         .OrderByDescending(o => o.UpdatedAtUtc)
+                        .ThenBy(o => o.SalesOrderId)
                         .Take(100)
                         .ToListAsync(innerCt);
 
@@ -234,21 +246,11 @@ public static class SalesOrdersEndpoints
                             .ToListAsync(innerCt);
 
                     var revByOrder = revisions.GroupBy(r => r.SalesOrderId).ToDictionary(g => g.Key, g => g.ToList());
-                    var term = search?.Trim();
                     var summaries = new List<SalesOrderSummaryDto>(orders.Count);
 
                     foreach (var so in orders)
                     {
                         customers.TryGetValue(so.CustomerPartnerId, out var cust);
-                        if (!string.IsNullOrWhiteSpace(term))
-                        {
-                            var match = (so.SoNumber?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)
-                                || so.DraftCode.Contains(term, StringComparison.OrdinalIgnoreCase)
-                                || (so.CustomerReference?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)
-                                || (cust?.DisplayName.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)
-                                || (cust?.PartnerCode.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false);
-                            if (!match) continue;
-                        }
 
                         revByOrder.TryGetValue(so.SalesOrderId, out var soRevs);
                         soRevs ??= [];

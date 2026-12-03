@@ -1064,11 +1064,7 @@ public static class PurchaseOrderWorkflowService
             .ToListAsync(ct);
 
         var taxIds = lineInputs.Where(l => l.TaxCodeId.HasValue).Select(l => l.TaxCodeId!.Value).Distinct().ToList();
-        var taxCodes = taxIds.Count == 0
-            ? new Dictionary<Guid, TaxCode>()
-            : await db.TaxCodes.AsNoTracking()
-                .Where(t => t.TenantId == tenantId && t.LegalEntityId == entityId && taxIds.Contains(t.TaxCodeId))
-                .ToDictionaryAsync(t => t.TaxCodeId, ct);
+        var taxCodes = await TaxVersionResolver.ResolveAsync(db, tenantId, entityId, taxIds, orderDate, ct);
 
         var hasSupplierNpwp = !string.IsNullOrWhiteSpace(supplier.TaxRegistrationNpwp);
         var usedLineageKeys = new HashSet<string>(StringComparer.Ordinal);
@@ -1222,7 +1218,7 @@ public static class PurchaseOrderWorkflowService
                 input.OrderedQuantity,
                 uomSnapshot.ConvertedBaseQuantity,
                 input.UnitPrice,
-                input.TaxCodeId,
+                input.TaxCodeId is { } selectedTaxId ? taxCodes[selectedTaxId].TaxCodeId : null,
                 taxCodeSnap,
                 taxFamilySnap,
                 taxRateSnap,

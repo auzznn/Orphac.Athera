@@ -56,6 +56,8 @@ test.describe("S04 Financial Configuration and Immutable Posting Kernel", () => 
     await page.locator("#journal-date").fill("2026-11-18");
     await page.locator("#journal-source-key").fill(reference);
     await page.locator("#journal-memo").fill(memoText);
+    await page.locator("#draft-acc-0").selectOption({ label: "5300 — Beban Operasional Umum" });
+    await page.locator("#draft-acc-1").selectOption({ label: "3100 — Modal Disetor" });
     await page.locator("#draft-debit-0").fill("250000");
     await page.locator("#draft-credit-1").fill("250000");
     await page.screenshot({ path: path.join(evidenceDir, "s19-journal-composer-desktop.png"), fullPage: true });

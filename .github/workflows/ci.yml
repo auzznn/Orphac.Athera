@@ -12,7 +12,7 @@ permissions:
 jobs:
   backend-and-postgres:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:18

@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Identity;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Orphac.Athera.Api.Contracts;
 using Orphac.Athera.Api.Security;
 using Orphac.Athera.Modules.AccountsPayable;
+using Orphac.Athera.Modules.Audit;
 using Orphac.Athera.Modules.Cash;
 using Orphac.Athera.Modules.GeneralLedger;
 using Orphac.Athera.Modules.Identity;
@@ -14,7 +16,7 @@ using Orphac.Athera.Modules.Platform;
 
 namespace Orphac.Athera.Api.Endpoints;
 
-internal static class PaymentsAndBankingEndpoints
+internal static partial class PaymentsAndBankingEndpoints
 {
     private const string Od06DefaultNotice =
         "OD-06 safe defaults active (ATH-CR-008): generating simulated payment files never transfers funds or clears AP/Bank; four-eyes release with explicit reference posts Dr 2100 / Cr 1120, and exact bank statement matching posts Dr 1120 / Cr 1110.";
@@ -52,9 +54,50 @@ internal static class PaymentsAndBankingEndpoints
 
     public static IEndpointRouteBuilder MapPaymentsAndBankingEndpoints(this IEndpointRouteBuilder app)
     {
+        MapBankMatchingRules(app);
+        MapBankEntries(app);
+        MapBankStatementClose(app);
+        MapBankPaymentSearch(app);
+        const string profilePath = "/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/payments/bank-accounts/{bankAccountId:guid}/csv-profile";
+        app.MapGet(profilePath, (Guid tenantId, Guid entityId, Guid bankAccountId, UserManager<ApplicationUser> users,
+            TenantScopeExecutor executor, AtheraDbContext db, HttpContext http, CancellationToken ct) =>
+            ExecuteReadScopeAsync(tenantId, entityId, ReadPermissions, "You do not have permission to read bank configuration.",
+                users, executor, http, async (_, _, inner) =>
+                {
+                    var bank = await FindBankAsync(db, tenantId, entityId, bankAccountId, inner);
+                    return bank is null ? EndpointSupport.NotFound(http, "bank_account_not_found", "Bank account was not found.")
+                        : Results.Ok(new BankCsvProfileDto(bank.GetCsvProfile()));
+                }, ct)).RequireAuthorization().WithName("GetBankCsvProfile").Produces<BankCsvProfileDto>()
+            .ProducesProblem(403).ProducesProblem(404);
+
+        app.MapPut(profilePath, (Guid tenantId, Guid entityId, Guid bankAccountId, BankCsvProfileDto request,
+            UserManager<ApplicationUser> users, TenantScopeExecutor executor, ITenantOutboxSignal signal,
+            AtheraDbContext db, HttpContext http, CancellationToken ct) =>
+            ExecuteMutatingScopeAsync(tenantId, entityId, [PermissionCodes.FinanceConfigManage], "You do not have permission to change bank configuration.",
+                users, executor, signal, http, async (_, actor, inner) =>
+                {
+                    await BankReconciliationCoordinator.LockStatementAccountAsync(db, bankAccountId, inner);
+                    var bank = await FindBankAsync(db, tenantId, entityId, bankAccountId, inner);
+                    if (bank is null)
+                        return (EndpointSupport.NotFound(http, "bank_account_not_found", "Bank account was not found."), false);
+                    var previous = bank.GetCsvProfile();
+                    var now = DateTimeOffset.UtcNow;
+                    try { bank.SetCsvProfile(request.Profile, now); }
+                    catch (ArgumentException ex) { return (EndpointSupport.BadRequest(http, "invalid_bank_csv_profile", ex.Message), false); }
+                    db.AuditEvents.Add(AuditEvent.Append(Guid.NewGuid(), tenantId, entityId, actor,
+                        "CASH_BANK_CSV_PROFILE_CHANGED", "BANK_ACCOUNT", bankAccountId.ToString("D"),
+                        "Changed bank statement CSV profile", JsonSerializer.Serialize(new { Previous = previous, Current = request.Profile }), now));
+                    await db.SaveChangesAsync(inner);
+                    return (Results.Ok(request), false);
+                }, ct)).RequireAuthorization().WithName("SetBankCsvProfile").Produces<BankCsvProfileDto>()
+            .ProducesProblem(400).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409);
+
         app.MapGet("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/payments/overview", async (
             Guid tenantId,
             Guid entityId,
+            int? statementPage,
+            int? linePage,
+            int? matchPage,
             UserManager<ApplicationUser> userManager,
             TenantScopeExecutor scopeExecutor,
             AtheraDbContext db,
@@ -71,7 +114,14 @@ internal static class PaymentsAndBankingEndpoints
                 httpContext,
                 async (_, _, innerCt) =>
                 {
-                    var overview = await BuildOverviewAsync(db, tenantId, entityId, innerCt);
+                    var statements = statementPage ?? 0;
+                    var lines = linePage ?? 0;
+                    var matches = matchPage ?? 0;
+                    if (statements < 0 || statements > int.MaxValue / StatementPageSize ||
+                        lines < 0 || lines > int.MaxValue / StatementLinePageSize ||
+                        matches < 0 || matches > int.MaxValue / MatchPageSize)
+                        return EndpointSupport.BadRequest(httpContext, "invalid_bank_page", "The bank statement, line or match page is out of range.");
+                    var overview = await BuildOverviewAsync(db, tenantId, entityId, innerCt, statements, lines, matches);
                     return Results.Ok(overview);
                 },
                 ct);
@@ -79,6 +129,7 @@ internal static class PaymentsAndBankingEndpoints
         .RequireAuthorization()
         .WithName("GetPaymentsOverview")
         .Produces<PaymentsOverviewResponse>(StatusCodes.Status200OK)
+        .ProducesProblem(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound);
@@ -564,7 +615,8 @@ internal static class PaymentsAndBankingEndpoints
                             request.CsvContent,
                             request.Lines?.Select(l => new BankStatementLineInput(l.ValueDate, l.Direction, l.Amount, l.BankReference, l.CounterpartyName, l.Description)).ToList(),
                             actorId,
-                            DateTimeOffset.UtcNow),
+                            DateTimeOffset.UtcNow,
+                            request.CsvProfile),
                         innerCt);
 
                     if (!outcome.Succeeded || outcome.Statement is null)
@@ -572,8 +624,8 @@ internal static class PaymentsAndBankingEndpoints
                         throw new AbortedPaymentEndpointException(outcome.FailureHttpStatus, outcome.ErrorCode!, outcome.ErrorDetail!);
                     }
 
-                    var overview = await BuildOverviewAsync(db, tenantId, entityId, innerCt);
-                    var dto = overview.BankStatements.Single(s => s.BankStatementId == outcome.Statement.BankStatementId);
+                    var email = await db.Users.Where(u => u.Id == actorId).Select(u => u.Email).SingleAsync(innerCt);
+                    var dto = ToBankStatementDto(outcome.Statement, email);
                     return (Results.Created($"/api/workspaces/{tenantId}/entities/{entityId}/payments/bank-statements/{dto.BankStatementId}", dto), false);
                 },
                 ct);
@@ -628,8 +680,7 @@ internal static class PaymentsAndBankingEndpoints
                         throw new AbortedPaymentEndpointException(outcome.FailureHttpStatus, outcome.ErrorCode!, outcome.ErrorDetail!);
                     }
 
-                    var overview = await BuildOverviewAsync(db, tenantId, entityId, innerCt);
-                    var matchDto = overview.Matches.Single(m => m.BankPaymentMatchId == outcome.Match.BankPaymentMatchId);
+                    var matchDto = await LoadBankMatchAsync(db, tenantId, entityId, outcome.Match.BankPaymentMatchId, innerCt);
                     return (Results.Ok(matchDto), !outcome.IdempotentReplay);
                 },
                 ct);
@@ -684,8 +735,7 @@ internal static class PaymentsAndBankingEndpoints
                         throw new AbortedPaymentEndpointException(outcome.FailureHttpStatus, outcome.ErrorCode!, outcome.ErrorDetail!);
                     }
 
-                    var overview = await BuildOverviewAsync(db, tenantId, entityId, innerCt);
-                    var matchDto = overview.Matches.Single(m => m.BankPaymentMatchId == outcome.Match.BankPaymentMatchId);
+                    var matchDto = await LoadBankMatchAsync(db, tenantId, entityId, outcome.Match.BankPaymentMatchId, innerCt);
                     return (Results.Ok(matchDto), true);
                 },
                 ct);
@@ -702,11 +752,43 @@ internal static class PaymentsAndBankingEndpoints
         return app;
     }
 
+    private static Task<BankPaymentMatchDto> LoadBankMatchAsync(
+        AtheraDbContext db, Guid tenantId, Guid entityId, Guid matchId, CancellationToken ct)
+    {
+        var journals = db.JournalEntries.Where(j => j.TenantId == tenantId && j.LegalEntityId == entityId);
+        return (
+            from match in db.BankPaymentMatches
+            join statement in db.BankStatements on new { match.TenantId, match.LegalEntityId, match.BankStatementId }
+                equals new { statement.TenantId, statement.LegalEntityId, statement.BankStatementId }
+            join line in db.BankStatementLines on new { match.TenantId, match.LegalEntityId, match.BankStatementLineId }
+                equals new { line.TenantId, line.LegalEntityId, line.BankStatementLineId }
+            join payment in db.SupplierPayments on new { match.TenantId, match.LegalEntityId, match.SupplierPaymentId }
+                equals new { payment.TenantId, payment.LegalEntityId, payment.SupplierPaymentId }
+            where match.TenantId == tenantId && match.LegalEntityId == entityId && match.BankPaymentMatchId == matchId
+            select new BankPaymentMatchDto(match.BankPaymentMatchId, match.MatchNumber, match.BankAccountId,
+                statement.BankAccountCodeSnapshot, match.BankStatementId, statement.StatementNumber,
+                match.BankStatementLineId, line.BankReference, match.SupplierPaymentId, payment.PaymentNumber ?? payment.DraftCode,
+                match.PostingDate, match.MatchedAmount, match.Status, match.ClearingGlJournalId,
+                journals.Where(j => j.JournalId == match.ClearingGlJournalId).Select(j => j.JournalNumber).FirstOrDefault() ?? "-",
+                match.ReversalGlJournalId,
+                journals.Where(j => j.JournalId == match.ReversalGlJournalId).Select(j => j.JournalNumber).FirstOrDefault(),
+                match.ReversalReason, db.Users.Where(u => u.Id == match.MatchedByUserId).Select(u => u.Email ?? u.UserName).FirstOrDefault(),
+                match.MatchedAtUtc, db.BankStatementCloses.Any(s => s.TenantId == tenantId && s.LegalEntityId == entityId &&
+                    s.BankStatementId == match.BankStatementId))).SingleAsync(ct);
+    }
+
+    private const int StatementPageSize = 50;
+    private const int StatementLinePageSize = 150;
+    private const int MatchPageSize = 100;
+
     private static async Task<PaymentsOverviewResponse> BuildOverviewAsync(
         AtheraDbContext db,
         Guid tenantId,
         Guid entityId,
-        CancellationToken ct)
+        CancellationToken ct,
+        int statementPage = 0,
+        int linePage = 0,
+        int matchPage = 0)
     {
         var accountsRaw = await db.GlAccounts.AsNoTracking()
             .Where(a => a.TenantId == tenantId && a.LegalEntityId == entityId && a.Status == MasterStatuses.Active && a.AllowPosting)
@@ -765,22 +847,39 @@ internal static class PaymentsAndBankingEndpoints
             .Where(s => s.TenantId == tenantId && s.LegalEntityId == entityId)
             .OrderByDescending(s => s.StatementDate)
             .ThenByDescending(s => s.ImportedAtUtc)
-            .Take(50)
+            .ThenBy(s => s.BankStatementId)
+            .Skip(statementPage * StatementPageSize)
+            .Take(StatementPageSize + 1)
             .ToListAsync(ct);
 
         var statementLinesRaw = await db.BankStatementLines.AsNoTracking()
             .Where(l => l.TenantId == tenantId && l.LegalEntityId == entityId)
             .OrderByDescending(l => l.ValueDate)
             .ThenBy(l => l.LineNumber)
-            .Take(150)
+            .ThenBy(l => l.BankStatementLineId)
+            .Skip(linePage * StatementLinePageSize)
+            .Take(StatementLinePageSize + 1)
             .ToListAsync(ct);
 
-        var matchesRaw = await db.BankPaymentMatches.AsNoTracking()
-            .Where(m => m.TenantId == tenantId && m.LegalEntityId == entityId)
+        var hasMoreStatements = statementsRaw.Count > StatementPageSize;
+        if (hasMoreStatements) statementsRaw.RemoveAt(StatementPageSize);
+        var hasMoreStatementLines = statementLinesRaw.Count > StatementLinePageSize;
+        if (hasMoreStatementLines) statementLinesRaw.RemoveAt(StatementLinePageSize);
+
+        var scopedMatches = db.BankPaymentMatches.AsNoTracking()
+            .Where(m => m.TenantId == tenantId && m.LegalEntityId == entityId);
+        var reconciledTotal = await scopedMatches
+            .Where(m => m.Status == BankPaymentMatchStatuses.Posted)
+            .SumAsync(m => (decimal?)m.MatchedAmount, ct) ?? 0m;
+        var matchesRaw = await scopedMatches
             .OrderByDescending(m => m.PostingDate)
             .ThenByDescending(m => m.MatchedAtUtc)
-            .Take(100)
+            .ThenBy(m => m.BankPaymentMatchId)
+            .Skip(matchPage * MatchPageSize)
+            .Take(MatchPageSize + 1)
             .ToListAsync(ct);
+        var hasMoreMatches = matchesRaw.Count > MatchPageSize;
+        if (hasMoreMatches) matchesRaw.RemoveAt(MatchPageSize);
 
         var jrnIds = payablesRaw.Select(p => p.GlJournalId)
             .Concat(paymentsRaw.Where(p => p.ReleaseJournalId.HasValue).Select(p => p.ReleaseJournalId!.Value))
@@ -834,25 +933,41 @@ internal static class PaymentsAndBankingEndpoints
         var paymentDtos = paymentsRaw.Select(p => ToPaymentSummaryDto(p, jrnNums, emails)).ToList();
         var bankCodeMap = bankAccountsRaw.ToDictionary(b => b.BankAccountId, b => b.AccountCode);
         var stmtNumMap = statementsRaw.ToDictionary(s => s.BankStatementId, s => s.StatementNumber);
+        var otherStatementIds = statementLinesRaw.Select(l => l.BankStatementId)
+            .Concat(matchesRaw.Select(m => m.BankStatementId))
+            .Except(stmtNumMap.Keys).ToList();
+        if (otherStatementIds.Count > 0)
+        {
+            var otherStatements = await db.BankStatements.AsNoTracking()
+                .Where(s => s.TenantId == tenantId && s.LegalEntityId == entityId && otherStatementIds.Contains(s.BankStatementId))
+                .Select(s => new { s.BankStatementId, s.StatementNumber }).ToListAsync(ct);
+            foreach (var s in otherStatements) stmtNumMap.Add(s.BankStatementId, s.StatementNumber);
+        }
         var stmtLineRefMap = statementLinesRaw.ToDictionary(l => l.BankStatementLineId, l => l.BankReference);
+        var otherLineIds = matchesRaw.Select(m => m.BankStatementLineId).Except(stmtLineRefMap.Keys).ToList();
+        if (otherLineIds.Count > 0)
+        {
+            var otherLines = await db.BankStatementLines.AsNoTracking()
+                .Where(l => l.TenantId == tenantId && l.LegalEntityId == entityId && otherLineIds.Contains(l.BankStatementLineId))
+                .Select(l => new { l.BankStatementLineId, l.BankReference }).ToListAsync(ct);
+            foreach (var l in otherLines) stmtLineRefMap.Add(l.BankStatementLineId, l.BankReference);
+        }
         var payNumMap = paymentsRaw.ToDictionary(p => p.SupplierPaymentId, p => p.PaymentNumber ?? p.DraftCode);
+        var otherPaymentIds = matchesRaw.Select(m => m.SupplierPaymentId).Except(payNumMap.Keys).ToList();
+        if (otherPaymentIds.Count > 0)
+        {
+            var otherPayments = await db.SupplierPayments.AsNoTracking()
+                .Where(p => p.TenantId == tenantId && p.LegalEntityId == entityId && otherPaymentIds.Contains(p.SupplierPaymentId))
+                .Select(p => new { p.SupplierPaymentId, Number = p.PaymentNumber ?? p.DraftCode }).ToListAsync(ct);
+            foreach (var p in otherPayments) payNumMap.Add(p.SupplierPaymentId, p.Number);
+        }
 
-        var stmtDtos = statementsRaw.Select(s => new BankStatementDto(
-            s.BankStatementId,
-            s.StatementNumber,
-            s.BankAccountId,
-            s.BankAccountCodeSnapshot,
-            s.StatementReference,
-            s.StatementDate,
-            s.CurrencyCode,
-            s.OpeningBalance,
-            s.ClosingBalance,
-            s.TotalDebitAmount,
-            s.TotalCreditAmount,
-            s.LineCount,
-            s.SourceFormat,
-            emails.GetValueOrDefault(s.ImportedByUserId),
-            s.ImportedAtUtc)).ToList();
+        var statementIds = statementsRaw.Select(s => s.BankStatementId).Union(matchesRaw.Select(m => m.BankStatementId)).ToList();
+        var closes = await db.BankStatementCloses.AsNoTracking()
+            .Where(s => s.TenantId == tenantId && s.LegalEntityId == entityId && statementIds.Contains(s.BankStatementId))
+            .ToDictionaryAsync(s => s.BankStatementId, ct);
+        var stmtDtos = statementsRaw.Select(s => ToBankStatementDto(s, emails.GetValueOrDefault(s.ImportedByUserId),
+            closes.GetValueOrDefault(s.BankStatementId))).ToList();
 
         var stmtLineDtos = statementLinesRaw.Select(l => new BankStatementLineDto(
             l.BankStatementLineId,
@@ -891,7 +1006,8 @@ internal static class PaymentsAndBankingEndpoints
             m.ReversalGlJournalId is { } rj ? jrnNums.GetValueOrDefault(rj) : null,
             m.ReversalReason,
             emails.GetValueOrDefault(m.MatchedByUserId),
-            m.MatchedAtUtc)).ToList();
+            m.MatchedAtUtc,
+            closes.ContainsKey(m.BankStatementId))).ToList();
 
         var clearingGlAccountIds = accountsRaw
             .Where(a => a.AccountCategory == GlAccountCategories.BankOutboundClearing)
@@ -902,16 +1018,23 @@ internal static class PaymentsAndBankingEndpoints
             .Select(a => a.AccountId)
             .ToList();
 
+        var commercialLines =
+            from line in db.JournalLines.AsNoTracking()
+            join journal in db.JournalEntries.AsNoTracking()
+                on new { line.TenantId, line.LegalEntityId, line.JournalId }
+                equals new { journal.TenantId, journal.LegalEntityId, journal.JournalId }
+            where line.TenantId == tenantId && line.LegalEntityId == entityId && journal.AccountingBookId == null
+            select line;
         var glClearingCreditNet = clearingGlAccountIds.Count == 0
             ? 0m
-            : await db.JournalLines.AsNoTracking()
-                .Where(l => l.TenantId == tenantId && l.LegalEntityId == entityId && clearingGlAccountIds.Contains(l.AccountId))
+            : await commercialLines
+                .Where(l => clearingGlAccountIds.Contains(l.AccountId))
                 .SumAsync(l => (decimal?)(l.CreditAmount - l.DebitAmount), ct) ?? 0m;
 
         var glCashNet = cashGlAccountIds.Count == 0
             ? 0m
-            : await db.JournalLines.AsNoTracking()
-                .Where(l => l.TenantId == tenantId && l.LegalEntityId == entityId && cashGlAccountIds.Contains(l.AccountId))
+            : await commercialLines
+                .Where(l => cashGlAccountIds.Contains(l.AccountId))
                 .SumAsync(l => (decimal?)(l.DebitAmount - l.CreditAmount), ct) ?? 0m;
 
         var subledgerOpenClearing = await db.SupplierPayments.AsNoTracking()
@@ -934,13 +1057,17 @@ internal static class PaymentsAndBankingEndpoints
             stmtDtos,
             stmtLineDtos,
             matchDtos,
+            reconciledTotal,
             new ClearingReconciliationProofDto(
                 decimal.Round(glClearingCreditNet, 4, MidpointRounding.AwayFromZero),
                 decimal.Round(subledgerOpenClearing, 4, MidpointRounding.AwayFromZero),
                 discrepancy,
                 discrepancy == 0m,
                 decimal.Round(glCashNet, 4, MidpointRounding.AwayFromZero)),
-            DateTimeOffset.UtcNow);
+            DateTimeOffset.UtcNow,
+            hasMoreStatements,
+            hasMoreStatementLines,
+            hasMoreMatches);
     }
 
     private static async Task<SupplierPaymentDetailResponse?> BuildPaymentDetailAsync(
@@ -980,6 +1107,11 @@ internal static class PaymentsAndBankingEndpoints
             : await db.BankStatements.AsNoTracking()
                 .Where(s => s.TenantId == tenantId && s.LegalEntityId == entityId && stmtIds.Contains(s.BankStatementId))
                 .ToDictionaryAsync(s => s.BankStatementId, s => s.StatementNumber, ct);
+        var frozenStatements = stmtIds.Count == 0
+            ? []
+            : await db.BankStatementCloses.AsNoTracking()
+                .Where(s => s.TenantId == tenantId && s.LegalEntityId == entityId && stmtIds.Contains(s.BankStatementId))
+                .Select(s => s.BankStatementId).ToListAsync(ct);
         var lineRefs = lineIds.Count == 0
             ? new Dictionary<Guid, string>()
             : await db.BankStatementLines.AsNoTracking()
@@ -1056,7 +1188,8 @@ internal static class PaymentsAndBankingEndpoints
                 m.ReversalGlJournalId is { } rj ? jrnNums.GetValueOrDefault(rj) : null,
                 m.ReversalReason,
                 emails.GetValueOrDefault(m.MatchedByUserId),
-                m.MatchedAtUtc)).ToList(),
+                m.MatchedAtUtc,
+                frozenStatements.Contains(m.BankStatementId))).ToList(),
             idempotentReplay);
     }
 
@@ -1210,6 +1343,15 @@ internal static class PaymentsAndBankingEndpoints
             };
         }
     }
+
+    private static BankStatementDto ToBankStatementDto(BankStatement statement, string? email, BankStatementClose? close = null) =>
+        new(statement.BankStatementId, statement.StatementNumber, statement.BankAccountId, statement.BankAccountCodeSnapshot,
+            statement.StatementReference, statement.StatementDate, statement.CurrencyCode, statement.OpeningBalance,
+            statement.ClosingBalance, statement.TotalDebitAmount, statement.TotalCreditAmount, statement.LineCount,
+            statement.SourceFormat, email, statement.ImportedAtUtc, close is null ? null : ToBankStatementClose(close));
+
+    private static Task<BankAccount?> FindBankAsync(AtheraDbContext db, Guid tenantId, Guid entityId, Guid bankAccountId, CancellationToken ct) =>
+        db.BankAccounts.SingleOrDefaultAsync(b => b.TenantId == tenantId && b.LegalEntityId == entityId && b.BankAccountId == bankAccountId, ct);
 
     private sealed class AbortedPaymentEndpointException(int statusCode, string errorCode, string errorDetail) : Exception(errorDetail)
     {

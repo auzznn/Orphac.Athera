@@ -38,6 +38,9 @@ public static partial class ReportsEndpoints
         string[] manage = [PermissionCodes.InventoryManage, PermissionCodes.FinanceJournalPost];
         string[] approve = [PermissionCodes.InventoryManage, PermissionCodes.FinanceJournalApprove, PermissionCodes.FinanceConfigManage];
 
+        MapStandardCostEndpoints(inv);
+        MapLandedCostEndpoints(inv);
+
         // Adjustments
         inv.MapGet("/adjustments", (
             Guid tenantId, Guid entityId,

@@ -186,6 +186,53 @@ public sealed class S11SupplierSettlementAndBankReconciliationUnitTests
     }
 
     [Fact]
+    public void S40_MappedCsvRejectsInvalidHeadersAmountsAndQuoting()
+    {
+        var profile = new BankCsvProfile(";", "dd/MM/yyyy", ",", "Date", "Direction", "Amount", "Reference", "D", "C");
+        const string header = "Reference;Amount;Date;Direction\n";
+        var line = Assert.Single(profile.Parse(header + "REF-1;12,3456;25/11/2026;D"));
+        Assert.Equal(12.3456m, line.Amount);
+        Assert.Equal("DEBIT", line.Direction);
+        Assert.Equal("DEBIT REF-1", line.Description);
+        Assert.Throws<ArgumentException>(() => profile.Parse(header + "REF-1;1.200,00;25/11/2026;D"));
+        Assert.Throws<ArgumentException>(() => profile.Parse(header + "\"REF-1;12,34;25/11/2026;D"));
+        Assert.Throws<ArgumentException>(() => profile.Parse(header.Replace("Direction", "Date")));
+    }
+
+    [Fact]
+    public void S40_SavedCanonicalCsvAllowsMissingOptionalColumnsAndSynthesizesOnlyMissingDescription()
+    {
+        var profile = new BankCsvProfile(",", "yyyy-MM-dd", ".", "ValueDate", "Direction", "Amount", "BankReference",
+            "DEBIT", "CREDIT", "Counterparty", "Description");
+        const string header = "ValueDate,Direction,Amount,BankReference";
+        const string row = "2026-11-25,DEBIT,1,REF-1";
+        Assert.Equal("DEBIT REF-1", Assert.Single(profile.Parse($"{header}\n{row}")).Description);
+        Assert.Equal("DEBIT REF-1", Assert.Single(profile.Parse($"{header},Description\n{row},")).Description);
+        Assert.Equal("Bank fee", Assert.Single(profile.Parse($"{header},Description\n{row},Bank fee")).Description);
+    }
+
+    [Theory]
+    [InlineData(null, "Canonical party", "Canonical memo")]
+    [InlineData("", null, "DEBIT REF-1")]
+    [InlineData("mapped", "Mapped party", "Mapped memo")]
+    public void S40_OptionalCsvMappingDistinguishesLegacyAbsentClearedAndMapped(
+        string? mode, string? expectedParty, string expectedMemo)
+    {
+        var profile = new BankCsvProfile(",", "yyyy-MM-dd", ".", "ValueDate", "Direction", "Amount", "BankReference",
+            "DEBIT", "CREDIT", mode == "mapped" ? "Party" : mode, mode == "mapped" ? "Memo" : mode);
+        var stored = System.Text.Json.JsonSerializer.Serialize(profile, new System.Text.Json.JsonSerializerOptions
+        {
+            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+        });
+        var read = System.Text.Json.JsonSerializer.Deserialize<BankCsvProfile>(stored)!;
+        const string csv = "ValueDate,Direction,Amount,BankReference,Counterparty,Description,Party,Memo\n" +
+            "2026-11-25,DEBIT,1,REF-1,Canonical party,Canonical memo,Mapped party,Mapped memo";
+        var line = Assert.Single(read.Parse(csv));
+        Assert.Equal(expectedParty, line.CounterpartyName);
+        Assert.Equal(expectedMemo, line.Description);
+    }
+
+    [Fact]
     public void BankStatementLine_CsvParserFingerprintAndMatchConservation()
     {
         const string csv = """

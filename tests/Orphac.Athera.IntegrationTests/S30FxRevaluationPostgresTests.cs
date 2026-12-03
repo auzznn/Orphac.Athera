@@ -16,6 +16,95 @@ namespace Orphac.Athera.IntegrationTests;
 public sealed class S30FxRevaluationPostgresTests
 {
     [Fact]
+    public async Task S30_PG_02_IntercompanyRevaluationPreservesFourDecimalLedgerPrecision()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var w = await W.SeedWorldAsync(fx);
+        var now = DateTimeOffset.UtcNow;
+        var date = new DateOnly(2026, 1, 2);
+        var periodId = Guid.NewGuid();
+        var accountId = Guid.NewGuid();
+        var departmentId = Guid.NewGuid();
+        var gainId = Guid.NewGuid();
+        await using var db = fx.CreateMigratorDbContext();
+        var approver = await db.Users.SingleAsync(u => u.Email == w.ApproverEmail);
+        var rate = ExchangeRate.CreateDraft(Guid.NewGuid(), w.TenantAId, "USD", "IDR", ExchangeRateTypes.Accounting,
+            date, 1m, "test", w.ControllerId, now);
+        rate.Approve(approver.Id, now);
+        var gain = GlAccount.Create(gainId, w.TenantAId, w.EntityA1Id, "7195", "Unrealized FX gain", GlAccountTypes.Revenue,
+            GlAccountCategories.General, null, true, false, now);
+        var entity = await db.LegalEntities.SingleAsync(e => e.LegalEntityId == w.EntityA1Id);
+        entity.SetRequireDepartmentOnPnl(true, now);
+        db.AddRange(
+            CurrencyRecord.Create(w.TenantAId, "IDR", "Indonesian Rupiah", "Rp", 2, now),
+            CurrencyRecord.Create(w.TenantAId, "USD", "US Dollar", "$", 2, now),
+            rate,
+            gain,
+            AccountMapping.Create(Guid.NewGuid(), w.TenantAId, w.EntityA1Id, GlMappingPurposes.FxUnrealizedGain,
+                gain, null, w.ControllerId, now),
+            DimensionValue.Create(departmentId, w.TenantAId, DimensionTypes.Department, "AFF", "Affiliate operations", null, now),
+            FinancialPeriod.Create(periodId, w.TenantAId, w.EntityA1Id, "2026-01", 2026, 1,
+                date.AddDays(-1), date.AddDays(29), FinancialPeriodStatuses.Open, now),
+            FinancialPeriod.Create(Guid.NewGuid(), w.TenantAId, w.EntityA1Id, "2026-02", 2026, 2,
+                new DateOnly(2026, 2, 1), new DateOnly(2026, 2, 28), FinancialPeriodStatuses.Open, now),
+            GlAccount.Create(accountId, w.TenantAId, w.EntityA1Id, "1495", "Due from affiliate", GlAccountTypes.Asset,
+                GlAccountCategories.IntercompanyDueFrom, null, true, true, now));
+        await db.SaveChangesAsync();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var post = await GlPostingKernel.PostJournalAsync(db, new GlPostJournalCommand(
+            w.TenantAId, w.EntityA1Id, "IDR", date, "USD", "Affiliate balance", GlSourceModules.Intercompany,
+            "TEST", "affiliate-1", "affiliate-1",
+            [
+                new(accountId, null, 125.235m, 0m, TransactionCurrencyCode: "USD", ExchangeRate: 1m,
+                    TransactionDebitAmount: 125.235m, TransactionCreditAmount: 0m),
+                new(w.RevenueId, null, 0m, 125.235m, DepartmentId: departmentId)
+            ], w.ControllerId, now), default);
+        Assert.True(post.Succeeded, post.ErrorDetail);
+        var unchanged = await FxRevaluationService.PreviewAsync(db, w.TenantAId, w.EntityA1Id, periodId, default);
+        var line = Assert.Single(unchanged!.Lines);
+        Assert.Equal(0m, line.UnrealizedGainLoss);
+        Assert.Equal(125.235m, line.HistoricalFunctionalAmount);
+        Assert.Equal(125.235m, line.RevaluedFunctionalAmount);
+        var closingRate = ExchangeRate.CreateDraft(Guid.NewGuid(), w.TenantAId, "USD", "IDR", ExchangeRateTypes.Accounting,
+            date.AddDays(1), 1.00001m, "test close", w.ControllerId, now);
+        closingRate.Approve(approver.Id, now);
+        db.ExchangeRates.Add(closingRate);
+        await db.SaveChangesAsync();
+        var changed = await FxRevaluationService.PreviewAsync(db, w.TenantAId, w.EntityA1Id, periodId, default);
+        Assert.Equal(0.0013m, changed!.TotalUnrealizedGain);
+        Assert.Equal(0.0013m, changed.NetUnrealizedAmount);
+        var result = await FxRevaluationService.RunAsync(db, w.TenantAId, w.EntityA1Id, periodId,
+            "s35-department", w.ControllerId, now, default);
+        Assert.True(result.Succeeded, result.ErrorDetail);
+        var adjustments = await db.JournalLines.Where(l => l.AccountId == gainId
+            && (l.JournalId == result.Run!.RevaluationJournalId || l.JournalId == result.Run.ReversalJournalId)).ToArrayAsync();
+        Assert.Equal(2, adjustments.Length);
+        Assert.All(adjustments, line => Assert.Equal(departmentId, line.DepartmentId));
+
+        var close = await AccountingReportsService.ClosePeriodAsync(db, w.TenantAId, w.EntityA1Id, periodId,
+            "Close January", w.ControllerId, now, default);
+        Assert.True(close.Succeeded, close.Detail);
+        var department = await db.DimensionValues.SingleAsync(d => d.DimensionValueId == departmentId);
+        department.Update(department.Name, null, "INACTIVE", now);
+        await db.SaveChangesAsync();
+
+        var request = await PeriodReopenService.SubmitPeriodAsync(db, w.TenantAId, w.EntityA1Id, periodId,
+            "Correct January", w.ControllerId, now, default);
+        Assert.True(request.Succeeded, request.ErrorDetail);
+        var reopened = await PeriodReopenService.DecideAsync(db, w.TenantAId, w.EntityA1Id, "IDR",
+            request.Request!.ApprovalId, ApprovalDecisions.Approved, "Approved", approver.Id, now, default);
+        Assert.True(reopened.Succeeded, reopened.ErrorDetail);
+
+        var superseded = await db.FxRevaluationRuns.AsNoTracking().SingleAsync(r => r.RunId == result.Run!.RunId);
+        Assert.Equal(FxRevaluationRunStatuses.Superseded, superseded.Status);
+        var undo = await db.JournalLines.Where(l => l.AccountId == gainId
+            && (l.JournalId == superseded.UndoRevaluationJournalId || l.JournalId == superseded.UndoReversalJournalId)).ToArrayAsync();
+        Assert.Equal(2, undo.Length);
+        Assert.All(undo, line => Assert.Equal(departmentId, line.DepartmentId));
+    }
+
+    [Fact]
     public async Task S30_PG_01_RevaluesOpenMonetaryItemsExcludesNonMonetaryAutoReversesGatesCloseSupersedesOnReopenRlsAndM35RoundTrip()
     {
         await using var fx = new PostgresTestDatabaseFixture();

@@ -174,7 +174,7 @@ public static class ReceiptAcceptanceCoordinator
                 entityFuncCcy,
                 normalizedStatus,
                 validation.ValuationInputs.Select(x => x.ValuationInput).ToList(),
-                ct);
+                ct, cmd.AcceptanceDate);
 
         var accrualResolution = await GlPostingKernel.PreviewPeriodAndAccrualMappingsAsync(
             db,
@@ -377,7 +377,7 @@ public static class ReceiptAcceptanceCoordinator
             funcCurrency,
             validation.ValuationInputs.Select(x => (x.ValuationInput.ItemId, x.ValuationInput.BaseUomId)),
             cmd.NowUtc,
-            ct);
+            ct, cmd.AcceptanceDate);
 
         // Pre-validate locked ValuationPool health under OD-04 before allocating sequences or posting GL.
         var poolPreviews = await InventoryValuationService.PreviewReceiptValuationAsync(
@@ -387,7 +387,7 @@ public static class ReceiptAcceptanceCoordinator
             funcCurrency,
             normalizedStatus,
             validation.ValuationInputs.Select(x => x.ValuationInput).ToList(),
-            ct);
+            ct, cmd.AcceptanceDate);
         var blockedPoolLine = poolPreviews.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.BlockingReason));
         if (blockedPoolLine?.BlockingReason is { } blockMsg)
         {
@@ -422,17 +422,17 @@ public static class ReceiptAcceptanceCoordinator
                 receipt.SupplierPartnerId,
                 idempotencyKey,
                 preparedLines
-                    .Select((p, idx) => new GlPostingKernel.ReceiptAccrualLineInput(
-                        p.ValuedAcceptanceLineId,
-                        p.Plan.ReceiptLine.GoodsReceiptLineId,
-                        p.Plan.ReceiptLine.PoLineId,
-                        idx + 1,
-                        p.Plan.ValuationInput.ItemId,
-                        p.Plan.ValuationInput.ItemCode,
-                        p.Plan.ValuationInput.AcceptedBaseQuantity,
-                        p.Plan.ValuationInput.UnitCostBase,
-                        p.Plan.ValuationInput.AcceptedLineAmount))
-                    .ToList(),
+                    .Select((p, idx) =>
+                    {
+                        var input = p.Plan.ValuationInput;
+                        var standard = lockedInventory.PoolsByItem[input.ItemId].StandardCost;
+                        var inventoryAmount = standard is null ? (decimal?)null :
+                            StandardAndLandedCosting.ValueReceipt(input.AcceptedBaseQuantity, input.AcceptedLineAmount, standard.StandardUnitCost).Inventory;
+                        return new GlPostingKernel.ReceiptAccrualLineInput(
+                            p.ValuedAcceptanceLineId, p.Plan.ReceiptLine.GoodsReceiptLineId, p.Plan.ReceiptLine.PoLineId,
+                            idx + 1, input.ItemId, input.ItemCode, input.AcceptedBaseQuantity, input.UnitCostBase,
+                            input.AcceptedLineAmount, inventoryAmount, standard?.VarianceDepartmentId);
+                    }).ToList(),
                 cmd.ActorUserId,
                 cmd.NowUtc,
                 po.CurrencyCode,

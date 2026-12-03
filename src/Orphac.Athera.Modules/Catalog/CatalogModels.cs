@@ -98,8 +98,24 @@ public sealed class UnitOfMeasure
     }
 }
 
+public static class ItemCostingMethods
+{
+    public const string MovingAverage = "MOVING_AVERAGE";
+    public const string Fifo = "FIFO";
+    public const string Standard = "STANDARD";
+
+    internal static string Normalize(string value) =>
+        value.Trim().ToUpperInvariant() switch
+        {
+            MovingAverage => MovingAverage,
+            Fifo => Fifo,
+            Standard => Standard,
+            _ => throw new ArgumentException("Select moving average, FIFO, or standard costing.", nameof(value))
+        };
+}
+
 /// <summary>
-/// Tenant-shared item catalogue definition. Contains zero stock balance or valuation fields.
+/// Tenant-shared item catalogue definition. Contains no stock balances.
 /// </summary>
 public sealed class Item
 {
@@ -109,6 +125,8 @@ public sealed class Item
     public string Name { get; private set; } = string.Empty;
     public string ItemKind { get; private set; } = ItemKinds.StockedGood;
     public string LotTrackingPolicy { get; private set; } = LotTrackingPolicies.None;
+    public string CostingMethod { get; private set; } = ItemCostingMethods.MovingAverage;
+    public bool CostingMethodLocked { get; private set; }
     public Guid BaseUomId { get; private set; }
     public Guid DefaultPurchaseUomId { get; private set; }
     public Guid DefaultSalesUomId { get; private set; }
@@ -182,6 +200,11 @@ public sealed class Item
         GuardValidation.RequireNonEmptyGuid(defaultSalesUomId, nameof(defaultSalesUomId));
 
         var normalizedKind = ItemKinds.Normalize(itemKind);
+        if (normalizedKind != ItemKinds.StockedGood && CostingMethod != ItemCostingMethods.MovingAverage)
+        {
+            throw new ArgumentException("Only stocked items can use layered or standard costing.", nameof(itemKind));
+        }
+
         var normalizedLotPolicy = lotTrackingPolicy is null
             ? LotTrackingPolicy
             : LotTrackingPolicies.Normalize(lotTrackingPolicy);
@@ -196,6 +219,20 @@ public sealed class Item
         DefaultPurchaseUomId = defaultPurchaseUomId;
         DefaultSalesUomId = defaultSalesUomId;
         EntityScopeMode = EntityScopeModes.Normalize(entityScopeMode);
+        UpdatedAtUtc = nowUtc;
+        Version++;
+    }
+
+    public void SelectCostingMethod(string method, DateTimeOffset nowUtc)
+    {
+        var normalized = ItemCostingMethods.Normalize(method);
+        if (normalized == CostingMethod) return;
+        if (CostingMethodLocked)
+            throw new InvalidOperationException("item_costing_method_locked: The first valued movement has fixed the costing method.");
+        if (ItemKind != ItemKinds.StockedGood)
+            throw new InvalidOperationException("item_costing_method_stock_only: Select a costing method for stocked items only.");
+
+        CostingMethod = normalized;
         UpdatedAtUtc = nowUtc;
         Version++;
     }

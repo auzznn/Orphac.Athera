@@ -1,0 +1,39 @@
+
+> @orphac-athera/web@0.1.0 api:check
+> openapi-typescript ../../docs/contracts/openapi.v1.json -o .openapi.check.d.ts && diff -u src/lib/api/schema.d.ts .openapi.check.d.ts && rm -f .openapi.check.d.ts
+
+✨ openapi-typescript 7.13.0
+🚀 ../../docs/contracts/openapi.v1.json → .openapi.check.d.ts [4.9s]
+
+> @orphac-athera/web@0.1.0 typecheck
+> tsc --noEmit
+
+
+> @orphac-athera/web@0.1.0 lint
+> eslint .
+
+
+/workspace/Orphac.Athera/apps/web/e2e/s21-close-management.spec.ts
+  36:11  warning  'lockAp' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/workspace/Orphac.Athera/apps/web/src/lib/api/client.ts
+  3800:11  warning  'data' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+✖ 2 problems (0 errors, 2 warnings)
+
+
+> @orphac-athera/web@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.0 /workspace/Orphac.Athera/apps/web
+
+
+ Test Files  31 passed (31)
+      Tests  104 passed (104)
+   Start at  03:15:44
+   Duration  25.09s (environment 35%, tests 32%, import 19%, transform 8%, setup 5%, worker 1%)
+
+Environment  jsdom was created 31 times · 23.54s total, 35% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments

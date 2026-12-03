@@ -772,7 +772,11 @@ public sealed record SupplierReturnMatrixLineInput(
     decimal PriorCreditedPpn,
     decimal BillLinePpnAmount,
     decimal BillLineWithholdingAmount,
-    decimal EligibleCapacityQty);
+    decimal EligibleCapacityQty)
+{
+    internal decimal? FifoInventoryCredit { get; init; }
+    internal string? FifoBlockingReason { get; init; }
+}
 
 public sealed record SupplierReturnEvaluatedLine(
     Guid GoodsReceiptLineId,
@@ -952,14 +956,16 @@ public static class SupplierReturnMatrixCalculator
             {
                 try
                 {
-                    var invStep = ValuationPool.SimulatePurchaseReturn(
+                    if (line.FifoBlockingReason is { } blocked)
+                        throw new InvalidOperationException(blocked);
+
+                    invCredit = line.FifoInventoryCredit ?? ValuationPool.SimulatePurchaseReturn(
                         ValuationPoolStatuses.Active,
                         line.PoolValuedQty,
                         line.PoolCarryingValue,
                         line.PoolMovingAvgCost,
                         line.PoolSequence,
-                        qty);
-                    invCredit = invStep.IssuedCarryingAmount;
+                        qty).IssuedCarryingAmount;
                 }
                 catch (InvalidOperationException ex)
                 {
@@ -981,7 +987,7 @@ public static class SupplierReturnMatrixCalculator
                         {
                             grniRev = decimal.Round(line.UnbilledGrniRemainingAmt - 0.0001m, 4, MidpointRounding.AwayFromZero);
                         }
-                        if (invCredit > 0m)
+                        if (invCredit > 0m || line.FifoInventoryCredit.HasValue)
                         {
                             ppvDelta = decimal.Round(grniRev - invCredit, 4, MidpointRounding.AwayFromZero);
                         }

@@ -47,6 +47,62 @@ public sealed class S10SupplierReturnsPostgresTests
         Guid Pph23Id,
         string Password);
 
+    [Theory]
+    [InlineData("3", false)]
+    [InlineData("3.25", false)]
+    [InlineData("1.65", true)]
+    public async Task S38_PG_ZeroVatSupplierCreditOffsetsRegisterBase(string price, bool withLegacyPartial)
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx);
+        using var factory = fx.CreateApiFactory();
+        using var buyer = await CreateSignedInClientAsync(factory, world.BuyerEmail, world.Password);
+        using var clerk = await CreateSignedInClientAsync(factory, world.ApClerkEmail, world.Password);
+        using var checker = await CreateSignedInClientAsync(factory, world.ControllerEmail, world.Password);
+        var date = new DateOnly(2026, 11, 9);
+        var (accrual, billId, lineId) = await AcceptAndPostBillAsync(buyer, clerk, checker, world.TenantAId, world.EntityA1Id,
+            world.SupplierPkpId, world.ItemSealId, world.PcsUomId, withLegacyPartial ? 2m : 1m,
+            decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture), world.PpnInputId, null, date,
+            "SJ-S38-CREDIT", "INV-S38-CREDIT", "s38-credit");
+        var root = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}";
+        async Task<Guid> ReturnUnit(string key)
+        {
+            using var created = await clerk.PostAsJsonAsync($"{root}/returns", new CreateSupplierReturnRequest(
+                SupplierReturnCaseTypes.ValuedBilledReturn, ReturnResolutionModes.ApCreditNote, accrual.PurchaseOrderId,
+                accrual.GoodsReceiptId, accrual.ReceiptAccrualId, billId, date,
+                SupplierReturnReasonCodes.DamagedOrDefective, null, null, "Return full quantity",
+                [new ReturnLineInputRequest(accrual.GoodsReceiptLineId, accrual.ValuedAcceptanceLineId, accrual.ReceiptAccrualLineId, lineId, 1m)]));
+            Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync());
+            var draft = (await created.Content.ReadFromJsonAsync<SupplierReturnDetailResponse>(JsonOptions))!;
+            var path = $"{root}/returns/{draft.ReturnHeader.SupplierReturnId}";
+            Assert.Equal(HttpStatusCode.OK, (await clerk.PostAsJsonAsync($"{path}/submit", new { })).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await checker.PostAsJsonAsync($"{path}/decision",
+                new DecideSupplierReturnRequest(ApprovalDecisions.Approved, "Approved full credit"))).StatusCode);
+            using var executed = await checker.PostAsJsonAsync($"{path}/execute", new ExecuteSupplierReturnRequest(date, key));
+            Assert.True(executed.IsSuccessStatusCode, await executed.Content.ReadAsStringAsync());
+            return (await executed.Content.ReadFromJsonAsync<SupplierReturnDetailResponse>(JsonOptions))!.SupplierCredit!.SupplierCreditId;
+        }
+
+        if (withLegacyPartial)
+        {
+            var prior = await ReturnUnit("s38-credit-legacy");
+            await using var legacy = fx.CreateMigratorDbContext();
+            Assert.Equal(1, await legacy.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE tax.tax_determinations SET taxable_base_amount = 1.65 WHERE source_document_id = {prior}"));
+        }
+        var creditId = await ReturnUnit("s38-credit-execute");
+        var report = $"{root}/finance/tax-registers/PPN_INPUT";
+        const string dates = "From=2026-11-09&To=2026-11-09";
+        var page = (await checker.GetFromJsonAsync<TaxRegisterPage>($"{report}?{dates}", JsonOptions))!;
+        var reversal = Assert.Single(page.Items, row => row.SourceId == creditId);
+        Assert.Equal(billId, reversal.OriginalSourceId);
+        Assert.Equal(withLegacyPartial ? -1.35m : -3m, decimal.Parse(reversal.BaseAmount, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(0m, page.Items.Sum(row => decimal.Parse(row.BaseAmount, System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.Equal(0m, decimal.Parse(reversal.TaxAmount, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Contains(creditId.ToString("D"), await checker.GetStringAsync($"{report}/export.csv?{dates}"));
+    }
+
     [Fact]
     public async Task S10_PG_01_ForcedRlsMissingContextAndAppendOnlyImmutability()
     {
@@ -548,6 +604,12 @@ public sealed class S10SupplierReturnsPostgresTests
         var revTax = Assert.Single(m3Exec.TaxDeterminations);
         Assert.Equal(TaxDeterminationRoles.PpnInputReversal, revTax.TaxRole);
         Assert.Equal(33_000m, revTax.TaxAmount);
+        var register = (await controller.GetFromJsonAsync<TaxRegisterPage>(
+            $"{glBase}/tax-registers/PPN_INPUT?From=2026-11-10&To=2026-11-10", JsonOptions))!;
+        var reversed = Assert.Single(register.Items, row => row.SourceId == m3Exec.SupplierCredit.SupplierCreditId);
+        Assert.Equal(bill3Id, reversed.OriginalSourceId);
+        Assert.Equal(m3Exec.SupplierCredit.GlJournalId, reversed.JournalId);
+        Assert.Equal(-33_000m, decimal.Parse(reversed.TaxAmount, System.Globalization.CultureInfo.InvariantCulture));
 
         var m3Jrn = (await (await controller.GetAsync($"{glBase}/journals/{m3Exec.SupplierCredit.GlJournalId:D}"))
             .Content.ReadFromJsonAsync<JournalDetailDto>(JsonOptions))!;

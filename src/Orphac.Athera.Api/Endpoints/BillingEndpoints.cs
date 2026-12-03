@@ -270,7 +270,7 @@ public static class BillingEndpoints
                                     l.LineTaxAmount,
                                     l.LineTotalAmount,
                                     l.OriginalInvoiceLineId);
-                            }).ToList());
+                            }).ToList(), inv.TaxEvidenceDocumentTypeSnapshot);
                     }).ToList();
 
                     var receivables = await db.CustomerReceivables.AsNoTracking()
@@ -332,6 +332,37 @@ public static class BillingEndpoints
         .Produces<BillingOverviewResponse>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound);
+
+        group.MapGet("/invoices/{invoiceId:guid}", async (Guid tenantId, Guid entityId, Guid invoiceId,
+            UserManager<ApplicationUser> users, TenantScopeExecutor executor, AtheraDbContext db, HttpContext http, CancellationToken ct) =>
+        {
+            HealthAndAuthEndpoints.SetNoStoreHeaders(http);
+            if (!EndpointSupport.TryGetActorUserId(users, http, out var actor)) return EndpointSupport.Unauthenticated(http);
+            var result = await executor.ExecuteInEntityAsync(actor, tenantId, entityId, requiredPermission: null, async (scope, inner) =>
+            {
+                if (!scope.EffectivePermissions.Any(ReadPermissions.Contains))
+                    return EndpointSupport.Forbidden(http, "billing_read_denied", "Billing read permission is required.");
+                var invoice = await db.CustomerInvoices.AsNoTracking().SingleOrDefaultAsync(i => i.TenantId == tenantId
+                    && i.LegalEntityId == entityId && i.InvoiceId == invoiceId, inner);
+                if (invoice is null) return EndpointSupport.NotFound(http, "billing_invoice_not_found", "Customer invoice not found.");
+                var lines = await db.CustomerInvoiceLines.AsNoTracking().Where(l => l.TenantId == tenantId
+                    && l.LegalEntityId == entityId && l.InvoiceId == invoiceId).OrderBy(l => l.LineNumber).ToListAsync(inner);
+                var credited = invoice.DocumentType != InvoiceDocumentTypes.Invoice
+                    ? null
+                    : await (from credit in db.CustomerInvoices.AsNoTracking()
+                        join line in db.CustomerInvoiceLines.AsNoTracking()
+                            on new { credit.TenantId, credit.LegalEntityId, credit.InvoiceId }
+                            equals new { line.TenantId, line.LegalEntityId, line.InvoiceId }
+                        where credit.TenantId == tenantId && credit.LegalEntityId == entityId
+                            && credit.OriginalInvoiceId == invoiceId && credit.DocumentType == InvoiceDocumentTypes.CreditNote
+                            && credit.Status == CustomerInvoiceStatuses.Posted && line.OriginalInvoiceLineId != null
+                        group line by line.OriginalInvoiceLineId!.Value into g
+                        select new { Id = g.Key, Quantity = g.Sum(l => l.BilledBaseQuantity) })
+                        .ToDictionaryAsync(row => row.Id, row => row.Quantity, inner);
+                return Results.Ok(MapInvoiceDto(invoice, lines, credited));
+            }, ct);
+            return result.IsAllowed ? result.Value! : EndpointSupport.MapScopeDenial(http, result.DenialReason, result.ErrorCode);
+        }).WithName("GetCustomerInvoice").Produces<CustomerInvoiceDto>().ProducesProblem(403).ProducesProblem(404);
 
         group.MapPost("/invoices", async (
             Guid tenantId,
@@ -680,7 +711,8 @@ public static class BillingEndpoints
         .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
     }
 
-    private static CustomerInvoiceDto MapInvoiceDto(CustomerInvoice inv, IReadOnlyList<CustomerInvoiceLine> lines) =>
+    private static CustomerInvoiceDto MapInvoiceDto(CustomerInvoice inv, IReadOnlyList<CustomerInvoiceLine> lines,
+        IReadOnlyDictionary<Guid, decimal>? credited = null) =>
         new(
             inv.InvoiceId,
             inv.InvoiceNumber,
@@ -727,15 +759,17 @@ public static class BillingEndpoints
                 l.ItemNameSnapshot,
                 l.BaseUomCodeSnapshot,
                 l.BilledBaseQuantity,
-                0m,
-                inv.DocumentType == InvoiceDocumentTypes.Invoice ? l.BilledBaseQuantity : 0m,
+                credited?.GetValueOrDefault(l.InvoiceLineId) ?? 0m,
+                inv.DocumentType == InvoiceDocumentTypes.Invoice
+                    ? Math.Max(0m, l.BilledBaseQuantity - (credited?.GetValueOrDefault(l.InvoiceLineId) ?? 0m))
+                    : 0m,
                 l.UnitPrice,
                 l.LineSubtotalAmount,
                 l.TaxCodeSnapshot,
                 l.TaxRatePercent,
                 l.LineTaxAmount,
                 l.LineTotalAmount,
-                l.OriginalInvoiceLineId)).ToList());
+                l.OriginalInvoiceLineId)).ToList(), inv.TaxEvidenceDocumentTypeSnapshot);
 
     private sealed class BillingAbortException : Exception { }
 }

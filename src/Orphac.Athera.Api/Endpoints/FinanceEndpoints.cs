@@ -12,7 +12,7 @@ using Orphac.Athera.Modules.Tax;
 
 namespace Orphac.Athera.Api.Endpoints;
 
-public static class FinanceEndpoints
+public static partial class FinanceEndpoints
 {
     public static IEndpointRouteBuilder MapFinanceEndpoints(this IEndpointRouteBuilder app)
     {
@@ -21,6 +21,9 @@ public static class FinanceEndpoints
         MapFiscalYearRoutes(app);
         MapAccountMappingRoutes(app);
         MapTaxRoutes(app);
+        MapAccountingBookRoutes(app);
+        MapTaxPeriodRoutes(app);
+        MapTaxRegisterRoutes(app);
         MapJournalRoutes(app);
         return app;
     }
@@ -910,7 +913,7 @@ public static class FinanceEndpoints
             return await ExecuteFinanceScopeAsync(
                 tenantId,
                 entityId,
-                [PermissionCodes.FinanceRead, PermissionCodes.FinanceConfigManage, PermissionCodes.FinanceJournalPost],
+                [PermissionCodes.FinanceRead, PermissionCodes.FinanceConfigManage, PermissionCodes.FinanceJournalPost, PermissionCodes.FinancePeriodApprove],
                 userManager,
                 scopeExecutor,
                 httpContext,
@@ -991,6 +994,7 @@ public static class FinanceEndpoints
                                 TaxReviewStatuses.UnreviewedConfigurable,
                                 request.StatutoryReferenceNote,
                                 scope.EvaluatedAtUtc);
+                            taxCode.Propose(actorUserId, request.EvidenceDocumentType);
                         }
                         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
                         {
@@ -1003,13 +1007,13 @@ public static class FinanceEndpoints
                             tenantId,
                             entityId,
                             actorUserId,
-                            "TAX_CODE_CREATED",
+                            "TAX_CODE_PROPOSED",
                             "TAX_CODE",
                             taxCode.TaxCodeId.ToString("D"),
-                            $"Created configurable tax code {taxCode.Code} ({taxCode.NominalRatePercent:F2}% DPP {taxCode.TaxableBaseRatioNumerator}/{taxCode.TaxableBaseRatioDenominator})",
-                            "finance.tax_code.created.v1",
-                            $"tax:code:create:{taxCode.TaxCodeId:D}",
-                            new { taxCode.TaxCodeId, taxCode.Code, taxCode.TaxFamily, taxCode.TreatmentClass, taxCode.NominalRatePercent },
+                            $"Proposed tax code version {taxCode.Code}.",
+                            "finance.tax_code.proposed.v1",
+                            $"tax:code:propose:{taxCode.TaxCodeId:D}",
+                            ToTaxCodeDto(taxCode),
                             scope.EvaluatedAtUtc);
 
                         await db.SaveChangesAsync(innerCt);
@@ -1043,6 +1047,78 @@ public static class FinanceEndpoints
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
         .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
 
+        app.MapPost("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/tax-codes/{taxCodeId:guid}/decision", async (
+            Guid tenantId, Guid entityId, Guid taxCodeId, DecideTaxCodeRequest request,
+            UserManager<ApplicationUser> userManager, TenantScopeExecutor scopeExecutor,
+            AtheraDbContext db, HttpContext httpContext, CancellationToken ct) =>
+        {
+            try
+            {
+                return await ExecuteFinanceScopeAsync(tenantId, entityId, [PermissionCodes.FinancePeriodApprove],
+                    userManager, scopeExecutor, httpContext, async (scope, actor, innerCt) =>
+                    {
+                        await TaxVersionResolver.LockEntityAsync(db, entityId, innerCt);
+                        var code = await db.TaxCodes.SingleOrDefaultAsync(t => t.TenantId == tenantId &&
+                            t.LegalEntityId == entityId && t.TaxCodeId == taxCodeId, innerCt);
+                        if (code is null)
+                            return EndpointSupport.NotFound(httpContext, "tax_code_not_found", "Tax code not found in this entity.");
+                        if (code.Status != TaxCode.PendingApproval)
+                            return EndpointSupport.Conflict(httpContext, "tax_code_not_pending", "Only a pending version can be decided.");
+                        if (code.ProposedByUserId == actor)
+                            return EndpointSupport.Forbidden(httpContext, "four_eyes_violation", "The maker cannot decide their own tax code.");
+                        if (string.IsNullOrWhiteSpace(request.Note) || request.Note.Trim().Length > 300)
+                            return EndpointSupport.BadRequest(httpContext, "tax_code_decision_note_required", "Supply a decision reason of up to 300 characters.");
+                        if (request.Approve && code.TaxAccountId is { } accountId && !await db.GlAccounts.AnyAsync(a =>
+                            a.TenantId == tenantId && a.LegalEntityId == entityId && a.AccountId == accountId &&
+                            a.AllowPosting && a.Status == MasterStatuses.Active, innerCt))
+                            return EndpointSupport.Conflict(httpContext, "invalid_tax_account", "Tax account must still be active and postable.");
+
+                        var predecessor = request.Approve ? await db.TaxCodes.AsNoTracking()
+                            .Where(t => t.TenantId == tenantId && t.LegalEntityId == entityId && t.Code == code.Code
+                                && t.Status == MasterStatuses.Active && t.EffectiveTo == null && t.SupersededOn == null
+                                && t.EffectiveFrom < code.EffectiveFrom)
+                            .Select(t => (Guid?)t.TaxCodeId).SingleOrDefaultAsync(innerCt) : null;
+                        code.Decide(actor, request.Approve, request.Note, scope.EvaluatedAtUtc);
+                        var dto = ToTaxCodeDto(code);
+                        EndpointSupport.RecordAuditAndOutbox(db, tenantId, entityId, actor,
+                            request.Approve ? "TAX_CODE_APPROVED" : "TAX_CODE_REJECTED", "TAX_CODE", taxCodeId.ToString("D"),
+                            $"Decided tax code version {code.Code}: {code.Status}.", "finance.tax_code.decided.v1",
+                            $"tax:code:decision:{taxCodeId:D}", new { Version = dto, SupersededTaxCodeId = predecessor,
+                                SupersededOn = predecessor.HasValue ? code.EffectiveFrom : (DateOnly?)null }, scope.EvaluatedAtUtc);
+                        await db.SaveChangesAsync(innerCt);
+                        return Results.Ok(dto);
+                    }, ct);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+                { SqlState: PostgresErrorCodes.ExclusionViolation, ConstraintName: "ex_tax_code_active_dates" })
+            {
+                return EndpointSupport.Conflict(httpContext, "tax_code_overlap", "The effective dates overlap another active version of this code.");
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException pg &&
+                pg.MessageText.StartsWith("tax_code_rollover_posted_conflict:", StringComparison.Ordinal))
+            {
+                return EndpointSupport.Conflict(httpContext, "tax_code_rollover_posted_conflict",
+                    "A posted transaction already uses the open version on or after the proposed start.");
+            }
+            catch (Exception ex)
+            {
+                var mapped = EndpointSupport.MapPersistenceConflict(httpContext, ex, "tax_code_overlap",
+                    "The effective dates overlap another active version of this code.");
+                if (mapped is null)
+                    throw;
+                return mapped;
+            }
+        })
+        .RequireAuthorization()
+        .RequireRecentAuth()
+        .WithName("DecideTaxCode")
+        .Produces<TaxCodeDto>()
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
+        .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+        .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+
         app.MapPost("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/tax-codes/evaluate-preview", async (
             Guid tenantId,
             Guid entityId,
@@ -1065,11 +1141,7 @@ public static class FinanceEndpoints
                     TaxCode? taxCode = null;
                     if (request.TaxCodeId is { } tid && tid != Guid.Empty)
                     {
-                        taxCode = await db.TaxCodes
-                            .AsNoTracking()
-                            .SingleOrDefaultAsync(
-                                t => t.TenantId == tenantId && t.LegalEntityId == entityId && t.TaxCodeId == tid,
-                                innerCt);
+                        taxCode = await TaxVersionResolver.ResolveAsync(db, tenantId, entityId, tid, request.TransactionDate, innerCt);
                         if (taxCode is null)
                         {
                             return EndpointSupport.NotFound(httpContext, "foreign_or_missing_tax_code", "Tax code not found in this legal entity.");
@@ -1101,7 +1173,8 @@ public static class FinanceEndpoints
                             env.EvidenceStatus,
                             env.IsBlocked,
                             env.BlockedReason,
-                            env.GovernanceDisclaimer));
+                            env.GovernanceDisclaimer,
+                            env.EvidenceDocumentType));
                     }
                     catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
                     {
@@ -1125,6 +1198,7 @@ public static class FinanceEndpoints
             Guid tenantId,
             Guid entityId,
             [FromQuery] Guid? periodId,
+            [FromQuery] Guid? bookId,
             [FromQuery] string? entryKind,
             [FromQuery] string? q,
             [FromQuery] int? page,
@@ -1151,7 +1225,7 @@ public static class FinanceEndpoints
 
                     var query = db.JournalEntries
                         .AsNoTracking()
-                        .Where(j => j.TenantId == tenantId && j.LegalEntityId == entityId);
+                        .Where(j => j.TenantId == tenantId && j.LegalEntityId == entityId && j.AccountingBookId == bookId);
 
                     if (periodId is { } pid && pid != Guid.Empty)
                     {
@@ -1214,7 +1288,8 @@ public static class FinanceEndpoints
                         j.TotalCredit,
                         j.LineCount,
                         j.PostedByUserId,
-                        j.PostedAtUtc)).ToList();
+                        j.PostedAtUtc,
+                        j.AccountingBookId)).ToList();
 
                     return Results.Ok(new PagedJournalsResponse(dtos, totalCount, normalizedPage, normalizedSize));
                 },
@@ -1297,7 +1372,8 @@ public static class FinanceEndpoints
                                 .ToList(),
                             actorUserId,
                             scope.EvaluatedAtUtc,
-                            request.UseAdjustmentPeriod),
+                            request.UseAdjustmentPeriod,
+                            request.AccountingBookId),
                         innerCt);
 
                     if (!outcome.Succeeded || outcome.Request is null)
@@ -1380,6 +1456,7 @@ public static class FinanceEndpoints
             Guid tenantId,
             Guid entityId,
             [FromQuery] string? status,
+            [FromQuery] Guid? bookId,
             [FromQuery] int? page,
             [FromQuery] int? pageSize,
             UserManager<ApplicationUser> userManager,
@@ -1408,7 +1485,7 @@ public static class FinanceEndpoints
                                     on r.DecidedByUserId equals decUser.UserId
                                     into decUserJoin
                                 from decUser in decUserJoin.DefaultIfEmpty()
-                                where r.TenantId == tenantId && r.LegalEntityId == entityId
+                                where r.TenantId == tenantId && r.LegalEntityId == entityId && r.AccountingBookId == bookId
                                 select new { r, reqUser, decUser };
 
                     if (!string.IsNullOrWhiteSpace(statusFilter))
@@ -1442,7 +1519,8 @@ public static class FinanceEndpoints
                         x.decUser != null ? x.decUser.DisplayName : null,
                         x.r.DecidedAtUtc,
                         x.r.PostedJournalId,
-                        x.r.AutoReversalJournalId)).ToList();
+                        x.r.AutoReversalJournalId,
+                        x.r.AccountingBookId)).ToList();
 
                     return Results.Ok(new PagedJournalRequestsResponse(items, totalCount, normalizedPage, normalizedSize));
                 },
@@ -1600,6 +1678,92 @@ public static class FinanceEndpoints
         .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
     }
 
+    private static void MapAccountingBookRoutes(IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/books", async (
+            Guid tenantId, Guid entityId, UserManager<ApplicationUser> users, TenantScopeExecutor executor,
+            AtheraDbContext db, HttpContext http, CancellationToken ct) =>
+            await ExecuteFinanceScopeAsync(tenantId, entityId,
+                [PermissionCodes.FinanceRead, PermissionCodes.FinanceConfigManage, PermissionCodes.FinanceJournalPost,
+                    PermissionCodes.FinanceJournalApprove, PermissionCodes.FinancePeriodApprove],
+                users, executor, http, async (_, _, inner) =>
+                {
+                    var books = await db.AccountingBooks.AsNoTracking()
+                        .Where(b => b.TenantId == tenantId && b.LegalEntityId == entityId)
+                        .OrderBy(b => b.Code).ToListAsync(inner);
+                    return Results.Ok(new AccountingBookListResponse(books.Select(b =>
+                        new AccountingBookDto(b.BookId, b.LegalEntityId, b.Code, b.Name, b.Kind, b.Status)).ToList()));
+                }, ct)).RequireAuthorization().WithName("ListAccountingBooks")
+            .Produces<AccountingBookListResponse>();
+
+        app.MapPost("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/books", async (
+            Guid tenantId, Guid entityId, CreateAccountingBookRequest input, UserManager<ApplicationUser> users,
+            TenantScopeExecutor executor, AtheraDbContext db, HttpContext http, CancellationToken ct) =>
+            await ExecuteFinanceScopeAsync(tenantId, entityId, [PermissionCodes.FinanceConfigManage],
+                users, executor, http, async (_, actor, inner) =>
+                {
+                    try
+                    {
+                        var book = AccountingBook.Create(Guid.NewGuid(), tenantId, entityId, input.Code, input.Name, actor, DateTimeOffset.UtcNow);
+                        if (await db.AccountingBooks.AnyAsync(b => b.TenantId == tenantId && b.LegalEntityId == entityId && b.Code == book.Code, inner))
+                            return EndpointSupport.Conflict(http, "accounting_book_code_conflict", "An accounting book with this code already exists.");
+                        db.AccountingBooks.Add(book);
+                        await db.SaveChangesAsync(inner);
+                        return Results.Created($"/api/workspaces/{tenantId:D}/entities/{entityId:D}/finance/books/{book.BookId:D}",
+                            new AccountingBookDto(book.BookId, entityId, book.Code, book.Name, book.Kind, book.Status));
+                    }
+                    catch (ArgumentException ex) { return MapDomainError(http, ex, "accounting_book_validation_failed"); }
+                }, ct)).RequireAuthorization().WithName("CreateAccountingBook")
+            .Produces<AccountingBookDto>(StatusCodes.Status201Created);
+
+        app.MapGet("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/finance/books/{bookId:guid}/periods", async (
+            Guid tenantId, Guid entityId, Guid bookId, UserManager<ApplicationUser> users, TenantScopeExecutor executor,
+            AtheraDbContext db, HttpContext http, CancellationToken ct) =>
+            await ExecuteFinanceScopeAsync(tenantId, entityId,
+                [PermissionCodes.FinanceRead, PermissionCodes.FinanceConfigManage, PermissionCodes.FinanceJournalPost,
+                    PermissionCodes.FinanceJournalApprove, PermissionCodes.FinancePeriodApprove],
+                users, executor, http, async (_, _, inner) =>
+                {
+                    var rows = await (from bp in db.AccountingBookPeriods.AsNoTracking()
+                                      join p in db.FinancialPeriods.AsNoTracking() on new { bp.TenantId, bp.LegalEntityId, bp.PeriodId } equals new { p.TenantId, p.LegalEntityId, p.PeriodId }
+                                      where bp.TenantId == tenantId && bp.LegalEntityId == entityId && bp.BookId == bookId
+                                      orderby p.FiscalYear, p.PeriodNumber
+                                      select new AccountingBookPeriodDto(p.PeriodId, p.PeriodCode, p.FiscalYear, p.PeriodNumber, bp.Status, bp.ClosedByUserId, bp.ClosedAtUtc, bp.CloseNote, bp.Version)).ToListAsync(inner);
+                    return Results.Ok(new AccountingBookPeriodListResponse(rows));
+                }, ct)).RequireAuthorization().WithName("ListAccountingBookPeriods")
+            .Produces<AccountingBookPeriodListResponse>();
+
+        foreach (var action in new[] { "close", "reopen" })
+        {
+            app.MapPost($"/api/workspaces/{{tenantId:guid}}/entities/{{entityId:guid}}/finance/books/{{bookId:guid}}/periods/{{periodId:guid}}/{action}", async (
+                Guid tenantId, Guid entityId, Guid bookId, Guid periodId, CloseAccountingBookPeriodRequest input,
+                UserManager<ApplicationUser> users, TenantScopeExecutor executor, AtheraDbContext db, HttpContext http, CancellationToken ct) =>
+                await ExecuteFinanceScopeAsync(tenantId, entityId, [PermissionCodes.FinancePeriodApprove],
+                    users, executor, http, async (scope, actor, inner) =>
+                    {
+                        try
+                        {
+                            var row = await AccountingBookPeriod.LockAsync(db, tenantId, entityId, bookId, periodId, inner);
+                            if (row is null) return EndpointSupport.NotFound(http, "accounting_book_period_not_found", "Book period was not found.");
+                            if (action == "close") row.Close(actor, input.Reason, scope.EvaluatedAtUtc);
+                            else row.Reopen(input.Reason);
+                            var eventAction = action == "close" ? "CLOSED" : "REOPENED";
+                            EndpointSupport.RecordAuditAndOutbox(db, tenantId, entityId, actor,
+                                $"ACCOUNTING_BOOK_PERIOD_{eventAction}", "ACCOUNTING_BOOK_PERIOD", $"{bookId:D}/{periodId:D}",
+                                $"Adjustment-book period {eventAction.ToLowerInvariant()}: {row.CloseNote}",
+                                $"finance.accounting_book_period.{eventAction.ToLowerInvariant()}.v1",
+                                $"gl:book-period:{bookId:D}:{periodId:D}:{row.Version}",
+                                new { row.BookId, row.PeriodId, row.Status, row.Version, Reason = row.CloseNote }, scope.EvaluatedAtUtc);
+                            await db.SaveChangesAsync(inner);
+                            return Results.Ok(new AccountingBookPeriodTransitionDto(row.BookId, row.PeriodId, row.Status, row.Version));
+                        }
+                        catch (InvalidOperationException ex) { return MapDomainError(http, ex, "accounting_book_period_invalid", StatusCodes.Status409Conflict); }
+                        catch (ArgumentException ex) { return MapDomainError(http, ex, "accounting_book_period_validation_failed"); }
+                    }, ct)).RequireAuthorization().RequireRecentAuth().WithName($"AccountingBookPeriod{action}")
+                .Produces<AccountingBookPeriodTransitionDto>();
+        }
+    }
+
     private static async Task<JournalRequestDetailDto> BuildJournalRequestDetailDtoAsync(
         AtheraDbContext db,
         JournalRequest request,
@@ -1699,7 +1863,8 @@ public static class FinanceEndpoints
                 && effectivePermissions.Contains(PermissionCodes.FinanceJournalApprove, StringComparer.Ordinal),
             request.Status == JournalRequestStatuses.Pending && actorUserId == request.RequestedByUserId,
             lineDtos,
-            request.UseAdjustmentPeriod);
+            request.UseAdjustmentPeriod,
+            request.AccountingBookId);
     }
 
     private static async Task<IResult> ExecuteMutatingFinanceScopeAsync(
@@ -1951,7 +2116,8 @@ public static class FinanceEndpoints
             await db.JournalAuditNumbers.AsNoTracking()
                 .Where(a => a.TenantId == tenantId && a.LegalEntityId == entityId && a.JournalId == entry.JournalId)
                 .Select(a => (int?)a.AuditNumber)
-                .SingleOrDefaultAsync(ct));
+                .SingleOrDefaultAsync(ct),
+            entry.AccountingBookId);
     }
 
     private static GlAccountDto ToAccountDto(GlAccount a) =>
@@ -2008,5 +2174,11 @@ public static class FinanceEndpoints
             t.StatutoryReferenceNote,
             t.Status,
             t.UpdatedAtUtc,
-            t.Version);
+            t.Version,
+            t.EvidenceDocumentType,
+            t.ProposedByUserId,
+            t.DecidedByUserId,
+            t.DecidedAtUtc,
+            t.DecisionNote,
+            t.SupersededOn);
 }

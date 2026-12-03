@@ -471,6 +471,13 @@ public sealed class ValuationPool
     public DateTimeOffset UpdatedAtUtc { get; private set; }
     public long Version { get; private set; }
 
+    internal FifoLayerBook? FifoBook { get; private set; }
+    internal StandardCostVersion? StandardCost { get; private set; }
+
+    internal void AttachStandardCost(StandardCostVersion standard) => StandardCost = standard;
+
+    internal void AttachFifoBook(FifoLayerBook book) => FifoBook = book;
+
     private ValuationPool()
     {
     }
@@ -737,6 +744,15 @@ public sealed class ValuationPool
 
     public OperationalIssueStepResult ApplyOperationalIssue(decimal issueBaseQuantity, DateTimeOffset nowUtc)
     {
+        if (FifoBook is { } book) return book.ApplyIssueToPool(issueBaseQuantity, nowUtc);
+        if (StandardCost is { } standard)
+        {
+            var qty = decimal.Round(issueBaseQuantity, 6, MidpointRounding.AwayFromZero);
+            var value = qty == ValuedBaseQuantity ? CarryingValueAmount
+                : decimal.Round(qty * standard.StandardUnitCost, 4, MidpointRounding.AwayFromZero);
+            return ApplyLayerIssue(qty, value, nowUtc);
+        }
+
         var result = SimulateOperationalIssue(
             Status,
             ValuedBaseQuantity,
@@ -751,6 +767,7 @@ public sealed class ValuationPool
 
     public OperationalIssueStepResult ApplyPurchaseReturn(decimal returnBaseQuantity, DateTimeOffset nowUtc)
     {
+        if (StandardCost is not null) return ApplyOperationalIssue(returnBaseQuantity, nowUtc);
         var result = SimulatePurchaseReturn(
             Status,
             ValuedBaseQuantity,
@@ -763,6 +780,25 @@ public sealed class ValuationPool
         return result;
     }
 
+    internal OperationalIssueStepResult ApplyLayerIssue(decimal quantity, decimal carryingAmount, DateTimeOffset nowUtc)
+    {
+        if (Status != ValuationPoolStatuses.Active || quantity <= 0m || quantity > ValuedBaseQuantity ||
+            carryingAmount < 0m || carryingAmount > CarryingValueAmount ||
+            (quantity == ValuedBaseQuantity && carryingAmount != CarryingValueAmount))
+        {
+            throw new InvalidOperationException("fifo_layer_issue_invalid: The issue violates the valuation pool balance.");
+        }
+
+        var remainingQuantity = ValuedBaseQuantity - quantity;
+        var remainingValue = CarryingValueAmount - carryingAmount;
+        var displayCost = remainingQuantity == 0m ? 0m : decimal.Round(remainingValue / remainingQuantity, 6, MidpointRounding.AwayFromZero);
+        var unitCost = decimal.Round(carryingAmount / quantity, 6, MidpointRounding.AwayFromZero);
+        var step = new ValuationStepResult(ValuedBaseQuantity, CarryingValueAmount, MovingAverageUnitCost,
+            remainingQuantity, remainingValue, displayCost, LastEntrySequence + 1L);
+        ApplyRemovalStep(step, nowUtc);
+        return new OperationalIssueStepResult(quantity, carryingAmount, unitCost, step);
+    }
+
     private void ApplyRemovalStep(ValuationStepResult step, DateTimeOffset nowUtc)
     {
         ValuedBaseQuantity = step.NewBaseQuantity;
@@ -771,6 +807,28 @@ public sealed class ValuationPool
         LastEntrySequence = step.EntrySequence;
         UpdatedAtUtc = nowUtc;
         Version++;
+    }
+
+    internal InvoicePriceAdjustmentStepResult StandardInvoiceDifference(decimal billed, decimal variance)
+    {
+        var existing = new ValuationStepResult(ValuedBaseQuantity, CarryingValueAmount, MovingAverageUnitCost,
+            ValuedBaseQuantity, CarryingValueAmount, MovingAverageUnitCost, LastEntrySequence);
+        return new InvoicePriceAdjustmentStepResult(billed, 0m, billed, variance, 0m, variance, existing);
+    }
+
+    internal InvoicePriceAdjustmentStepResult ApplyLayerInvoiceDifference(decimal billed, FifoInvoiceDifference quote, DateTimeOffset nowUtc)
+    {
+        var value = CarryingValueAmount + quote.InventoryValue;
+        if (Status != ValuationPoolStatuses.Active || value < 0m || (ValuedBaseQuantity == 0m && value != 0m))
+            throw new InvalidOperationException("fifo_invoice_value_invalid: The invoice difference violates the valuation pool balance.");
+
+        var average = ValuedBaseQuantity == 0m ? 0m : decimal.Round(value / ValuedBaseQuantity, 6, MidpointRounding.AwayFromZero);
+        var sequence = quote.InventoryValue == 0m ? LastEntrySequence : LastEntrySequence + 1;
+        var step = new ValuationStepResult(ValuedBaseQuantity, CarryingValueAmount, MovingAverageUnitCost,
+            ValuedBaseQuantity, value, average, sequence);
+        if (quote.InventoryValue != 0m) ApplyRemovalStep(step, nowUtc);
+        return new InvoicePriceAdjustmentStepResult(billed, quote.CoveredQuantity, billed - quote.CoveredQuantity,
+            quote.InventoryValue + quote.TransitValue + quote.ExpenseValue, quote.InventoryValue + quote.TransitValue, quote.ExpenseValue, step);
     }
 
     public static InvoicePriceAdjustmentStepResult SimulateInvoicePriceAdjustment(
@@ -1084,11 +1142,12 @@ public sealed class MovementLine
         decimal issuedPositiveAmount,
         Guid warehouseId,
         Guid locationId,
-        Guid? stockLotId) =>
+        Guid? stockLotId,
+        bool allowZeroCost = false) =>
         CreateOutboundMovementLine(
             movementLineId, tenantId, legalEntityId, stockMovementId, lineNumber, stockPositionId, itemId, baseUomId,
             sourceLineId, StockStatuses.Unrestricted, issuedPositiveBaseQty, unitValuationCost, issuedPositiveAmount,
-            warehouseId, locationId, stockLotId);
+            warehouseId, locationId, stockLotId, allowZeroCost);
 
     public static MovementLine CreatePurchaseReturnOutbound(
         Guid movementLineId,
@@ -1106,7 +1165,8 @@ public sealed class MovementLine
         decimal returnedPositiveAmount,
         Guid warehouseId,
         Guid locationId,
-        Guid? stockLotId)
+        Guid? stockLotId,
+        bool allowZeroCost = false)
     {
         var normalized = StockStatuses.Normalize(sourceStockStatus);
         if (normalized is not (StockStatuses.Unrestricted or StockStatuses.Blocked))
@@ -1117,7 +1177,7 @@ public sealed class MovementLine
         return CreateOutboundMovementLine(
             movementLineId, tenantId, legalEntityId, stockMovementId, lineNumber, stockPositionId, itemId, baseUomId,
             sourceLineId, normalized, returnedPositiveBaseQty, unitValuationCost, returnedPositiveAmount,
-            warehouseId, locationId, stockLotId);
+            warehouseId, locationId, stockLotId, allowZeroCost);
     }
 
     private static MovementLine CreateOutboundMovementLine(
@@ -1136,7 +1196,8 @@ public sealed class MovementLine
         decimal positiveAmount,
         Guid warehouseId,
         Guid locationId,
-        Guid? stockLotId)
+        Guid? stockLotId,
+        bool allowZeroCost = false)
     {
         ValidateCoreIds(movementLineId, tenantId, legalEntityId, stockMovementId, lineNumber, stockPositionId, itemId, baseUomId, sourceLineId);
         GuardValidation.RequireNonEmptyGuid(warehouseId, nameof(warehouseId));
@@ -1145,7 +1206,8 @@ public sealed class MovementLine
         var qty = decimal.Round(positiveBaseQty, 6, MidpointRounding.AwayFromZero);
         var cost = decimal.Round(unitValuationCost, 6, MidpointRounding.AwayFromZero);
         var amount = decimal.Round(positiveAmount, 4, MidpointRounding.AwayFromZero);
-        if (qty <= 0m || cost <= 0m || amount <= 0m)
+        if (qty <= 0m || cost < 0m || amount < 0m ||
+            ((cost == 0m || amount == 0m) && !allowZeroCost))
         {
             throw new ArgumentOutOfRangeException(nameof(positiveBaseQty), "Outbound movement line requires positive quantity, unit cost and amount.");
         }
@@ -1371,7 +1433,7 @@ public sealed class ValuationEntry
     public static ValuationEntry RecordValueAdjustment(
         Guid valuationEntryId, Guid tenantId, Guid legalEntityId, Guid valuationPoolId, Guid itemId,
         DateOnly postingDate, string currencyCode, Guid adjustmentId, string adjustmentNumber,
-        decimal valueDelta, ValuationStepResult step, Guid glJournalId, Guid createdByUserId, DateTimeOffset nowUtc) =>
+        decimal valueDelta, ValuationStepResult step, Guid glJournalId, Guid createdByUserId, DateTimeOffset nowUtc, string sourceDocumentType = "INVENTORY_ADJUSTMENT") =>
         new()
         {
             ValuationEntryId = GuardValidation.RequireNonEmptyGuid(valuationEntryId, nameof(valuationEntryId)),
@@ -1385,7 +1447,7 @@ public sealed class ValuationEntry
             CurrencyCode = GuardValidation.RequireExactIsoCode(currencyCode, "IDR", 3, nameof(currencyCode)),
             StockMovementId = null,
             MovementLineId = null,
-            SourceDocumentType = "INVENTORY_ADJUSTMENT",
+            SourceDocumentType = GuardValidation.RequireCode(sourceDocumentType, nameof(sourceDocumentType), 40),
             SourceDocumentId = GuardValidation.RequireNonEmptyGuid(adjustmentId, nameof(adjustmentId)),
             SourceDocumentNumber = GuardValidation.RequireCode(adjustmentNumber, nameof(adjustmentNumber), 40),
             QuantityDelta = 0m,

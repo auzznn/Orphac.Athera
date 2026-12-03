@@ -1,0 +1,125 @@
+
+> @orphac-athera/web@0.1.0 e2e:fresh
+> ../../scripts/dev/e2e-fresh-db.sh --project=chromium
+
+Certificate already exists at /home/ubuntu/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261202103726_146346
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (15ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test --project=chromium
+
+
+Running 51 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/account-profile.spec.ts:16:3 › Account profile, language and sign-out confirmations › unauthenticated /profile redirects to /login (637ms)
+  ✓   2 [chromium] › e2e/account-profile.spec.ts:21:3 › Account profile, language and sign-out confirmations › profile language + rail collapse + confirmed sign-out (4.8s)
+  ✓   3 [chromium] › e2e/account-profile.spec.ts:157:3 › Account profile, language and sign-out confirmations › sign-out failure shows error and retry succeeds (1.6s)
+  ✓   4 [chromium] › e2e/s00-auth.spec.ts:11:3 › S00 Authenticated Vertical Path › unauthenticated redirect, CSRF check, login failure/success, screenshots and sign out (2.7s)
+  ✓   5 [chromium] › e2e/s01-workspace.spec.ts:32:3 › S01 Secure Tenant and Legal-Entity Workspace › S01-E2E-01 U1 sees only NUSA-JKT and hostile tenant/entity URLs fail safely with zero leak (1.5s)
+  ✓   6 [chromium] › e2e/s01-workspace.spec.ts:68:3 › S01 Secure Tenant and Legal-Entity Workspace › S01-E2E-02 U2 navigates multi-tenant directory, switches entities and tenants cleanly, and fits mobile (1.8s)
+  ✓   7 [chromium] › e2e/s01-workspace.spec.ts:126:3 › S01 Secure Tenant and Legal-Entity Workspace › S01-E2E-03 U3 authenticated without workspaces sees accessible default-deny guidance (803ms)
+  ✓   8 [chromium] › e2e/s02-admin-approvals.spec.ts:31:3 › S02 Organization Administration, Approvals, Audit and Outbox › S02-E2E-01 U2 invites U3, U3 accepts token and gains NUSA-JKT, then U2 dispatches outbox and revokes U3 (8.4s)
+  ✓   9 [chromium] › e2e/s02-admin-approvals.spec.ts:102:3 › S02 Organization Administration, Approvals, Audit and Outbox › S02-E2E-02 U1 submits approval request, self-approval blocked in UI, and U2 approves independently (3.6s)
+  ✓  10 [chromium] › e2e/s03-partners-catalog.spec.ts:33:3 › S03 Partners, Catalogue and Unit of Measure › S03-E2E-01 U1 creates dual partner & stock item with exact UoM 3 BOX = 72 PCS and NUSA-JKT eligibility (4.2s)
+  ✓  11 [chromium] › e2e/s03-partners-catalog.spec.ts:127:3 › S03 Partners, Catalogue and Unit of Measure › S03-E2E-02 U2 on NUSA-SBY sees read-only restrictions and U1 is denied foreign SMDR master URL (2.9s)
+  ✓  12 [chromium] › e2e/s04-finance-gl.spec.ts:41:3 › S04 Financial Configuration and Immutable Posting Kernel › S19-E2E-01 preparer submits, approver approves with step-up, reversal follows the same four-eyes flow (8.5s)
+  ✓  13 [chromium] › e2e/s04-finance-gl.spec.ts:128:3 › S04 Financial Configuration and Immutable Posting Kernel › S04-E2E-02 U2 on NUSA-SBY sees read-only GL, U1 gets 403 on NUSA-JKT finance and 404 on SMDR (2.5s)
+  ✓  14 [chromium] › e2e/s05-procurement-po.spec.ts:48:3 › S05 Purchase Orders, Approved Revisions and Four-Eyes › S05-E2E-01 U1 drafts & submits multi-line PO, self-approval is blocked, U2 approves Rev 1, U1 amends Rev 2, U2 compares diff & approves, Rev 1 unchanged, U1 short-closes (8.3s)
+  ✓  15 [chromium] › e2e/s05-procurement-po.spec.ts:183:3 › S05 Purchase Orders, Approved Revisions and Four-Eyes › S05-E2E-02 U2 sees NUSA-SBY read-only PO with Hash Snapshot, gets 403 on SMDR-BDG, and U1 gets 404 on SMDR (2.0s)
+S06 INNER CLIPPED: []
+S06 INNER CLIPPED: []
+S06 INNER CLIPPED: []
+S06 INNER CLIPPED: []
+  ✓  16 [chromium] › e2e/s06-receiving-dock.spec.ts:69:3 › S06 Dock Custody & Receiving Gate One (Unvalued) › S06-E2E-01 Partial arrival, unvalued rejection split, OD-01 overdelivery hold & release block, and zero GL/GRNI proof (6.8s)
+S06 INNER CLIPPED: []
+  ✓  17 [chromium] › e2e/s06-receiving-dock.spec.ts:232:3 › S06 Dock Custody & Receiving Gate One (Unvalued) › S06-E2E-02 U2 views NUSA-SBY seeded SJ-SBY-DEMO-001 read-only, gets 403 on SMDR-BDG, and U1 gets 404 on SMDR (1.9s)
+  ✓  18 [chromium] › e2e/s07-valued-acceptance-inventory.spec.ts:76:3 › S07 Valued Acceptance, Moving-Average Inventory & Open GRNI › S07-E2E-01 Gate 2 closed-period block, preview-before-confirm moving-average recalculation, GRNI & inventory ledger (6.5s)
+  ✓  19 [chromium] › e2e/s08-stock-locations-quality.spec.ts:76:3 › S08 Stock Availability, Warehouses, Lots & Quality Restrictions › S08-E2E-01 Catalog lot policy, Gate 2 quarantine receipt, U1/U2 SoD, partial disposition, putaway transfer & OD-10 reservations (8.4s)
+  ✓  20 [chromium] › e2e/s08-stock-locations-quality.spec.ts:377:3 › S08 Stock Availability, Warehouses, Lots & Quality Restrictions › S08-E2E-02 NUSA-SBY empty-state isolation and U1 hostile cross-tenant SMDR inventory denial (1.6s)
+  ✓  21 [chromium] › e2e/s09-supplier-bills-ap.spec.ts:43:3 › S09 Supplier Invoice Three-Way Match, AP & Price Difference › S09-E2E-01 U4 drafts & submits variance bill, U2 approves/posts DEC-P2P-013 split, releases hold & verifies Inventory (6.3s)
+  ✓  22 [chromium] › e2e/s09-supplier-bills-ap.spec.ts:201:3 › S09 Supplier Invoice Three-Way Match, AP & Price Difference › S09-E2E-02 Enforces AP access denial for U1 and read-only enforcement on NUSA-SBY for U2 (2.4s)
+  ✓  23 [chromium] › e2e/s10-supplier-returns-credits.spec.ts:43:3 › S10 Supplier Returns, Replacements & Financial Corrections › S10-E2E-01 M1 unvalued dock rejection executes with zero GL, issues RPA, receives replacement & Gate 2 values it (6.9s)
+  ✓  24 [chromium] › e2e/s10-supplier-returns-credits.spec.ts:161:3 › S10 Supplier Returns, Replacements & Financial Corrections › S10-E2E-02 M2 valued unbilled return posts compensating GRNI/Inventory reversal and outbound movement (3.9s)
+  ✓  25 [chromium] › e2e/s10-supplier-returns-credits.spec.ts:229:3 › S10 Supplier Returns, Replacements & Financial Corrections › S10-E2E-03 M4 blocks replacement on billed item, OD-07 enforces Nota Retur, M3 creates SCN & reduces Payable (3.7s)
+  ✓  26 [chromium] › e2e/s10-supplier-returns-credits.spec.ts:322:3 › S10 Supplier Returns, Replacements & Financial Corrections › S10-E2E-04 Enforces NUSA-SBY read-only boundary and 390x844 mobile id-ID layout without clipping (2.0s)
+  ✓  27 [chromium] › e2e/s11-payments-bank-reconciliation.spec.ts:52:3 › S11 Supplier Settlement, Outbound Clearing & Bank Reconciliation › S11-E2E-01 Proposal & simulated file (0 GL), four-eyes release (Dr 2100/Cr 1120), CSV statement import & bank match (Dr 1120/Cr 1110), and read-only entity + mobile (5.2s)
+  ✓  28 [chromium] › e2e/s12-sales-orders.spec.ts:66:3 › S12 Customer Sales Orders and Commercial Commitments › S12-E2E-01 Live availability + Output VAT draft/submit (U5), four-eyes commitment approve (U2), Rev 2 amendment diff, read-only NUSA-SBY & mobile (6.4s)
+  ✓  29 [chromium] › e2e/s13-fulfillment.spec.ts:51:3 › S13 Sales Reservation, Pick and Dispatch › S13-E2E-01 Reserve UNRESTRICTED stock against approved SO-2026-00001, create & confirm Pick Order, partial dispatch with atomic weighted-average COGS (Dr 5100 / Cr 1300), confirm POD delivery, read-only NUSA-SBY & mobile (3.6s)
+  ✓  30 [chromium] › e2e/s14-billing-ar.spec.ts:82:3 › S14 Customer Billing, Output Tax & Accounts Receivable › S14-E2E-01 Sales drafts & submits partial invoice, Finance posts with Faktur Pajak (Dr 1200/Cr 4100/Cr 2210), verifies AR subledger, issues linked Credit Note (Nota Retur), read-only NUSA-SBY & mobile (4.9s)
+  ✓  31 [chromium] › e2e/s15-receivables-aging.spec.ts:42:3 › S15 Customer Receipts, Allocation & AR Aging › S15-E2E-01 Import inbound bank CREDIT CSV, confirm customer receipt with partial allocation & unapplied remainder, verify GL 1200 proof and AR Aging, read-only NUSA-SBY & mobile (3.4s)
+  ✓  32 [chromium] › e2e/s16-reports-period-close.spec.ts:59:3 › S16 Accounting Reports, Control Reconciliations & Period Close › S16-E2E-01 Reconciliation & Period Close cockpit, Trial Balance + GL Drilldown, P&L & Balance Sheet, Close + Reopen cycle, Read-only NUSA-SBY & Mobile 390px (10.1s)
+  ✓  33 [chromium] › e2e/s17-documents-evidence.spec.ts:50:3 › S17 Documents, Evidence Trails & Operational UX › S17-E2E-01 Upload & link evidence with SHA-256, inspect Exceptions/Outbox & Audit Trail, verify read-only NUSA-SBY & Mobile 390px (3.5s)
+  ✓  34 [chromium] › e2e/s18-release-candidate-uat.spec.ts:42:3 › S18 Cross-Module Release Candidate UAT & Multi-Viewport Polish Audit › S18-E2E-01 Verifies Entity Overview, P2P Payables, O2C Receivables, Accounting Reports & Documents across 1280px desktop, 768px tablet, and 390px mobile with keyboard focusability (3.5s)
+  ✘  35 [chromium] › e2e/s20-fiscal-years.spec.ts:34:3 › S20 Fiscal years, period balances and statements › S20-E2E-01 create, close and reopen a fiscal year with blockers shown as text (12.3s)
+  ✓  36 [chromium] › e2e/s20-fiscal-years.spec.ts:110:3 › S20 Fiscal years, period balances and statements › S20-E2E-02 reports run a year-to-date range with balance-sheet earnings and a reconciled cash flow (1.3s)
+  ✓  37 [chromium] › e2e/s21-close-management.spec.ts:26:3 › S21 Close management: soft locks, checklist, four-eyes reopen › S21-E2E-01 soft-lock toggles persist and permanent lock is only offered for closed periods (2.6s)
+  ✓  38 [chromium] › e2e/s21-close-management.spec.ts:73:3 › S21 Close management: soft locks, checklist, four-eyes reopen › S21-E2E-02 close drawer shows the ordered checklist and reopen requests are visible to the controller (1.4s)
+  ✓  39 [chromium] › e2e/s22-opening.spec.ts:29:1 › S22 opening cash, independent approval, tax evidence and go-live (7.1s)
+  ✓  40 [chromium] › e2e/s28-currencies.spec.ts:26:3 › S28 Currencies and Exchange Rates › S28-E2E-01 controller adds USD currency, officer submits BI rate, controller independently approves rate (3.9s)
+  ✓  41 [chromium] › e2e/s31-fifo-catalog.spec.ts:4:1 › S31 configures FIFO for an unposted stocked item (1.4s)
+  ✓  42 [chromium] › e2e/s32-inventory-costing.spec.ts:10:1 › S32 prepares a standard cost version and enforces an independent reviewer (4.7s)
+  ✓  43 [chromium] › e2e/s33-fixed-assets.spec.ts:42:1 › S33 posts an independently approved acquisition and monthly depreciation (5.9s)
+  ✓  44 [chromium] › e2e/s34-recognition.spec.ts:44:1 › S34 defers a posted service source and releases the earned portion (5.4s)
+  ✓  45 [chromium] › e2e/s35-intercompany.spec.ts:21:1 › S35 prepares and posts a journal pair after independent step-up (3.3s)
+  ✓  46 [chromium] › e2e/s36-consolidation.spec.ts:21:1 › S36 previews, prepares and independently publishes reconciled group statements (4.7s)
+  ✓  47 [chromium] › e2e/s37-multibook.spec.ts:28:1 › S37 closes and reopens a fiscal book and approves a correction in its own register (5.9s)
+  ✓  48 [chromium] › e2e/m19-passkey.spec.ts:5:1 › M19: registered passkey elevates a new session once (1.8s)
+  ✓  49 [chromium] › e2e/m20-account-settings.spec.ts:40:1 › M20: account settings tabs and passkey register via password step-up (2.3s)
+  ✓  50 [chromium] › e2e/m20-account-settings.spec.ts:105:1 › M20: passkey as step-up proof and revoking the current session (2.4s)
+  -  51 [chromium] › e2e/s02-dev-console.spec.ts:27:3 › S02 local development console › operator provisions a real login and pause/resume controls existing access
+
+
+  1) [chromium] › e2e/s20-fiscal-years.spec.ts:34:3 › S20 Fiscal years, period balances and statements › S20-E2E-01 create, close and reopen a fiscal year with blockers shown as text
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('row', { name: /^2028-01\b/ })
+    Expected pattern: /Ditutup|Closed/
+    Received string:  "Kode Periode:2028-01Rentang Tanggal:2028-01-01 .. 2028-01-31Status:TerbukaKunci lunak:Kunci A/RKunci A/PKunci semuaTutup Periode"
+    Timeout: 10000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('row', { name: /^2028-01\b/ }) with timeout 10000ms
+      - waiting for getByRole('row', { name: /^2028-01\b/ })
+        23 × locator resolved to <tr class="block border-b border-hairline p-3 last:border-b-0 md:table-row md:p-0">…</tr>
+           - unexpected value "Kode Periode:2028-01Rentang Tanggal:2028-01-01 .. 2028-01-31Status:TerbukaKunci lunak:Kunci A/RKunci A/PKunci semuaTutup Periode"
+
+
+      55 |       const row = page.getByRole("row", { name: new RegExp(`^2028-${String(n).padStart(2, "0")}\\b`) });
+      56 |       await row.getByRole("button", { name: /^Tutup Periode$|^Close Period$/ }).click();
+    > 57 |       await expect(row).toContainText(/Ditutup|Closed/);
+         |                         ^
+      58 |     }
+      59 |
+      60 |     await panel.getByRole("button", { name: /Aksi 2028|Action 2028/ }).click();
+        at /home/ubuntu/repos/Orphac-Athera-s37-gate/apps/web/e2e/s20-fiscal-years.spec.ts:57:25
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/s20-fiscal-years-S20-Fisca-826f1-with-blockers-shown-as-text-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/s20-fiscal-years-S20-Fisca-826f1-with-blockers-shown-as-text-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/s20-fiscal-years-S20-Fisca-826f1-with-blockers-shown-as-text-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/s20-fiscal-years-S20-Fisca-826f1-with-blockers-shown-as-text-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/s20-fiscal-years.spec.ts:34:3 › S20 Fiscal years, period balances and statements › S20-E2E-01 create, close and reopen a fiscal year with blockers shown as text
+  1 skipped
+  49 passed (3.7m)

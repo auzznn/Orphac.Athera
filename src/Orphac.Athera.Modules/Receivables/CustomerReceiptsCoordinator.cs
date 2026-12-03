@@ -112,6 +112,9 @@ public static class CustomerReceiptsCoordinator
             return ReceivablesOutcome<ReceiptWithAllocations>.Fail(409, "statement_line_direction_invalid", "Invalid bank line direction", "Customer receipts require an inbound CREDIT bank statement line.");
         }
 
+        if (await BankStatementClose.IsFrozenAsync(db, stmtLine, ct))
+            return ReceivablesOutcome<ReceiptWithAllocations>.Fail(409, "bank_statement_frozen", "Statement frozen", "A reconciled statement cannot be changed.");
+
         if (stmtLine.Status != BankStatementLineStatuses.Unmatched || stmtLine.UnmatchedAmount <= 0m)
         {
             return ReceivablesOutcome<ReceiptWithAllocations>.Fail(409, "ar_bank_line_already_recognized", "Bank line already recognized", $"Bank statement line '{stmtLine.BankReference}' is already '{stmtLine.Status}' and cannot be recognized twice.");
@@ -382,6 +385,9 @@ public static class CustomerReceiptsCoordinator
                 FOR UPDATE
                 """)
             .SingleAsync(ct);
+
+        if (await BankStatementClose.IsFrozenAsync(db, stmtLine, ct))
+            return ReceivablesOutcome<ReceiptWithAllocations>.Fail(409, "bank_statement_frozen", "Statement frozen", "A reconciled statement cannot be changed.");
 
         var bankAccount = await db.BankAccounts.AsNoTracking()
             .SingleAsync(b => b.TenantId == cmd.TenantId && b.LegalEntityId == cmd.LegalEntityId && b.BankAccountId == receipt.BankAccountId, ct);

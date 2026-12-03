@@ -3,9 +3,12 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Orphac.Athera.Modules.FixedAssets;
+using Orphac.Athera.Modules.Recognition;
 using Orphac.Athera.Modules.Audit;
 using Orphac.Athera.Modules.Identity;
 using Orphac.Athera.Modules.Integration;
+using Orphac.Athera.Modules.Inventory;
 using Orphac.Athera.Modules.Persistence;
 using Orphac.Athera.Modules.Platform;
 
@@ -27,7 +30,8 @@ public sealed record GlPostJournalCommand(
     DateTimeOffset NowUtc,
     string EntryKind = JournalEntryKinds.Standard,
     Guid? ReversalOfJournalId = null,
-    bool UseAdjustmentPeriod = false);
+    bool UseAdjustmentPeriod = false,
+    Guid? AccountingBookId = null);
 
 public sealed record GlReverseJournalCommand(
     Guid TenantId,
@@ -67,6 +71,7 @@ public static class GlSourceModules
     public const string YearEnd = "GL_YEAR_END";
     public const string OpeningBalance = "OPENING_BALANCE";
     public const string FxRevaluation = "FX_REVALUATION";
+    public const string Intercompany = "INTERCOMPANY";
 }
 
 /// <summary>
@@ -75,13 +80,34 @@ public static class GlSourceModules
 /// </summary>
 public static class GlPostingKernel
 {
-    public static async Task<GlPostingOutcome> PostJournalAsync(
-        AtheraDbContext db,
-        GlPostJournalCommand cmd,
-        CancellationToken ct,
-        bool validateOnly = false)
+    public static Task<GlPostingOutcome> PostJournalAsync(
+        AtheraDbContext db, GlPostJournalCommand cmd, CancellationToken ct, bool validateOnly = false) =>
+        PostJournalCoreAsync(db, cmd, ct, validateOnly, quantityOnly: false);
+
+    internal static Task<GlPostingOutcome> ValidateQuantityOnlyStockMovementAsync(
+        AtheraDbContext db, GlPostJournalCommand command, CancellationToken ct)
     {
-        if (cmd.Lines is null || cmd.Lines.Count < 2)
+        var eligible = command.SourceModule switch
+        {
+            "INVENTORY" => command.SourceDocumentType is StockMovementTypes.OperationalIssue or "INVENTORY_ADJUSTMENT"
+                or "STOCK_COUNT" or "TRANSFER_ORDER" or StandardCostService.SourceDocumentType,
+            "FULFILLMENT" => command.SourceDocumentType == "SALES_SHIPMENT",
+            FixedAssetService.SourceModule => command.SourceDocumentType is FixedAssetKinds.Depreciate or FixedAssetKinds.Reverse,
+            _ => false
+        };
+        if (!eligible || command.Lines.Any(line => line.DebitAmount != 0m || line.CreditAmount != 0m) ||
+            command.ReversalOfJournalId.HasValue || command.UseAdjustmentPeriod)
+        {
+            throw new ArgumentException("Zero-amount validation requires an eligible subledger posting without journal amounts.", nameof(command));
+        }
+
+        return PostJournalCoreAsync(db, command with { Lines = [] }, ct, validateOnly: true, quantityOnly: true);
+    }
+
+    private static async Task<GlPostingOutcome> PostJournalCoreAsync(
+        AtheraDbContext db, GlPostJournalCommand cmd, CancellationToken ct, bool validateOnly, bool quantityOnly)
+    {
+        if (cmd.Lines is null || (!quantityOnly && cmd.Lines.Count < 2))
         {
             return GlPostingOutcome.Fail(400, "invalid_journal_lines", "At least 2 journal lines are required.");
         }
@@ -176,7 +202,7 @@ public static class GlPostingKernel
                 creditSum += line.CreditAmount;
             }
 
-            if (debitSum <= 0m || debitSum != creditSum)
+            if (!quantityOnly && (debitSum <= 0m || debitSum != creditSum))
             {
                 return GlPostingOutcome.Fail(
                     400,
@@ -232,6 +258,27 @@ public static class GlPostingKernel
             }
         }
 
+        if (cmd.ReversalOfJournalId is { } originalId && normalizedSourceModule != FixedAssetService.SourceModule)
+        {
+            await FixedAssetService.LockSourceJournalAsync(db, originalId, ct);
+            if (normalizedSourceModule != GlSourceModules.Intercompany && await db.JournalEntries.AnyAsync(j =>
+                    j.TenantId == cmd.TenantId && j.LegalEntityId == cmd.LegalEntityId
+                    && j.JournalId == originalId && j.SourceModule == GlSourceModules.Intercompany, ct))
+                return GlPostingOutcome.Fail(409, "intercompany_pair_reversal_required",
+                    "Reverse both sides through an approved intercompany correction.");
+            if (await db.Set<FixedAsset>().AnyAsync(asset => asset.TenantId == cmd.TenantId &&
+                asset.LegalEntityId == cmd.LegalEntityId && asset.SourceJournalId == originalId &&
+                asset.Status == FixedAssetStatuses.Posted, ct))
+                return GlPostingOutcome.Fail(409, "fixed_asset_source_reversal_blocked",
+                    "Reverse the linked fixed asset capitalization before reversing this journal.");
+
+            if (normalizedSourceModule != RecognitionService.Module && await db.Set<RecognitionRequest>().AnyAsync(row =>
+                    row.TenantId == cmd.TenantId && row.LegalEntityId == cmd.LegalEntityId &&
+                    row.Status == RecognitionStatuses.Posted && row.SourceJournalId == originalId, ct))
+                return GlPostingOutcome.Fail(409, "recognition_source_reversal_blocked",
+                    "Reverse the linked recognition arrangement before reversing its source journal.");
+        }
+
         // Acquire PostgreSQL FOR UPDATE lock on the target financial period so period closes and
         // concurrent duplicate source submissions serialize cleanly within this legal entity/period.
         var matchingPeriods = await db.FinancialPeriods
@@ -263,12 +310,33 @@ public static class GlPostingKernel
                 $"No fiscal period is configured covering posting date {cmd.PostingDate:yyyy-MM-dd}.");
         }
 
-        if (!period.IsOpenForPosting(cmd.PostingDate))
+        if (normalizedSourceModule == GlSourceModules.Intercompany && !TenantCalendarMonth.ForDate(cmd.PostingDate).Matches(period))
+            return GlPostingOutcome.Fail(409, "intercompany_period_misaligned",
+                "The entity's posting period must match the common calendar month.");
+
+        if (cmd.AccountingBookId is null && !period.IsOpenForPosting(cmd.PostingDate))
         {
             return GlPostingOutcome.Fail(
                 409,
                 "period_closed",
                 $"Fiscal period '{period.PeriodCode}' is '{period.Status}' and refuses postings.");
+        }
+
+        if (cmd.AccountingBookId is { } bookId)
+        {
+            if (normalizedSourceModule is not (GlSourceModules.Manual or GlSourceModules.Reversal))
+                return GlPostingOutcome.Fail(409, "accounting_book_source_blocked",
+                    "Adjustment books accept only manual journals and linked manual reversals.");
+            var book = await db.AccountingBooks.AsNoTracking().SingleOrDefaultAsync(b =>
+                b.TenantId == cmd.TenantId && b.LegalEntityId == cmd.LegalEntityId && b.BookId == bookId
+                && b.Kind == AccountingBookKinds.Adjustment && b.Status == AccountingBookStatuses.Active, ct);
+            if (book is null)
+                return GlPostingOutcome.Fail(404, "accounting_book_not_found", "The adjustment book was not found in this legal entity.");
+            var bookPeriod = await AccountingBookPeriod.LockAsync(db, cmd.TenantId, cmd.LegalEntityId, bookId, period.PeriodId, ct);
+            if (bookPeriod is null)
+                return GlPostingOutcome.Fail(409, "accounting_book_period_not_configured", "The adjustment book has no period status for this financial period.");
+            if (bookPeriod.Status != AccountingBookPeriodStatuses.Open)
+                return GlPostingOutcome.Fail(409, "accounting_book_period_closed", "The selected adjustment-book period is closed.");
         }
 
 
@@ -283,7 +351,8 @@ public static class GlPostingKernel
 
         if (existing is not null)
         {
-            if (!string.Equals(existing.PayloadHash, payloadHash, StringComparison.Ordinal))
+            if (existing.AccountingBookId != cmd.AccountingBookId
+                || !string.Equals(existing.PayloadHash, payloadHash, StringComparison.Ordinal))
             {
                 return GlPostingOutcome.Fail(
                     409,
@@ -313,12 +382,15 @@ public static class GlPostingKernel
                     .Select(j => j.SourceModule)
                     .SingleOrDefaultAsync(ct) ?? normalizedSourceModule
                 : normalizedSourceModule);
-        var blockingLock = PeriodLockAreas.BlockingLock(period, normalizedSourceModule, lockArea);
+        var blockingLock = cmd.AccountingBookId is null
+            ? PeriodLockAreas.BlockingLock(period, normalizedSourceModule, lockArea)
+            : null;
         var softLockOverridden = false;
         if (blockingLock is not null)
         {
             var permissions = db.ActiveEntityScope?.EffectivePermissions ?? [];
-            if (!permissions.Contains(PermissionCodes.FinancePeriodLockOverride, StringComparer.Ordinal))
+            if (normalizedSourceModule == GlSourceModules.Intercompany ||
+                !permissions.Contains(PermissionCodes.FinancePeriodLockOverride, StringComparer.Ordinal))
             {
                 return GlPostingOutcome.Fail(
                     409,
@@ -327,20 +399,40 @@ public static class GlPostingKernel
             }
 
             softLockOverridden = true;
+            if (quantityOnly)
+            {
+                db.AuditEvents.Add(AuditEvent.Append(Guid.NewGuid(), cmd.TenantId, cmd.LegalEntityId, cmd.ActorUserId,
+                    "STOCK_MOVEMENT_PERIOD_LOCK_OVERRIDDEN", "STOCK_MOVEMENT", normalizedSourceDocId,
+                    $"Posted a quantity-only stock movement in soft-locked period {period.PeriodCode}.",
+                    JsonSerializer.Serialize(new { period.PeriodCode, Lock = blockingLock, SourceEventKey = normalizedSourceKey }),
+                    cmd.NowUtc));
+            }
         }
 
         // Validate referenced accounts, partners, items and tax codes strictly inside tenant/entity scope.
+        var requestedAccountIds = cmd.Lines.Select(l => l.AccountId).Distinct().ToList();
         var controlMappedAccountIds = normalizedSourceModule == GlSourceModules.Manual
             ? (await db.AccountMappings
                 .AsNoTracking()
                 .Where(m => m.TenantId == cmd.TenantId
                     && m.LegalEntityId == cmd.LegalEntityId
-                    && GlMappingPurposes.SubledgerControl.Contains(m.PurposeCode))
+                    && requestedAccountIds.Contains(m.AccountId)
+                    && (GlMappingPurposes.SubledgerControl.Contains(m.PurposeCode)
+                        || m.PurposeCode == GlMappingPurposes.BankMainOperating
+                        || GlMappingPurposes.TaxControl.Contains(m.PurposeCode)))
                 .Select(m => m.AccountId)
+                .Union(db.TaxCodes
+                    .Where(t => t.TenantId == cmd.TenantId && t.LegalEntityId == cmd.LegalEntityId
+                        && (t.Status == MasterStatuses.Active || t.Status == MasterStatuses.Inactive)
+                        && t.TaxAccountId.HasValue && requestedAccountIds.Contains(t.TaxAccountId.Value))
+                    .Select(t => t.TaxAccountId!.Value))
+                .Union(db.BankAccounts.Where(b => b.TenantId == cmd.TenantId && b.LegalEntityId == cmd.LegalEntityId
+                        && requestedAccountIds.Contains(b.GlAccountId)).Select(b => b.GlAccountId))
+                .Union(db.BankAccounts.Where(b => b.TenantId == cmd.TenantId && b.LegalEntityId == cmd.LegalEntityId
+                        && requestedAccountIds.Contains(b.ClearingGlAccountId)).Select(b => b.ClearingGlAccountId))
                 .ToListAsync(ct)).ToHashSet()
             : [];
 
-        var requestedAccountIds = cmd.Lines.Select(l => l.AccountId).Distinct().ToList();
         var accounts = await db.GlAccounts
             .AsNoTracking()
             .Where(a => a.TenantId == cmd.TenantId
@@ -357,6 +449,20 @@ public static class GlPostingKernel
                     "foreign_or_missing_account",
                     $"GL account '{accountId}' does not exist in this legal entity.");
             }
+
+            if (GlAccountCategories.IsFixedAssetControl(acc.AccountCategory) && normalizedSourceModule != FixedAssetService.SourceModule)
+                return GlPostingOutcome.Fail(409, "fixed_asset_control_posting_blocked",
+                    $"GL account '{acc.AccountCode}' accepts postings from the fixed asset register.");
+
+            if (GlAccountCategories.IsRecognitionControl(acc.AccountCategory) && normalizedSourceModule != RecognitionService.Module &&
+                !(normalizedSourceModule == GlSourceModules.FxRevaluation && acc.AccountCategory == GlAccountCategories.UnbilledReceivable))
+                return GlPostingOutcome.Fail(409, "recognition_control_posting_blocked",
+                    $"GL account '{acc.AccountCode}' accepts postings from the recognition subledger.");
+
+            if (GlAccountCategories.IsIntercompanyControl(acc.AccountCategory)
+                && normalizedSourceModule is not (GlSourceModules.Intercompany or GlSourceModules.FxRevaluation))
+                return GlPostingOutcome.Fail(409, "intercompany_control_posting_blocked",
+                    $"GL account '{acc.AccountCode}' accepts postings from the intercompany workflow.");
 
             if (acc.AccountCode == OpeningBalanceService.OpeningEquityAccountCode && normalizedSourceModule != GlSourceModules.OpeningBalance &&
                 !(normalizedSourceModule == GlSourceModules.Reversal && cmd.ReversalOfJournalId.HasValue &&
@@ -431,6 +537,13 @@ public static class GlPostingKernel
             (l.ProjectId, DimensionTypes.Project)
         }).Where(x => x.Id.HasValue).Select(x => (Id: x.Id!.Value, x.ExpectedType)).Distinct().ToList();
 
+        var usesHistoricalDimensions = normalizedSourceModule switch
+        {
+            GlSourceModules.Intercompany => cmd.EntryKind == JournalEntryKinds.Reversal && cmd.ReversalOfJournalId.HasValue,
+            GlSourceModules.FxRevaluation => normalizedSourceDocType is FxRevaluationService.UndoDocumentType
+                or FxRevaluationService.UndoDayOneDocumentType,
+            _ => false
+        };
         if (dimRefs.Count > 0)
         {
             var dimIds = dimRefs.Select(x => x.Id).Distinct().ToList();
@@ -441,7 +554,7 @@ public static class GlPostingKernel
                 .Where(e => e.TenantId == cmd.TenantId && e.LegalEntityId == cmd.LegalEntityId && dimIds.Contains(e.DimensionValueId))
                 .ToDictionaryAsync(e => e.DimensionValueId, ct);
 
-            var allowInactive = normalizedSourceModule is GlSourceModules.Reversal or GlSourceModules.YearEnd;
+            var allowInactive = usesHistoricalDimensions || normalizedSourceModule is GlSourceModules.Reversal or GlSourceModules.YearEnd;
             foreach (var (dimId, expectedType) in dimRefs)
             {
                 if (!dimById.TryGetValue(dimId, out var dim))
@@ -466,7 +579,7 @@ public static class GlPostingKernel
             }
         }
 
-        if (entityFlags?.RequireDepartmentOnPnl == true
+        if (entityFlags?.RequireDepartmentOnPnl == true && !usesHistoricalDimensions
             && normalizedSourceModule is not (GlSourceModules.YearEnd or GlSourceModules.Reversal or GlSourceModules.OpeningBalance))
         {
             foreach (var line in cmd.Lines)
@@ -531,7 +644,8 @@ public static class GlPostingKernel
             cmd.ActorUserId,
             cmd.NowUtc,
             headerTxCurrency,
-            headerExchangeRate);
+            headerExchangeRate,
+            cmd.AccountingBookId);
 
         db.JournalEntries.Add(entry);
         db.JournalLines.AddRange(lines);
@@ -552,6 +666,7 @@ public static class GlPostingKernel
             entry.JournalId,
             entry.JournalNumber,
             entry.EntryKind,
+            entry.AccountingBookId,
             entry.ReversalOfJournalId,
             PostingDate = entry.PostingDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             entry.CurrencyCode,
@@ -647,7 +762,8 @@ public static class GlPostingKernel
                 TransactionCurrencyCode: l.TransactionCurrencyCode,
                 ExchangeRate: l.ExchangeRate,
                 TransactionDebitAmount: l.TransactionCreditAmount,
-                TransactionCreditAmount: l.TransactionDebitAmount))
+                TransactionCreditAmount: l.TransactionDebitAmount,
+                IsStandardCostVariance: l.IsStandardCostVariance))
             .ToList();
 
         var reason = cmd.Reason.Trim();
@@ -674,7 +790,8 @@ public static class GlPostingKernel
             EntryKind: JournalEntryKinds.Reversal,
             ReversalOfJournalId: original.JournalId,
             UseAdjustmentPeriod: cmd.ReversalPostingDate == original.PostingDate && await db.FinancialPeriods.AsNoTracking()
-                .AnyAsync(p => p.TenantId == cmd.TenantId && p.LegalEntityId == cmd.LegalEntityId && p.PeriodId == original.PeriodId && p.PeriodNumber == 13, ct));
+                .AnyAsync(p => p.TenantId == cmd.TenantId && p.LegalEntityId == cmd.LegalEntityId && p.PeriodId == original.PeriodId && p.PeriodNumber == 13, ct),
+            AccountingBookId: original.AccountingBookId);
 
         return await PostJournalAsync(db, reverseCmd, ct);
     }
@@ -730,7 +847,9 @@ public static class GlPostingKernel
         string ItemCode,
         decimal AcceptedBaseQuantity,
         decimal UnitCostBase,
-        decimal AcceptedLineAmount);
+        decimal AcceptedLineAmount,
+        decimal? StandardInventoryAmount = null,
+        Guid? VarianceDepartmentId = null);
 
     public sealed record PostReceiptAccrualCommand(
         Guid TenantId,
@@ -882,7 +1001,8 @@ public static class GlPostingKernel
             .Where(m =>
                 m.TenantId == cmd.TenantId &&
                 m.LegalEntityId == cmd.LegalEntityId &&
-                (m.PurposeCode == GlMappingPurposes.InventoryAsset || m.PurposeCode == GlMappingPurposes.GrniClearing))
+                (m.PurposeCode == GlMappingPurposes.InventoryAsset || m.PurposeCode == GlMappingPurposes.GrniClearing ||
+                 m.PurposeCode == GlMappingPurposes.PurchasePriceVariance))
             .ToDictionaryAsync(m => m.PurposeCode, ct);
 
         if (!mappings.TryGetValue(GlMappingPurposes.InventoryAsset, out var invMap))
@@ -916,8 +1036,10 @@ public static class GlPostingKernel
         var glLines = new List<GlJournalLineInput>(cmd.Lines.Count + 1);
         foreach (var line in cmd.Lines)
         {
-            var funcAmt = decimal.Round(line.AcceptedLineAmount, 4, MidpointRounding.AwayFromZero);
-            var txAmt = isFx ? decimal.Round(funcAmt / cmd.ExchangeRate, 4, MidpointRounding.AwayFromZero) : (decimal?)null;
+            var actual = decimal.Round(line.AcceptedLineAmount, 4, MidpointRounding.AwayFromZero);
+            var funcAmt = line.StandardInventoryAmount ?? actual;
+            var lineFx = isFx && !line.StandardInventoryAmount.HasValue;
+            var txAmt = lineFx ? decimal.Round(actual / cmd.ExchangeRate, 4, MidpointRounding.AwayFromZero) : (decimal?)null;
             glLines.Add(new GlJournalLineInput(
                 invMap.AccountId,
                 $"Dr Inventory {line.ItemCode} ({line.AcceptedBaseQuantity:0.######}) · {cmd.AcceptanceNumber}",
@@ -925,10 +1047,21 @@ public static class GlPostingKernel
                 CreditAmount: 0m,
                 PartnerId: cmd.SupplierPartnerId,
                 ItemId: line.ItemId,
-                TransactionCurrencyCode: isFx ? cmd.TransactionCurrencyCode : null,
-                ExchangeRate: isFx ? cmd.ExchangeRate : null,
+                TransactionCurrencyCode: lineFx ? cmd.TransactionCurrencyCode : null,
+                ExchangeRate: lineFx ? cmd.ExchangeRate : null,
                 TransactionDebitAmount: txAmt,
-                TransactionCreditAmount: isFx ? 0m : null));
+                TransactionCreditAmount: lineFx ? 0m : null));
+
+            var variance = actual - funcAmt;
+            if (variance != 0m)
+            {
+                if (!mappings.TryGetValue(GlMappingPurposes.PurchasePriceVariance, out var varianceMap))
+                    return ReceiptAccrualOutcome.Fail(409, "missing_ppv_mapping", "Map Purchase Price Variance for standard-cost receipts.");
+
+                glLines.Add(new GlJournalLineInput(varianceMap.AccountId, $"Receipt purchase variance {line.ItemCode} · {cmd.AcceptanceNumber}",
+                    DebitAmount: Math.Max(variance, 0m), CreditAmount: Math.Max(-variance, 0m),
+                    PartnerId: cmd.SupplierPartnerId, ItemId: line.ItemId, DepartmentId: line.VarianceDepartmentId, IsStandardCostVariance: true));
+            }
         }
 
         var totalTxAmt = isFx

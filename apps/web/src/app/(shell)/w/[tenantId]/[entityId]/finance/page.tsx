@@ -1,12 +1,22 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { RecognitionPanel } from "@/components/recognition/RecognitionPanel";
+import { IntercompanyPanel } from "@/components/IntercompanyPanel";
+import { ConsolidationPanel } from "@/components/ConsolidationPanel";
+import { AccountingBooksPanel } from "@/components/AccountingBooksPanel";
+import { TaxPeriodsPanel } from "@/components/TaxPeriodsPanel";
+import { TaxRegistersPanel } from "@/components/TaxRegistersPanel";
+import type { AccountingBookDto } from "@/lib/api/client";
+import { FixedAssetsPanel } from "@/components/fixed-assets/FixedAssetsPanel";
 import { CurrencyRatesPanel } from "@/components/CurrencyRatesPanel";
+import { StandardCostPanel } from "@/components/inventory/StandardCostPanel";
+import { LandedCostPanel } from "@/components/inventory/LandedCostPanel";
 import { DimensionsPanel } from "@/components/DimensionsPanel";
 import { OpeningBalances } from "@/components/OpeningBalances";
 import { RecurringAllocationsPanel } from "@/components/RecurringAllocationsPanel";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
@@ -39,6 +49,7 @@ import {
   setPeriodSoftLocks,
   createGlAccount,
   createTaxCode,
+  decideTaxCode,
   EntityWorkspaceDetailResponse,
   EvaluateTaxPreviewResponse,
   evaluateTaxPreview,
@@ -70,7 +81,9 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { useSessionUser } from "@/components/AppShell";
 import { formatIdr, formatJakartaDateTime } from "@/lib/i18n/messages";
 
-type FinanceTab = "journals" | "coa" | "tax" | "opening";
+type FinanceTab = "journals" | "coa" | "tax" | "opening" | "costing" | "fixed-assets" | "recognition" | "intercompany" | "consolidation" | "books";
+const canLoadFinanceDataForPermissions = (permissions: string[]) =>
+  permissions.some((p) => ["finance.read", "finance.config.manage", "finance.journal.post"].includes(p));
 
 interface DraftLine {
   key: string;
@@ -86,6 +99,13 @@ const ACCOUNT_CATEGORIES = [
   "BANK_OUTBOUND_CLEARING",
   "ACCOUNTS_RECEIVABLE",
   "INVENTORY_ASSET",
+  "FIXED_ASSET_CONTROL",
+  "FIXED_ASSET_CONTRA",
+  "UNBILLED_RECEIVABLE",
+  "DEFERRED_REVENUE",
+  "PREPAID_EXPENSE",
+  "INTERCOMPANY_DUE_FROM",
+  "INTERCOMPANY_DUE_TO",
   "TAX_RECEIVABLE",
   "GRNI_ACCRUAL",
   "ACCOUNTS_PAYABLE",
@@ -111,15 +131,25 @@ const TAX_TREATMENTS = [
 ] as const;
 
 /** Parses decimal input string cleanly to integer 1/10,000 minor units without IEEE-754 float drift. */
-function parseMinorTenThousandths(raw: string): number {
+function parseMinorTenThousandths(raw: string): bigint {
   const cleaned = raw.trim();
-  if (!cleaned || cleaned.startsWith("-")) return 0;
   const match = /^(\d+)(?:\.(\d*))?$/.exec(cleaned);
-  if (!match) return 0;
-  const whole = Number.parseInt(match[1] ?? "0", 10);
+  if (!match) return 0n;
+  const whole = BigInt(match[1]);
   const fracRaw = (match[2] ?? "").slice(0, 4).padEnd(4, "0");
-  const frac = Number.parseInt(fracRaw, 10);
-  return whole * 10_000 + frac;
+  return whole * 10_000n + BigInt(fracRaw);
+}
+
+function BookPaging({ locale, page, total, change }: {
+  locale: string; page: number; total: number; change: (page: number) => void;
+}) {
+  const pages = Math.ceil(total / 40);
+  const id = locale === "id-ID";
+  return <div className="flex items-center justify-end gap-3 text-sm">
+    <button type="button" disabled={page <= 1} onClick={() => change(page - 1)} className="min-h-10 px-2 disabled:opacity-50">{id ? "Sebelumnya" : "Previous"}</button>
+    <span>{page} / {pages}</span>
+    <button type="button" disabled={page >= pages} onClick={() => change(page + 1)} className="min-h-10 px-2 disabled:opacity-50">{id ? "Selanjutnya" : "Next"}</button>
+  </div>;
 }
 
 function PeriodStatusBadge({ status, label }: { status: string; label: string }) {
@@ -157,6 +187,10 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const [mappingsData, setMappingsData] = useState<AccountMappingListResponse | null>(null);
   const [taxData, setTaxData] = useState<TaxCodeListResponse | null>(null);
   const [journalsData, setJournalsData] = useState<PagedJournalsResponse | null>(null);
+  const [journalsError, setJournalsError] = useState<string | null>(null);
+  const [journalBook, setJournalBook] = useState<AccountingBookDto | null>(null);
+  const [journalPage, setJournalPage] = useState(1);
+  const [requestPage, setRequestPage] = useState(1);
   const [selectedJournal, setSelectedJournal] = useState<JournalDetailDto | null>(null);
   const [selectedJournalId, setSelectedJournalId] = useState<string | null>(null);
   const [journalRequestsData, setJournalRequestsData] = useState<PagedJournalRequestsResponse | null>(null);
@@ -170,7 +204,11 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const [submittedRequestNotice, setSubmittedRequestNotice] = useState(false);
   const [reversalRequestNotice, setReversalRequestNotice] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<FinanceTab>("journals");
+  const query = useSearchParams();
+  const requestedTab = query.get("tab");
+  const [activeTab, setActiveTab] = useState<FinanceTab>(
+    requestedTab === "recognition" || requestedTab === "intercompany" || requestedTab === "consolidation" || requestedTab === "books" ? requestedTab : "journals",
+  );
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<ApiProblemError | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -185,10 +223,14 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const [postingDate, setPostingDate] = useState("2026-11-18");
   const [sourceEventKey, setSourceEventKey] = useState("");
   const [memo, setMemo] = useState("");
-  const [draftLines, setDraftLines] = useState<DraftLine[]>([
-    { key: "line-1", accountId: "", description: "", debit: "250000", credit: "0" },
-    { key: "line-2", accountId: "", description: "", debit: "0", credit: "250000" },
-  ]);
+  const [draftLines, setDraftLines] = useState<DraftLine[]>(defaultDraftLines);
+
+  function defaultDraftLines(): DraftLine[] {
+    return [
+      { key: "line-1", accountId: "", description: "", debit: "250000", credit: "0" },
+      { key: "line-2", accountId: "", description: "", debit: "0", credit: "250000" },
+    ];
+  }
   const [composerError, setComposerError] = useState<{
     field: "date" | "sourceKey" | "memo" | "form";
     message: string;
@@ -245,12 +287,14 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const [newTaxFamily, setNewTaxFamily] = useState("PPN");
   const [newTaxDirection, setNewTaxDirection] = useState("INPUT");
   const [newTaxTreatment, setNewTaxTreatment] = useState("STANDARD_TAXABLE");
-  const [newTaxRate, setNewTaxRate] = useState("11");
+  const [newTaxRate, setNewTaxRate] = useState("");
   const [newTaxDppNum, setNewTaxDppNum] = useState("1");
   const [newTaxDppDen, setNewTaxDppDen] = useState("1");
   const [newTaxEffFrom, setNewTaxEffFrom] = useState("2026-01-01");
+  const [newTaxEffTo, setNewTaxEffTo] = useState("");
   const [newTaxAccountId, setNewTaxAccountId] = useState("");
   const [newTaxReqEvidence, setNewTaxReqEvidence] = useState(true);
+  const [newTaxEvidenceType, setNewTaxEvidenceType] = useState("");
   const [newTaxReqNpwp, setNewTaxReqNpwp] = useState(false);
   const [newTaxNote, setNewTaxNote] = useState("");
   const [taxCreateError, setTaxCreateError] = useState<{
@@ -258,6 +302,8 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
     message: string;
   } | null>(null);
   const [taxCreateBusy, setTaxCreateBusy] = useState(false);
+  const [taxDecision, setTaxDecision] = useState<{ id: string; note: string; error?: string } | null>(null);
+  const [taxDecisionBusy, setTaxDecisionBusy] = useState(false);
 
   const [previewTaxCodeId, setPreviewTaxCodeId] = useState("");
   const [previewGrossAmount, setPreviewGrossAmount] = useState("1000000");
@@ -283,32 +329,52 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   useEffect(() => {
     let active = true;
 
-    Promise.all([
-      fetchEntityWorkspaceDetail(tenantId, entityId),
-      fetchGlAccounts(tenantId, entityId),
-      fetchFinancialPeriods(tenantId, entityId),
-      fetchFiscalYears(tenantId, entityId),
-      fetchAccountMappings(tenantId, entityId),
-      fetchTaxCodes(tenantId, entityId),
-      fetchJournals(tenantId, entityId, {
-        q: searchText,
-        periodId: periodFilter || undefined,
-        entryKind: kindFilter || undefined,
-        page: 1,
-        pageSize: 40,
-      }),
-      listJournalRequests(tenantId, entityId, {
-        status: journalRequestStatusFilter || undefined,
-        page: 1,
-        pageSize: 40,
-      }).catch((err) => {
-        if (active) setJournalRequestsError(resolveError(err as ApiProblemError));
-        return null;
-      }),
-    ])
+    fetchEntityWorkspaceDetail(tenantId, entityId).then((entityRes) => {
+      const permissions = entityRes.effectivePermissions;
+      const canLoadFinanceData = canLoadFinanceDataForPermissions(permissions);
+      if (!canLoadFinanceData && !permissions.includes("finance.journal.approve") && !permissions.includes("finance.period.approve"))
+        throw { status: 403, errorCode: "finance_access_denied", title: "", detail: "" } satisfies ApiProblemError;
+      return Promise.all([
+        entityRes,
+        canLoadFinanceData ? fetchGlAccounts(tenantId, entityId) : { items: [] },
+        canLoadFinanceData ? fetchFinancialPeriods(tenantId, entityId) : { items: [] },
+        canLoadFinanceData ? fetchFiscalYears(tenantId, entityId) : { items: [] },
+        canLoadFinanceData ? fetchAccountMappings(tenantId, entityId) : { items: [], requiredPurposes: [] },
+        canLoadFinanceData || permissions.includes("finance.period.approve") ? fetchTaxCodes(tenantId, entityId) : { items: [], governanceNotice: "" },
+        canLoadFinanceData ? fetchJournals(tenantId, entityId, {
+          ...(journalBook ? { bookId: journalBook.bookId } : {}),
+          q: searchText,
+          periodId: periodFilter || undefined,
+          entryKind: kindFilter || undefined,
+          page: journalPage,
+          pageSize: 40,
+        }).then((rows) => {
+          if (active) setJournalsError(null);
+          return rows;
+        }).catch((err) => {
+          if (!journalBook || (err as ApiProblemError).status === 401) throw err;
+          if (active) setJournalsError(resolveError(err as ApiProblemError));
+          return { items: [], totalCount: 0, page: 1, pageSize: 40 };
+        }) : { items: [], totalCount: 0, page: 1, pageSize: 40 },
+        permissions.some((p) => ["finance.read", "finance.journal.post", "finance.journal.approve"].includes(p))
+          ? listJournalRequests(tenantId, entityId, {
+              ...(journalBook ? { bookId: journalBook.bookId } : {}),
+              status: journalRequestStatusFilter || undefined,
+              page: requestPage,
+              pageSize: 40,
+            }).catch((err) => {
+              if (active) setJournalRequestsError(resolveError(err as ApiProblemError));
+              return null;
+            })
+          : null,
+      ]);
+    })
       .then(([entityRes, accRes, perRes, fyRes, mapRes, taxRes, jrnRes, reqRes]) => {
         if (!active) return;
         setDetail(entityRes);
+        const permissions = entityRes.effectivePermissions;
+        if (!canLoadFinanceDataForPermissions(permissions) && requestedTab !== "books" && permissions.includes("finance.period.approve")
+          && !permissions.includes("finance.journal.approve")) setActiveTab((prev) => prev === "books" || prev === "tax" ? prev : "consolidation");
         setAccountsData(accRes);
         setPeriodsData(perRes);
         setFiscalYearsData(fyRes);
@@ -323,6 +389,10 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         setTaxData(taxRes);
         setJournalsData(jrnRes);
         if (reqRes) {
+          if (journalBook) {
+            const lastPage = Math.max(1, Math.ceil(Number(reqRes.totalCount) / 40));
+            if (requestPage > lastPage) setRequestPage(lastPage);
+          }
           setJournalRequestsData(reqRes);
           setJournalRequestsError(null);
         }
@@ -354,8 +424,9 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         });
 
         setPreviewTaxCodeId((prev) => {
-          if (prev && taxRes.items.some((x) => x.taxCodeId === prev)) return prev;
-          return taxRes.items.find((x) => x.code === "PPN-12-DPP1112")?.taxCodeId ?? taxRes.items[0]?.taxCodeId ?? "";
+          const activeCodes = taxRes.items.filter((x) => x.status === "ACTIVE");
+          if (prev && activeCodes.some((x) => x.taxCodeId === prev)) return prev;
+          return activeCodes[0]?.taxCodeId ?? "";
         });
 
         setSelectedJournalId((prev) => {
@@ -379,7 +450,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
     return () => {
       active = false;
     };
-  }, [tenantId, entityId, searchText, periodFilter, kindFilter, journalRequestStatusFilter, reloadNonce, resolveError]);
+  }, [tenantId, entityId, searchText, periodFilter, kindFilter, journalRequestStatusFilter, journalBook, journalPage, requestPage, requestedTab, reloadNonce, resolveError]);
 
   useEffect(() => {
     if (!selectedJournalId) {
@@ -442,6 +513,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
     setSubmittedRequestNotice(false);
     try {
       const created = await submitJournalRequest(tenantId, entityId, {
+        ...(journalBook ? { accountingBookId: journalBook.bookId } : {}),
         reference: sourceEventKey.trim(),
         postingDate,
         currencyCode: detail.entity.functionalCurrencyCode,
@@ -451,8 +523,8 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         lines: draftLines.map((l) => ({
           accountId: l.accountId,
           description: l.description.trim() || null,
-          debitAmount: Number(l.debit || "0"),
-          creditAmount: Number(l.credit || "0"),
+          debitAmount: journalBook ? l.debit || "0" : Number(l.debit || "0"),
+          creditAmount: journalBook ? l.credit || "0" : Number(l.credit || "0"),
           partnerId: null,
           itemId: null,
           taxCodeId: null,
@@ -534,7 +606,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       });
       setSelectedJournalRequest(updated);
       setDecisionNote("");
-      if (updated.postedJournalId) {
+      if (updated.postedJournalId && detail && canLoadFinanceDataForPermissions(detail.effectivePermissions)) {
         setSelectedJournalId(updated.postedJournalId);
       }
       setReloadNonce((n) => n + 1);
@@ -741,7 +813,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       setTaxCreateError({ field: "name", message: t.finance.validation.taxNameRequired });
       return;
     }
-    if (Number.isNaN(rate) || rate < 0 || rate > 100) {
+    if (!newTaxRate.trim() || Number.isNaN(rate) || rate < 0 || rate > 100) {
       setTaxCreateError({ field: "rate", message: t.finance.validation.taxRateInvalid });
       return;
     }
@@ -761,7 +833,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
     setTaxCreateBusy(true);
     setTaxCreateError(null);
     try {
-      const created = await createTaxCode(tenantId, entityId, {
+      await createTaxCode(tenantId, entityId, {
         code: newTaxCode.trim(),
         name: newTaxName.trim(),
         taxFamily: newTaxFamily,
@@ -774,13 +846,16 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         requiresCounterpartyNpwp: newTaxReqNpwp,
         taxAccountId: newTaxAccountId || null,
         effectiveFrom: newTaxEffFrom,
-        effectiveTo: null,
+        effectiveTo: newTaxEffTo || null,
+        evidenceDocumentType: newTaxReqEvidence ? newTaxEvidenceType.trim() || null : null,
         statutoryReferenceNote: newTaxNote.trim() || null,
       });
       setNewTaxCode("");
       setNewTaxName("");
       setNewTaxNote("");
-      setPreviewTaxCodeId(created.taxCodeId);
+      setNewTaxRate("");
+      setNewTaxEffTo("");
+      setNewTaxEvidenceType("");
       setReloadNonce((n) => n + 1);
     } catch (err) {
       const apiErr = err as ApiProblemError;
@@ -790,6 +865,20 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       });
     } finally {
       setTaxCreateBusy(false);
+    }
+  }
+
+  async function handleTaxDecision(approve: boolean) {
+    if (!taxDecision?.note.trim()) return;
+    setTaxDecisionBusy(true);
+    try {
+      await decideTaxCode(tenantId, entityId, taxDecision.id, { approve, note: taxDecision.note.trim() });
+      setTaxDecision(null);
+      setReloadNonce((n) => n + 1);
+    } catch (err) {
+      setTaxDecision({ ...taxDecision, error: resolveError(err as ApiProblemError) });
+    } finally {
+      setTaxDecisionBusy(false);
     }
   }
 
@@ -834,7 +923,9 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   }
 
   function handleTabKeyDown(e: React.KeyboardEvent, current: FinanceTab) {
-    const order: FinanceTab[] = ["journals", "coa", "tax", "opening"];
+    const order: FinanceTab[] = ["journals", "coa", "tax", "opening", "costing", "fixed-assets", "recognition", "intercompany"];
+    if (canOpenConsolidation) order.push("consolidation");
+    if (canOpenBooks) order.push("books");
     const idx = order.indexOf(current);
     let nextTab: FinanceTab | null = null;
     if (e.key === "ArrowRight") {
@@ -871,18 +962,32 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   }
 
   const canManageConfig = detail.effectivePermissions.includes("finance.config.manage");
+  const canOpenConsolidation = detail.effectivePermissions.some((p) =>
+    ["finance.read", "finance.config.manage", "finance.period.approve"].includes(p));
+  const canOpenBooks = canLoadFinanceDataForPermissions(detail.effectivePermissions) ||
+    detail.effectivePermissions.some((p) => ["finance.journal.approve", "finance.period.approve"].includes(p));
   const canPost = detail.effectivePermissions.includes("finance.journal.post");
+  const canReadJournalDetail = canLoadFinanceDataForPermissions(detail.effectivePermissions);
   const canApproveJournal = detail.effectivePermissions.includes("finance.journal.approve");
+  const canApproveTax = detail.effectivePermissions.includes("finance.period.approve");
   const postableAccounts = accountsData.items.filter((a) => a.allowPosting && a.status === "ACTIVE");
   const headerAccounts = accountsData.items.filter((a) => a.accountCategory === "HEADER_GROUP");
 
-  const draftDebitMinor = draftLines.reduce((sum, l) => sum + parseMinorTenThousandths(l.debit), 0);
-  const draftCreditMinor = draftLines.reduce((sum, l) => sum + parseMinorTenThousandths(l.credit), 0);
-  const draftDeltaMinor = Math.abs(draftDebitMinor - draftCreditMinor);
-  const draftDebitTotal = draftDebitMinor / 10_000;
-  const draftCreditTotal = draftCreditMinor / 10_000;
-  const draftDelta = draftDeltaMinor / 10_000;
-  const isDraftBalanced = draftDebitMinor > 0 && draftDeltaMinor === 0;
+  const draftDebitMinor = draftLines.reduce((sum, l) => sum + parseMinorTenThousandths(l.debit), 0n);
+  const draftCreditMinor = draftLines.reduce((sum, l) => sum + parseMinorTenThousandths(l.credit), 0n);
+  const draftDeltaMinor = draftDebitMinor > draftCreditMinor ? draftDebitMinor - draftCreditMinor : draftCreditMinor - draftDebitMinor;
+  const isDraftBalanced = draftDebitMinor > 0n && draftDeltaMinor === 0n;
+  function amount(value: string | number, hideZero = false) {
+    if (!journalBook) return hideZero && Number(value) <= 0 ? "—" : formatIdr(value);
+    if (typeof value !== "string") return "—";
+    const minor = parseMinorTenThousandths(value);
+    return hideZero && minor === 0n ? "—" : formatMinor(minor);
+  }
+  function formatMinor(minor: bigint) {
+    if (!journalBook) return formatIdr(Number(minor) / 10_000);
+    const decimal = locale === "id-ID" ? "," : ".";
+    return `${detail!.entity.functionalCurrencyCode} ${(minor / 10_000n).toLocaleString(locale)}${decimal}${String(minor % 10_000n).padStart(4, "0")}`;
+  }
   const requestStatusLabel = (status: string) =>
     status === "PENDING"
       ? t.finance.journalRequests.statusPending
@@ -1030,13 +1135,140 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{locale === "id-ID" ? "Saldo Awal" : "Opening Balances"}</span>
         </button>
+        <button
+          id="tab-btn-costing"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "costing"}
+          aria-controls="panel-costing"
+          onClick={() => setActiveTab("costing")}
+          onKeyDown={(event) => handleTabKeyDown(event, "costing")}
+          className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${
+            activeTab === "costing"
+              ? "border-b-2 border-cobalt text-ink"
+              : "border-b-2 border-transparent text-pebble hover:text-ink"
+          }`}
+        >
+          <span>{locale === "id-ID" ? "Biaya Persediaan" : "Inventory Costing"}</span>
+        </button>
+        <button
+          id="tab-btn-fixed-assets"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "fixed-assets"}
+          aria-controls="panel-fixed-assets"
+          onClick={() => setActiveTab("fixed-assets")}
+          onKeyDown={(event) => handleTabKeyDown(event, "fixed-assets")}
+          className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${
+            activeTab === "fixed-assets"
+              ? "border-b-2 border-cobalt text-ink"
+              : "border-b-2 border-transparent text-pebble hover:text-ink"
+          }`}
+        >
+          <span>{locale === "id-ID" ? "Aset Tetap" : "Fixed Assets"}</span>
+        </button>
+        <button id="tab-btn-recognition" type="button" role="tab" aria-selected={activeTab === "recognition"}
+          aria-controls="panel-recognition" onClick={() => setActiveTab("recognition")}
+          onKeyDown={(event) => handleTabKeyDown(event, "recognition")}
+          className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${activeTab === "recognition"
+            ? "border-b-2 border-cobalt text-ink" : "border-b-2 border-transparent text-pebble hover:text-ink"}`}>
+          {locale === "id-ID" ? "Pengakuan" : "Recognition"}
+        </button>
+        <button id="tab-btn-intercompany" type="button" role="tab" aria-selected={activeTab === "intercompany"}
+          aria-controls="panel-intercompany" onClick={() => setActiveTab("intercompany")}
+          onKeyDown={(event) => handleTabKeyDown(event, "intercompany")}
+          className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${activeTab === "intercompany"
+            ? "border-b-2 border-cobalt text-ink" : "border-b-2 border-transparent text-pebble hover:text-ink"}`}>
+          {locale === "id-ID" ? "Antar Entitas" : "Intercompany"}
+        </button>
+        {canOpenConsolidation && <button id="tab-btn-consolidation" type="button" role="tab" aria-selected={activeTab === "consolidation"}
+          aria-controls="panel-consolidation" onClick={() => setActiveTab("consolidation")}
+          onKeyDown={(event) => handleTabKeyDown(event, "consolidation")}
+          className={`-mb-px inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold ${activeTab === "consolidation"
+            ? "border-b-2 border-cobalt text-ink" : "border-b-2 border-transparent text-pebble hover:text-ink"}`}>
+          {locale === "id-ID" ? "Konsolidasi" : "Consolidation"}
+        </button>}
+        {canOpenBooks && <button id="tab-btn-books" type="button" role="tab" aria-selected={activeTab === "books"}
+          aria-controls="panel-books" onClick={() => setActiveTab("books")}
+          onKeyDown={(event) => handleTabKeyDown(event, "books")}
+          className={`-mb-px min-h-10 border-b-2 px-1 text-[13px] font-semibold ${activeTab === "books"
+            ? "border-cobalt text-ink" : "border-transparent text-pebble hover:text-ink"}`}>
+          {locale === "id-ID" ? "Multi-buku" : "Multi-book"}
+        </button>}
       </div>
+
+      {activeTab === "books" && canOpenBooks && (
+        <div id="panel-books" role="tabpanel" aria-labelledby="tab-btn-books">
+          <AccountingBooksPanel key={entityId} tenantId={tenantId} entityId={entityId} permissions={detail.effectivePermissions}
+            onOpenJournals={(book) => {
+              if (book?.bookId !== journalBook?.bookId) {
+                setJournalBook(book); setJournalPage(1); setRequestPage(1);
+                setJournalsData({ items: [], totalCount: 0, page: 1, pageSize: 40 });
+                setJournalRequestsData(null); setSelectedJournal(null); setSelectedJournalId(null);
+                setSelectedJournalRequest(null); setSelectedJournalRequestId(null);
+                setSubmittedRequestNotice(false); setReversalRequestNotice(false);
+                setSourceEventKey(""); setMemo(""); setAutoReverseOn(""); setUseAdjustmentPeriod(false);
+                setPostingDate("2026-11-18"); setDraftLines(defaultDraftLines()); setComposerError(null);
+                setReversalDate("2026-11-18"); setReversalReason(""); setReversalError(null);
+                setDecisionNote(""); setDecisionError(null);
+                setSearchText(""); setKindFilter(""); setPeriodFilter(""); setJournalRequestStatusFilter("");
+                setJournalsError(null); setJournalRequestsError(null);
+              }
+              setActiveTab("journals");
+            }} />
+        </div>
+      )}
+
+      {activeTab === "consolidation" && canOpenConsolidation && (
+        <div id="panel-consolidation" role="tabpanel" aria-labelledby="tab-btn-consolidation">
+          <ConsolidationPanel key={entityId} tenantId={tenantId} entityId={entityId} actor={user.userId}
+            permissions={detail.effectivePermissions} />
+        </div>
+      )}
+
+      {activeTab === "intercompany" && (
+        <div id="panel-intercompany" role="tabpanel" aria-labelledby="tab-btn-intercompany">
+          <IntercompanyPanel key={entityId} tenantId={tenantId} entityId={entityId} actor={user.userId}
+            currency={detail.entity.functionalCurrencyCode} />
+        </div>
+      )}
+
+      {activeTab === "recognition" && (
+        <div id="panel-recognition" role="tabpanel" aria-labelledby="tab-btn-recognition">
+          <RecognitionPanel key={entityId} tenantId={tenantId} entityId={entityId} actor={user.userId}
+            currency={detail.entity.functionalCurrencyCode} permissions={detail.effectivePermissions} periods={periodsData.items} />
+        </div>
+      )}
+
+      {activeTab === "fixed-assets" && (
+        <div id="panel-fixed-assets" role="tabpanel" aria-labelledby="tab-btn-fixed-assets">
+          <FixedAssetsPanel key={entityId} tenantId={tenantId} entityId={entityId} actor={user.userId}
+            currency={detail.entity.functionalCurrencyCode} permissions={detail.effectivePermissions} accounts={accountsData.items} />
+        </div>
+      )}
+
+      {activeTab === "costing" && (
+        <div id="panel-costing" role="tabpanel" aria-labelledby="tab-btn-costing" className="space-y-4">
+          <div className="rounded-md border border-hairline bg-surface">
+            <StandardCostPanel tenantId={tenantId} entityId={entityId} currency={detail.entity.functionalCurrencyCode}
+              canPrepare={false} canApprove={canApproveJournal} />
+          </div>
+          <LandedCostPanel tenantId={tenantId} entityId={entityId} currency={detail.entity.functionalCurrencyCode}
+            canPrepare={canManageConfig} canApprove={canApproveJournal} />
+        </div>
+      )}
 
       {activeTab === "opening" && <OpeningBalances tenantId={tenantId} entityId={entityId} actor={user.userId}
         accounts={accountsData.items} permissions={detail.effectivePermissions} />}
 
       {activeTab === "journals" ? (
         <div id="panel-journals" role="tabpanel" aria-labelledby="tab-btn-journals" className="space-y-6">
+          {journalBook && <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-hairline bg-surface p-4">
+            <h2 className="text-sm font-semibold">{locale === "id-ID" ? "Buku penyesuaian" : "Adjustment book"} · {journalBook.code} · {journalBook.name}</h2>
+            <button type="button" className="min-h-10 rounded-sm border border-control px-3 text-sm" onClick={() => setActiveTab("books")}>
+              {locale === "id-ID" ? "Ganti buku" : "Switch book"}
+            </button>
+          </div>}
           {canPost ? (
             <section className="overflow-hidden rounded-md border border-hairline bg-surface">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
@@ -1206,7 +1438,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           id={`draft-debit-${idx}`}
                           type="number"
                           min="0"
-                          step="0.01"
+                          step={journalBook ? "0.0001" : "0.01"}
                           value={line.debit}
                           onChange={(e) => {
                             const val = e.target.value;
@@ -1225,7 +1457,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           id={`draft-credit-${idx}`}
                           type="number"
                           min="0"
-                          step="0.01"
+                          step={journalBook ? "0.0001" : "0.01"}
                           value={line.credit}
                           onChange={(e) => {
                             const val = e.target.value;
@@ -1259,13 +1491,13 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     <div>
                       <span className="text-pebble">{t.finance.totalDebitLabel}: </span>
                       <span className="font-code font-semibold tabular-nums whitespace-nowrap text-ink">
-                        {formatIdr(draftDebitTotal)}
+                        {formatMinor(draftDebitMinor)}
                       </span>
                     </div>
                     <div>
                       <span className="text-pebble">{t.finance.totalCreditLabel}: </span>
                       <span className="font-code font-semibold tabular-nums whitespace-nowrap text-ink">
-                        {formatIdr(draftCreditTotal)}
+                        {formatMinor(draftCreditMinor)}
                       </span>
                     </div>
                     <div>
@@ -1276,7 +1508,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           "text-ink"
                         }`}
                       >
-                        {formatIdr(draftDelta)}
+                        {formatMinor(draftDeltaMinor)}
                       </span>
                     </div>
                   </div>
@@ -1351,7 +1583,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               <select
                 aria-label={t.finance.journalRequests.statusFilterAll}
                 value={journalRequestStatusFilter}
-                onChange={(e) => setJournalRequestStatusFilter(e.target.value)}
+                onChange={(e) => { setJournalRequestStatusFilter(e.target.value); setRequestPage(1); }}
                 className="min-h-9 rounded-sm border border-control bg-surface px-2.5 text-xs font-medium text-ink"
               >
                 <option value="">{t.finance.journalRequests.statusFilterAll}</option>
@@ -1401,7 +1633,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         </td>
                         <td className="block pb-1.5 md:table-cell md:px-3 md:py-3">{requestKindLabel(req.kind)}</td>
                         <td className="font-code block pb-1.5 tabular-nums md:table-cell md:px-3 md:py-3">{req.postingDate}</td>
-                        <td className="font-code block pb-1.5 text-right tabular-nums md:table-cell md:px-3 md:py-3">{formatIdr(Number(req.totalDebit))}</td>
+                        <td className="font-code block pb-1.5 text-right tabular-nums md:table-cell md:px-3 md:py-3">{amount(req.totalDebit)}</td>
                         <td className="block pb-1.5 md:table-cell md:px-3 md:py-3">
                           <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
                             req.status === "APPROVED"
@@ -1424,6 +1656,9 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             )}
           </section>
 
+          {journalBook && journalRequestsData && Number(journalRequestsData.totalCount) > 40 &&
+            <BookPaging locale={locale} page={requestPage} total={Number(journalRequestsData.totalCount)} change={setRequestPage} />}
+
           {selectedJournalRequest ? (
             <section className="overflow-hidden rounded-md border border-hairline bg-surface">
               <div className="border-b border-hairline bg-canvas px-4 py-2.5">
@@ -1440,7 +1675,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       {t.finance.journalRequests.adjustmentPeriodTag}
                     </span>
                   ) : null}
-                  {selectedJournalRequest.postedJournalNumber ? (
+                  {canReadJournalDetail && selectedJournalRequest.postedJournalNumber ? (
                     <button
                       type="button"
                       onClick={() => selectedJournalRequest.postedJournalId && setSelectedJournalId(selectedJournalRequest.postedJournalId)}
@@ -1474,8 +1709,8 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           <tr key={line.lineId} className="border-b border-hairline last:border-b-0">
                             <td className="px-3 py-2"><span className="font-code font-semibold">{line.accountCode}</span> {line.accountName}</td>
                             <td className="px-3 py-2 text-pebble">{line.description ?? "—"}</td>
-                            <td className="font-code px-3 py-2 text-right tabular-nums">{Number(line.debitAmount) > 0 ? formatIdr(Number(line.debitAmount)) : "—"}</td>
-                            <td className="font-code px-3 py-2 text-right tabular-nums">{Number(line.creditAmount) > 0 ? formatIdr(Number(line.creditAmount)) : "—"}</td>
+                            <td className="font-code px-3 py-2 text-right tabular-nums">{amount(line.debitAmount, true)}</td>
+                            <td className="font-code px-3 py-2 text-right tabular-nums">{amount(line.creditAmount, true)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1568,7 +1803,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   aria-label={t.finance.searchPlaceholder}
                   type="search"
                   value={searchText}
-                  onChange={(e) => setSearchText(e.target.value)}
+                  onChange={(e) => { setSearchText(e.target.value); setJournalPage(1); }}
                   placeholder={t.finance.searchPlaceholder}
                   className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 />
@@ -1577,7 +1812,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 <select
                   aria-label={t.finance.periodFilterAll}
                   value={periodFilter}
-                  onChange={(e) => setPeriodFilter(e.target.value)}
+                  onChange={(e) => { setPeriodFilter(e.target.value); setJournalPage(1); }}
                   className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 >
                   <option value="">{t.finance.periodFilterAll}</option>
@@ -1592,7 +1827,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 <select
                   aria-label={t.finance.kindFilterAll}
                   value={kindFilter}
-                  onChange={(e) => setKindFilter(e.target.value)}
+                  onChange={(e) => { setKindFilter(e.target.value); setJournalPage(1); }}
                   className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                 >
                   <option value="">{t.finance.kindFilterAll}</option>
@@ -1602,7 +1837,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               </div>
             </div>
 
-            {journalsData.items.length === 0 ? (
+            {journalsError ? <p role="alert" className="p-4 text-sm text-danger">{journalsError}</p> : journalsData.items.length === 0 ? (
               <div className="px-4 py-8 text-center text-sm text-pebble">{t.finance.emptyJournals}</div>
             ) : (
               <div className="overflow-x-auto">
@@ -1674,7 +1909,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                               {t.finance.colDebitCredit}:
                             </span>
                             <div className="font-code text-xs font-semibold tabular-nums whitespace-nowrap text-ink">
-                              {formatIdr(Number(j.totalDebit))}
+                              {amount(j.totalDebit)}
                             </div>
                             <div className="text-xs text-pebble">
                               {Number(j.lineCount)} {t.finance.linesUnitLabel}
@@ -1699,6 +1934,9 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               </div>
             )}
           </section>
+
+          {journalBook && Number(journalsData.totalCount) > 40 &&
+            <BookPaging locale={locale} page={journalPage} total={Number(journalsData.totalCount)} change={setJournalPage} />}
 
           {selectedJournal ? (
             <section className="overflow-hidden rounded-md border border-hairline bg-surface">
@@ -1782,7 +2020,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                               {t.finance.colLineDebit}:
                             </span>
                             <span className="font-code tabular-nums whitespace-nowrap text-ink">
-                              {Number(line.debitAmount) > 0 ? formatIdr(Number(line.debitAmount)) : "—"}
+                              {amount(line.debitAmount, true)}
                             </span>
                           </td>
                           <td className="block sm:table-cell sm:px-3 sm:py-2 sm:text-right">
@@ -1790,7 +2028,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                               {t.finance.colLineCredit}:
                             </span>
                             <span className="font-code tabular-nums whitespace-nowrap text-ink">
-                              {Number(line.creditAmount) > 0 ? formatIdr(Number(line.creditAmount)) : "—"}
+                              {amount(line.creditAmount, true)}
                             </span>
                           </td>
                         </tr>
@@ -1806,7 +2044,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                             {t.finance.totalDebitLabel}:
                           </span>
                           <span className="font-code tabular-nums whitespace-nowrap text-ink">
-                            {formatIdr(Number(selectedJournal.totalDebit))}
+                            {amount(selectedJournal.totalDebit)}
                           </span>
                         </td>
                         <td className="block sm:table-cell sm:px-3 sm:py-2 sm:text-right">
@@ -1814,7 +2052,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                             {t.finance.totalCreditLabel}:
                           </span>
                           <span className="font-code tabular-nums whitespace-nowrap text-ink">
-                            {formatIdr(Number(selectedJournal.totalCredit))}
+                            {amount(selectedJournal.totalCredit)}
                           </span>
                         </td>
                       </tr>
@@ -1989,7 +2227,9 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   >
                     {ACCOUNT_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
-                        {t.finance.accountCategoryLabels[cat] ?? cat}
+                        {cat === "FIXED_ASSET_CONTROL" ? (locale === "id-ID" ? "Akun kontrol aset tetap" : "Fixed asset control")
+                          : cat === "FIXED_ASSET_CONTRA" ? (locale === "id-ID" ? "Akun kontra aset tetap" : "Fixed asset contra")
+                          : t.finance.accountCategoryLabels[cat] ?? cat}
                       </option>
                     ))}
                   </select>
@@ -2235,6 +2475,9 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
       {activeTab === "tax" ? (
         <div id="panel-tax" role="tabpanel" aria-labelledby="tab-btn-tax" className="space-y-6">
+          <TaxPeriodsPanel key={entityId} tenantId={tenantId} entityId={entityId} actor={user.userId}
+            permissions={detail.effectivePermissions} />
+          {detail.effectivePermissions.includes("finance.read") && <TaxRegistersPanel key={entityId} tenantId={tenantId} entityId={entityId} />}
           <section id="fiscal-years" className="overflow-hidden rounded-md border border-hairline bg-surface">
             <div className="border-b border-hairline bg-canvas px-4 py-2.5">
               <h2 className="text-xs font-semibold text-ink">{t.finance.fiscalYears.title}</h2>
@@ -2605,7 +2848,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       }`}
                     >
                       <option value="">{t.finance.selectTaxCodeOption}</option>
-                      {taxData.items.map((tc) => (
+                      {taxData.items.filter((tc) => tc.status === "ACTIVE").map((tc) => (
                         <option key={tc.taxCodeId} value={tc.taxCodeId}>
                           {tc.code} — {tc.name}
                         </option>
@@ -2744,6 +2987,22 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         </span>
                       </div>
                       <div className="mt-0.5 text-pebble">{tc.name}</div>
+                      <div className="mt-1 text-pebble">
+                        {tc.effectiveFrom} — {tc.supersededOn
+                          ? (locale === "id-ID" ? `Diganti mulai ${tc.supersededOn}` : `Replaced from ${tc.supersededOn}`)
+                          : tc.effectiveTo ?? (locale === "id-ID" ? "Tanpa batas" : "Open-ended")}
+                        {tc.evidenceDocumentType ? ` · ${tc.evidenceDocumentType}` : ""}
+                        {" · "}{tc.status === "PENDING_APPROVAL"
+                          ? (locale === "id-ID" ? "Menunggu persetujuan" : "Pending approval")
+                          : tc.status}
+                      </div>
+                      <div className="mt-1 break-words text-pebble">
+                        {tc.taxFamily} · {t.finance.taxDirectionLabels[tc.direction] ?? tc.direction}
+                        {" · "}{t.finance.taxTreatmentLabels[tc.treatmentClass] ?? tc.treatmentClass}
+                        {" · "}{t.finance.taxAccountLabel}: {accountsData.items.find((a) => a.accountId === tc.taxAccountId)?.accountCode ?? tc.taxAccountId ?? "—"}
+                        {tc.requiresCounterpartyNpwp ? ` · ${t.finance.requiresNpwpCheck}` : ""}
+                      </div>
+                      {tc.statutoryReferenceNote && <p className="mt-1 text-pebble">{tc.statutoryReferenceNote}</p>}
                       <div className="mt-1 flex flex-wrap gap-1.5">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -2760,6 +3019,37 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           <span>{t.finance.taxReviewLabels[tc.reviewStatus] ?? tc.reviewStatus}</span>
                         </span>
                       </div>
+                      {canApproveTax && tc.status === "PENDING_APPROVAL" && tc.proposedByUserId !== user.userId ? (
+                        taxDecision?.id === tc.taxCodeId ? (
+                          <div className="mt-2 space-y-2">
+                            <label className="block">
+                              {locale === "id-ID" ? "Alasan keputusan" : "Decision reason"}
+                              <input value={taxDecision.note} maxLength={300} disabled={taxDecisionBusy}
+                                onChange={(e) => setTaxDecision({ id: tc.taxCodeId, note: e.target.value })}
+                                className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink" />
+                            </label>
+                            {taxDecision.error && <p role="alert" className="text-danger">{taxDecision.error}</p>}
+                            <div className="flex flex-wrap gap-2">
+                              <button type="button" disabled={taxDecisionBusy || !taxDecision.note.trim()}
+                                onClick={() => void handleTaxDecision(true)}
+                                className="min-h-9 rounded-sm bg-ink px-3 text-canvas disabled:opacity-60">
+                                {locale === "id-ID" ? "Setujui" : "Approve"}
+                              </button>
+                              <button type="button" disabled={taxDecisionBusy || !taxDecision.note.trim()}
+                                onClick={() => void handleTaxDecision(false)}
+                                className="min-h-9 rounded-sm border border-control px-3 text-ink disabled:opacity-60">
+                                {locale === "id-ID" ? "Tolak" : "Reject"}
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <button type="button" disabled={taxDecisionBusy}
+                            onClick={() => setTaxDecision({ id: tc.taxCodeId, note: "" })}
+                            className="mt-2 min-h-9 rounded-sm border border-control px-3 text-ink">
+                            {locale === "id-ID" ? "Tinjau versi" : "Review version"}
+                          </button>
+                        )
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -2868,7 +3158,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           type="number"
                           min="0"
                           max="100"
-                          step="0.01"
+                          step="0.0001"
                           value={newTaxRate}
                           onChange={(e) => {
                             setNewTaxRate(e.target.value);
@@ -2938,6 +3228,12 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                           }`}
                         />
                       </div>
+                      <label className="block text-xs font-semibold text-pebble">
+                        {locale === "id-ID" ? "Berlaku sampai" : "Effective to"}
+                        <input type="date" min={newTaxEffFrom || undefined} value={newTaxEffTo}
+                          onChange={(e) => setNewTaxEffTo(e.target.value)}
+                          className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink" />
+                      </label>
                       <div className="sm:col-span-2">
                         <label htmlFor="new-tax-account" className="block text-xs font-semibold text-pebble">
                           {t.finance.taxAccountLabel}
@@ -2969,6 +3265,15 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         />
                       </div>
                     </div>
+
+                    {newTaxReqEvidence ? (
+                      <label className="block text-xs font-semibold text-pebble">
+                        {locale === "id-ID" ? "Jenis dokumen bukti" : "Evidence document type"}
+                        <input value={newTaxEvidenceType} maxLength={80}
+                          onChange={(e) => setNewTaxEvidenceType(e.target.value)}
+                          className="mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink" />
+                      </label>
+                    ) : null}
 
                     <div className="flex flex-wrap gap-4 text-xs text-ink">
                       <label className="flex cursor-pointer items-center gap-2">
@@ -3002,7 +3307,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       disabled={taxCreateBusy}
                       className="inline-flex min-h-9 items-center rounded-sm bg-ink px-3.5 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                     >
-                      {taxCreateBusy ? t.finance.createTaxBusy : t.finance.createTaxButton}
+                      {taxCreateBusy ? t.finance.createTaxBusy : (locale === "id-ID" ? "Ajukan versi" : "Propose version")}
                     </button>
                   </form>
                 ) : null}

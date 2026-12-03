@@ -1,4 +1,9 @@
+using System.Text.Json.Serialization;
+using Orphac.Athera.Modules.Cash;
+
 namespace Orphac.Athera.Api.Contracts;
+
+public sealed record BankCsvProfileDto(BankCsvProfile? Profile);
 
 public sealed record UpsertBankAccountRequest(
     string AccountCode,
@@ -65,7 +70,8 @@ public sealed record ImportBankStatementRequest(
     decimal OpeningBalance,
     decimal ClosingBalance,
     string? CsvContent,
-    IReadOnlyList<BankStatementLineImportRequest>? Lines);
+    IReadOnlyList<BankStatementLineImportRequest>? Lines,
+    BankCsvProfile? CsvProfile = null);
 
 public sealed record ReconcileBankStatementLineRequest(
     Guid BankStatementLineId,
@@ -169,7 +175,13 @@ public sealed record BankStatementDto(
     int LineCount,
     string SourceFormat,
     string? ImportedByEmail,
-    DateTimeOffset ImportedAtUtc);
+    DateTimeOffset ImportedAtUtc,
+    BankStatementCloseDto? Reconciliation = null);
+
+public sealed record ReconcileBankStatementRequest(string Reason);
+
+public sealed record BankStatementCloseDto(Guid GlAccountId, string LedgerBalance, Guid ReconciledByUserId,
+    DateTimeOffset ReconciledAtUtc, string Reason);
 
 public sealed record BankStatementLineDto(
     Guid BankStatementLineId,
@@ -187,6 +199,12 @@ public sealed record BankStatementLineDto(
     string? CounterpartyName,
     string Description,
     string Status);
+
+public sealed record EligibleBankPaymentDto(
+    Guid SupplierPaymentId, string PaymentNumber, string SupplierCode, DateOnly PaymentDate,
+    string? ReleaseReference, string CurrencyCode, decimal RemainingClearingAmount);
+
+public sealed record EligibleBankPaymentsResponse(IReadOnlyList<EligibleBankPaymentDto> Items, bool HasMore);
 
 public sealed record BankPaymentMatchDto(
     Guid BankPaymentMatchId,
@@ -208,7 +226,8 @@ public sealed record BankPaymentMatchDto(
     string? ReversalGlJournalNumber,
     string? ReversalReason,
     string? MatchedByEmail,
-    DateTimeOffset MatchedAtUtc);
+    DateTimeOffset MatchedAtUtc,
+    bool StatementFrozen = false);
 
 public sealed record ClearingReconciliationProofDto(
     decimal GlOutboundClearingCreditNetBalance,
@@ -232,8 +251,12 @@ public sealed record PaymentsOverviewResponse(
     IReadOnlyList<BankStatementDto> BankStatements,
     IReadOnlyList<BankStatementLineDto> StatementLines,
     IReadOnlyList<BankPaymentMatchDto> Matches,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal ReconciledTotal,
     ClearingReconciliationProofDto ClearingProof,
-    DateTimeOffset ServerTimestampUtc);
+    DateTimeOffset ServerTimestampUtc,
+    bool HasMoreStatements,
+    bool HasMoreStatementLines,
+    bool HasMoreMatches);
 
 public sealed record SupplierPaymentDetailResponse(
     SupplierPaymentSummaryDto Payment,

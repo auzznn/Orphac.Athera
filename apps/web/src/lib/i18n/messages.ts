@@ -11,6 +11,12 @@ export interface Dictionary {
     languageScope: string;
     switchLanguage: string;
     applyLanguage: string;
+    theme: string;
+    themeScope: string;
+    switchTheme: string;
+    applyTheme: string;
+    themeLight: string;
+    themeDark: string;
     cancel: string;
     signOutTitle: string;
     signOutBody: string;
@@ -459,6 +465,12 @@ export interface Dictionary {
     lotPolicyLabel: string;
     lotPolicyLabels: Record<string, string>;
     updateLotPolicyButton: string;
+    costingMethodLabel: string;
+    costingMovingAverage: string;
+    costingFifo: string;
+    costingStandard: string;
+    costingMethodLocked: string;
+    applyCostingMethod: string;
     scopeLabels: Record<string, string>;
     validation: {
       uomCodeRequired: string;
@@ -2490,6 +2502,12 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       languageScope: "Pengaturan ini berlaku untuk Athera di browser ini.",
       switchLanguage: "Ganti bahasa ke {language}?",
       applyLanguage: "Ganti bahasa",
+      theme: "Tampilan",
+      themeScope: "Pengaturan ini berlaku untuk Athera di browser ini.",
+      switchTheme: "Ganti tampilan ke {theme}?",
+      applyTheme: "Ganti tampilan",
+      themeLight: "Terang",
+      themeDark: "Gelap",
       cancel: "Batal",
       signOutTitle: "Keluar dari Athera?",
       signOutBody: "Anda perlu masuk lagi untuk membuka ruang kerja.",
@@ -3040,6 +3058,12 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         REQUIRED: "Lot Wajib",
       },
       updateLotPolicyButton: "Terapkan Kebijakan Lot",
+      costingMethodLabel: "Metode penilaian persediaan",
+      costingMovingAverage: "Rata-rata bergerak",
+      costingFifo: "FIFO",
+      costingStandard: "Biaya standar",
+      costingMethodLocked: "Dikunci sejak mutasi bernilai pertama",
+      applyCostingMethod: "Simpan metode",
       scopeLabels: {
         ALL_ENTITIES: "Semua Entitas",
         RESTRICTED_ENTITIES: "Terbatas per Entitas",
@@ -3224,9 +3248,19 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         SALES_REVENUE_DEFAULT: "Pendapatan Penjualan Default",
         COGS_DEFAULT: "HPP / Beban Pokok Default",
         RETAINED_EARNINGS: "Laba Ditahan",
+        UNBILLED_RECEIVABLE: "Piutang Belum Ditagih",
+        DEFERRED_REVENUE: "Pendapatan Diterima di Muka",
+        PREPAID_EXPENSE: "Beban Dibayar di Muka",
+        INTERCOMPANY_DUE_FROM: "Piutang Antar Entitas",
+        INTERCOMPANY_DUE_TO: "Utang Antar Entitas",
       },
       accountCategoryLabels: {
         HEADER_GROUP: "Grup Header (Non-Posting)",
+        UNBILLED_RECEIVABLE: "Piutang Belum Ditagih",
+        DEFERRED_REVENUE: "Pendapatan Diterima di Muka",
+        PREPAID_EXPENSE: "Beban Dibayar di Muka",
+        INTERCOMPANY_DUE_FROM: "Piutang Antar Entitas",
+        INTERCOMPANY_DUE_TO: "Utang Antar Entitas",
         CASH_BANK: "Kas & Bank",
         BANK_OUTBOUND_CLEARING: "Kliring Bank Keluar",
         ACCOUNTS_RECEIVABLE: "Piutang Usaha",
@@ -3418,6 +3452,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         fiscal_year_not_closed: "Tahun buku ini belum ditutup.",
         prior_period_not_closed: "Tutup periode sebelumnya terlebih dahulu.",
         dispatched_uninvoiced_unacknowledged: "Tinjau daftar pengiriman yang belum difakturkan di Laporan sebelum menutup.",
+        recognition_required: "Bukukan pengakuan yang jatuh tempo sebelum menutup periode.",
         reopen_request_pending: "Sudah ada permintaan buka kembali yang menunggu.",
         period_soft_locked: "Periode dikunci untuk area ini; posting memerlukan izin pengecualian kunci.",
         period_must_be_closed_before_lock: "Tutup periode terlebih dahulu sebelum mengunci permanen.",
@@ -5758,6 +5793,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         item_AR_LOCKED: "Kunci A/R (piutang)",
         item_AP_LOCKED: "Kunci A/P (hutang)",
         item_DISPATCHED_UNINVOICED_REVIEWED: "Pengiriman belum difakturkan ditinjau",
+        item_RECOGNITION_POSTED: "Pengakuan pendapatan dan beban dibukukan",
+        item_STANDARD_COST_VARIANCE_REVIEWED: "Varians biaya standar ditinjau",
+        item_FIXED_ASSET_DEPRECIATION: "Penyusutan aset tetap dibukukan",
         item_FX_REVALUATION: "Revaluasi kurs akhir periode",
         item_BALANCE_PROJECTION: "Saldo periode cocok dengan baris jurnal",
         item_TRIAL_BALANCE: "Neraca saldo seimbang",
@@ -6008,6 +6046,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       errors: {
         prior_period_not_closed: "Tutup periode sebelumnya terlebih dahulu.",
         dispatched_uninvoiced_unacknowledged: "Tinjau daftar pengiriman yang belum difakturkan sebelum menutup.",
+        recognition_required: "Bukukan pengakuan yang jatuh tempo sebelum menutup periode.",
         reopen_request_pending: "Sudah ada permintaan buka kembali yang menunggu untuk periode ini.",
         later_period_locked: "Periode setelahnya terkunci permanen, jadi periode ini tidak dapat dibuka kembali.",
         four_eyes_violation: "Anda tidak boleh memutuskan permintaan Anda sendiri.",
@@ -6140,6 +6179,12 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       languageScope: "This setting applies to Athera in this browser.",
       switchLanguage: "Switch to {language}?",
       applyLanguage: "Change language",
+      theme: "Appearance",
+      themeScope: "This setting applies to Athera in this browser.",
+      switchTheme: "Switch to {theme}?",
+      applyTheme: "Change appearance",
+      themeLight: "Light",
+      themeDark: "Dark",
       cancel: "Cancel",
       signOutTitle: "Sign out of Athera?",
       signOutBody: "You’ll need to sign in again to open your workspace.",
@@ -6690,6 +6735,12 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         REQUIRED: "Required Lot",
       },
       updateLotPolicyButton: "Apply Lot Policy",
+      costingMethodLabel: "Inventory costing method",
+      costingMovingAverage: "Moving average",
+      costingFifo: "FIFO",
+      costingStandard: "Standard cost",
+      costingMethodLocked: "Locked since the first valued movement",
+      applyCostingMethod: "Save method",
       scopeLabels: {
         ALL_ENTITIES: "All Entities",
         RESTRICTED_ENTITIES: "Restricted Entities",
@@ -6874,9 +6925,19 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         SALES_REVENUE_DEFAULT: "Default Sales Revenue",
         COGS_DEFAULT: "Default Cost of Goods Sold",
         RETAINED_EARNINGS: "Retained Earnings",
+        UNBILLED_RECEIVABLE: "Unbilled Receivables",
+        DEFERRED_REVENUE: "Deferred Revenue",
+        PREPAID_EXPENSE: "Prepaid Expenses",
+        INTERCOMPANY_DUE_FROM: "Intercompany Due From",
+        INTERCOMPANY_DUE_TO: "Intercompany Due To",
       },
       accountCategoryLabels: {
         HEADER_GROUP: "Header Group (Non-Posting)",
+        UNBILLED_RECEIVABLE: "Unbilled Receivables",
+        DEFERRED_REVENUE: "Deferred Revenue",
+        PREPAID_EXPENSE: "Prepaid Expenses",
+        INTERCOMPANY_DUE_FROM: "Intercompany Due From",
+        INTERCOMPANY_DUE_TO: "Intercompany Due To",
         CASH_BANK: "Cash & Bank",
         BANK_OUTBOUND_CLEARING: "Bank Outbound Clearing",
         ACCOUNTS_RECEIVABLE: "Accounts Receivable",
@@ -7062,6 +7123,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         fiscal_year_not_closed: "This fiscal year is not closed.",
         prior_period_not_closed: "Close the earlier periods first.",
         dispatched_uninvoiced_unacknowledged: "Review the dispatched-but-uninvoiced list in Reports before closing.",
+        recognition_required: "Post recognition due before closing the period.",
         reopen_request_pending: "A reopen request is already waiting.",
         period_soft_locked: "The period is locked for this area; posting needs the lock-override permission.",
         period_must_be_closed_before_lock: "Close the period before locking it permanently.",
@@ -9402,6 +9464,9 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         item_AR_LOCKED: "Lock A/R",
         item_AP_LOCKED: "Lock A/P",
         item_DISPATCHED_UNINVOICED_REVIEWED: "Dispatched-but-uninvoiced reviewed",
+        item_RECOGNITION_POSTED: "Revenue and expense recognition posted",
+        item_STANDARD_COST_VARIANCE_REVIEWED: "Standard cost variances reviewed",
+        item_FIXED_ASSET_DEPRECIATION: "Fixed asset depreciation posted",
         item_FX_REVALUATION: "Period-end FX revaluation",
         item_BALANCE_PROJECTION: "Period balances match journal lines",
         item_TRIAL_BALANCE: "Trial balance balanced",
@@ -9652,6 +9717,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       errors: {
         prior_period_not_closed: "Close the earlier periods first.",
         dispatched_uninvoiced_unacknowledged: "Review the dispatched-but-uninvoiced list before closing.",
+        recognition_required: "Post recognition due before closing the period.",
         reopen_request_pending: "A reopen request for this period is already waiting.",
         later_period_locked: "A later period is permanently locked, so this period cannot be reopened.",
         four_eyes_violation: "You cannot decide your own request.",
