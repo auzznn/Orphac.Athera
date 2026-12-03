@@ -84,8 +84,10 @@ public sealed class TenantOutboxProcessor(AtheraDbContext db, TimeProvider? time
             ct);
 
         var nowUtc = _clock.GetUtcNow();
-        FormattableString batchSql = legalEntityId is { } entityId
-            ? $"""
+        FormattableString batchSql;
+        if (legalEntityId is { } entityId)
+        {
+            batchSql = $"""
                 SELECT * FROM integration.outbox_messages
                 WHERE tenant_id = {tenantId}
                   AND legal_entity_id = {entityId}
@@ -95,8 +97,11 @@ public sealed class TenantOutboxProcessor(AtheraDbContext db, TimeProvider? time
                 ORDER BY created_at_utc
                 LIMIT 20
                 FOR UPDATE SKIP LOCKED
-                """
-            : $"""
+                """;
+        }
+        else
+        {
+            batchSql = $"""
                 SELECT * FROM integration.outbox_messages
                 WHERE tenant_id = {tenantId}
                   AND status IN ('PENDING', 'FAILED')
@@ -106,6 +111,7 @@ public sealed class TenantOutboxProcessor(AtheraDbContext db, TimeProvider? time
                 LIMIT 20
                 FOR UPDATE SKIP LOCKED
                 """;
+        }
         var batch = await _db.OutboxMessages
             .FromSqlInterpolated(batchSql)
             .ToListAsync(ct);
