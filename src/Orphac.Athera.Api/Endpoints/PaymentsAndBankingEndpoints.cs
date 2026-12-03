@@ -602,6 +602,14 @@ internal static partial class PaymentsAndBankingEndpoints
                 httpContext,
                 async (_, actorId, innerCt) =>
                 {
+                    if (request.Lines is { Count: > BankStatementImportLimits.MaxTransactionLines })
+                    {
+                        throw new AbortedPaymentEndpointException(
+                            StatusCodes.Status413PayloadTooLarge,
+                            "bank_statement_import_too_large",
+                            $"Bank statement imports cannot exceed {BankStatementImportLimits.MaxTransactionLines} transaction lines.");
+                    }
+
                     var outcome = await BankReconciliationCoordinator.ImportBankStatementAsync(
                         db,
                         new ImportBankStatementCommand(
@@ -631,11 +639,13 @@ internal static partial class PaymentsAndBankingEndpoints
                 ct);
         })
         .RequireAuthorization()
+        .WithMetadata(new RequestSizeLimitAttribute(BankStatementImportLimits.MaxRequestBodyBytes))
         .WithName("ImportBankStatement")
         .Produces<BankStatementDto>(StatusCodes.Status201Created)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status413PayloadTooLarge)
         .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
 
         app.MapPost("/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/payments/reconcile", async (
@@ -1324,6 +1334,12 @@ internal static partial class PaymentsAndBankingEndpoints
                 StatusCodes.Status403Forbidden => EndpointSupport.Forbidden(httpContext, abEx.ErrorCode, abEx.ErrorDetail),
                 StatusCodes.Status404NotFound => EndpointSupport.NotFound(httpContext, abEx.ErrorCode, abEx.ErrorDetail),
                 StatusCodes.Status409Conflict => EndpointSupport.Conflict(httpContext, abEx.ErrorCode, abEx.ErrorDetail),
+                StatusCodes.Status413PayloadTooLarge => ProblemResults.Create(
+                    httpContext,
+                    StatusCodes.Status413PayloadTooLarge,
+                    abEx.ErrorCode,
+                    "Payload too large",
+                    abEx.ErrorDetail),
                 _ => EndpointSupport.BadRequest(httpContext, abEx.ErrorCode, abEx.ErrorDetail)
             };
         }
