@@ -493,6 +493,7 @@ export interface Dictionary {
     backToEntity: string;
     readOnlyNotice: string;
     governanceNotice: string;
+    errorBlockedAccount: string;
     tabJournals: string;
     tabCoaMappings: string;
     tabPeriodsTax: string;
@@ -3105,6 +3106,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       backToEntity: "Ringkasan Entitas",
       readOnlyNotice: "Mode baca saja: Anda dapat melihat data keuangan namun tidak dapat mengubah konfigurasi atau memposting jurnal.",
       governanceNotice: "Pemberitahuan kebijakan pajak dan periode: tarif pajak masih berupa template yang dapat dikonfigurasi dan penomoran periode menunggu peninjauan bersama penasihat pajak.",
+      errorBlockedAccount: "Akun: {account}.",
       tabJournals: "Jurnal & Buku Besar",
       tabCoaMappings: "Bagan Akun & Pemetaan",
       tabPeriodsTax: "Periode Fiskal & Pajak",
@@ -6787,6 +6789,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       backToEntity: "Entity Overview",
       readOnlyNotice: "Read-only mode: you can view financial data but cannot change configuration or post journals.",
       governanceNotice: "Tax and period policy notice: tax rules are unreviewed configurable templates, and statutory numbering and calendar policies await review with the tax advisor.",
+      errorBlockedAccount: "Account: {account}.",
       tabJournals: "Journals & Ledger",
       tabCoaMappings: "Chart of Accounts & Mappings",
       tabPeriodsTax: "Periods & Tax Rules",
