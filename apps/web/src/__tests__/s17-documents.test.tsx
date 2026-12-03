@@ -136,4 +136,30 @@ describe("S17 DocumentsAndEvidencePage", () => {
 
     expect(screen.queryByRole("button", { name: /Unggah & Tautkan|Upload & Link/i })).toBeNull();
   });
+
+  it("sends readable audit event matches with the search query", async () => {
+    const fetchSpy = vi.spyOn(api, "fetchDocumentsOverview").mockResolvedValue(BASE_OVERVIEW);
+
+    render(
+      <LocaleProvider>
+        <DocumentsAndEvidencePage />
+      </LocaleProvider>,
+    );
+
+    await screen.findByText("DOC-2026-00001");
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "Supplier bill posted" },
+    });
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenLastCalledWith(
+        "11111111-1111-1111-1111-111111111111",
+        "22222222-2222-2222-2222-222222222222",
+        expect.objectContaining({
+          q: "Supplier bill posted",
+          eventTypes: ["AP_BILL_POSTED"],
+        }),
+      );
+    });
+  });
 });

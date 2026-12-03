@@ -23134,6 +23134,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "eventTypes",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {

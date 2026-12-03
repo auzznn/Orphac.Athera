@@ -4087,7 +4087,7 @@ export type OutboxRetryResponse = components["schemas"]["OutboxRetryResponse"];
 export async function fetchDocumentsOverview(
   tenantId: string,
   entityId: string,
-  options?: { q?: string; category?: string; sourceType?: string },
+  options?: { q?: string; category?: string; sourceType?: string; eventTypes?: string[] },
 ): Promise<DocumentsOverviewResponse> {
   const { data, error, response } = await rawClient.GET(
     "/api/workspaces/{tenantId}/entities/{entityId}/documents/overview",
@@ -4095,11 +4095,12 @@ export async function fetchDocumentsOverview(
       params: {
         path: { tenantId, entityId },
         query:
-          options?.q || options?.category || options?.sourceType
+          options?.q || options?.category || options?.sourceType || options?.eventTypes?.length
             ? {
                 q: options.q || undefined,
                 category: options.category || undefined,
                 sourceType: options.sourceType || undefined,
+                eventTypes: options.eventTypes?.length ? options.eventTypes.join(",") : undefined,
               }
             : undefined,
       },

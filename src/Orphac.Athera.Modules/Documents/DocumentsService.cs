@@ -88,11 +88,19 @@ public static class DocumentsService
         string? searchQuery,
         string? categoryFilter,
         string? sourceTypeFilter,
+        string? eventTypes,
         CancellationToken ct)
     {
         var q = string.IsNullOrWhiteSpace(searchQuery) ? null : searchQuery.Trim().ToLowerInvariant();
         var cat = string.IsNullOrWhiteSpace(categoryFilter) ? null : categoryFilter.Trim().ToUpperInvariant();
         var src = string.IsNullOrWhiteSpace(sourceTypeFilter) ? null : sourceTypeFilter.Trim().ToUpperInvariant();
+        var matchedEventTypes = new HashSet<string>(
+            (eventTypes ?? string.Empty)
+                .Split(',')
+                .Select(value => value.Trim().ToUpperInvariant())
+                .Where(value => value.Length is > 0 and <= 100)
+                .Take(200),
+            StringComparer.Ordinal);
 
         var docRows = await (
             from d in db.BusinessDocuments.AsNoTracking()
@@ -240,7 +248,8 @@ public static class DocumentsService
                 .Where(a =>
                     a.EventType.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                     a.SubjectType.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                    a.Summary.Contains(q, StringComparison.OrdinalIgnoreCase))
+                    a.Summary.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                    matchedEventTypes.Contains(a.EventType))
                 .ToList();
         }
 

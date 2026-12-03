@@ -27095,6 +27095,7 @@ export interface operations {
                 q?: string;
                 category?: string;
                 sourceType?: string;
+                eventTypes?: string;
             };
             header?: never;
             path: {

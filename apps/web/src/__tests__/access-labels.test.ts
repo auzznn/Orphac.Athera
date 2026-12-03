@@ -3,6 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  auditEventCodesMatching,
   AUDIT_EVENT_LABELS,
   permissionLabel,
   PERMISSION_LABELS,
@@ -64,5 +65,13 @@ describe("access display labels", () => {
     expect(permissionLabel("UNKNOWN_PERMISSION_CODE", "en-US")).toBe("Unknown permission code");
     expect(roleTemplateLabel("UNKNOWN_ROLE_TEMPLATE", "id-ID")).toBe("Unknown role template");
     expect(auditEventLabel("UNKNOWN_EVENT_CODE", "en-US")).toBe("Unknown event code");
+  });
+
+  it("matches audit event codes from English and Indonesian labels", () => {
+    expect(auditEventCodesMatching("Supplier bill posted")).toContain("AP_BILL_POSTED");
+    expect(auditEventCodesMatching("Tagihan pemasok diposting")).toContain("AP_BILL_POSTED");
+    expect(auditEventCodesMatching("sUpPlIeR BiLl PoStEd")).toContain("AP_BILL_POSTED");
+    expect(auditEventCodesMatching("")).toEqual([]);
+    expect(auditEventCodesMatching("no matching event label")).toEqual([]);
   });
 });

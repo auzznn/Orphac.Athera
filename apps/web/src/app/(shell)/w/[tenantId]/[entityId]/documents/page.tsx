@@ -28,7 +28,11 @@ import {
   retryOutboxMessage,
   uploadBusinessDocument,
 } from "@/lib/api/client";
-import { auditEventLabel, humanizeCode } from "@/lib/i18n/accessLabels";
+import {
+  auditEventCodesMatching,
+  auditEventLabel,
+  humanizeCode,
+} from "@/lib/i18n/accessLabels";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { formatJakartaDateTime } from "@/lib/i18n/messages";
 
@@ -109,6 +113,7 @@ export default function DocumentsAndEvidencePage() {
         const data = await fetchDocumentsOverview(tenantId, entityId, {
           q: q?.trim() || undefined,
           category: cat || undefined,
+          eventTypes: auditEventCodesMatching(q ?? ""),
         });
         setOverview(data);
       } catch (err) {
@@ -126,6 +131,7 @@ export default function DocumentsAndEvidencePage() {
     fetchDocumentsOverview(tenantId, entityId, {
       q: searchText.trim() || undefined,
       category: categoryFilter || undefined,
+      eventTypes: auditEventCodesMatching(searchText),
     })
       .then((data) => {
         if (cancelled) return;

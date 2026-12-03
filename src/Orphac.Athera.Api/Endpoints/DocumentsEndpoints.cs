@@ -57,6 +57,7 @@ public static class DocumentsEndpoints
             [FromQuery] string? q,
             [FromQuery] string? category,
             [FromQuery] string? sourceType,
+            [FromQuery] string? eventTypes,
             UserManager<ApplicationUser> userManager,
             TenantScopeExecutor scopeExecutor,
             AtheraDbContext db,
@@ -81,7 +82,8 @@ public static class DocumentsEndpoints
                         return (Allowed: false, Payload: (DocumentsOverviewResponse?)null);
                     }
 
-                    var snap = await DocumentsService.BuildOverviewAsync(db, tenantId, entityId, q, category, sourceType, innerCt);
+                    var snap = await DocumentsService.BuildOverviewAsync(
+                        db, tenantId, entityId, q, category, sourceType, eventTypes, innerCt);
                     var canUpload = scope.EffectivePermissions.Any(p => UploadPermissions.Contains(p, StringComparer.Ordinal));
                     var canRetry = scope.EffectivePermissions.Any(p => OutboxRetryPermissions.Contains(p, StringComparer.Ordinal));
 

@@ -312,3 +312,17 @@ export function roleTemplateLabel(code: string, locale: SupportedLocale): string
 export function auditEventLabel(code: string, locale: SupportedLocale): string {
   return AUDIT_EVENT_LABELS[locale][code] ?? humanizeCode(code);
 }
+
+export function auditEventCodesMatching(query: string): string[] {
+  const normalizedQuery = query.trim().toLowerCase();
+  if (!normalizedQuery) return [];
+
+  const matchingCodes = new Set<string>();
+  for (const labels of Object.values(AUDIT_EVENT_LABELS)) {
+    for (const [code, label] of Object.entries(labels)) {
+      if (label.toLowerCase().includes(normalizedQuery)) matchingCodes.add(code);
+    }
+  }
+
+  return [...matchingCodes].sort();
+}
