@@ -1,11 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Orphac.Athera.Api.Contracts;
 using Orphac.Athera.IntegrationTests.Infrastructure;
+using Orphac.Athera.Modules.Identity;
 
 namespace Orphac.Athera.IntegrationTests;
 
@@ -181,36 +183,71 @@ public sealed class S00AuthAndMigrationTests
     }
 
     [Fact]
-    public async Task S00_API_03_InvalidPasswordAndLockoutEnforced()
+    public async Task S00_API_03_LoginFailuresAreGenericAndDoNotMutateLockout()
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        var user = await fx.CreateTestUserAsync("lockout@demo.athera.local", "Lockout User", "AtheraDemo!2026");
+        var active = await fx.CreateTestUserAsync("active@demo.athera.local", "Active User", "AtheraDemo!2026");
+        var inactive = await fx.CreateTestUserAsync("inactive@demo.athera.local", "Inactive User", "AtheraDemo!2026", isActive: false);
+        var locked = await fx.CreateTestUserAsync("locked@demo.athera.local", "Locked User", "AtheraDemo!2026");
 
         using var factory = fx.CreateApiFactory();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var lockedUser = await userManager.FindByIdAsync(locked.UserId.ToString());
+            Assert.NotNull(lockedUser);
+            Assert.True((await userManager.SetLockoutEndDateAsync(
+                lockedUser,
+                DateTimeOffset.UtcNow.AddMinutes(15))).Succeeded);
+        }
+
         using var client = factory.CreateClient();
 
         var csrf = await client.GetFromJsonAsync<CsrfTokenResponse>("/api/auth/csrf", JsonOptions);
         Assert.NotNull(csrf);
 
-        for (var i = 0; i < 4; i++)
+        var unknownProblem = await SendFailedLoginAsync(
+            client, csrf, "unknown@demo.athera.local", "WrongPassword!99");
+        var wrongPasswordProblem = await SendFailedLoginAsync(
+            client, csrf, active.Email, "WrongPassword!99");
+        var inactiveProblem = await SendFailedLoginAsync(
+            client, csrf, inactive.Email, inactive.Password);
+        var lockedProblem = await SendFailedLoginAsync(
+            client, csrf, locked.Email, locked.Password);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, unknownProblem.Status);
+        Assert.Equal("invalid_credentials", unknownProblem.ErrorCode);
+        Assert.Equal(unknownProblem, wrongPasswordProblem);
+        Assert.Equal(unknownProblem, inactiveProblem);
+        Assert.Equal(unknownProblem, lockedProblem);
+
+        for (var attempt = 0; attempt < 3; attempt++)
         {
-            using var req = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
-            {
-                Content = JsonContent.Create(new LoginRequest(user.Email, "WrongPassword!99", false))
-            };
-            req.Headers.Add(csrf.HeaderName, csrf.RequestToken);
-            var res = await client.SendAsync(req);
-            Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
+            var repeatedProblem = await SendFailedLoginAsync(
+                client,
+                csrf,
+                attempt == 0 ? active.Email.ToUpperInvariant() : active.Email,
+                "WrongPassword!99");
+            Assert.Equal(unknownProblem, repeatedProblem);
         }
 
-        using var lockReq = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        using (var scope = factory.Services.CreateScope())
         {
-            Content = JsonContent.Create(new LoginRequest(user.Email, "WrongPassword!99", false))
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var activeUser = await userManager.FindByIdAsync(active.UserId.ToString());
+            Assert.NotNull(activeUser);
+            Assert.Equal(0, activeUser.AccessFailedCount);
+            Assert.Null(activeUser.LockoutEnd);
+        }
+
+        using var loginRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        {
+            Content = JsonContent.Create(new LoginRequest(active.Email, active.Password, false))
         };
-        lockReq.Headers.Add(csrf.HeaderName, csrf.RequestToken);
-        var lockRes = await client.SendAsync(lockReq);
-        Assert.Equal((HttpStatusCode)423, lockRes.StatusCode);
+        loginRequest.Headers.Add(csrf.HeaderName, csrf.RequestToken);
+        using var loginResponse = await client.SendAsync(loginRequest);
+        Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
     }
 
     [Fact]
@@ -245,5 +282,25 @@ public sealed class S00AuthAndMigrationTests
 
         var meRes = await client.GetAsync("/api/auth/me");
         Assert.Equal(HttpStatusCode.Unauthorized, meRes.StatusCode);
+    }
+
+    private static async Task<(HttpStatusCode Status, string? Title, string? Detail, string? ErrorCode)> SendFailedLoginAsync(
+        HttpClient client,
+        CsrfTokenResponse csrf,
+        string email,
+        string password)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        {
+            Content = JsonContent.Create(new LoginRequest(email, password, false))
+        };
+        request.Headers.Add(csrf.HeaderName, csrf.RequestToken);
+        using var response = await client.SendAsync(request);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        return (
+            response.StatusCode,
+            problem.GetProperty("title").GetString(),
+            problem.GetProperty("detail").GetString(),
+            problem.GetProperty("errorCode").GetString());
     }
 }

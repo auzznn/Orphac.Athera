@@ -87,7 +87,7 @@ All errors return `application/problem+json` (RFC 7807 `ProblemDetails`) with `e
 |---|---|---|---|---|
 | `GET /api/health` | Public | API + live PostgreSQL `SELECT 1` readiness | `200 HealthResponse` | `503 ProblemDetails (database_unavailable)` |
 | `GET /api/auth/csrf` | Public | Issues `athera.csrf` cookie + request token | `200 CsrfTokenResponse` | — |
-| `POST /api/auth/login` | Public + CSRF | Verifies Identity password, lockout & `UserAccount.IsActive`; sets `athera.session`, rotates `csrfToken` | `200 AuthSessionResponse` | `400 validation_error`, `401 invalid_credentials`, `403 csrf_validation_failed`, `403 account_inactive`, `423 account_locked` |
+| `POST /api/auth/login` | Public + CSRF | Constrains normalized-account concurrency and rate-limits trusted source/application capacity before verifying the Identity password and `UserAccount.IsActive`; sets `athera.session`, rotates `csrfToken` | `200 AuthSessionResponse` | `400 validation_error`, generic `401 invalid_credentials`, `403 csrf_validation_failed`, `429 login_rate_limited` |
 | `POST /api/auth/logout` | Public/Session + CSRF | Signs out Identity cookie, issues fresh anonymous `csrfToken` | `200 LogoutResponse` | `403 csrf_validation_failed` |
 | `GET /api/auth/me` | `[Authorize]` | Reads live PostgreSQL `UserAccount` + user status; returns `401` if inactive/missing | `200 CurrentUserResponse` | `401 unauthenticated` |
 
@@ -114,7 +114,7 @@ All `/api/auth/*` responses emit `Cache-Control: no-store, no-cache, private` an
 | Unauthenticated data probe | Cookie auth middleware rejects with `401`; `/api/auth/me` queries DB under `athera_app` |
 | Deactivated user with valid cookie | `SecurityStampValidatorOptions.ValidationInterval = TimeSpan.Zero` + explicit `user_accounts.is_active` check on `/api/auth/me` signs user out and returns `401` |
 | CSRF on login, logout, or mutations | `IAntiforgery` double-submit (`athera.csrf` cookie + `X-CSRF-Token` header) + `Origin` check |
-| Brute-force password guessing | Identity lockout (`5` failures -> `15 min` lockout -> `423 account_locked`) |
+| Brute-force password guessing and forced lockout | Pre-verification account concurrency, source/global rate limits and a global Argon2 concurrency bound; password failures do not mutate persistent Identity lockout state |
 | Cross-user SSR cache leak | `force-dynamic`, `no-store` proxy, `Cache-Control: no-store, private` |
 | Runtime privilege escalation in DB | `athera_app` has `NOSUPERUSER NOBYPASSRLS`, owns zero tables, no DDL rights |
 
@@ -129,7 +129,7 @@ All `/api/auth/*` responses emit `Cache-Control: no-store, no-cache, private` an
 | `S00-PG-02` | Real PG | `athera_app` role has `rolsuper=false`, `rolbypassrls=false`, owns 0 tables |
 | `S00-API-01` | Real PG + API | `GET /api/health` connects to PostgreSQL as `athera_app` |
 | `S00-API-02` | Real PG + API | `POST /api/auth/login` valid -> `200` + `GET /api/auth/me` reads DB `UserAccount` |
-| `S00-API-03` | Real PG + API | Invalid password -> `401 invalid_credentials`; 5 failures -> `423 account_locked` |
+| `S00-API-03` | Real PG + API | Unknown, wrong-password, locked and inactive accounts share `401 invalid_credentials`; failures do not mutate lockout state and valid credentials still sign in |
 | `S00-API-04` | Real PG + API | Missing/forged `X-CSRF-Token` on `POST /api/auth/login` or `logout` -> `403 csrf_validation_failed` |
 | `S00-API-05` | Real PG + API | Deactivated `UserAccount` rejected `401` on `GET /api/auth/me`; logout invalidates session |
 | `S00-FE-01..02` | Vitest + TSC/Lint | OpenAPI schema check (`api:check`), typed client & form validation unit tests |

@@ -57,6 +57,8 @@ public static class HealthAndAuthEndpoints
             LoginRequest request,
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
+            IPasswordHasher<ApplicationUser> passwordHasher,
+            LoginAttemptLimiter loginAttemptLimiter,
             AtheraDbContext db,
             TenantScopeExecutor scopeExecutor,
             IAntiforgery antiforgery,
@@ -87,16 +89,27 @@ public static class HealthAndAuthEndpoints
                     "An authenticated session already exists. Sign out before signing in again.");
             }
 
+            var accountKey = userManager.NormalizeEmail(normalizedEmail)
+                ?? normalizedEmail.ToUpperInvariant();
+            using var attemptLease = loginAttemptLimiter.AttemptAcquire(
+                accountKey,
+                httpContext.Connection.RemoteIpAddress);
+            if (!attemptLease.IsAcquired)
+            {
+                return ProblemResults.Create(
+                    httpContext,
+                    StatusCodes.Status429TooManyRequests,
+                    "login_rate_limited",
+                    "Sign-in temporarily limited",
+                    "Too many sign-in attempts. Wait before trying again.");
+            }
+
             var user = await userManager.FindByEmailAsync(normalizedEmail);
             if (user is null)
             {
+                VerifyDummyPassword(passwordHasher, request.Password);
                 await RecordLoginFailureAsync(db, userId: null, httpContext, clock);
-                return ProblemResults.Create(
-                    httpContext,
-                    StatusCodes.Status401Unauthorized,
-                    "invalid_credentials",
-                    "Invalid credentials",
-                    "The email or password is incorrect.");
+                return InvalidCredentials(httpContext);
             }
 
             var outcome = await ActorScope.InActorScopeAsync(
@@ -105,18 +118,20 @@ public static class HealthAndAuthEndpoints
                     var account = await db.UserAccounts.SingleOrDefaultAsync(x => x.UserId == user.Id, innerCt);
                     if (account is not { IsActive: true })
                     {
-                        var validPassword = await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
+                        _ = await userManager.CheckPasswordAsync(user, request.Password);
                         AuditLoginFailure(db, user.Id, httpContext, clock);
                         await db.SaveChangesAsync(innerCt);
-                        return (State: validPassword.Succeeded ? "inactive" : "failed", Nonce: Guid.Empty);
+                        return (State: "failed", Nonce: Guid.Empty);
                     }
 
                     VerifiedAuthGrantContext.Set(httpContext, VerifiedAuthGrant.PasswordOnly);
                     SignInResult result;
                     try
                     {
+                        // The pre-verification limiter bounds anonymous guessing;
+                        // a remote failure must never mutate the target account's lockout state.
                         result = await signInManager.PasswordSignInAsync(
-                            user, request.Password, request.RememberMe, lockoutOnFailure: true);
+                            user, request.Password, request.RememberMe, lockoutOnFailure: false);
                     }
                     finally
                     {
@@ -145,38 +160,21 @@ public static class HealthAndAuthEndpoints
                         return (State: "mfa_required", Nonce: nonce);
                     }
 
+                    if (result.IsLockedOut)
+                    {
+                        VerifyDummyPassword(passwordHasher, request.Password);
+                    }
+
                     AuditLoginFailure(db, user.Id, httpContext, clock);
                     await db.SaveChangesAsync(innerCt);
-                    return (State: result.IsLockedOut ? "locked" : "failed", Nonce: Guid.Empty);
+                    return (State: "failed", Nonce: Guid.Empty);
                 },
                 ct, httpContext);
 
-            var account = await db.UserAccounts.AsNoTracking()
-                .SingleOrDefaultAsync(x => x.UserId == user.Id, ct);
-
             switch (outcome.State)
             {
-                case "inactive":
-                    return ProblemResults.Create(
-                        httpContext,
-                        StatusCodes.Status403Forbidden,
-                        "account_inactive",
-                        "Account inactive",
-                        "Your account is inactive. Contact an organization administrator.");
-                case "locked":
-                    return ProblemResults.Create(
-                        httpContext,
-                        StatusCodes.Status423Locked,
-                        "account_locked",
-                        "Account locked",
-                        "Too many failed sign-in attempts. Wait before trying again.");
                 case "failed":
-                    return ProblemResults.Create(
-                        httpContext,
-                        StatusCodes.Status401Unauthorized,
-                        "invalid_credentials",
-                        "Invalid credentials",
-                        "The email or password is incorrect.");
+                    return InvalidCredentials(httpContext);
                 case "mfa_required":
                     var pendingIdentity = new ClaimsIdentity(IdentityConstants.TwoFactorUserIdScheme);
                     pendingIdentity.AddClaim(new Claim(ClaimTypes.Name, user.Id.ToString("D")));
@@ -196,6 +194,8 @@ public static class HealthAndAuthEndpoints
                         "MFA required",
                         "Multi-factor authentication is required to complete sign-in.");
                 default:
+                    var account = await db.UserAccounts.AsNoTracking()
+                        .SingleOrDefaultAsync(x => x.UserId == user.Id, ct);
                     return await FinishLoginAsync(user!, antiforgery, scopeExecutor, httpContext, ct, account);
             }
         })
@@ -205,7 +205,7 @@ public static class HealthAndAuthEndpoints
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
-        .Produces<ProblemDetails>(StatusCodes.Status423Locked);
+        .Produces<ProblemDetails>(StatusCodes.Status429TooManyRequests);
 
         app.MapPost("/api/auth/logout", async (
             SignInManager<ApplicationUser> signInManager,
@@ -482,6 +482,22 @@ public static class HealthAndAuthEndpoints
             httpContext.Connection.RemoteIpAddress,
             httpContext.Request.Headers.UserAgent.ToString(),
             clock.GetUtcNow());
+    }
+
+    private static IResult InvalidCredentials(HttpContext httpContext)
+        => ProblemResults.Create(
+            httpContext,
+            StatusCodes.Status401Unauthorized,
+            "invalid_credentials",
+            "Invalid credentials",
+            "The email or password is incorrect.");
+
+    private static void VerifyDummyPassword(
+        IPasswordHasher<ApplicationUser> passwordHasher,
+        string providedPassword)
+    {
+        const string dummyHash = "$argon2id$v=19$m=65536,t=3,p=1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+        _ = passwordHasher.VerifyHashedPassword(new ApplicationUser(), dummyHash, providedPassword);
     }
 
     private static async Task RecordLoginFailureAsync(
