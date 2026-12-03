@@ -97,6 +97,7 @@ builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
 builder.Services.AddSingleton<IPasswordHasher<ApplicationUser>, AtheraPasswordHasher>();
 builder.Services.AddScoped<IUserStore<ApplicationUser>, ProtectedUserStore>();
 builder.Services.TryAddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<LoginAttemptLimiter>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<PostgresTicketStore>();
 builder.Services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme)

@@ -112,8 +112,8 @@
               }
             }
           },
-          "423": {
-            "description": "Locked",
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {

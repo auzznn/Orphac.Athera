@@ -64,6 +64,8 @@ public static class HealthAndAuthEndpoints
             LoginRequest request,
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
+            IPasswordHasher<ApplicationUser> passwordHasher,
+            LoginAttemptLimiter loginAttemptLimiter,
             AtheraDbContext db,
             TenantScopeExecutor scopeExecutor,
             IAntiforgery antiforgery,
@@ -94,31 +96,60 @@ public static class HealthAndAuthEndpoints
                     "An authenticated session already exists. Sign out before signing in again.");
             }
 
+            var accountKey = userManager.NormalizeEmail(normalizedEmail)
+                ?? normalizedEmail.ToUpperInvariant();
+            using var attemptLease = await loginAttemptLimiter.AcquireAsync(
+                accountKey,
+                httpContext.Connection.RemoteIpAddress,
+                ct);
+            if (!attemptLease.IsAcquired)
+            {
+                return ProblemResults.Create(
+                    httpContext,
+                    StatusCodes.Status429TooManyRequests,
+                    "login_rate_limited",
+                    "Sign-in temporarily limited",
+                    "Too many sign-in attempts. Wait before trying again.");
+            }
+
             var user = await userManager.FindByEmailAsync(normalizedEmail);
             if (user is null)
             {
+                VerifyDummyPassword(passwordHasher, request.Password);
                 // Anonymous identifiers are attacker-controlled. Keep them out of
                 // append-only account audit storage and record fixed-cardinality
                 // aggregate telemetry instead.
                 UnknownAccountLoginAttempts.Add(1);
-                return ProblemResults.Create(
-                    httpContext,
-                    StatusCodes.Status401Unauthorized,
-                    "invalid_credentials",
-                    "Invalid credentials",
-                    "The email or password is incorrect.");
+                return InvalidCredentials(httpContext);
             }
 
             var outcome = await ActorScope.InActorScopeAsync(
                 db, user.Id, async innerCt =>
                 {
+                    await db.Database.ExecuteSqlInterpolatedAsync(
+                        $"SELECT pg_advisory_xact_lock(hashtextextended('identity.login_throttles:' || {user.Id}::text, 0))",
+                        innerCt);
                     var account = await db.UserAccounts.SingleOrDefaultAsync(x => x.UserId == user.Id, innerCt);
                     if (account is not { IsActive: true })
                     {
-                        var validPassword = await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
+                        VerifyDummyPassword(passwordHasher, request.Password);
                         AuditKnownAccountLoginFailure(db, user.Id, httpContext, clock);
                         await db.SaveChangesAsync(innerCt);
-                        return (State: validPassword.Succeeded ? "inactive" : "failed", Nonce: Guid.Empty);
+                        return (State: "failed", Nonce: Guid.Empty);
+                    }
+
+                    var nowUtc = clock.GetUtcNow();
+                    var blockedUntil = await db.Database.SqlQuery<DateTimeOffset?>($"""
+                        SELECT blocked_until AS "Value"
+                        FROM identity.login_throttles
+                        WHERE user_id = {user.Id}
+                        """).SingleOrDefaultAsync(innerCt);
+                    if (blockedUntil is { } until && until > nowUtc)
+                    {
+                        VerifyDummyPassword(passwordHasher, request.Password);
+                        AuditKnownAccountLoginFailure(db, user.Id, httpContext, clock);
+                        await db.SaveChangesAsync(innerCt);
+                        return (State: "failed", Nonce: Guid.Empty);
                     }
 
                     VerifiedAuthGrantContext.Set(httpContext, VerifiedAuthGrant.PasswordOnly);
@@ -126,7 +157,7 @@ public static class HealthAndAuthEndpoints
                     try
                     {
                         result = await signInManager.PasswordSignInAsync(
-                            user, request.Password, request.RememberMe, lockoutOnFailure: true);
+                            user, request.Password, request.RememberMe, lockoutOnFailure: false);
                     }
                     finally
                     {
@@ -135,29 +166,40 @@ public static class HealthAndAuthEndpoints
 
                     if (result.Succeeded)
                     {
-                        account.RecordSignIn(clock.GetUtcNow());
+                        await ClearLoginThrottleAsync(db, user.Id, innerCt);
+                        account.RecordSignIn(nowUtc);
                         await db.SaveChangesAsync(innerCt);
                         return (State: "signed_in", Nonce: Guid.Empty);
                     }
 
                     if (result.RequiresTwoFactor)
                     {
+                        await ClearLoginThrottleAsync(db, user.Id, innerCt);
                         var nonce = Guid.NewGuid();
                         await db.Database.ExecuteSqlInterpolatedAsync(
-                            $"DELETE FROM identity.login_challenges WHERE user_id = {user.Id} AND expires_at_utc <= {clock.GetUtcNow()}", innerCt);
+                            $"DELETE FROM identity.login_challenges WHERE user_id = {user.Id} AND expires_at_utc <= {nowUtc}", innerCt);
                         db.LoginChallenges.Add(LoginChallenge.Create(
                             nonce,
                             user.Id,
                             await userManager.GetSecurityStampAsync(user) ?? string.Empty,
                             request.RememberMe,
-                            clock.GetUtcNow().AddMinutes(5)));
+                            nowUtc.AddMinutes(5)));
                         await db.SaveChangesAsync(innerCt);
                         return (State: "mfa_required", Nonce: nonce);
                     }
 
+                    if (result.IsLockedOut || result.IsNotAllowed)
+                    {
+                        VerifyDummyPassword(passwordHasher, request.Password);
+                    }
+                    else
+                    {
+                        await IncrementLoginThrottleAsync(db, user.Id, nowUtc, innerCt);
+                    }
+
                     AuditKnownAccountLoginFailure(db, user.Id, httpContext, clock);
                     await db.SaveChangesAsync(innerCt);
-                    return (State: result.IsLockedOut ? "locked" : "failed", Nonce: Guid.Empty);
+                    return (State: "failed", Nonce: Guid.Empty);
                 },
                 ct, httpContext);
 
@@ -166,27 +208,8 @@ public static class HealthAndAuthEndpoints
 
             switch (outcome.State)
             {
-                case "inactive":
-                    return ProblemResults.Create(
-                        httpContext,
-                        StatusCodes.Status403Forbidden,
-                        "account_inactive",
-                        "Account inactive",
-                        "Your account is inactive. Contact an organization administrator.");
-                case "locked":
-                    return ProblemResults.Create(
-                        httpContext,
-                        StatusCodes.Status423Locked,
-                        "account_locked",
-                        "Account locked",
-                        "Too many failed sign-in attempts. Wait before trying again.");
                 case "failed":
-                    return ProblemResults.Create(
-                        httpContext,
-                        StatusCodes.Status401Unauthorized,
-                        "invalid_credentials",
-                        "Invalid credentials",
-                        "The email or password is incorrect.");
+                    return InvalidCredentials(httpContext);
                 case "mfa_required":
                     var pendingIdentity = new ClaimsIdentity(IdentityConstants.TwoFactorUserIdScheme);
                     pendingIdentity.AddClaim(new Claim(ClaimTypes.Name, user.Id.ToString("D")));
@@ -215,7 +238,7 @@ public static class HealthAndAuthEndpoints
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
-        .Produces<ProblemDetails>(StatusCodes.Status423Locked);
+        .Produces<ProblemDetails>(StatusCodes.Status429TooManyRequests);
 
         app.MapPost("/api/auth/logout", async (
             SignInManager<ApplicationUser> signInManager,
@@ -493,6 +516,51 @@ public static class HealthAndAuthEndpoints
             httpContext.Request.Headers.UserAgent.ToString(),
             clock.GetUtcNow());
     }
+
+    private static IResult InvalidCredentials(HttpContext httpContext)
+        => ProblemResults.Create(
+            httpContext,
+            StatusCodes.Status401Unauthorized,
+            "invalid_credentials",
+            "Invalid credentials",
+            "The email or password is incorrect, or sign-in is temporarily paused after repeated attempts. Wait a few minutes and try again.");
+
+    private static void VerifyDummyPassword(
+        IPasswordHasher<ApplicationUser> passwordHasher,
+        string providedPassword)
+    {
+        const string dummyHash = "$argon2id$v=19$m=65536,t=3,p=1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+        _ = passwordHasher.VerifyHashedPassword(new ApplicationUser(), dummyHash, providedPassword);
+    }
+
+    private static Task<int> IncrementLoginThrottleAsync(
+        AtheraDbContext db,
+        Guid userId,
+        DateTimeOffset nowUtc,
+        CancellationToken ct)
+        => db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO identity.login_throttles AS throttle
+                (user_id, consecutive_failures, blocked_until, updated_at)
+            VALUES
+                ({userId}, 1, NULL, {nowUtc})
+            ON CONFLICT (user_id) DO UPDATE
+            SET consecutive_failures = throttle.consecutive_failures + 1,
+                blocked_until = CASE
+                    WHEN throttle.consecutive_failures + 1 >= 5
+                    THEN {nowUtc} + make_interval(
+                        mins => LEAST(POWER(2, LEAST(throttle.consecutive_failures - 4, 3))::int, 5))
+                    ELSE NULL
+                END,
+                updated_at = {nowUtc}
+            """, ct);
+
+    private static Task<int> ClearLoginThrottleAsync(
+        AtheraDbContext db,
+        Guid userId,
+        CancellationToken ct)
+        => db.Database.ExecuteSqlInterpolatedAsync(
+            $"DELETE FROM identity.login_throttles WHERE user_id = {userId}",
+            ct);
 
     /// <summary>
     /// Completes an authenticated sign-in after the authentication actor

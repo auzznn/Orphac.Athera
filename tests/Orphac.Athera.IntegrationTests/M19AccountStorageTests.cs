@@ -212,6 +212,84 @@ public sealed class M19AccountStorageTests
     }
 
     [Fact]
+    public async Task LoginThrottleRowsAreForcedAndActorScoped()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var a = await fx.CreateTestUserAsync("m19.throttle-a@demo.local", "Throttle A", "AtheraDemo!2026");
+        var b = await fx.CreateTestUserAsync("m19.throttle-b@demo.local", "Throttle B", "AtheraDemo!2026");
+
+        await using var conn = new NpgsqlConnection(fx.RuntimeConnectionString);
+        await conn.OpenAsync();
+
+        await using (var rls = conn.CreateCommand())
+        {
+            rls.CommandText = """
+                SELECT relrowsecurity AND relforcerowsecurity
+                FROM pg_class
+                WHERE oid = 'identity.login_throttles'::regclass
+                """;
+            Assert.True((bool)(await rls.ExecuteScalarAsync())!);
+        }
+
+        await using (var tx = await conn.BeginTransactionAsync())
+        {
+            await using (var scope = conn.CreateCommand())
+            {
+                scope.Transaction = tx;
+                scope.CommandText = "SELECT set_config('app.actor_user_id', @actor, true)";
+                scope.Parameters.AddWithValue("actor", a.UserId.ToString("D"));
+                await scope.ExecuteNonQueryAsync();
+            }
+
+            await using (var insert = conn.CreateCommand())
+            {
+                insert.Transaction = tx;
+                insert.CommandText = """
+                    INSERT INTO identity.login_throttles
+                        (user_id, consecutive_failures, blocked_until, updated_at)
+                    VALUES (@user_id, 5, now() + interval '1 minute', now())
+                    """;
+                insert.Parameters.AddWithValue("user_id", a.UserId);
+                await insert.ExecuteNonQueryAsync();
+            }
+
+            await using (var ownRead = conn.CreateCommand())
+            {
+                ownRead.Transaction = tx;
+                ownRead.CommandText = "SELECT count(*) FROM identity.login_throttles";
+                Assert.Equal(1L, Convert.ToInt64(await ownRead.ExecuteScalarAsync()));
+            }
+
+            await using (var switchActor = conn.CreateCommand())
+            {
+                switchActor.Transaction = tx;
+                switchActor.CommandText = "SELECT set_config('app.actor_user_id', @actor, true)";
+                switchActor.Parameters.AddWithValue("actor", b.UserId.ToString("D"));
+                await switchActor.ExecuteNonQueryAsync();
+            }
+
+            await using (var otherRead = conn.CreateCommand())
+            {
+                otherRead.Transaction = tx;
+                otherRead.CommandText = "SELECT count(*) FROM identity.login_throttles";
+                Assert.Equal(0L, Convert.ToInt64(await otherRead.ExecuteScalarAsync()));
+            }
+
+            await tx.RollbackAsync();
+        }
+
+        await using (var tx = await conn.BeginTransactionAsync())
+        {
+            await using var noActorRead = conn.CreateCommand();
+            noActorRead.Transaction = tx;
+            noActorRead.CommandText = "SELECT count(*) FROM identity.login_throttles";
+            Assert.Equal(0L, Convert.ToInt64(await noActorRead.ExecuteScalarAsync()));
+            await tx.RollbackAsync();
+        }
+    }
+
+    [Fact]
     public async Task AccountSecurityEventsAreAppendOnlyForRuntimeAndMigrator()
     {
         await using var fx = new PostgresTestDatabaseFixture();

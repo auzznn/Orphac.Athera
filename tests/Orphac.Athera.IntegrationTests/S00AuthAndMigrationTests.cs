@@ -1,13 +1,16 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Orphac.Athera.Api.Contracts;
 using Orphac.Athera.IntegrationTests.Infrastructure;
 using Orphac.Athera.Modules.Audit;
+using Orphac.Athera.Modules.Identity;
 
 namespace Orphac.Athera.IntegrationTests;
 
@@ -183,40 +186,216 @@ public sealed class S00AuthAndMigrationTests
     }
 
     [Fact]
-    public async Task S00_API_03_InvalidPasswordAndLockoutEnforced()
+    public async Task S00_API_03_LoginFailuresAreGenericAndDoNotMutateIdentityLockout()
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        var user = await fx.CreateTestUserAsync("lockout@demo.athera.local", "Lockout User", "AtheraDemo!2026");
+        var active = await fx.CreateTestUserAsync("active@demo.athera.local", "Active User", "AtheraDemo!2026");
+        var inactive = await fx.CreateTestUserAsync(
+            "inactive@demo.athera.local", "Inactive User", "AtheraDemo!2026", isActive: false);
+        var adminLocked = await fx.CreateTestUserAsync(
+            "locked@demo.athera.local", "Locked User", "AtheraDemo!2026");
 
         using var factory = fx.CreateApiFactory();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var lockedUser = await userManager.FindByIdAsync(adminLocked.UserId.ToString());
+            Assert.NotNull(lockedUser);
+            Assert.True((await userManager.SetLockoutEndDateAsync(
+                lockedUser,
+                DateTimeOffset.UtcNow.AddMinutes(15))).Succeeded);
+        }
+
         using var client = factory.CreateClient();
 
         var csrf = await client.GetFromJsonAsync<CsrfTokenResponse>("/api/auth/csrf", JsonOptions);
         Assert.NotNull(csrf);
 
-        for (var i = 0; i < 4; i++)
+        var unknownProblem = await SendFailedLoginAsync(
+            client, csrf, "unknown@demo.athera.local", "WrongPassword!99");
+        var wrongPasswordProblem = await SendFailedLoginAsync(
+            client, csrf, active.Email, "WrongPassword!99");
+        var inactiveProblem = await SendFailedLoginAsync(
+            client, csrf, inactive.Email, inactive.Password);
+        var adminLockedProblem = await SendFailedLoginAsync(
+            client, csrf, adminLocked.Email, adminLocked.Password);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, unknownProblem.Status);
+        Assert.Equal("Invalid credentials", unknownProblem.Title);
+        Assert.Equal(
+            "The email or password is incorrect, or sign-in is temporarily paused after repeated attempts. Wait a few minutes and try again.",
+            unknownProblem.Detail);
+        Assert.Equal("invalid_credentials", unknownProblem.ErrorCode);
+        Assert.Equal(unknownProblem, wrongPasswordProblem);
+        Assert.Equal(unknownProblem, inactiveProblem);
+        Assert.Equal(unknownProblem, adminLockedProblem);
+
+        using (var scope = factory.Services.CreateScope())
         {
-            using var req = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
-            {
-                Content = JsonContent.Create(new LoginRequest(user.Email, "WrongPassword!99", false))
-            };
-            req.Headers.Add(csrf.HeaderName, csrf.RequestToken);
-            var res = await client.SendAsync(req);
-            Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var activeUser = await userManager.FindByIdAsync(active.UserId.ToString());
+            var lockedUser = await userManager.FindByIdAsync(adminLocked.UserId.ToString());
+            Assert.NotNull(activeUser);
+            Assert.Equal(0, activeUser.AccessFailedCount);
+            Assert.Null(activeUser.LockoutEnd);
+            Assert.NotNull(lockedUser);
+            Assert.Equal(0, lockedUser.AccessFailedCount);
+            Assert.True(lockedUser.LockoutEnd is { } lockoutEnd && lockoutEnd > DateTimeOffset.UtcNow);
         }
 
-        using var lockReq = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
-        {
-            Content = JsonContent.Create(new LoginRequest(user.Email, "WrongPassword!99", false))
-        };
-        lockReq.Headers.Add(csrf.HeaderName, csrf.RequestToken);
-        var lockRes = await client.SendAsync(lockReq);
-        Assert.Equal((HttpStatusCode)423, lockRes.StatusCode);
-
         await using var db = fx.CreateMigratorDbContext();
-        Assert.Equal(5, await db.AccountSecurityEvents.CountAsync(e =>
-            e.UserId == user.UserId && e.EventType == AccountSecurityEvents.LoginFailed));
+        Assert.Equal(0, await db.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value"
+            FROM identity.login_throttles
+            WHERE user_id = {inactive.UserId}
+            """).SingleAsync());
+    }
+
+    [Fact]
+    public async Task S00_API_03b_AccountThrottleDoesNotKillExistingSessionsAndClearsOnSuccess()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var user = await fx.CreateTestUserAsync("throttle@demo.athera.local", "Throttle User", "AtheraDemo!2026");
+
+        using var factory = fx.CreateApiFactory();
+        using var existingSessionClient = factory.CreateClient();
+        using var loginClient = factory.CreateClient();
+
+        var existingCsrf = await existingSessionClient.GetFromJsonAsync<CsrfTokenResponse>(
+            "/api/auth/csrf", JsonOptions);
+        Assert.NotNull(existingCsrf);
+        using (var loginRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        {
+            Content = JsonContent.Create(new LoginRequest(user.Email, user.Password, false))
+        })
+        {
+            loginRequest.Headers.Add(existingCsrf.HeaderName, existingCsrf.RequestToken);
+            using var response = await existingSessionClient.SendAsync(loginRequest);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+        Assert.Equal(HttpStatusCode.OK, (await existingSessionClient.GetAsync("/api/auth/me")).StatusCode);
+
+        var csrf = await loginClient.GetFromJsonAsync<CsrfTokenResponse>("/api/auth/csrf", JsonOptions);
+        Assert.NotNull(csrf);
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var failure = await SendFailedLoginAsync(
+                loginClient, csrf, user.Email, "WrongPassword!99");
+            Assert.Equal(HttpStatusCode.Unauthorized, failure.Status);
+            Assert.Equal("invalid_credentials", failure.ErrorCode);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var identityUser = await userManager.FindByIdAsync(user.UserId.ToString());
+            Assert.NotNull(identityUser);
+            Assert.Equal(0, identityUser.AccessFailedCount);
+            Assert.Null(identityUser.LockoutEnd);
+        }
+
+        await using (var db = fx.CreateMigratorDbContext())
+        {
+            Assert.Equal(5, await db.Database.SqlQuery<int>($"""
+                SELECT consecutive_failures AS "Value"
+                FROM identity.login_throttles
+                WHERE user_id = {user.UserId}
+                """).SingleAsync());
+        }
+
+        var throttledCorrectPassword = await SendFailedLoginAsync(
+            loginClient, csrf, user.Email, user.Password);
+        Assert.Equal(HttpStatusCode.Unauthorized, throttledCorrectPassword.Status);
+        Assert.Equal("invalid_credentials", throttledCorrectPassword.ErrorCode);
+        Assert.Equal("Invalid credentials", throttledCorrectPassword.Title);
+        Assert.Equal(
+            "The email or password is incorrect, or sign-in is temporarily paused after repeated attempts. Wait a few minutes and try again.",
+            throttledCorrectPassword.Detail);
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await existingSessionClient.GetAsync("/api/auth/me")).StatusCode);
+
+        await using (var db = fx.CreateMigratorDbContext())
+        {
+            Assert.Equal(5, await db.Database.SqlQuery<int>($"""
+                SELECT consecutive_failures AS "Value"
+                FROM identity.login_throttles
+                WHERE user_id = {user.UserId}
+                """).SingleAsync());
+        }
+
+        await using (var db = fx.CreateMigratorDbContext())
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE identity.login_throttles
+                SET blocked_until = {DateTimeOffset.UtcNow.AddMinutes(-1)}
+                WHERE user_id = {user.UserId}
+                """);
+        }
+
+        using (var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        {
+            Content = JsonContent.Create(new LoginRequest(user.Email, user.Password, false))
+        })
+        {
+            request.Headers.Add(csrf.HeaderName, csrf.RequestToken);
+            using var response = await loginClient.SendAsync(request);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        await using var verifyDb = fx.CreateMigratorDbContext();
+        Assert.Equal(0, await verifyDb.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value"
+            FROM identity.login_throttles
+            WHERE user_id = {user.UserId}
+            """).SingleAsync());
+    }
+
+    [Fact]
+    public async Task S00_API_03c_HighFailureCountUsesCappedThrottleBackoff()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var user = await fx.CreateTestUserAsync("high-count@demo.athera.local", "High Count", "AtheraDemo!2026");
+
+        var seededAt = DateTimeOffset.UtcNow;
+        await using (var db = fx.CreateMigratorDbContext())
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO identity.login_throttles
+                    (user_id, consecutive_failures, blocked_until, updated_at)
+                VALUES
+                    ({user.UserId}, 40, {seededAt.AddMinutes(-1)}, {seededAt})
+                """);
+        }
+
+        using var factory = fx.CreateApiFactory();
+        using var client = factory.CreateClient();
+        var csrf = await client.GetFromJsonAsync<CsrfTokenResponse>("/api/auth/csrf", JsonOptions);
+        Assert.NotNull(csrf);
+
+        var responseAt = DateTimeOffset.UtcNow;
+        var failure = await SendFailedLoginAsync(client, csrf, user.Email, "WrongPassword!99");
+        Assert.Equal(HttpStatusCode.Unauthorized, failure.Status);
+        Assert.Equal("Invalid credentials", failure.Title);
+        Assert.Equal("invalid_credentials", failure.ErrorCode);
+        Assert.Equal(
+            "The email or password is incorrect, or sign-in is temporarily paused after repeated attempts. Wait a few minutes and try again.",
+            failure.Detail);
+
+        await using var verifyDb = fx.CreateMigratorDbContext();
+        var blockedUntil = await verifyDb.Database.SqlQuery<DateTimeOffset?>($"""
+            SELECT blocked_until AS "Value"
+            FROM identity.login_throttles
+            WHERE user_id = {user.UserId}
+            """).SingleAsync();
+        Assert.NotNull(blockedUntil);
+        Assert.InRange(
+            blockedUntil.Value,
+            responseAt.AddMinutes(4),
+            DateTimeOffset.UtcNow.AddMinutes(6));
     }
 
     [Fact]
@@ -285,5 +464,28 @@ public sealed class S00AuthAndMigrationTests
 
         var meRes = await client.GetAsync("/api/auth/me");
         Assert.Equal(HttpStatusCode.Unauthorized, meRes.StatusCode);
+    }
+
+    private static async Task<(HttpStatusCode Status, string? Title, string? Detail, string? ErrorCode)>
+        SendFailedLoginAsync(
+            HttpClient client,
+            CsrfTokenResponse csrf,
+            string email,
+            string password)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        {
+            Content = JsonContent.Create(new LoginRequest(email, password, false))
+        };
+        request.Headers.Add(csrf.HeaderName, csrf.RequestToken);
+        using var response = await client.SendAsync(request);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(JsonOptions);
+        string? errorCode = null;
+        if (problem is not null && problem.Extensions.TryGetValue("errorCode", out var extension))
+        {
+            errorCode = extension?.ToString();
+        }
+
+        return (response.StatusCode, problem?.Title, problem?.Detail, errorCode);
     }
 }
