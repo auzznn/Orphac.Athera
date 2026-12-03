@@ -545,7 +545,7 @@ public static class HealthAndAuthEndpoints
                 blocked_until = CASE
                     WHEN throttle.consecutive_failures + 1 >= 5
                     THEN {nowUtc} + make_interval(
-                        mins => LEAST(POWER(2, throttle.consecutive_failures - 4)::int, 5))
+                        mins => LEAST(POWER(2, LEAST(throttle.consecutive_failures - 4, 3))::int, 5))
                     ELSE NULL
                 END,
                 updated_at = {nowUtc}

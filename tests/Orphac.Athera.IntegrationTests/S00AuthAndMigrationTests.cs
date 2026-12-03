@@ -354,6 +354,51 @@ public sealed class S00AuthAndMigrationTests
     }
 
     [Fact]
+    public async Task S00_API_03c_HighFailureCountUsesCappedThrottleBackoff()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var user = await fx.CreateTestUserAsync("high-count@demo.athera.local", "High Count", "AtheraDemo!2026");
+
+        var seededAt = DateTimeOffset.UtcNow;
+        await using (var db = fx.CreateMigratorDbContext())
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO identity.login_throttles
+                    (user_id, consecutive_failures, blocked_until, updated_at)
+                VALUES
+                    ({user.UserId}, 40, {seededAt.AddMinutes(-1)}, {seededAt})
+                """);
+        }
+
+        using var factory = fx.CreateApiFactory();
+        using var client = factory.CreateClient();
+        var csrf = await client.GetFromJsonAsync<CsrfTokenResponse>("/api/auth/csrf", JsonOptions);
+        Assert.NotNull(csrf);
+
+        var responseAt = DateTimeOffset.UtcNow;
+        var failure = await SendFailedLoginAsync(client, csrf, user.Email, "WrongPassword!99");
+        Assert.Equal(HttpStatusCode.Unauthorized, failure.Status);
+        Assert.Equal("Invalid credentials", failure.Title);
+        Assert.Equal("invalid_credentials", failure.ErrorCode);
+        Assert.Equal(
+            "The email or password is incorrect, or sign-in is temporarily paused after repeated attempts. Wait a few minutes and try again.",
+            failure.Detail);
+
+        await using var verifyDb = fx.CreateMigratorDbContext();
+        var blockedUntil = await verifyDb.Database.SqlQuery<DateTimeOffset?>($"""
+            SELECT blocked_until AS "Value"
+            FROM identity.login_throttles
+            WHERE user_id = {user.UserId}
+            """).SingleAsync();
+        Assert.NotNull(blockedUntil);
+        Assert.InRange(
+            blockedUntil.Value,
+            responseAt.AddMinutes(4),
+            DateTimeOffset.UtcNow.AddMinutes(6));
+    }
+
+    [Fact]
     public async Task S00_API_03a_UnknownAccountsReturnGenericFailureWithoutAuditWrites()
     {
         await using var fx = new PostgresTestDatabaseFixture();
