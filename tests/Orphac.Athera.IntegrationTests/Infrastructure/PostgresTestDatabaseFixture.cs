@@ -16,6 +16,11 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
     public const string DefaultMigratorPassword = "athera_dev_local_migrator_pw";
     public const string DefaultAppPassword = "athera_dev_local_app_pw";
 
+    private static readonly string TemplateDatabaseName = $"athera_tpl_{Guid.NewGuid():N}";
+    private static readonly SemaphoreSlim TemplateInitializationSemaphore = new(1, 1);
+    private static Task? _templateInitializationTask;
+    private static bool _templateExitHandlerRegistered;
+
     private readonly string _adminConnectionString;
 
     public string DatabaseName { get; } = $"athera_test_{Guid.NewGuid():N}";
@@ -39,8 +44,22 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
         await EnsureRoleExistsAsync(adminConn, "athera_migrator", DefaultMigratorPassword);
         await EnsureRoleExistsAsync(adminConn, "athera_app", DefaultAppPassword);
 
-        await using (var createDb = adminConn.CreateCommand())
+        if (targetMigration is null)
         {
+            await EnsureTemplateDatabaseAsync(_adminConnectionString);
+            await using var createDb = adminConn.CreateCommand();
+            createDb.CommandTimeout = 180;
+            createDb.CommandText = $"""
+                CREATE DATABASE "{DatabaseName}" TEMPLATE "{TemplateDatabaseName}" OWNER athera_migrator;
+                REVOKE ALL ON DATABASE "{DatabaseName}" FROM PUBLIC;
+                GRANT CONNECT, CREATE ON DATABASE "{DatabaseName}" TO athera_migrator;
+                GRANT CONNECT ON DATABASE "{DatabaseName}" TO athera_app;
+                """;
+            await createDb.ExecuteNonQueryAsync();
+        }
+        else
+        {
+            await using var createDb = adminConn.CreateCommand();
             createDb.CommandTimeout = 180;
             createDb.CommandText = $"""
                 CREATE DATABASE "{DatabaseName}" OWNER athera_migrator;
@@ -70,14 +89,20 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
         };
         RuntimeConnectionString = appBuilder.ConnectionString;
 
-        await using var db = CreateMigratorDbContext();
-        await db.Database.MigrateAsync(targetMigration);
+        if (targetMigration is not null)
+        {
+            await using var db = CreateMigratorDbContext();
+            await db.Database.MigrateAsync(targetMigration);
+        }
     }
 
-    public AtheraDbContext CreateMigratorDbContext()
+    public AtheraDbContext CreateMigratorDbContext() =>
+        CreateMigratorDbContext(MigratorConnectionString);
+
+    private static AtheraDbContext CreateMigratorDbContext(string connectionString)
     {
         var options = new DbContextOptionsBuilder<AtheraDbContext>()
-            .UseAtheraNpgsql(MigratorConnectionString)
+            .UseAtheraNpgsql(connectionString)
             .Options;
         return new AtheraDbContext(options);
     }
@@ -194,5 +219,102 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
             || (ex.SqlState == PostgresErrorCodes.UniqueViolation && ex.ConstraintName == "pg_authid_rolname_index"))
         {
         }
+    }
+
+    private static async Task EnsureTemplateDatabaseAsync(string adminConnectionString)
+    {
+        Task initializationTask;
+        await TemplateInitializationSemaphore.WaitAsync();
+        try
+        {
+            if (_templateInitializationTask is null)
+            {
+                RegisterTemplateExitHandler(adminConnectionString);
+                _templateInitializationTask = CreateTemplateDatabaseAsync(adminConnectionString);
+            }
+
+            initializationTask = _templateInitializationTask;
+        }
+        finally
+        {
+            TemplateInitializationSemaphore.Release();
+        }
+
+        await initializationTask;
+    }
+
+    private static async Task CreateTemplateDatabaseAsync(string adminConnectionString)
+    {
+        await using var adminConn = new NpgsqlConnection(adminConnectionString);
+        await adminConn.OpenAsync();
+        await EnsureRoleExistsAsync(adminConn, "athera_migrator", DefaultMigratorPassword);
+        await EnsureRoleExistsAsync(adminConn, "athera_app", DefaultAppPassword);
+
+        await using (var createDb = adminConn.CreateCommand())
+        {
+            createDb.CommandTimeout = 180;
+            createDb.CommandText = $"""
+                CREATE DATABASE "{TemplateDatabaseName}" OWNER athera_migrator;
+                REVOKE ALL ON DATABASE "{TemplateDatabaseName}" FROM PUBLIC;
+                GRANT CONNECT, CREATE ON DATABASE "{TemplateDatabaseName}" TO athera_migrator;
+                GRANT CONNECT ON DATABASE "{TemplateDatabaseName}" TO athera_app;
+                """;
+            await createDb.ExecuteNonQueryAsync();
+        }
+
+        var migratorConnectionString = new NpgsqlConnectionStringBuilder(adminConnectionString)
+        {
+            Database = TemplateDatabaseName,
+            Username = "athera_migrator",
+            Password = DefaultMigratorPassword,
+            Pooling = true
+        }.ConnectionString;
+        var runtimeConnectionString = new NpgsqlConnectionStringBuilder(adminConnectionString)
+        {
+            Database = TemplateDatabaseName,
+            Username = "athera_app",
+            Password = DefaultAppPassword,
+            Pooling = true,
+            MaxPoolSize = 8
+        }.ConnectionString;
+
+        await using (var db = CreateMigratorDbContext(migratorConnectionString))
+        {
+            await db.Database.MigrateAsync();
+        }
+
+        ClearConnectionPool(migratorConnectionString);
+        ClearConnectionPool(runtimeConnectionString);
+    }
+
+    private static void RegisterTemplateExitHandler(string adminConnectionString)
+    {
+        if (_templateExitHandlerRegistered)
+        {
+            return;
+        }
+
+        _templateExitHandlerRegistered = true;
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+        {
+            try
+            {
+                using var adminConn = new NpgsqlConnection(adminConnectionString);
+                adminConn.Open();
+                using var dropDb = adminConn.CreateCommand();
+                dropDb.CommandTimeout = 180;
+                dropDb.CommandText = $"DROP DATABASE IF EXISTS \"{TemplateDatabaseName}\" WITH (FORCE);";
+                dropDb.ExecuteNonQuery();
+            }
+            catch
+            {
+            }
+        };
+    }
+
+    private static void ClearConnectionPool(string connectionString)
+    {
+        using var connection = new NpgsqlConnection(connectionString);
+        NpgsqlConnection.ClearPool(connection);
     }
 }
