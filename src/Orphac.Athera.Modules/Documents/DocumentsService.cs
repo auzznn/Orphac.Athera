@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Orphac.Athera.Modules.Approval;
 using Orphac.Athera.Modules.Audit;
+using Orphac.Athera.Modules.Exporting;
 using Orphac.Athera.Modules.Integration;
 using Orphac.Athera.Modules.AccountsPayable;
 using Orphac.Athera.Modules.Persistence;
@@ -478,10 +479,10 @@ public static class DocumentsService
         sb.AppendLine("OccurredAtUtc,EventType,SubjectType,SubjectId,Summary");
         foreach (var r in rows)
         {
-            var safeSummary = r.Summary.Replace("\"", "\"\"", StringComparison.Ordinal);
+            var encodedSummary = CsvCellEncoder.Encode(r.Summary);
             sb.AppendLine(string.Create(
                 CultureInfo.InvariantCulture,
-                $"{r.OccurredAtUtc:O},{r.EventType},{r.SubjectType},{r.SubjectId},\"{safeSummary}\""));
+                $"{r.OccurredAtUtc:O},{r.EventType},{r.SubjectType},{r.SubjectId},{encodedSummary}"));
         }
 
         return sb.ToString();

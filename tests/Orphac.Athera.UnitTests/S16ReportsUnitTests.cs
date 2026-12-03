@@ -29,7 +29,7 @@ public sealed class S16ReportsUnitTests
     }
 
     [Fact]
-    public void TrialBalanceCsvExporter_MatchesReportTotalsExactly()
+    public void TrialBalanceCsvExporter_MatchesTotalsAndNeutralizesFormulaText()
     {
         var tb = new TrialBalanceReport(
             Guid.NewGuid(),
@@ -39,11 +39,13 @@ public sealed class S16ReportsUnitTests
             0m, 0m, 500_000m, 500_000m, 500_000m, 500_000m, true,
             [
                 new TrialBalanceRow(Guid.NewGuid(), "1110", "Kas & Bank", GlAccountTypes.Asset, GlNormalBalances.Debit, 0m, 0m, 500_000m, 0m, 500_000m, 0m),
-                new TrialBalanceRow(Guid.NewGuid(), "3100", "Modal Disetor", GlAccountTypes.Equity, GlNormalBalances.Credit, 0m, 0m, 0m, 500_000m, 0m, 500_000m)
+                new TrialBalanceRow(Guid.NewGuid(), "3100", "Modal Disetor", GlAccountTypes.Equity, GlNormalBalances.Credit, 0m, 0m, 0m, 500_000m, 0m, 500_000m),
+                new TrialBalanceRow(Guid.NewGuid(), "1199", " \t＝SUM(A1:A2)", GlAccountTypes.Asset, GlNormalBalances.Debit, 0m, 0m, 0m, 0m, 0m, 0m)
             ]);
 
         var csv = AccountingReportsService.BuildTrialBalanceCsv(tb);
         Assert.Contains("1110,\"Kas & Bank\",ASSET,0.00,0.00,500000.00,0.00,500000.00,0.00", csv);
+        Assert.Contains("1199,\"' \t＝SUM(A1:A2)\",ASSET", csv);
         Assert.Contains("TOTAL,\"Total Neraca Saldo (2026-11)\",SUMMARY,0.00,0.00,500000.00,500000.00,500000.00,500000.00", csv);
     }
 }

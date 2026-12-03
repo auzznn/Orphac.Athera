@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Orphac.Athera.Modules.AccountsPayable;
 using Orphac.Athera.Modules.Billing;
+using Orphac.Athera.Modules.Exporting;
 using Orphac.Athera.Modules.Persistence;
 
 namespace Orphac.Athera.Modules.Tax;
@@ -134,18 +135,9 @@ public static class TaxRegister
     public const string CsvHeader = "Register,TaxDate,SourceType,SourceId,SourceNumber,SourceLineId,OriginalSourceId,ReturnId,JournalId,TaxVersionId,TaxCode,Treatment,Currency,BaseAmount,TaxAmount,EvidenceStatus,EvidenceDocumentType,EvidenceReference";
 
     public static string ToCsv(TaxRegisterRow row) => string.Join(',',
-        Cell(row.Register), row.TaxDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Cell(row.SourceType),
-        row.SourceId.ToString("D"), Cell(row.SourceNumber), row.SourceLineId?.ToString("D"), row.OriginalSourceId?.ToString("D"),
-        row.ReturnId?.ToString("D"), row.JournalId?.ToString("D"), row.TaxVersionId?.ToString("D"), Cell(row.TaxCode),
-        Cell(row.Treatment), Cell(row.Currency), Exact(row.BaseAmount), Exact(row.TaxAmount),
-        Cell(row.EvidenceStatus), Cell(row.EvidenceDocumentType), Cell(row.EvidenceReference));
-
-    private static string Cell(string? value)
-    {
-        if (string.IsNullOrEmpty(value))
-            return "";
-        var clean = value.AsSpan().TrimStart();
-        var unsafePrefix = value[0] is '\t' or '\r' or '\n' || (!clean.IsEmpty && clean[0] is '=' or '+' or '-' or '@' or '＝' or '＋' or '－' or '＠');
-        return "\"" + (unsafePrefix ? "'" : "") + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
-    }
+        CsvCellEncoder.Encode(row.Register), row.TaxDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), CsvCellEncoder.Encode(row.SourceType),
+        row.SourceId.ToString("D"), CsvCellEncoder.Encode(row.SourceNumber), row.SourceLineId?.ToString("D"), row.OriginalSourceId?.ToString("D"),
+        row.ReturnId?.ToString("D"), row.JournalId?.ToString("D"), row.TaxVersionId?.ToString("D"), CsvCellEncoder.Encode(row.TaxCode),
+        CsvCellEncoder.Encode(row.Treatment), CsvCellEncoder.Encode(row.Currency), Exact(row.BaseAmount), Exact(row.TaxAmount),
+        CsvCellEncoder.Encode(row.EvidenceStatus), CsvCellEncoder.Encode(row.EvidenceDocumentType), CsvCellEncoder.Encode(row.EvidenceReference));
 }
