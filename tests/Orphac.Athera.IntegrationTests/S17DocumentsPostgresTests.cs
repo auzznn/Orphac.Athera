@@ -9,7 +9,9 @@ using Orphac.Athera.Api.Contracts;
 using Orphac.Athera.IntegrationTests.Infrastructure;
 using Orphac.Athera.Modules.Documents;
 using Orphac.Athera.Modules.Identity;
+using Orphac.Athera.Modules.Partners;
 using Orphac.Athera.Modules.Platform;
+using Orphac.Athera.Modules.Procurement;
 using Xunit;
 
 namespace Orphac.Athera.IntegrationTests;
@@ -24,6 +26,8 @@ public sealed class S17DocumentsPostgresTests
         Guid EntityA2Id,
         Guid TenantBId,
         Guid EntityB1Id,
+        Guid PurchaseOrderId,
+        string PurchaseOrderNumber,
         Guid ControllerId,
         string ControllerEmail,
         Guid ForeignId,
@@ -179,30 +183,51 @@ public sealed class S17DocumentsPostgresTests
         var mzPayload = Convert.ToBase64String(new byte[] { 0x4D, 0x5A, 0x90, 0x00, 0x03 });
         var badRes = await ctrlClient.PostAsJsonAsync($"{basePath}/upload", new UploadBusinessDocumentRequest(
             "malware.pdf", "application/pdf", mzPayload, "GENERAL",
-            "PROCUREMENT", "PURCHASE_ORDER", "po-test-01", "PO-2026-00001", null));
+            "PROCUREMENT", "PURCHASE_ORDER", world.PurchaseOrderId.ToString("D"), world.PurchaseOrderNumber, null));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, badRes.StatusCode);
 
-        // 2. Upload valid PDF evidence (201)
+        // 2. A finance/procurement uploader cannot claim a source owned by Sales.
         var rawPdf = DocumentSecurity.BuildSimplePdf("Faktur Pajak Bukti S17", ["010.000-26.00000123", "Total: Rp 111.000"]);
         var expectedSha = DocumentSecurity.ComputeSha256Hex(rawPdf);
-        var sourceId = "INV-S17-001";
+        var crossModuleRes = await ctrlClient.PostAsJsonAsync($"{basePath}/upload", new UploadBusinessDocumentRequest(
+            "cross-module.pdf", "application/pdf", Convert.ToBase64String(rawPdf), "GENERAL",
+            "BILLING", "CUSTOMER_INVOICE", Guid.NewGuid().ToString("D"), "INV-FABRICATED", null));
+        Assert.Equal(HttpStatusCode.Forbidden, crossModuleRes.StatusCode);
+
+        // 3. Nonexistent selectors and mismatched client numbers cannot become evidence links.
+        var missingRes = await ctrlClient.PostAsJsonAsync($"{basePath}/upload", new UploadBusinessDocumentRequest(
+            "missing-source.pdf", "application/pdf", Convert.ToBase64String(rawPdf), "GENERAL",
+            "PROCUREMENT", "PURCHASE_ORDER", Guid.NewGuid().ToString("D"), "PO-MISSING", null));
+        Assert.Equal(HttpStatusCode.NotFound, missingRes.StatusCode);
+
+        var mismatchedRes = await ctrlClient.PostAsJsonAsync($"{basePath}/upload", new UploadBusinessDocumentRequest(
+            "mismatched-source.pdf", "application/pdf", Convert.ToBase64String(rawPdf), "GENERAL",
+            "PROCUREMENT", "PURCHASE_ORDER", world.PurchaseOrderId.ToString("D"), "PO-FABRICATED", null));
+        Assert.Equal(HttpStatusCode.BadRequest, mismatchedRes.StatusCode);
+
+        // 4. Upload valid PDF evidence using the canonical source number as a selector (201).
+        var sourceId = world.PurchaseOrderId.ToString("D");
         var upRes = await ctrlClient.PostAsJsonAsync($"{basePath}/upload", new UploadBusinessDocumentRequest(
             "faktur-pajak-s17.pdf",
             "application/pdf",
             Convert.ToBase64String(rawPdf),
             "TAX_EVIDENCE",
-            "BILLING",
-            "CUSTOMER_INVOICE",
-            sourceId,
-            "INV-2026-S17",
+            "procurement",
+            "purchase_order",
+            world.PurchaseOrderNumber,
+            world.PurchaseOrderNumber,
             "Bukti Faktur Pajak S17"));
         Assert.Equal(HttpStatusCode.Created, upRes.StatusCode);
         var uploaded = await upRes.Content.ReadFromJsonAsync<BusinessDocumentItemDto>(JsonOptions);
         Assert.NotNull(uploaded);
         Assert.StartsWith("DOC-", uploaded!.DocumentNumber, StringComparison.Ordinal);
         Assert.Equal(expectedSha, uploaded.Sha256Hash);
+        Assert.Equal("PROCUREMENT", uploaded.SourceModule);
+        Assert.Equal("PURCHASE_ORDER", uploaded.SourceDocumentType);
+        Assert.Equal(sourceId, uploaded.SourceDocumentId);
+        Assert.Equal(world.PurchaseOrderNumber, uploaded.SourceDocumentNumber);
 
-        // 3. Issue signed download token & verify exact downloaded bytes
+        // 5. Issue signed download token & verify exact downloaded bytes
         var tokRes = await ctrlClient.GetAsync($"{basePath}/{uploaded.DocumentId}/download-token");
         Assert.Equal(HttpStatusCode.OK, tokRes.StatusCode);
         var tok = await tokRes.Content.ReadFromJsonAsync<DocumentDownloadTokenResponse>(JsonOptions);
@@ -214,7 +239,7 @@ public sealed class S17DocumentsPostgresTests
         var downloadedBytes = await dlRes.Content.ReadAsByteArrayAsync();
         Assert.Equal(expectedSha, DocumentSecurity.ComputeSha256Hex(downloadedBytes));
 
-        // 4. Tampered token & cross-tenant forged document ID rejected
+        // 6. Tampered token & cross-tenant forged document ID rejected
         var forgedTokRes = await ctrlClient.GetAsync($"{basePath}/{uploaded.DocumentId}/download?token=9999999999.deadbeef");
         Assert.Equal(HttpStatusCode.Forbidden, forgedTokRes.StatusCode);
 
@@ -225,22 +250,22 @@ public sealed class S17DocumentsPostgresTests
             $"/api/workspaces/{world.TenantBId}/entities/{world.EntityB1Id}/documents/{uploaded.DocumentId}/download-token");
         Assert.Equal(HttpStatusCode.NotFound, crossTenantRes.StatusCode);
 
-        // 5. Evidence pack PDF generation check
-        var pdfRes = await ctrlClient.GetAsync($"{basePath}/evidence-pack/CUSTOMER_INVOICE/{sourceId}/summary.pdf");
+        // 7. Evidence pack PDF generation check
+        var pdfRes = await ctrlClient.GetAsync($"{basePath}/evidence-pack/PURCHASE_ORDER/{sourceId}/summary.pdf");
         Assert.Equal(HttpStatusCode.OK, pdfRes.StatusCode);
         var pdfText = Encoding.ASCII.GetString(await pdfRes.Content.ReadAsByteArrayAsync());
         Assert.StartsWith("%PDF-1.4", pdfText, StringComparison.Ordinal);
         Assert.Contains(uploaded.DocumentNumber, pdfText, StringComparison.Ordinal);
         Assert.Contains(expectedSha, pdfText, StringComparison.Ordinal);
 
-        // 6. Entity-scoped Audit CSV export
+        // 8. Entity-scoped Audit CSV export
         var csvRes = await ctrlClient.GetAsync($"{basePath}/audit-export.csv");
         Assert.Equal(HttpStatusCode.OK, csvRes.StatusCode);
         var csvText = await csvRes.Content.ReadAsStringAsync();
         Assert.Contains("OccurredAtUtc,EventType,SubjectType,SubjectId,Summary", csvText, StringComparison.Ordinal);
         Assert.Contains("DOCUMENT_EVIDENCE_ATTACHED", csvText, StringComparison.Ordinal);
 
-        // 7. Insert a FAILED outbox message for Entity A1 and retry via API
+        // 9. Insert a FAILED outbox message for Entity A1 and retry via API
         var failedMsgId = Guid.NewGuid();
         await using (var migConn = new NpgsqlConnection(fx.MigratorConnectionString))
         {
@@ -263,7 +288,7 @@ public sealed class S17DocumentsPostgresTests
         var retryDto = await retryRes.Content.ReadFromJsonAsync<OutboxRetryResponse>(JsonOptions);
         Assert.Equal("PENDING", retryDto!.Status);
 
-        // 8. Read-only Entity A2 upload attempt denied (403)
+        // 10. Read-only Entity A2 upload attempt denied (403)
         var sbyRes = await ctrlClient.PostAsJsonAsync(
             $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA2Id}/documents/upload",
             new UploadBusinessDocumentRequest(
@@ -284,6 +309,8 @@ public sealed class S17DocumentsPostgresTests
         var entityA2 = Guid.NewGuid();
         var tenantB = Guid.NewGuid();
         var entityB1 = Guid.NewGuid();
+        var purchaseOrderId = Guid.NewGuid();
+        const string purchaseOrderNumber = "PO-DRAFT-S17-00001";
 
         await using var db = fx.CreateMigratorDbContext();
         db.Tenants.Add(Tenant.Create(tenantA, "NUSA", "PT Nusantara Test", now));
@@ -294,15 +321,27 @@ public sealed class S17DocumentsPostgresTests
 
         db.TenantMemberships.Add(TenantMembership.Create(Guid.NewGuid(), tenantA, ctrlId, now));
         db.TenantMemberships.Add(TenantMembership.Create(Guid.NewGuid(), tenantB, foreignId, now));
-        foreach (var perm in new[] { PermissionCodes.WorkspaceView, PermissionCodes.FinanceRead, PermissionCodes.FinanceConfigManage, PermissionCodes.FinanceJournalPost, PermissionCodes.AdminManage })
+        foreach (var perm in new[] { PermissionCodes.WorkspaceView, PermissionCodes.FinanceRead, PermissionCodes.FinanceConfigManage, PermissionCodes.FinanceJournalPost, PermissionCodes.ProcurementManage, PermissionCodes.AdminManage })
         {
             db.EntityAccessGrants.Add(EntityAccessGrant.Create(Guid.NewGuid(), tenantA, entityA1, ctrlId, perm, now, null, now));
         }
         db.EntityAccessGrants.Add(EntityAccessGrant.Create(Guid.NewGuid(), tenantA, entityA2, ctrlId, PermissionCodes.FinanceRead, now, null, now));
         db.EntityAccessGrants.Add(EntityAccessGrant.Create(Guid.NewGuid(), tenantB, entityB1, foreignId, PermissionCodes.FinanceRead, now, null, now));
+
+        var supplier = Partner.Create(
+            Guid.NewGuid(), tenantA, "SUP-S17", "PT Supplier S17", "Supplier S17",
+            true, false, null, TaxPkpStatuses.Unknown, EntityScopeModes.AllEntities, now);
+        db.Partners.Add(supplier);
+        db.PurchaseOrders.Add(PurchaseOrder.CreateDraft(
+            purchaseOrderId, tenantA, entityA1, purchaseOrderNumber, supplier.PartnerId,
+            "IDR", "IDR", DateOnly.FromDateTime(now.UtcDateTime), null,
+            "Jakarta", 30, ctrlId, now));
         await db.SaveChangesAsync();
 
-        return new S17World(tenantA, entityA1, entityA2, tenantB, entityB1, ctrlId, ctrlEmail, foreignId, foreignEmail, password);
+        return new S17World(
+            tenantA, entityA1, entityA2, tenantB, entityB1,
+            purchaseOrderId, purchaseOrderNumber,
+            ctrlId, ctrlEmail, foreignId, foreignEmail, password);
     }
 
     private static async Task<HttpClient> SignInAndGetCsrfAsync(WebApplicationFactory<Program> factory, string email, string password)

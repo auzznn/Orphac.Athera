@@ -1,11 +1,34 @@
 using System.Text;
 using Orphac.Athera.Modules.Documents;
+using Orphac.Athera.Modules.Identity;
 using Xunit;
 
 namespace Orphac.Athera.UnitTests;
 
 public sealed class S17DocumentsUnitTests
 {
+    [Theory]
+    [InlineData("PROCUREMENT", "PURCHASE_ORDER", PermissionCodes.ProcurementManage)]
+    [InlineData("AP", "SUPPLIER_INVOICE", PermissionCodes.ApManage)]
+    [InlineData("CASH", "SUPPLIER_PAYMENT", PermissionCodes.ApManage)]
+    [InlineData("BILLING", "CUSTOMER_INVOICE", PermissionCodes.SalesManage)]
+    [InlineData("FULFILLMENT", "SALES_SHIPMENT", PermissionCodes.SalesManage)]
+    [InlineData("MANUAL_GL", "MANUAL_JOURNAL", PermissionCodes.FinanceJournalPost)]
+    public void DocumentSourceAuthorization_RequiresOwningModulePermission(
+        string module,
+        string documentType,
+        string requiredPermission)
+    {
+        Assert.Equal(requiredPermission, DocumentSourceResolver.GetRequiredPermission(module, documentType));
+    }
+
+    [Fact]
+    public void DocumentSourceAuthorization_RejectsMismatchedAndUnknownSourcePairs()
+    {
+        Assert.Null(DocumentSourceResolver.GetRequiredPermission("BILLING", "PURCHASE_ORDER"));
+        Assert.Null(DocumentSourceResolver.GetRequiredPermission("INVENTORY", "FABRICATED_RECORD"));
+    }
+
     [Fact]
     public void ValidateFilePayload_BlocksUnsafeBinariesAndOversizedPayloads()
     {

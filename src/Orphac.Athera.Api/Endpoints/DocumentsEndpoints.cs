@@ -30,16 +30,6 @@ public static class DocumentsEndpoints
         PermissionCodes.AdminManage
     ];
 
-    private static readonly string[] UploadPermissions =
-    [
-        PermissionCodes.FinanceJournalPost,
-        PermissionCodes.FinanceConfigManage,
-        PermissionCodes.ProcurementManage,
-        PermissionCodes.ApManage,
-        PermissionCodes.SalesManage,
-        PermissionCodes.InventoryManage
-    ];
-
     private static readonly string[] OutboxRetryPermissions =
     [
         PermissionCodes.FinanceConfigManage
@@ -84,7 +74,7 @@ public static class DocumentsEndpoints
 
                     var snap = await DocumentsService.BuildOverviewAsync(
                         db, tenantId, entityId, q, category, sourceType, eventTypes, innerCt);
-                    var canUpload = scope.EffectivePermissions.Any(p => UploadPermissions.Contains(p, StringComparer.Ordinal));
+                    var canUpload = DocumentSourceResolver.CanUpload(scope.EffectivePermissions);
                     var canRetry = scope.EffectivePermissions.Any(p => OutboxRetryPermissions.Contains(p, StringComparer.Ordinal));
 
                     var dto = new DocumentsOverviewResponse(
@@ -146,6 +136,32 @@ public static class DocumentsEndpoints
                 return EndpointSupport.Unauthenticated(httpContext);
             }
 
+            if (string.IsNullOrWhiteSpace(request.SourceModule) ||
+                string.IsNullOrWhiteSpace(request.SourceDocumentType) ||
+                string.IsNullOrWhiteSpace(request.SourceDocumentId) ||
+                string.IsNullOrWhiteSpace(request.SourceDocumentNumber))
+            {
+                return ProblemResults.Create(
+                    httpContext,
+                    400,
+                    "source_link_required",
+                    "Source business record required",
+                    "Every uploaded business document must identify a supported source record and its number.");
+            }
+
+            var requiredSourcePermission = DocumentSourceResolver.GetRequiredPermission(
+                request.SourceModule,
+                request.SourceDocumentType);
+            if (requiredSourcePermission is null)
+            {
+                return ProblemResults.Create(
+                    httpContext,
+                    400,
+                    "unsupported_document_source",
+                    "Unsupported document source",
+                    "The selected source module and document type are not a supported evidence target.");
+            }
+
             byte[] contentBytes;
             try
             {
@@ -160,14 +176,9 @@ public static class DocumentsEndpoints
                 actorUserId,
                 tenantId,
                 entityId,
-                requiredPermission: null,
-                async (scope, innerCt) =>
+                requiredPermission: requiredSourcePermission,
+                async (_, innerCt) =>
                 {
-                    if (!scope.EffectivePermissions.Any(p => UploadPermissions.Contains(p, StringComparer.Ordinal)))
-                    {
-                        return (Allowed: false, Outcome: (DocumentUploadOutcome?)null);
-                    }
-
                     var outcome = await DocumentsService.UploadAndLinkAsync(
                         db,
                         tenantId,
@@ -185,7 +196,7 @@ public static class DocumentsEndpoints
                         DateTimeOffset.UtcNow,
                         innerCt);
 
-                    return (Allowed: true, Outcome: (DocumentUploadOutcome?)outcome);
+                    return outcome;
                 },
                 ct);
 
@@ -194,12 +205,7 @@ public static class DocumentsEndpoints
                 return EndpointSupport.MapScopeDenial(httpContext, scoped.DenialReason, scoped.ErrorCode);
             }
 
-            if (!scoped.Value.Allowed)
-            {
-                return ProblemResults.Create(httpContext, 403, "insufficient_entity_permission", "Upload not permitted", "Your active role grants do not permit uploading documents in this entity.");
-            }
-
-            var outcome = scoped.Value.Outcome!;
+            var outcome = scoped.Value!;
             if (!outcome.Succeeded)
             {
                 return ProblemResults.Create(httpContext, outcome.StatusCode, outcome.ErrorCode!, outcome.Title!, outcome.Detail!);
@@ -218,6 +224,7 @@ public static class DocumentsEndpoints
         .Produces<BusinessDocumentItemDto>(StatusCodes.Status201Created)
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
         .Produces<ProblemDetails>(StatusCodes.Status413PayloadTooLarge)
         .Produces<ProblemDetails>(StatusCodes.Status422UnprocessableEntity);
 
