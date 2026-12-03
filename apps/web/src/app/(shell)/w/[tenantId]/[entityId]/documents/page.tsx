@@ -28,6 +28,7 @@ import {
   retryOutboxMessage,
   uploadBusinessDocument,
 } from "@/lib/api/client";
+import { auditEventLabel, humanizeCode } from "@/lib/i18n/accessLabels";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { formatJakartaDateTime } from "@/lib/i18n/messages";
 
@@ -37,16 +38,6 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-function humanizeCode(code: string): string {
-  const spaced = code.replace(/([a-z0-9])([A-Z])/g, "$1_$2");
-  return spaced
-    .toLowerCase()
-    .split("_")
-    .filter(Boolean)
-    .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
-    .join(" ");
 }
 
 function toUpperSnake(code: string): string {
@@ -911,7 +902,7 @@ export default function DocumentsAndEvidencePage() {
                       <td className="flex items-center justify-between py-1 md:table-cell md:px-3 md:py-2.5">
                         <span className="text-pebble md:hidden">{td.colEventType}</span>
                         <span className="font-medium text-ink whitespace-nowrap">
-                          {humanizeCode(ev.eventType)}
+                          {auditEventLabel(ev.eventType, locale)}
                         </span>
                       </td>
                       <td className="flex items-center justify-between py-1 md:table-cell md:px-3 md:py-2.5">

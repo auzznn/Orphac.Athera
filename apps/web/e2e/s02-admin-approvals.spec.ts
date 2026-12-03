@@ -96,7 +96,9 @@ test.describe("S02 Organization Administration, Approvals, Audit and Outbox", ()
     await expect(
       page.locator("tbody tr", { hasText: "hendra.wijaya@demo.athera.local" }).first(),
     ).toContainText(/Dicabut|Revoked|REVOKED/i);
-    await expect(page.getByText("ENTITY_ACCESS_REVOKED").first()).toBeVisible();
+    await expect(
+      page.getByText(/Akses entitas hukum dicabut|Legal entity access revoked/).first(),
+    ).toBeVisible();
   });
 
   test("S02-E2E-02 U1 submits approval request, self-approval blocked in UI, and U2 approves independently", async ({

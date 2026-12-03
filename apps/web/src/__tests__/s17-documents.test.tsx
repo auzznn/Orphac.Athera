@@ -114,6 +114,7 @@ describe("S17 DocumentsAndEvidencePage", () => {
     // Switch to Audit tab
     fireEvent.click(screen.getByRole("tab", { name: /Jejak Audit|Audit Trail/i }));
     expect(screen.getByText(/Attached DOC-2026-00001/i)).toBeInTheDocument();
+    expect(screen.getByText("Bukti dilampirkan ke dokumen bisnis")).toBeInTheDocument();
   });
 
   it("hides upload and retry buttons in read-only mode", async () => {
