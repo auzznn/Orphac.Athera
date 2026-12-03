@@ -972,6 +972,66 @@ public sealed class S02AdminApprovalAuditTests
         }
     }
 
+    [Fact]
+    public async Task S02_API_04_EntityScopedOutboxAdministrationPreservesSiblingMessages()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx);
+
+        var entityMessageId = Guid.NewGuid();
+        var siblingMessageId = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        await using (var migDb = fx.CreateMigratorDbContext())
+        {
+            migDb.OutboxMessages.AddRange(
+                OutboxMessage.Create(
+                    entityMessageId,
+                    world.TenantAId,
+                    world.EntityA1Id,
+                    "admin.entity-a.changed.v1",
+                    $"entity-a:{entityMessageId:N}",
+                    "{}",
+                    now),
+                OutboxMessage.Create(
+                    siblingMessageId,
+                    world.TenantAId,
+                    world.EntityA2Id,
+                    "admin.entity-b.changed.v1",
+                    $"entity-b:{siblingMessageId:N}",
+                    "{}",
+                    now));
+            await migDb.SaveChangesAsync();
+        }
+
+        using var factory = fx.CreateApiFactory();
+        using var adminClient = await CreateSignedInClientAsync(factory, world.AdminEmail, world.Password);
+
+        var overviewResponse = await adminClient.GetAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/overview");
+        Assert.Equal(HttpStatusCode.OK, overviewResponse.StatusCode);
+        var overview = await overviewResponse.Content.ReadFromJsonAsync<AdminOverviewResponse>(JsonOptions);
+        Assert.Equal(1, overview!.OutboxSummary.PendingCount);
+
+        var dispatchResponse = await adminClient.PostAsync(
+            $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/admin/outbox/dispatch",
+            content: null);
+        Assert.Equal(HttpStatusCode.OK, dispatchResponse.StatusCode);
+        var dispatch = await dispatchResponse.Content.ReadFromJsonAsync<OutboxDispatchResponse>(JsonOptions);
+        Assert.NotNull(dispatch);
+        Assert.Equal(1, dispatch!.ProcessedCount);
+        Assert.Equal(0, dispatch.FailedCount);
+        Assert.Equal(new OutboxSummaryDto(0, 1, 0), dispatch.OutboxSummary);
+
+        await using var checkDb = fx.CreateMigratorDbContext();
+        var entityMessage = await checkDb.OutboxMessages.SingleAsync(m => m.MessageId == entityMessageId);
+        var siblingMessage = await checkDb.OutboxMessages.SingleAsync(m => m.MessageId == siblingMessageId);
+        Assert.Equal(OutboxStatuses.Processed, entityMessage.Status);
+        Assert.Equal(OutboxStatuses.Pending, siblingMessage.Status);
+        Assert.True(await checkDb.InboxReceipts.AnyAsync(r => r.MessageId == entityMessageId));
+        Assert.False(await checkDb.InboxReceipts.AnyAsync(r => r.MessageId == siblingMessageId));
+    }
+
     private static async Task AssertUpdateDeleteDeniedAsync(
         NpgsqlConnection conn,
         NpgsqlTransaction tx,

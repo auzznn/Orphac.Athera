@@ -81,7 +81,7 @@ public static class AdminAndApprovalEndpoints
                         .Take(50)
                         .ToListAsync(innerCt);
 
-                    var outboxSummary = await BuildOutboxSummaryAsync(db, tenantId, innerCt);
+                    var outboxSummary = await BuildOutboxSummaryAsync(db, tenantId, entityId, innerCt);
 
                     return (Error: (IResult?)null, Data: new AdminOverviewResponse(
                         members,
@@ -1008,12 +1008,12 @@ public static class AdminAndApprovalEndpoints
                 return MapScopeDenial(httpContext, authCheck.DenialReason, authCheck.ErrorCode);
             }
 
-            var result = await outboxProcessor.ProcessPendingForTenantAsync(tenantId, null, ct);
+            var result = await outboxProcessor.ProcessPendingForEntityAsync(tenantId, entityId, null, ct);
 
             var summaryCheck = await scopeExecutor.ExecuteInTenantAsync(
                 actorUserId,
                 tenantId,
-                (_, innerCt) => BuildOutboxSummaryAsync(db, tenantId, innerCt),
+                (_, innerCt) => BuildOutboxSummaryAsync(db, tenantId, entityId, innerCt),
                 ct);
 
             return Results.Ok(new OutboxDispatchResponse(
@@ -1278,10 +1278,11 @@ public static class AdminAndApprovalEndpoints
     private static async Task<OutboxSummaryDto> BuildOutboxSummaryAsync(
         AtheraDbContext db,
         Guid tenantId,
+        Guid entityId,
         CancellationToken ct)
     {
         var counts = await db.OutboxMessages.AsNoTracking()
-            .Where(m => m.TenantId == tenantId)
+            .Where(m => m.TenantId == tenantId && m.LegalEntityId == entityId)
             .GroupBy(m => m.Status)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync(ct);
