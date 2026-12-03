@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Orphac.Athera.Modules.AccountsPayable;
 using Orphac.Athera.Modules.Audit;
+using Orphac.Athera.Modules.Exporting;
 using Orphac.Athera.Modules.Integration;
 using Orphac.Athera.Modules.Persistence;
 using Orphac.Athera.Modules.FixedAssets;
@@ -599,10 +600,10 @@ public static class AccountingReportsService
         sb.AppendLine("AccountCode,AccountName,AccountType,OpeningDebit,OpeningCredit,PeriodDebit,PeriodCredit,EndingDebit,EndingCredit");
         foreach (var r in tb.Rows)
         {
-            var safeName = r.AccountName.Replace("\"", "\"\"", StringComparison.Ordinal);
+            var encodedName = CsvCellEncoder.Encode(r.AccountName);
             sb.AppendLine(string.Create(
                 CultureInfo.InvariantCulture,
-                $"{r.AccountCode},\"{safeName}\",{r.AccountType},{r.OpeningDebit:F2},{r.OpeningCredit:F2},{r.PeriodDebit:F2},{r.PeriodCredit:F2},{r.EndingDebit:F2},{r.EndingCredit:F2}"));
+                $"{r.AccountCode},{encodedName},{r.AccountType},{r.OpeningDebit:F2},{r.OpeningCredit:F2},{r.PeriodDebit:F2},{r.PeriodCredit:F2},{r.EndingDebit:F2},{r.EndingCredit:F2}"));
         }
 
         sb.AppendLine(string.Create(

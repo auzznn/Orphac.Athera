@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Orphac.Athera.Modules.AccountsPayable;
 using Orphac.Athera.Modules.Approval;
 using Orphac.Athera.Modules.Audit;
+using Orphac.Athera.Modules.Exporting;
 using Orphac.Athera.Modules.GeneralLedger;
 using Orphac.Athera.Modules.Integration;
 using Orphac.Athera.Modules.Inventory;
@@ -544,9 +545,15 @@ public static class SupplierSettlementCoordinator
             sb.AppendLine("InstructionNo,PaymentDraftCode,BankAccountCode,BankAccountNumber,SupplierCode,SupplierName,BeneficiaryBank,BeneficiaryAccount,BeneficiaryHolder,Method,PaymentDate,PayableNumber,SupplierInvoiceNumber,Currency,Amount");
             foreach (var a in allocations)
             {
-                sb.AppendLine(string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"{instructionNumber},{payment.DraftCode},{bankAccount.AccountCode},{bankAccount.AccountNumber},{payment.SupplierCodeSnapshot},\"{payment.SupplierLegalNameSnapshot.Replace("\"", "'")}\",\"{payment.BeneficiaryBankName.Replace("\"", "'")}\",{payment.BeneficiaryAccountNumber},\"{payment.BeneficiaryAccountHolder.Replace("\"", "'")}\",{payment.PaymentMethod},{payment.PaymentDate:yyyy-MM-dd},{a.PayableNumberSnapshot},{a.SupplierInvoiceNumberSnapshot},{payment.CurrencyCode},{a.AllocatedAmount:F2}"));
+                sb.AppendLine(string.Join(',',
+                    CsvCellEncoder.Encode(instructionNumber), CsvCellEncoder.Encode(payment.DraftCode),
+                    CsvCellEncoder.Encode(bankAccount.AccountCode), CsvCellEncoder.Encode(bankAccount.AccountNumber),
+                    CsvCellEncoder.Encode(payment.SupplierCodeSnapshot), CsvCellEncoder.Encode(payment.SupplierLegalNameSnapshot),
+                    CsvCellEncoder.Encode(payment.BeneficiaryBankName), CsvCellEncoder.Encode(payment.BeneficiaryAccountNumber),
+                    CsvCellEncoder.Encode(payment.BeneficiaryAccountHolder), CsvCellEncoder.Encode(payment.PaymentMethod),
+                    payment.PaymentDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), CsvCellEncoder.Encode(a.PayableNumberSnapshot),
+                    CsvCellEncoder.Encode(a.SupplierInvoiceNumberSnapshot), CsvCellEncoder.Encode(payment.CurrencyCode),
+                    a.AllocatedAmount.ToString("F2", CultureInfo.InvariantCulture)));
             }
 
             var instruction = PaymentInstruction.RecordSimulation(
