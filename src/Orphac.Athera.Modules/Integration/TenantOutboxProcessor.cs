@@ -45,8 +45,29 @@ public sealed class TenantOutboxProcessor(AtheraDbContext db, TimeProvider? time
     private readonly AtheraDbContext _db = db;
     private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
 
-    public async Task<OutboxProcessingSummary> ProcessPendingForTenantAsync(
+    public Task<OutboxProcessingSummary> ProcessPendingForTenantAsync(
         Guid tenantId,
+        Func<OutboxMessage, CancellationToken, Task>? handler,
+        CancellationToken ct) =>
+        ProcessPendingAsync(tenantId, legalEntityId: null, handler, ct);
+
+    public Task<OutboxProcessingSummary> ProcessPendingForEntityAsync(
+        Guid tenantId,
+        Guid legalEntityId,
+        Func<OutboxMessage, CancellationToken, Task>? handler,
+        CancellationToken ct)
+    {
+        if (legalEntityId == Guid.Empty)
+        {
+            return Task.FromResult(new OutboxProcessingSummary(0, 0));
+        }
+
+        return ProcessPendingAsync(tenantId, legalEntityId, handler, ct);
+    }
+
+    private async Task<OutboxProcessingSummary> ProcessPendingAsync(
+        Guid tenantId,
+        Guid? legalEntityId,
         Func<OutboxMessage, CancellationToken, Task>? handler,
         CancellationToken ct)
     {
@@ -63,9 +84,19 @@ public sealed class TenantOutboxProcessor(AtheraDbContext db, TimeProvider? time
             ct);
 
         var nowUtc = _clock.GetUtcNow();
-        var batch = await _db.OutboxMessages
-            .FromSqlInterpolated(
-                $"""
+        FormattableString batchSql = legalEntityId is { } entityId
+            ? $"""
+                SELECT * FROM integration.outbox_messages
+                WHERE tenant_id = {tenantId}
+                  AND legal_entity_id = {entityId}
+                  AND status IN ('PENDING', 'FAILED')
+                  AND next_attempt_at_utc <= {nowUtc}
+                  AND attempt_count < 5
+                ORDER BY created_at_utc
+                LIMIT 20
+                FOR UPDATE SKIP LOCKED
+                """
+            : $"""
                 SELECT * FROM integration.outbox_messages
                 WHERE tenant_id = {tenantId}
                   AND status IN ('PENDING', 'FAILED')
@@ -74,7 +105,9 @@ public sealed class TenantOutboxProcessor(AtheraDbContext db, TimeProvider? time
                 ORDER BY created_at_utc
                 LIMIT 20
                 FOR UPDATE SKIP LOCKED
-                """)
+                """;
+        var batch = await _db.OutboxMessages
+            .FromSqlInterpolated(batchSql)
             .ToListAsync(ct);
 
         if (batch.Count == 0)
