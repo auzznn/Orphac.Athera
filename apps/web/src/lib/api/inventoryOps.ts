@@ -1,12 +1,11 @@
 import createClient from "openapi-fetch";
 import type { components, paths } from "@/lib/api/schema";
+import { ensureCsrfToken } from "@/lib/api/client";
 
 const typedClient = createClient<paths>({ baseUrl: "", credentials: "include" });
 
 async function csrfHeader(): Promise<Record<string, string>> {
-  const res = await fetch("/api/auth/csrf", { credentials: "include", cache: "no-store" });
-  const body = (await res.json()) as { token?: string };
-  return body.token ? { "X-CSRF-Token": body.token } : {};
+  return { "X-CSRF-Token": await ensureCsrfToken() };
 }
 
 async function unwrap<T>(req: Promise<{ response: Response; error?: unknown; data?: T }>): Promise<T> {
