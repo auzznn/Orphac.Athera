@@ -118,7 +118,8 @@ input[type="radio"] {
     var(--color-ink);
 }
 
-body:has(.night-page) {
+html:has(.night-page),
+html:has(.night-page) body {
   background-color: var(--color-ink);
 }
 
