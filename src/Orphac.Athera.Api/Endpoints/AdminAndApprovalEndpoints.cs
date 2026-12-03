@@ -613,14 +613,23 @@ public static class AdminAndApprovalEndpoints
                 return Unauthenticated(httpContext);
             }
 
-            var scopeResult = await scopeExecutor.ExecuteInEntityAsync(
+            var scopeResult = await scopeExecutor.ExecuteInEntityWithAnyPermissionAsync(
                 actorUserId,
                 tenantId,
                 entityId,
-                requiredPermission: null,
-                async (_, innerCt) =>
+                [PermissionCodes.ApprovalRequest, PermissionCodes.ApprovalDecide],
+                async (scope, innerCt) =>
                 {
-                    var cases = await QueryApprovalCasesAsync(db, tenantId, entityId, caseIdFilter: null, innerCt);
+                    var canReviewAll = scope.EffectivePermissions.Contains(
+                        PermissionCodes.ApprovalDecide,
+                        StringComparer.Ordinal);
+                    var cases = await QueryApprovalCasesAsync(
+                        db,
+                        tenantId,
+                        entityId,
+                        caseIdFilter: null,
+                        innerCt,
+                        requestedByUserIdFilter: canReviewAll ? null : actorUserId);
                     var policies = await BuildPoliciesAsync(db, tenantId, entityId, innerCt);
                     return new ApprovalCasesResponse(cases, policies, PermissionCodes.KnownAll);
                 },
@@ -1210,7 +1219,8 @@ public static class AdminAndApprovalEndpoints
         Guid tenantId,
         Guid entityId,
         Guid? caseIdFilter,
-        CancellationToken ct)
+        CancellationToken ct,
+        Guid? requestedByUserIdFilter = null)
     {
         var query = from c in db.ApprovalCases.AsNoTracking()
                     join p in db.ApprovalPolicies.AsNoTracking()
@@ -1232,6 +1242,12 @@ public static class AdminAndApprovalEndpoints
         {
             var cid = caseIdFilter.Value;
             query = query.Where(x => x.c.CaseId == cid);
+        }
+
+        if (requestedByUserIdFilter.HasValue)
+        {
+            var requesterId = requestedByUserIdFilter.Value;
+            query = query.Where(x => x.c.RequestedByUserId == requesterId);
         }
 
         return await query
