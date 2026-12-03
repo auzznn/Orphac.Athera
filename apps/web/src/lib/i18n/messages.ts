@@ -2553,7 +2553,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       demoHintTitle: "Akun demo",
       demoHintBody: "Gunakan email dan kata sandi demo Anda untuk menjelajahi ruang kerja contoh.",
       errors: {
-        invalid_credentials: "Email atau kata sandi tidak sesuai. Periksa kembali kredensial Anda.",
+        invalid_credentials: "Email atau kata sandi salah, atau proses masuk dijeda sementara setelah beberapa kali gagal. Tunggu beberapa menit lalu coba lagi.",
+        login_rate_limited: "Terlalu banyak percobaan masuk. Tunggu sebentar lalu coba lagi.",
         account_locked: "Akun dikunci sementara setelah beberapa kali gagal masuk. Tunggu beberapa menit.",
         account_inactive: "Akun Anda dinonaktifkan. Hubungi Administrator Organisasi.",
         csrf_validation_failed: "Token keamanan formulir kedaluwarsa. Muat ulang dan coba lagi.",
@@ -6236,7 +6237,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       demoHintTitle: "Demo account",
       demoHintBody: "Use your demo email and password to explore the sample workspace.",
       errors: {
-        invalid_credentials: "Incorrect email or password. Check your credentials and try again.",
+        invalid_credentials: "The email or password is incorrect, or sign-in is temporarily paused after repeated attempts. Wait a few minutes and try again.",
+        login_rate_limited: "Too many sign-in attempts. Wait a minute and try again.",
         account_locked: "Account temporarily locked due to repeated failed attempts. Wait and retry.",
         account_inactive: "This account is inactive. Contact your organization administrator.",
         csrf_validation_failed: "Form security token expired. Please retry.",
