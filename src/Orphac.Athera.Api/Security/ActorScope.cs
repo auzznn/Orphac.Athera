@@ -7,8 +7,7 @@ namespace Orphac.Athera.Api.Security;
 /// Runs a control-plane operation on the request-scoped DbContext inside a
 /// transaction with transaction-local app.actor_user_id set, so actor-scoped
 /// RLS (sessions, tokens, passkeys, challenges, account audit) sees the owner.
-/// Guid.Empty sets an empty actor (anonymous write paths such as login
-/// failure audit may only insert user_id NULL rows).
+/// Guid.Empty sets an empty actor for explicitly anonymous scopes.
 /// When an HttpContext is supplied the open actor transaction is published as
 /// the ambient actor scope so the ticket store joins it instead of opening a
 /// second connection that could outlive the endpoint transaction.

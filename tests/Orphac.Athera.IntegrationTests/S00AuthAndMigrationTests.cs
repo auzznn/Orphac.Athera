@@ -1,11 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Orphac.Athera.Api.Contracts;
 using Orphac.Athera.IntegrationTests.Infrastructure;
+using Orphac.Athera.Modules.Audit;
 
 namespace Orphac.Athera.IntegrationTests;
 
@@ -211,6 +213,44 @@ public sealed class S00AuthAndMigrationTests
         lockReq.Headers.Add(csrf.HeaderName, csrf.RequestToken);
         var lockRes = await client.SendAsync(lockReq);
         Assert.Equal((HttpStatusCode)423, lockRes.StatusCode);
+
+        await using var db = fx.CreateMigratorDbContext();
+        Assert.Equal(5, await db.AccountSecurityEvents.CountAsync(e =>
+            e.UserId == user.UserId && e.EventType == AccountSecurityEvents.LoginFailed));
+    }
+
+    [Fact]
+    public async Task S00_API_03a_UnknownAccountsReturnGenericFailureWithoutAuditWrites()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+
+        using var factory = fx.CreateApiFactory();
+        using var client = factory.CreateClient();
+
+        var csrf = await client.GetFromJsonAsync<CsrfTokenResponse>("/api/auth/csrf", JsonOptions);
+        Assert.NotNull(csrf);
+
+        foreach (var email in new[] { "missing-one@example.invalid", "missing-two@example.invalid" })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+            {
+                Content = JsonContent.Create(new LoginRequest(email, "NotARealPassword!99", false))
+            };
+            request.Headers.Add(csrf.HeaderName, csrf.RequestToken);
+
+            using var response = await client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+
+            var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(JsonOptions);
+            Assert.NotNull(problem);
+            Assert.True(problem.Extensions.TryGetValue("errorCode", out var errorCode));
+            Assert.Equal("invalid_credentials", errorCode?.ToString());
+        }
+
+        await using var db = fx.CreateMigratorDbContext();
+        Assert.Equal(0, await db.AccountSecurityEvents.CountAsync(e =>
+            e.UserId == null && e.EventType == AccountSecurityEvents.LoginFailed));
     }
 
     [Fact]

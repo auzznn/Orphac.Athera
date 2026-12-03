@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -16,6 +17,12 @@ namespace Orphac.Athera.Api.Endpoints;
 
 public static class HealthAndAuthEndpoints
 {
+    private static readonly Meter AuthenticationMeter = new("Orphac.Athera.Api.Authentication");
+    private static readonly Counter<long> UnknownAccountLoginAttempts = AuthenticationMeter.CreateCounter<long>(
+        "athera.authentication.unknown_account_login_attempts",
+        unit: "{attempt}",
+        description: "Login attempts for identifiers that do not resolve to an account.");
+
     public static IEndpointRouteBuilder MapHealthAndAuthEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/health", async (AtheraDbContext db, HttpContext httpContext, CancellationToken ct) =>
@@ -90,7 +97,10 @@ public static class HealthAndAuthEndpoints
             var user = await userManager.FindByEmailAsync(normalizedEmail);
             if (user is null)
             {
-                await RecordLoginFailureAsync(db, userId: null, httpContext, clock);
+                // Anonymous identifiers are attacker-controlled. Keep them out of
+                // append-only account audit storage and record fixed-cardinality
+                // aggregate telemetry instead.
+                UnknownAccountLoginAttempts.Add(1);
                 return ProblemResults.Create(
                     httpContext,
                     StatusCodes.Status401Unauthorized,
@@ -106,7 +116,7 @@ public static class HealthAndAuthEndpoints
                     if (account is not { IsActive: true })
                     {
                         var validPassword = await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
-                        AuditLoginFailure(db, user.Id, httpContext, clock);
+                        AuditKnownAccountLoginFailure(db, user.Id, httpContext, clock);
                         await db.SaveChangesAsync(innerCt);
                         return (State: validPassword.Succeeded ? "inactive" : "failed", Nonce: Guid.Empty);
                     }
@@ -145,7 +155,7 @@ public static class HealthAndAuthEndpoints
                         return (State: "mfa_required", Nonce: nonce);
                     }
 
-                    AuditLoginFailure(db, user.Id, httpContext, clock);
+                    AuditKnownAccountLoginFailure(db, user.Id, httpContext, clock);
                     await db.SaveChangesAsync(innerCt);
                     return (State: result.IsLockedOut ? "locked" : "failed", Nonce: Guid.Empty);
                 },
@@ -471,9 +481,9 @@ public static class HealthAndAuthEndpoints
         return (count > 0 ? "ACTIVE_WORKSPACES" : "NO_ACTIVE_WORKSPACE", count);
     }
 
-    private static void AuditLoginFailure(
+    private static void AuditKnownAccountLoginFailure(
         AtheraDbContext db,
-        Guid? userId,
+        Guid userId,
         HttpContext httpContext,
         TimeProvider clock)
     {
@@ -482,19 +492,6 @@ public static class HealthAndAuthEndpoints
             httpContext.Connection.RemoteIpAddress,
             httpContext.Request.Headers.UserAgent.ToString(),
             clock.GetUtcNow());
-    }
-
-    private static async Task RecordLoginFailureAsync(
-        AtheraDbContext db,
-        Guid? userId,
-        HttpContext httpContext,
-        TimeProvider clock)
-    {
-        await ActorScope.InActorScopeAsync(db, userId ?? Guid.Empty, async ct =>
-        {
-            AuditLoginFailure(db, userId, httpContext, clock);
-            await db.SaveChangesAsync(ct);
-        }, CancellationToken.None, httpContext);
     }
 
     /// <summary>

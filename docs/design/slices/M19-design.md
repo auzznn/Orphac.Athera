@@ -22,7 +22,7 @@ Procurement, Sales and Administration consume session evidence. No change to fin
 | `POST /api/auth/passkeys/register/options`, `POST /api/auth/passkeys/register` | Current actor + recent authentication; native Identity attestation |
 | `POST /api/auth/step-up/passkey/options` | Current actor; starts an assertion but grants no authority |
 
-M19 follows M17 (S18 had no migration). Sessions, MFA challenges, Identity tokens, passkeys and security events have forced actor-scoped RLS. Unknown-login audit records may have a null owner; the runtime cannot read those without an actor. The runtime may insert and select its actor's events, not update or delete them. A trigger rejects update/delete even by the migration role in normal DML. An administrator who controls PostgreSQL is outside this guarantee.
+M19 follows M17 (S18 had no migration). Sessions, MFA challenges, Identity tokens, passkeys and security events have forced actor-scoped RLS. Login failures for known accounts remain actor-owned security events. Attempts for identifiers that do not resolve to an account emit only an untagged aggregate metric and never create append-only audit rows. The runtime may insert and select its actor's events, not update or delete them. A trigger rejects update/delete even by the migration role in normal DML. An administrator who controls PostgreSQL is outside this guarantee.
 
 Identity token ciphertext is bound to user, provider and token name. The protected session ticket is bound to user and session. Data Protection uses a persistent, certificate-wrapped key ring shared between replicas. `AtheraPasswordHasher` uses Argon2id v19 (64 MiB, three iterations, parallelism one); successful legacy Identity verification requests rehash, never a plaintext reset.
 
