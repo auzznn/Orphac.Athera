@@ -21,6 +21,11 @@ export interface Dictionary {
     signOutTitle: string;
     signOutBody: string;
   };
+  notFound: {
+    title: string;
+    body: string;
+    home: string;
+  };
   login: {
     heading: string;
     subtitle: string;
@@ -488,6 +493,7 @@ export interface Dictionary {
     backToEntity: string;
     readOnlyNotice: string;
     governanceNotice: string;
+    errorBlockedAccount: string;
     tabJournals: string;
     tabCoaMappings: string;
     tabPeriodsTax: string;
@@ -2512,6 +2518,11 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       signOutTitle: "Keluar dari Athera?",
       signOutBody: "Anda perlu masuk lagi untuk membuka ruang kerja.",
     },
+    notFound: {
+      title: "Halaman tidak ditemukan",
+      body: "Halaman yang Anda cari tidak tersedia. Periksa alamat atau kembali ke halaman utama.",
+      home: "Kembali ke halaman utama",
+    },
     login: {
       heading: "Masuk ke Sistem Operasional",
       subtitle: "Masuk dengan akun organisasi Anda.",
@@ -3095,6 +3106,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       backToEntity: "Ringkasan Entitas",
       readOnlyNotice: "Mode baca saja: Anda dapat melihat data keuangan namun tidak dapat mengubah konfigurasi atau memposting jurnal.",
       governanceNotice: "Pemberitahuan kebijakan pajak dan periode: tarif pajak masih berupa template yang dapat dikonfigurasi dan penomoran periode menunggu peninjauan bersama penasihat pajak.",
+      errorBlockedAccount: "Akun: {account}.",
       tabJournals: "Jurnal & Buku Besar",
       tabCoaMappings: "Bagan Akun & Pemetaan",
       tabPeriodsTax: "Periode Fiskal & Pajak",
@@ -6189,6 +6201,11 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       signOutTitle: "Sign out of Athera?",
       signOutBody: "You’ll need to sign in again to open your workspace.",
     },
+    notFound: {
+      title: "Page not found",
+      body: "The page you requested is unavailable. Check the address or return to the home page.",
+      home: "Go to home page",
+    },
     login: {
       heading: "Sign In to Operations",
       subtitle: "Sign in with your organization account.",
@@ -6772,6 +6789,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       backToEntity: "Entity Overview",
       readOnlyNotice: "Read-only mode: you can view financial data but cannot change configuration or post journals.",
       governanceNotice: "Tax and period policy notice: tax rules are unreviewed configurable templates, and statutory numbering and calendar policies await review with the tax advisor.",
+      errorBlockedAccount: "Account: {account}.",
       tabJournals: "Journals & Ledger",
       tabCoaMappings: "Chart of Accounts & Mappings",
       tabPeriodsTax: "Periods & Tax Rules",
@@ -7112,6 +7130,18 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         explicit_tax_code_required: "An explicit effective-dated tax code must be selected.",
         tax_code_not_effective_on_date: "Selected tax code is inactive or outside its effective window.",
         tax_code_conflict: "A tax code with the same code and effective date already exists.",
+        control_account_manual_posting_blocked:
+          "A subledger control account cannot be posted through a manual journal. Use its owning subledger document.",
+        four_eyes_violation:
+          "The preparer cannot approve their own request. Ask another person to approve it.",
+        journal_request_reference_conflict:
+          "This reference is already in use by another active journal request.",
+        journal_request_already_decided:
+          "This journal request has already been decided. Reload its details.",
+        journal_reversal_request_pending:
+          "A reversal request for this journal is already pending.",
+        subledger_journal_reversal_blocked:
+          "A subledger journal must be reversed from its owning document.",
         insufficient_entity_permission: "You do not hold required finance permissions on this entity.",
         fiscal_year_already_closed: "This fiscal year is already closed.",
         fiscal_year_periods_missing: "Create all of periods 1–13 before closing the fiscal year.",

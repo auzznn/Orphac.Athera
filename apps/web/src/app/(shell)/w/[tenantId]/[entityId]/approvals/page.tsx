@@ -23,6 +23,7 @@ import {
   fetchApprovalCases,
   fetchEntityWorkspaceDetail,
 } from "@/lib/api/client";
+import { permissionLabel } from "@/lib/i18n/accessLabels";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { formatJakartaDateTime } from "@/lib/i18n/messages";
 
@@ -301,11 +302,11 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                 id="approval-permission"
                 value={permissionCode}
                 onChange={(e) => setPermissionCode(e.target.value)}
-                className="font-code mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
+                className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               >
                 {data.requestablePermissions.map((perm) => (
                   <option key={perm} value={perm}>
-                    {perm}
+                    {permissionLabel(perm, locale)}
                   </option>
                 ))}
               </select>
@@ -393,8 +394,8 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     >
                       <td className="block pb-2 md:table-cell md:px-4 md:py-3 md:align-top">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-code text-xs font-semibold text-ink">
-                            {item.targetPermissionCode}
+                          <span className="text-xs font-semibold text-ink">
+                            {permissionLabel(item.targetPermissionCode, locale)}
                           </span>
                           {item.requiresApproverMfa ? (
                             <span className="inline-flex items-center gap-1.5 rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
@@ -479,7 +480,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                             <div>
                               <input
                                 type="text"
-                                aria-label={`${t.approvals.colDecisionAction} (${item.targetPermissionCode} — ${item.requestedByName})`}
+                                aria-label={`${t.approvals.colDecisionAction} (${permissionLabel(item.targetPermissionCode, locale)} — ${item.requestedByName})`}
                                 aria-invalid={Boolean(rowFieldErr)}
                                 aria-describedby={rowFieldErr ? `decision-err-${item.caseId}` : undefined}
                                 value={decisionReasons[item.caseId] ?? ""}
@@ -511,7 +512,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                               <button
                                 type="button"
                                 disabled={isDecidingRow || needsMfaSetup}
-                                aria-label={`${t.approvals.approveButton} (${item.targetPermissionCode} — ${item.requestedByName})`}
+                                aria-label={`${t.approvals.approveButton} (${permissionLabel(item.targetPermissionCode, locale)} — ${item.requestedByName})`}
                                 onClick={() => handleDecision(item.caseId, "APPROVED")}
                                 className="inline-flex min-h-9 items-center rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                               >
@@ -522,7 +523,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                               <button
                                 type="button"
                                 disabled={isDecidingRow || needsMfaSetup}
-                                aria-label={`${t.approvals.rejectButton} (${item.targetPermissionCode} — ${item.requestedByName})`}
+                                aria-label={`${t.approvals.rejectButton} (${permissionLabel(item.targetPermissionCode, locale)} — ${item.requestedByName})`}
                                 onClick={() => handleDecision(item.caseId, "REJECTED")}
                                 className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-danger hover:bg-danger-wash disabled:opacity-60"
                               >

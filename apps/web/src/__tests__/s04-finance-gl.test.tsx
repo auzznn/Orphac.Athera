@@ -710,6 +710,29 @@ describe("S04 Finance & GL UI", () => {
     expect(await screen.findByText(/Akun kontrol subledger tidak boleh diposting/)).toBeInTheDocument();
   });
 
+  it("includes the account code in the localized control-account error", async () => {
+    currentPermissions = ["workspace.view", "finance.read", "finance.journal.post"];
+    submitJournalRequestMock.mockRejectedValueOnce({
+      status: 409,
+      errorCode: "control_account_manual_posting_blocked",
+      title: "Conflict",
+      detail:
+        "GL account '1100' is a subledger control account and cannot be posted by a manual journal.",
+    });
+
+    render(
+      <LocaleProvider>
+        <FinancePage />
+      </LocaleProvider>,
+    );
+
+    await screen.findByText("Permintaan jurnal");
+    await pageSubmitBalancedRequest();
+    expect(
+      await screen.findByText(/Akun kontrol subledger tidak boleh diposting.*Akun: 1100\./),
+    ).toBeInTheDocument();
+  });
+
   it("renders approve and reject actions when canDecide is true", async () => {
     currentPermissions = ["workspace.view", "finance.read", "finance.journal.approve"];
     const decidable = {

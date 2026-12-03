@@ -322,8 +322,18 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   }, [router]);
 
   const resolveError = useCallback(
-    (err: ApiProblemError) => t.finance.errors[err.errorCode] ?? err.detail ?? t.login.errors.unknown,
-    [t.finance.errors, t.login.errors.unknown],
+    (err: ApiProblemError) => {
+      const message = t.finance.errors[err.errorCode] ?? err.detail ?? t.login.errors.unknown;
+      const accountCode =
+        err.errorCode === "control_account_manual_posting_blocked"
+          ? err.detail?.match(/GL account '([^']+)'/)?.[1]
+          : undefined;
+
+      return accountCode
+        ? `${message} ${t.finance.errorBlockedAccount.replace("{account}", accountCode)}`
+        : message;
+    },
+    [t.finance.errorBlockedAccount, t.finance.errors, t.login.errors.unknown],
   );
 
   useEffect(() => {

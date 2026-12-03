@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Orphac.Athera.Api.Contracts;
 using Orphac.Athera.IntegrationTests.Infrastructure;
+using Orphac.Athera.Modules.Audit;
 using Orphac.Athera.Modules.Catalog;
 using Orphac.Athera.Modules.GeneralLedger;
 using Orphac.Athera.Modules.Identity;
@@ -126,6 +127,54 @@ public sealed class S18ReleaseCandidatePostgresTests
                 unassignedRes.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound,
                 $"Expected 403/404 for unassigned user on {url}, got {unassignedRes.StatusCode}");
         }
+    }
+
+    [Fact]
+    public async Task S18_DOCS_01_DocumentAuditSearchMatchesEventTypesOnlyWithQuery()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedRcWorldAsync(fx);
+        var eventId = Guid.NewGuid();
+
+        await using (var db = fx.CreateMigratorDbContext())
+        {
+            db.AuditEvents.Add(AuditEvent.Append(
+                eventId,
+                world.TenantAId,
+                world.EntityA1Id,
+                world.ControllerId,
+                "AP_BILL_POSTED",
+                "SupplierBill",
+                "bill-search-test",
+                "A supplier invoice was posted for search coverage.",
+                "{}",
+                DateTimeOffset.UtcNow));
+            await db.SaveChangesAsync();
+        }
+
+        using var factory = fx.CreateApiFactory();
+        using var client = await SignInAndGetCsrfAsync(factory, world.ControllerEmail, world.Password);
+        var overviewPath = $"/api/workspaces/{world.TenantAId}/entities/{world.EntityA1Id}/documents/overview";
+        var baseline = (await client.GetFromJsonAsync<DocumentsOverviewResponse>(overviewPath, JsonOptions))!;
+        var withoutQueryEventTypes = (await client.GetFromJsonAsync<DocumentsOverviewResponse>(
+            $"{overviewPath}?eventTypes=AP_BILL_POSTED", JsonOptions))!;
+        Assert.Equal(
+            baseline.AuditEvents.Select(a => a.EventId),
+            withoutQueryEventTypes.AuditEvents.Select(a => a.EventId));
+
+        const string search = "Supplier bill posted";
+        var query = Uri.EscapeDataString(search);
+        var withoutMatchedType = (await client.GetFromJsonAsync<DocumentsOverviewResponse>(
+            $"{overviewPath}?q={query}", JsonOptions))!;
+        var withMatchedType = (await client.GetFromJsonAsync<DocumentsOverviewResponse>(
+            $"{overviewPath}?q={query}&eventTypes=AP_BILL_POSTED", JsonOptions))!;
+
+        Assert.DoesNotContain(withoutMatchedType.AuditEvents, a => a.EventId == eventId);
+        Assert.Contains(withMatchedType.AuditEvents, a => a.EventId == eventId);
+        Assert.Equal(
+            withoutMatchedType.Documents.Select(d => d.DocumentId),
+            withMatchedType.Documents.Select(d => d.DocumentId));
     }
 
     [Fact]

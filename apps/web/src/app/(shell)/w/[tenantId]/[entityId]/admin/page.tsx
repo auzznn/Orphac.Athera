@@ -30,6 +30,11 @@ import {
   revokeEntityInvitation,
   updateMemberStatus,
 } from "@/lib/api/client";
+import {
+  auditEventLabel,
+  permissionLabel,
+  roleTemplateLabel,
+} from "@/lib/i18n/accessLabels";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { formatJakartaDateTime } from "@/lib/i18n/messages";
 
@@ -407,9 +412,9 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           m.permissions.map((perm) => (
                             <span
                               key={perm}
-                              className="font-code rounded-sm border border-hairline bg-canvas px-2 py-0.5 text-xs text-pebble"
+                              className="rounded-sm border border-hairline bg-canvas px-2 py-0.5 text-xs text-pebble"
                             >
-                              {perm}
+                              {permissionLabel(perm, locale)}
                             </span>
                           ))
                         )}
@@ -423,18 +428,18 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             onChange={(e) =>
                               setSelectedGrantByUser((prev) => ({ ...prev, [m.userId]: e.target.value }))
                             }
-                            className="font-code min-h-10 rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:opacity-60"
+                            className="min-h-10 rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:opacity-60"
                           >
                             {remainingPerms.map((p) => (
                               <option key={p} value={p}>
-                                {p}
+                                {permissionLabel(p, locale)}
                               </option>
                             ))}
                           </select>
                           <button
                             type="button"
                             disabled={isGrantBusy}
-                            aria-label={`${t.admin.grantButton} ${selectedCode} (${m.email})`}
+                            aria-label={`${t.admin.grantButton} ${permissionLabel(selectedCode, locale)} (${m.email})`}
                             onClick={() => handleGrantPermission(m.userId, selectedCode)}
                             className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
                           >
@@ -522,11 +527,11 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                 id="invite-role"
                 value={inviteRole}
                 onChange={(e) => setInviteRole(e.target.value)}
-                className="font-code mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
+                className="mt-1.5 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
               >
                 {overview.availableRoleTemplates.map((rt) => (
                   <option key={rt} value={rt}>
-                    {rt}
+                    {roleTemplateLabel(rt, locale)}
                   </option>
                 ))}
               </select>
@@ -629,7 +634,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           {t.admin.colInviteEmail}:
                         </span>
                         <div className="font-code text-xs font-semibold text-ink">{inv.invitedEmail}</div>
-                        <div className="font-code text-xs text-pebble">{inv.roleTemplateCode}</div>
+                        <div className="text-xs text-pebble">{roleTemplateLabel(inv.roleTemplateCode, locale)}</div>
                       </td>
                       <td className="block pb-1 md:table-cell md:px-4 md:py-2.5">
                         <span className="mr-1.5 text-xs font-medium text-pebble md:hidden">
@@ -710,7 +715,9 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                       <span className="mr-1.5 text-xs font-medium text-pebble md:hidden">
                         {t.admin.colAuditEvent}:
                       </span>
-                      <div className="font-code text-xs font-semibold text-ink">{evt.eventType}</div>
+                      <div className="text-xs font-semibold text-ink" title={evt.eventType}>
+                        {auditEventLabel(evt.eventType, locale)}
+                      </div>
                       <div className="font-code text-xs text-pebble">{evt.actorEmail}</div>
                     </td>
                     <td className="block text-sm text-ink md:table-cell md:px-4 md:py-2.5">
