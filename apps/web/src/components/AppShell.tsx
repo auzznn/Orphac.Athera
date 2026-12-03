@@ -263,7 +263,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (loadError) {
     return (
-      <div className="night-sky relative isolate flex min-h-dvh items-center justify-center overflow-hidden px-4">
+      <div className="night-sky night-page relative isolate flex min-h-dvh items-center justify-center overflow-hidden px-4">
         <StarTrails className="absolute inset-0 -z-10 h-full w-full" />
         <div
           role="alert"
@@ -299,7 +299,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (loading && !user) {
     return (
-      <div className="night-sky relative isolate flex min-h-dvh items-center justify-center overflow-hidden px-4">
+      <div className="night-sky night-page relative isolate flex min-h-dvh items-center justify-center overflow-hidden px-4">
         <StarTrails className="absolute inset-0 -z-10 h-full w-full" />
         <div className="night-sheet w-full max-w-md rounded-md border border-hairline bg-surface p-6">
           <div className="h-4 w-40 animate-pulse rounded-xs bg-canvas" />

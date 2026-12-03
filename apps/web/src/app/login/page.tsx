@@ -110,7 +110,7 @@ export default function LoginPage() {
   const securityIcons = [KeyRound, ShieldCheck, Building2];
 
   return (
-    <div className="night-sky relative isolate flex min-h-dvh flex-col overflow-hidden text-canvas">
+    <div className="night-sky night-page relative isolate flex min-h-dvh flex-col overflow-hidden text-canvas">
       <StarSky className="-z-10 text-canvas" />
       <StarTrails className="absolute inset-x-0 top-0 -z-10 h-[30rem] w-full lg:h-full" />
       <header className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
@@ -120,14 +120,14 @@ export default function LoginPage() {
             {t.envLabel}
           </span>
         </div>
-        <LocaleToggle />
+        <LocaleToggle onNight />
       </header>
 
       <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 content-start gap-8 px-4 pb-10 pt-10 sm:px-6 lg:grid-cols-12 lg:grid-rows-[1fr_auto_1fr] lg:content-stretch lg:gap-x-10 lg:gap-y-0 lg:px-10 lg:pb-14 lg:pt-6">
         <div className="lg:col-span-6 lg:row-start-2 lg:self-end">
           <p
             aria-hidden="true"
-            className="font-display text-[clamp(3.5rem,9vw,7.5rem)] font-semibold lowercase leading-[0.9] tracking-[-0.045em] text-canvas"
+            className="font-display text-[clamp(3.5rem,9vw,7.5rem)] font-medium lowercase leading-[0.9] tracking-[-0.045em] text-canvas"
           >
             athera
           </p>
@@ -135,7 +135,7 @@ export default function LoginPage() {
 
         <section className="lg:col-span-5 lg:col-start-8 lg:row-span-3 lg:row-start-1 lg:self-center">
           <div className="night-sheet mx-auto w-full max-w-md rounded-md border border-night-line bg-surface px-5 py-7 text-ink sm:px-8 sm:py-9">
-            <h1 className="font-display text-[1.75rem] font-medium tracking-[-0.02em] text-ink">
+            <h1 className="font-display text-2xl sm:text-[1.75rem] break-words font-medium tracking-[-0.02em] text-ink">
               {t.login.heading}
             </h1>
             <p className="mt-1.5 text-sm text-pebble">
@@ -300,7 +300,7 @@ export default function LoginPage() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 rounded-xs border-control accent-ink"
+                  className="h-4 w-4 shrink-0 rounded-xs border-control accent-ink"
                 />
                 <label htmlFor="rememberMe" className="text-sm text-pebble">
                   {t.login.rememberLabel}

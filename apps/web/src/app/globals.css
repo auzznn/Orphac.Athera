@@ -118,6 +118,10 @@ input[type="radio"] {
     var(--color-ink);
 }
 
+body:has(.night-page) {
+  background-color: var(--color-ink);
+}
+
 .night-sky {
   scrollbar-color: var(--color-inkline) transparent;
 }
