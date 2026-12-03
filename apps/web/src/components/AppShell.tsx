@@ -9,7 +9,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   CreditCard,
   FileSpreadsheet,
   FileText,
@@ -954,7 +953,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </nav>
               </div>
 
-              <div className="border-t border-hairline p-2.5">
+              <div className={`flex items-center gap-1.5 border-t border-hairline p-2.5 ${navCollapsed ? "lg:flex-col" : ""}`}>
                 <Link
                   href="/profile"
                   aria-label={t.profile.title}
@@ -964,9 +963,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     setMobileNavOpen(false);
                     setScopeMenuOpen(false);
                   }}
-                  className={`flex min-h-11 w-full items-center gap-2.5 rounded-sm px-2 text-left hover:bg-canvas ${
+                  className={`flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-sm px-2 text-left hover:bg-canvas ${
                     isProfile ? "bg-canvas text-ink" : "text-ink"
-                  } ${navCollapsed ? "lg:justify-center lg:px-0" : ""}`}
+                  } ${navCollapsed ? "lg:w-full lg:flex-none lg:justify-center lg:px-0" : ""}`}
                 >
                   <span className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-inkline text-[11px] font-semibold text-canvas">
                     {userInitials}
@@ -979,31 +978,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       {user.displayName}
                     </span>
                   </span>
-                  <ChevronRight
-                    className="ml-auto h-3.5 w-3.5 shrink-0 text-pebble lg:hidden"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
                 </Link>
-                <div className={`mt-2.5 flex ${navCollapsed ? "lg:justify-center" : ""}`}>
-                  <button
+                <button
                     type="button"
                     onClick={(event) => {
                       event.currentTarget.focus();
                       setConfirmSignOut(true);
                     }}
                     disabled={signingOut}
-                    title={navCollapsed ? t.shell.signOut : undefined}
-                    className={`inline-flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60 lg:min-h-9 ${
-                      navCollapsed ? "lg:h-9 lg:w-9 lg:px-0" : "lg:w-auto"
-                    }`}
+                    title={t.shell.signOut}
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-hairline bg-surface text-ink hover:bg-canvas disabled:opacity-60 lg:h-9 lg:w-9"
                   >
-                    <LogOut className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                    <span className={navCollapsed ? "lg:sr-only" : ""}>
-                      {signingOut ? t.shell.signingOut : t.shell.signOut}
-                    </span>
+                    <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                    <span className="sr-only">{signingOut ? t.shell.signingOut : t.shell.signOut}</span>
                   </button>
-                </div>
               </div>
             </aside>
 
