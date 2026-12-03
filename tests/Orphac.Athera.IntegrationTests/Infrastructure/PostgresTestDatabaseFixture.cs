@@ -22,6 +22,8 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
     private static bool _templateExitHandlerRegistered;
 
     private readonly string _adminConnectionString;
+    private WebApplicationFactory<Program>? _userSeedingFactory;
+    private readonly SemaphoreSlim _userSeedingFactoryLock = new(1, 1);
 
     public string DatabaseName { get; } = $"athera_test_{Guid.NewGuid():N}";
     public string MigratorConnectionString { get; private set; } = string.Empty;
@@ -146,7 +148,18 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
         string password,
         bool isActive = true)
     {
-        using var factory = CreateApiFactory();
+        WebApplicationFactory<Program> factory;
+        await _userSeedingFactoryLock.WaitAsync();
+        try
+        {
+            _userSeedingFactory ??= CreateApiFactory();
+            factory = _userSeedingFactory;
+        }
+        finally
+        {
+            _userSeedingFactoryLock.Release();
+        }
+
         using var scope = factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         await using var db = CreateMigratorDbContext();
@@ -180,6 +193,7 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
+        _userSeedingFactory?.Dispose();
         NpgsqlConnection.ClearAllPools();
 
         await using var adminConn = new NpgsqlConnection(_adminConnectionString);
