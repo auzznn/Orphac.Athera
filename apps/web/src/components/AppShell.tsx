@@ -48,6 +48,7 @@ import {
 } from "@/lib/api/client";
 import { hasSavedLocalePreference, useLocale } from "@/lib/i18n/LocaleProvider";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { StarTrails } from "@/components/StarTrail";
 
 const SessionContext = createContext<CurrentUserResponse | null>(null);
 const WorkspacesContext = createContext<WorkspacesResponse | null>(null);
@@ -262,7 +263,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (loadError) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+      <div className="night-sky relative isolate flex min-h-dvh items-center justify-center overflow-hidden px-4">
+        <StarTrails className="absolute inset-0 -z-10 h-full w-full" />
         <div
           role="alert"
           className="w-full max-w-md rounded-md border border-hairline bg-surface p-6"
@@ -297,7 +299,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (loading && !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+      <div className="night-sky relative isolate flex min-h-dvh items-center justify-center overflow-hidden px-4">
+        <StarTrails className="absolute inset-0 -z-10 h-full w-full" />
         <div className="w-full max-w-md rounded-md border border-hairline bg-surface p-6">
           <div className="h-4 w-40 animate-pulse rounded-xs bg-canvas" />
           <p className="mt-3 text-sm text-pebble">{t.shell.loadingSession}</p>
@@ -649,7 +652,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onClick={() => setMobileNavOpen(false)}
           title={navCollapsed ? item.label : undefined}
           className={`flex min-h-10 items-center gap-2.5 rounded-sm px-3 py-2 text-[13px] font-medium ${
-            item.active ? "bg-cobalt-wash font-semibold text-ink" : "text-pebble hover:bg-canvas hover:text-ink"
+            item.active
+              ? "relative bg-inkline font-semibold text-canvas before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-starlight"
+              : "text-faint hover:bg-inkline hover:text-canvas"
           } ${collapsedCls}`}
         >
           {icon}
@@ -663,12 +668,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         type="button"
         disabled
         title={t.shell.lockedSuffix}
-        className={`flex min-h-10 w-full cursor-not-allowed items-center gap-2.5 rounded-sm px-3 py-2 text-left text-[13px] font-medium text-pebble ${collapsedCls}`}
+        className={`flex min-h-10 w-full cursor-not-allowed items-center gap-2.5 rounded-sm px-3 py-2 text-left text-[13px] font-medium text-control ${collapsedCls}`}
       >
         {icon}
         <span className={`leading-snug ${labelCls}`}>{item.label}</span>
         <Lock
-          className={`ml-auto h-3.5 w-3.5 shrink-0 text-pebble ${navCollapsed ? "lg:hidden" : ""}`}
+          className={`ml-auto h-3.5 w-3.5 shrink-0 text-control ${navCollapsed ? "lg:hidden" : ""}`}
           strokeWidth={1.75}
           aria-hidden="true"
         />
@@ -688,7 +693,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         data-scope-panel="true"
         role="region"
         aria-label={t.shell.scopeMenuHeading}
-        className={`absolute z-50 max-h-[75vh] overflow-y-auto rounded-md bg-surface p-2 shadow-drawer ${positionClassName}`}
+        className={`night-sheet absolute z-50 max-h-[75vh] overflow-y-auto rounded-md bg-surface p-2 text-ink shadow-drawer ${positionClassName}`}
       >
         <div className="border-b border-hairline px-2.5 pb-2 pt-1 text-xs font-semibold text-pebble">
           {t.shell.scopeMenuHeading}
@@ -803,10 +808,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 mobileNavOpen
                   ? "fixed inset-y-0 left-0 z-40 flex w-[264px] overflow-y-auto shadow-drawer"
                   : "hidden"
-              } flex-col border-r border-hairline bg-surface transition-[width] duration-200 lg:sticky lg:top-0 lg:z-auto lg:flex lg:h-dvh lg:shrink-0 lg:overflow-visible lg:shadow-none ${
+              } night-sky isolate flex-col border-r border-night-line text-canvas transition-[width] duration-200 lg:sticky lg:top-0 lg:z-auto lg:flex lg:h-dvh lg:shrink-0 lg:overflow-visible lg:shadow-none ${
                 navCollapsed ? "lg:w-[60px]" : "lg:w-[240px]"
               }`}
             >
+              <StarTrails className="absolute inset-x-0 top-0 -z-10 h-32 w-full opacity-45" />
               <div
                 className={`flex h-12 shrink-0 items-center justify-between gap-2 px-3 ${
                   navCollapsed ? "lg:justify-center lg:px-0" : ""
@@ -819,7 +825,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src="/brand/athera-lockup.svg"
+                    src="/brand/athera-lockup-night.svg"
                     alt=""
                     width={132}
                     height={28}
@@ -831,7 +837,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={() => setMobileNavOpen(false)}
                   aria-label={t.shell.closeMenu}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-pebble hover:bg-canvas hover:text-ink lg:hidden"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-faint hover:bg-inkline hover:text-canvas lg:hidden"
                 >
                   <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </button>
@@ -840,7 +846,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onClick={toggleNavCollapsed}
                   aria-label={navCollapsed ? t.shell.expandNav : t.shell.collapseNav}
                   title={navCollapsed ? t.shell.expandNav : t.shell.collapseNav}
-                  className="hidden h-9 w-9 items-center justify-center rounded-sm text-pebble hover:bg-canvas hover:text-ink lg:inline-flex"
+                  className="hidden h-9 w-9 items-center justify-center rounded-sm text-faint hover:bg-inkline hover:text-canvas lg:inline-flex"
                 >
                   {navCollapsed ? (
                     <PanelLeftOpen className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -861,25 +867,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       aria-controls="scope-switcher-panel-desktop"
                       aria-label={t.shell.switchScopeLabel}
                       title={navCollapsed ? switcherSummary : undefined}
-                      className={`flex w-full items-center gap-2.5 rounded-sm border border-hairline bg-surface px-2.5 py-2 text-left hover:bg-canvas ${
+                      className={`flex w-full items-center gap-2.5 rounded-sm border border-night-line bg-ink/60 px-2.5 py-2 text-left hover:bg-inkline ${
                         navCollapsed ? "lg:justify-center lg:border-transparent lg:bg-transparent lg:px-0" : ""
                       }`}
                     >
-                      <Building2 className="h-4 w-4 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+                      <Building2 className="h-4 w-4 shrink-0 text-faint" strokeWidth={1.75} aria-hidden="true" />
                       <span className={`min-w-0 flex-1 ${navCollapsed ? "lg:hidden" : ""}`}>
                         {activeScope ? (
                           <>
-                            <span className="block truncate text-[13px] font-semibold text-ink">
+                            <span className="block truncate text-[13px] font-semibold text-canvas">
                               {activeScope.entity.name}
                             </span>
-                            <span className="block truncate text-xs text-pebble tabular-nums">{switcherSummary}</span>
+                            <span className="block truncate text-xs text-faint tabular-nums">{switcherSummary}</span>
                           </>
                         ) : (
-                          <span className="block truncate text-[13px] font-semibold text-ink">{switcherSummary}</span>
+                          <span className="block truncate text-[13px] font-semibold text-canvas">{switcherSummary}</span>
                         )}
                       </span>
                       <ChevronDown
-                        className={`h-3.5 w-3.5 shrink-0 text-pebble ${navCollapsed ? "lg:hidden" : ""}`}
+                        className={`h-3.5 w-3.5 shrink-0 text-faint ${navCollapsed ? "lg:hidden" : ""}`}
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />
@@ -898,7 +904,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         <span className="truncate">{t.shell.scopeCompactBadge}</span>
                       </div>
                       <p
-                        className={`px-1 pt-1.5 text-xs leading-relaxed text-pebble ${
+                        className={`px-1 pt-1.5 text-xs leading-relaxed text-faint ${
                           navCollapsed ? "lg:hidden" : ""
                         }`}
                       >
@@ -915,7 +921,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <div key={group.keys.join("-")} className="mt-2 first:mt-0">
                       {group.header ? (
                         <p
-                          className={`px-3 pb-1 pt-2 text-xs font-semibold text-pebble ${
+                          className={`px-3 pb-1 pt-2 text-xs font-semibold text-faint ${
                             navCollapsed ? "lg:hidden" : ""
                           }`}
                         >
@@ -933,7 +939,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </nav>
               </div>
 
-              <div className="border-t border-hairline p-2.5">
+              <div className="border-t border-night-line p-2.5">
                 <Link
                   href="/profile"
                   aria-label={t.profile.title}
@@ -943,23 +949,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     setMobileNavOpen(false);
                     setScopeMenuOpen(false);
                   }}
-                  className={`flex min-h-11 w-full items-center gap-2.5 rounded-sm px-2 text-left hover:bg-canvas ${
-                    isProfile ? "bg-cobalt-wash text-ink" : "text-ink"
+                  className={`flex min-h-11 w-full items-center gap-2.5 rounded-sm px-2 text-left hover:bg-inkline ${
+                    isProfile ? "bg-inkline text-canvas" : "text-canvas"
                   } ${navCollapsed ? "lg:justify-center lg:px-0" : ""}`}
                 >
-                  <span className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-inkline text-[11px] font-semibold text-canvas">
+                  <span className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full border border-night-line bg-inkline text-[11px] font-semibold text-canvas">
                     {userInitials}
                   </span>
                   <span className={`min-w-0 ${navCollapsed ? "lg:hidden" : ""}`}>
                     <span className="block truncate text-[13px] font-semibold leading-tight">
                       {t.profile.title}
                     </span>
-                    <span className="block truncate text-xs leading-tight text-pebble">
+                    <span className="block truncate text-xs leading-tight text-faint">
                       {user.displayName}
                     </span>
                   </span>
                   <ChevronRight
-                    className="ml-auto h-3.5 w-3.5 shrink-0 text-pebble lg:hidden"
+                    className="ml-auto h-3.5 w-3.5 shrink-0 text-faint lg:hidden"
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
@@ -973,7 +979,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     }}
                     disabled={signingOut}
                     title={navCollapsed ? t.shell.signOut : undefined}
-                    className={`inline-flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60 lg:min-h-9 ${
+                    className={`inline-flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border border-night-line px-2.5 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60 lg:min-h-9 ${
                       navCollapsed ? "lg:h-9 lg:w-9 lg:px-0" : "lg:w-auto"
                     }`}
                   >

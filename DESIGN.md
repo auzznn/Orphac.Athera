@@ -279,7 +279,8 @@ The four brand traits set how the system behaves. *Intelligent*: Ask Athera is q
 Source: `../design/athera/PRODUCT.md`, the brand authority, which supersedes the sage ribbon board of 2026-11-21 (Athera Green, Inter, Plus Jakarta Sans — retired). Status washes are *derived* for WCAG AA and tuned in the build. `apps/web/src/app/globals.css` still carries the retired sage tokens until a UI slice migrates them. Confirmed rejections: coloured or accent button fills, colour-only status, fabricated metrics and empty charts, context-free chatbot boxes, gradients, pure black and cool greys.
 
 **Key Characteristics:**
-- Stone (`#F2F1EC`) ground, Card (`#F8F7F3`) sheets, Silt (`#DCDAD2`) hairlines and a single allowed shadow; rail and top bar share the Stone.
+- Stone (`#F2F1EC`) ground, Card (`#F8F7F3`) sheets, Silt (`#DCDAD2`) hairlines and a single allowed shadow; the top bar shares the Stone.
+- Star-trail Night: sign-in, the session gate and the navigation rail sit on Ink with a Cobalt exposure glow, drifting Stone stars and a bundle of Stone hairline trails, every fifth in Starlight — the sky from orphac.com/products/athera.
 - Neutral actions: Ink (`#17171A`) primary button with a Stone label, Card secondary with a Silt stroke, transparent ghost.
 - Cobalt (`#2F5BFF`) only where Athera itself acts: the mark's star, Ask Athera send and working line, the current trail step, the active tab underline, Cobalt Wash (`#E3E9FF`) selection and draft surfaces.
 - Manrope for all UI and every number (tabular); Urbanist 500 for the wordmark, display and page titles only.
@@ -300,7 +301,7 @@ Orphac's warm neutrals with one cobalt accent; the semantic set stays apart from
 ### Neutral
 - **Ink** (`text-primary`, `action-primary`, `#17171A`): headings, values, body ink, the mark's lines, the primary button fill (Stone label at 15.8:1), the Night sky.
 - **Pebble** (`text-secondary`, `text-muted`, `#62625E`): secondary text, rail labels, table header labels, placeholders, inactive tabs — on Stone (5.4:1) and Card (5.7:1) only.
-- **Faint** (`#A8A7A1`): non-text only. Inactive dots, disabled icons, field stars on Night, hollow trail steps. Never text (3.1:1 on Stone fails AA).
+- **Faint** (`#A8A7A1`): non-text on light. Inactive dots, disabled icons, hollow trail steps. Never text on Stone (3.1:1 fails AA); on Night it is the secondary text colour (7.6:1).
 - **Control** (`border-control`, `#86857F`): the stroke of inputs, selects, checkboxes and radios and the toggle-off track. 3.3:1 on Stone, 3.5:1 on Card — it meets the 3:1 non-text minimum that Silt cannot.
 - **Silt** (`border-hairline`, `#DCDAD2`): hairlines, table rules, secondary-button strokes, dividers, the neutral-status rule.
 - **Card** (`bg-surface`, `#F8F7F3`): raised sheets, tables, inputs, the app sidebar, neutral badge ground.
@@ -424,7 +425,8 @@ Quiet, neutral and flat.
 - **Toggle:** a pill with a Control track when off, an Ink track when on, and a Card thumb.
 
 ### Navigation
-- **Rail item:** `40px`, `12px` radius, `0 12px` padding, `18px` icon and a label in Body 500, Pebble at rest. Hover Stone. Active is Cobalt Wash with an Ink 600 label, marked `aria-current="page"`. Ungranted modules stay visible in Pebble with a Faint `14px` lock and a spoken reason.
+- **Rail:** a Night column (`240px`, `60px` collapsed) with the Stone/Starlight lockup and a faint trail exposure behind it; Inkline hairlines; the scope list opens as a Card sheet.
+- **Rail item:** `40px`, `12px` radius, `0 12px` padding, `18px` icon and a label in Body 500, Faint at rest. Hover Inkline with a Stone label. Active is Inkline with a Stone 600 label and a `2px` Starlight bar at the leading edge, marked `aria-current="page"`. Ungranted modules stay visible in Control with a `14px` lock and a spoken reason.
 - **Tabs:** underline tabs on a Silt baseline. Active is Ink with a `2px` Cobalt underline; inactive is Pebble, Ink on hover.
 - **Breadcrumb:** Label in Pebble with slashes; the current page in Ink.
 - **Scope switcher:** a secondary control showing legal entity, workspace and currency in Manrope tabular with a chevron; its list carries the one shadow.
@@ -453,6 +455,7 @@ The brand's signature surface: scoped, evidentiary, confirm-first.
 
 ### Brand Mark, Illustration & Data
 - **Mark and lockup:** the Balance constellation (four stars in a parallelogram plus the S1–S3 brace, top-right star Cobalt) and the lowercase `athera` wordmark in Urbanist 500 from `../design/athera/logo/`; the mark alone at `22px` in tight chrome. Never redrawn, never an icon standing in for it; the Tangerine Sillage dot appears only in the endorsed `athera by orphac` lockup.
+- **Star trails:** 24 curved `1.4px` hairlines converging left to right (Stone at 12–40%, every fifth Starlight) over a drifting four-star dot field; full-bleed on sign-in, a `128px` exposure at the top of the rail. Decorative and `aria-hidden`; the dots drift east only under `prefers-reduced-motion: no-preference`. Forms sit on a Card sheet over the sky, never on the sky itself.
 - **Trail:** the document trail reuses the mark's star language — small stars on a Silt hairline, Ink when done, hollow Faint when not reached, Cobalt on the step being viewed.
 - **Charts:** the primary series is a `2px` Ink line over a flat Cobalt Wash area; the comparison series is a `1.5px` dashed Faint line; Silt gridlines, Pebble axis labels, and a legend with a dot and label. No chart without real data.
 
@@ -475,7 +478,7 @@ The brand's signature surface: scoped, evidentiary, confirm-first.
 - **Don't** set text in Cobalt (`3.7:1` on Stone) or Faint; use Cobalt Deep, and keep Faint for non-text marks.
 - **Don't** use blue for information notices; info is neutral Pebble on Card.
 - **Don't** colour money to mean good or bad; a negative difference is a minus sign plus a Brick label.
-- **Don't** add a second shadow, a gradient, a glow on a static mark, or pure black.
+- **Don't** add a second shadow, a gradient, a glow on a static mark, or pure black. The one exception is the Night sky's single Cobalt exposure glow behind the star trails; it never reaches a Stone work surface.
 - **Don't** nest sheets, and don't add shadows to buttons, inputs, badges or rows.
 - **Don't** use cobalt to mean success, or Fern as decoration.
 - **Don't** show a metric, chart or Ask Athera answer without real records and evidence behind it.

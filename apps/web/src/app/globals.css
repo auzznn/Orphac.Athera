@@ -14,6 +14,8 @@
   --color-cobalt-deep: #1f44d6;
   --color-cobalt-wash: #e3e9ff;
   --color-cobalt-line: #b9c8ff;
+  --color-starlight: #7d99ff;
+  --color-night-line: #2e2e33;
   --color-ok: #1f6b45;
   --color-ok-wash: #e5f0ea;
   --color-warn: #8a5a00;
@@ -107,6 +109,65 @@ input[type="number"] {
 input[type="checkbox"],
 input[type="radio"] {
   accent-color: var(--color-ink);
+}
+
+/* Star-trail night: sign-in sky and the shell rail only. */
+.night-sky {
+  background:
+    radial-gradient(90% 70% at 82% 8%, color-mix(in oklab, var(--color-cobalt) 24%, transparent), transparent 70%),
+    var(--color-ink);
+}
+
+.night-sky {
+  scrollbar-color: var(--color-inkline) transparent;
+}
+
+.night-sky :focus-visible {
+  outline-color: var(--color-canvas);
+}
+
+.night-sky .night-sheet :focus-visible {
+  outline-color: var(--color-ink);
+}
+
+.night-sky ::-webkit-scrollbar-thumb {
+  background-color: var(--color-inkline);
+  border-color: var(--color-ink);
+}
+
+.star-sky {
+  position: absolute;
+  inset-block: 0;
+  left: -193px;
+  width: calc(100% + 193px);
+  height: 100%;
+  pointer-events: none;
+}
+
+.star-trails {
+  color: var(--color-canvas);
+  pointer-events: none;
+}
+
+.star-trails path {
+  stroke-width: 1.4px;
+}
+
+.star-trails path:nth-child(5n + 1) {
+  color: var(--color-starlight);
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .star-sky {
+    animation: stars-east 140s linear infinite;
+  }
+}
+
+@keyframes stars-east {
+  to {
+    transform: translateX(193px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
