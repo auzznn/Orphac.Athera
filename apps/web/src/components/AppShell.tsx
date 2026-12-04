@@ -48,6 +48,9 @@ import {
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { StarTrails } from "@/components/StarTrail";
+import { AskAtheraProvider } from "@/components/assistant/AskAtheraProvider";
+import { AskAtheraButton } from "@/components/assistant/AskAtheraButton";
+import { AskAtheraPanel } from "@/components/assistant/AskAtheraPanel";
 
 const SessionContext = createContext<CurrentUserResponse | null>(null);
 const WorkspacesContext = createContext<WorkspacesResponse | null>(null);
@@ -238,6 +241,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setSignOutError(null);
     try {
       await logoutSession();
+      Object.keys(window.sessionStorage)
+        .filter((key) => key.startsWith("athera.assistant.thread."))
+        .forEach((key) => window.sessionStorage.removeItem(key));
       setUser(null);
       setWorkspaces(null);
       router.replace("/login");
@@ -757,6 +763,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <RefreshShellContext.Provider value={refreshShell}>
       <SessionContext.Provider value={user}>
         <WorkspacesContext.Provider value={workspaces}>
+          <AskAtheraProvider
+            tenantId={activeScope?.tenant.tenantId ?? null}
+            entityId={activeScope?.entity.legalEntityId ?? null}
+            entityName={activeScope?.entity.name ?? ""}
+          >
           <div className="min-h-dvh bg-canvas text-ink lg:flex">
             <a
               href="#main-content"
@@ -799,6 +810,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 />
               </Link>
               <span className="min-w-0 truncate text-sm font-semibold text-ink">{currentPageLabel}</span>
+              <AskAtheraButton compact />
             </header>
 
             {mobileNavOpen ? (
@@ -1029,6 +1041,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </li>
                   </ol>
                 </nav>
+                <div className="ml-auto">
+                  <AskAtheraButton />
+                </div>
               </header>
 
               <main id="main-content" className="min-w-0 flex-1 px-4 py-4 sm:px-6 lg:px-10 lg:py-6">
@@ -1044,7 +1059,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {children}
               </main>
             </div>
+            <AskAtheraPanel />
           </div>
+          </AskAtheraProvider>
         </WorkspacesContext.Provider>
       </SessionContext.Provider>
     </RefreshShellContext.Provider>

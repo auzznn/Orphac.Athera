@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
@@ -33,6 +33,7 @@ import { useSessionUser } from "@/components/AppShell";
 import { SalesOrderDetailSheet, SalesStatusBadge } from "@/components/sales/SalesOrderDetailSheet";
 import { formatIdr, formatJakartaDateTime, todayJakartaDate } from "@/lib/i18n/messages";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { usePublishAskAtheraRecord } from "@/components/assistant/AskAtheraProvider";
 
 type SalesTab = "orders" | "editor" | "queue";
 
@@ -66,10 +67,17 @@ export default function SalesOrdersPage() {
   const tenantId = typeof params?.tenantId === "string" ? params.tenantId : "";
   const entityId = typeof params?.entityId === "string" ? params.entityId : "";
 
-  return <SalesOrdersSheet key={`${tenantId}:${entityId}`} tenantId={tenantId} entityId={entityId} />;
+  return (
+    <Suspense fallback={null}>
+      <SalesOrdersSheet key={`${tenantId}:${entityId}`} tenantId={tenantId} entityId={entityId} />
+    </Suspense>
+  );
 }
 
 function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: string }) {
+  const searchParams = useSearchParams();
+  const openId = searchParams.get("open");
+  const handledOpenRef = useRef<string | null>(null);
   const router = useRouter();
   const user = useSessionUser();
   const { locale, t } = useLocale();
@@ -86,6 +94,16 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
   const [activeTab, setActiveTab] = useState<SalesTab>("orders");
   const [policyOpen, setPolicyOpen] = useState(false);
   const [selectedDetail, setSelectedDetail] = useState<SalesOrderDetailDto | null>(null);
+
+  usePublishAskAtheraRecord(
+    selectedDetail
+      ? {
+          recordType: "SALES_ORDER",
+          recordId: selectedDetail.salesOrderId,
+          number: selectedDetail.soNumber ?? selectedDetail.draftCode,
+        }
+      : null,
+  );
   const [actionError, setActionError] = useState<string | null>(null);
 
   const [statusFilter, setStatusFilter] = useState("");
@@ -274,6 +292,16 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
     }
     return { subtotal, taxTotal, grandTotal: subtotal + taxTotal, totalBaseQty };
   }, [draftLines, itemMap, taxMap]);
+
+  useEffect(() => {
+    if (loading || !openId || handledOpenRef.current === openId) return;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(openId)) return;
+    handledOpenRef.current = openId;
+    void fetchSalesOrderDetail(tenantId, entityId, openId)
+      .then(setSelectedDetail)
+      .catch((err) => setActionError(mapError(err)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, openId, tenantId, entityId]);
 
   const openOrderDetail = async (salesOrderId: string) => {
     setActionError(null);

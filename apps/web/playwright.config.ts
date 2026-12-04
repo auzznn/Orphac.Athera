@@ -1,8 +1,14 @@
+import crypto from "node:crypto";
+import path from "node:path";
 import { defineConfig } from "@playwright/test";
 
 const apiPort = process.env.ATHERA_API_PORT ?? "5200";
 const webPort = process.env.ATHERA_WEB_PORT ?? "3200";
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${webPort}`;
+const assistantPort = process.env.ATHERA_ASSISTANT_PORT ?? "5300";
+const fakeModelPort = process.env.ATHERA_FAKE_MODEL_PORT ?? "5320";
+const assistantKey = process.env.ATHERA_E2E_ASSISTANT_KEY ?? crypto.randomBytes(32).toString("hex");
+const assistantCwd = path.resolve(__dirname, "../../services/assistant");
 const storageState = {
   cookies: [],
   origins: Array.from(new Set([new URL(baseURL).origin, `http://localhost:${webPort}`])).map(
@@ -40,6 +46,28 @@ export default defineConfig({
   ],
   webServer: [
     {
+      command: `uv run --project ../../services/assistant python -m devtools.fake_model --port ${fakeModelPort}`,
+      cwd: assistantCwd,
+      url: `http://127.0.0.1:${fakeModelPort}/v1/models`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      command: "uv run --project ../../services/assistant python -m athera_assistant",
+      cwd: assistantCwd,
+      url: `http://127.0.0.1:${assistantPort}/healthz`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: {
+        ATHERA_ASSISTANT_HOST: "127.0.0.1",
+        ATHERA_ASSISTANT_PORT: assistantPort,
+        ATHERA_ASSISTANT_API_BASE_URL: `http://127.0.0.1:${apiPort}`,
+        ATHERA_ASSISTANT_MODEL_BASE_URL: `http://127.0.0.1:${fakeModelPort}/v1`,
+        ATHERA_ASSISTANT_MODEL_NAME: "fake-model",
+        ATHERA_ASSISTANT_SERVICE_KEY: assistantKey,
+      },
+    },
+    {
       command: "dotnet run --project ../../src/Orphac.Athera.Api --no-build --no-launch-profile",
       url: `http://127.0.0.1:${apiPort}/api/health`,
       reuseExistingServer: false,
@@ -53,6 +81,8 @@ export default defineConfig({
         ConnectionStrings__Runtime:
           process.env.ConnectionStrings__Runtime ??
           "Host=127.0.0.1;Port=55433;Database=athera_dev;Username=athera_app;Password=athera_dev_local_app_pw",
+        Assistant__ServiceUrl: `http://127.0.0.1:${assistantPort}`,
+        Assistant__ServiceKey: assistantKey,
       },
     },
     {

@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
@@ -43,6 +43,7 @@ import {
 } from "@/lib/api/client";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { formatJakartaDateTime } from "@/lib/i18n/messages";
+import { usePublishAskAtheraRecord } from "@/components/assistant/AskAtheraProvider";
 
 type ProcurementTab = "list" | "editor";
 
@@ -150,6 +151,8 @@ function StatusBadge({ status, label }: { status: string; label: string }) {
 }
 
 function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: string }) {
+  const searchParams = useSearchParams();
+  const openId = searchParams.get("open");
   const router = useRouter();
   const routerRef = useRef(router);
   const currentUser = useSessionUser();
@@ -172,6 +175,16 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
   // Filters
   const [searchText, setSearchText] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+
+  usePublishAskAtheraRecord(
+    selectedPo
+      ? {
+          recordType: "PURCHASE_ORDER",
+          recordId: selectedPo.purchaseOrderId,
+          number: selectedPo.poNumber ?? selectedPo.draftCode,
+        }
+      : null,
+  );
 
   // Editor state (Create / Edit Draft)
   const [editingPoId, setEditingPoId] = useState<string | null>(null);
@@ -342,6 +355,12 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       .then(([entityDetail, refResp, listResp]) => {
         if (!active) return;
         applySnapshot({ entityDetail, refResp, listResp, detailResp: null });
+        if (
+          openId &&
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(openId)
+        ) {
+          void handleInspectPo(openId);
+        }
         setProblem(null);
         setLoadError(null);
       })
@@ -366,7 +385,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tenantId, entityId, reloadNonce]);
+  }, [tenantId, entityId, reloadNonce, openId]);
 
   const itemById = useMemo(() => {
     const map = new Map<string, ProcurementReferenceDataResponse["items"][number]>();
@@ -2133,5 +2152,9 @@ export default function ProcurementPage() {
   const tenantId = typeof params?.tenantId === "string" ? params.tenantId : "";
   const entityId = typeof params?.entityId === "string" ? params.entityId : "";
 
-  return <ProcurementSheet key={`${tenantId}:${entityId}`} tenantId={tenantId} entityId={entityId} />;
+  return (
+    <Suspense fallback={null}>
+      <ProcurementSheet key={`${tenantId}:${entityId}`} tenantId={tenantId} entityId={entityId} />
+    </Suspense>
+  );
 }

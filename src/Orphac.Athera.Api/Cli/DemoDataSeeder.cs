@@ -210,6 +210,7 @@ public static partial class DemoDataSeeder
         {
             await EnsureGrantAsync(db, nusaId, nusaJktId, u4Id, apClerkPerm, nowUtc, ct);
         }
+        await EnsureGrantAsync(db, nusaId, nusaJktId, u4Id, PermissionCodes.AssistantUse, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaJktId, u4Id, PermissionCodes.FinanceRead, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaJktId, u4Id, PermissionCodes.FinanceJournalPost, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaJktId, u4Id, PermissionCodes.FinancePeriodApprove, nowUtc, ct);
@@ -217,6 +218,7 @@ public static partial class DemoDataSeeder
         {
             await EnsureGrantAsync(db, nusaId, nusaJktId, u5Id, salesPerm, nowUtc, ct);
         }
+        await EnsureGrantAsync(db, nusaId, nusaJktId, u5Id, PermissionCodes.AssistantUse, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaJktId, u2Id, PermissionCodes.SalesRead, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaJktId, u2Id, PermissionCodes.SalesApprove, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaSbyId, u2Id, PermissionCodes.ProcurementRead, nowUtc, ct);
@@ -225,7 +227,7 @@ public static partial class DemoDataSeeder
         await EnsureGrantAsync(db, nusaId, nusaSbyId, u2Id, PermissionCodes.ApRead, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaSbyId, u2Id, PermissionCodes.SalesRead, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaSbyId, u2Id, PermissionCodes.FinanceJournalApprove, nowUtc, ct);
-        foreach (var permission in new[] { PermissionCodes.WorkspaceView, PermissionCodes.AssistantUse, PermissionCodes.FinanceRead, PermissionCodes.FinanceJournalPost })
+        foreach (var permission in new[] { PermissionCodes.WorkspaceView, PermissionCodes.FinanceRead, PermissionCodes.FinanceJournalPost })
             await EnsureGrantAsync(db, nusaId, nusaSbyId, u4Id, permission, nowUtc, ct);
         await EnsureGrantAsync(db, smdrId, smdrBdgId, u2Id, PermissionCodes.PartnersManage, nowUtc, ct);
         await EnsureGrantAsync(db, smdrId, smdrBdgId, u2Id, PermissionCodes.CatalogManage, nowUtc, ct);

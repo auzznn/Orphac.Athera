@@ -36,6 +36,7 @@ export const PERMISSION_LABELS: Record<SupportedLocale, Record<string, string>> 
     "partners.manage": "Manage business partners",
     "catalog.read": "View catalog",
     "catalog.manage": "Manage catalog",
+    "assistant.use": "Use Ask Athera",
   },
   "id-ID": {
     "workspace.view": "Lihat ruang kerja",
@@ -72,6 +73,7 @@ export const PERMISSION_LABELS: Record<SupportedLocale, Record<string, string>> 
     "partners.manage": "Kelola mitra bisnis",
     "catalog.read": "Lihat katalog",
     "catalog.manage": "Kelola katalog",
+    "assistant.use": "Gunakan Tanya Athera",
   },
 };
 
@@ -99,6 +101,8 @@ export const ROLE_TEMPLATE_LABELS: Record<SupportedLocale, Record<string, string
 };
 
 const auditEventLabelPairs = {
+  ASSISTANT_RUN_COMPLETED: ["Ask Athera answered a question", "Tanya Athera menjawab pertanyaan"],
+  ASSISTANT_RUN_FAILED: ["Ask Athera could not answer a question", "Tanya Athera tidak dapat menjawab pertanyaan"],
   ACCOUNTING_BOOK_PERIOD_CLOSED: ["Accounting book period closed", "Periode buku akuntansi ditutup"],
   ACCOUNTING_BOOK_PERIOD_REOPENED: ["Accounting book period reopened", "Periode buku akuntansi dibuka kembali"],
   APPROVAL_APPROVED: ["Permission request approved", "Permintaan izin disetujui"],

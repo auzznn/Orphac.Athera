@@ -366,6 +366,7 @@ const fetchWorkspaceMock = vi.fn(async (): Promise<EntityWorkspaceDetailResponse
 vi.mock("next/navigation", () => ({
   useRouter: () => mockRouter,
   useParams: () => mockParams,
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@/components/AppShell", () => ({

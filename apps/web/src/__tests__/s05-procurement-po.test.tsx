@@ -284,6 +284,7 @@ const poDetailPayload: PurchaseOrderDetailDto = {
 vi.mock("next/navigation", () => ({
   useRouter: () => mockRouter,
   useParams: () => mockParams,
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@/components/AppShell", () => ({
