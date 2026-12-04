@@ -1,7 +1,7 @@
 # Orphac Athera — Persistent Engineering and UX Rules (Greenfield)
 
 ## Product / authority
-This is a **new codebase** for Athera; the Product Owner decides WHAT the product must do and whether each slice is accepted. The agent designs, implements, tests and documents within the preauthorized S00–S18 workstream and, from 2026-11-30, S19–S42 (`docs/product/ATH-POST-MVP-SLICES-002.md`; S39 and S41 blocked). It **cannot sign its own acceptance**, alter material approved business policy or deploy live services without the Owner. Accounting-policy rulings the Owner delegated are recorded in `docs/decisions/ATH-CR-017-delegated-accounting-rulings.md`; new ones are appended there as delegated rulings, never as Owner signatures. Tax rates and treatments are not delegated.
+This is a **new codebase** for Athera; the Product Owner decides WHAT the product must do and whether each slice is accepted. The agent designs, implements, tests and documents within the preauthorized S00–S18 workstream and, from 2026-11-30, S19–S42 (`docs/product/ATH-POST-MVP-SLICES-002.md`; S39 and S41 blocked). From 2026-12-04, S43–S45 (Ask Athera assistant, `docs/product/ATH-AI-SLICES-003.md`) proceed on the Owner's session instruction; `docs/decisions/ATH-CR-018-ask-athera-assistant.md` records it and is unsigned. It **cannot sign its own acceptance**, alter material approved business policy or deploy live services without the Owner. Accounting-policy rulings the Owner delegated are recorded in `docs/decisions/ATH-CR-017-delegated-accounting-rulings.md`; new ones are appended there as delegated rulings, never as Owner signatures. Tax rates and treatments are not delegated.
 
 ## Stack
 - Next.js (security-patched stable), React, TypeScript, Tailwind/shadcn where useful.
@@ -9,6 +9,7 @@ This is a **new codebase** for Athera; the Product Owner decides WHAT the produc
 - PostgreSQL, EF Core 10 and compatible Npgsql provider, module-owned schemas, incremental migrations.
 - ASP.NET Core Identity is the ONLY credential authority; secure same-origin session arrangement, CSRF defense, no separate Next.js authentication user store and no browser-stored auth tokens.
 - OpenAPI + generated TypeScript client. Real PostgreSQL in integration/acceptance tests.
+- Assistant service (S43+): Python (FastAPI + Pydantic AI, `uv`) in `services/assistant/`, self-hosted OpenAI-compatible model only. No database, no credentials, no write path; it reads through the API with a per-run read-only token (`docs/architecture/ATH-ADR-ASSISTANT-001.md`).
 
 ## Required skills
 - **Ponytail (`full`)** for engineering minimalism, review and maintainability; read installed skill instructions; never trade away invariants or tests for fewer lines.
@@ -28,6 +29,7 @@ This is a **new codebase** for Athera; the Product Owner decides WHAT the produc
 10. Payment file preparation never settles AP. Authorized release and bank reconciliation are separate transactions.
 11. Indonesian tax is effective-dated, transaction-specific and evidence-dependent. Do not invent rates/exemptions or claim filings completed.
 12. No industry-specific foundry/manufacturing entity in the ERP core.
+13. The assistant never changes a business record. It reads only what the asking person may read; every draft needs that person's own confirmation, one record per confirmation; its runs, reads, files and decisions are kept as evidence; no tenant data goes to a hosted model.
 
 ## Per-slice execution
 1. Read PRD/BRS, domain/DB/tenancy/UX contracts, the next Sxx file and current state log. Check real env and Git.

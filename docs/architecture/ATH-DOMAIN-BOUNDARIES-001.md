@@ -18,6 +18,7 @@
 | Billing / Accounts Receivable | Customer invoice, credits, collections and allocation | Stock ledger, cash bank reconciliation |
 | Tax | Versioned tax code/treatment reference, determination/evidence | Generic rule that all items share one statutory rate |
 | Documents / Integration | Authorized document metadata and file access, durable outbox/inbox/worker status | Financial source of truth |
+| Assistant (S43+, `ATH-CR-018`) | Assistant runs, logged reads, uploaded files, proposals and their decisions | Any business source document. It proposes; the owning module creates the record when a person confirms |
 
 ## Cross-module invariants
 - A receipt accepted as *valued stock* must atomically post eligible inventory quantity/valuation and Dr Inventory / Cr GRNI (plus source link and outbox). Dock custody before acceptance has no inventory asset or GRNI impact.
