@@ -43,7 +43,7 @@ Unlike lightweight bookkeeping apps without dock-to-stock-to-ledger controls or 
 
 - **Included MVP Scope (`P0`):** Tenancy & Legal Entities, ASP.NET Core Identity & Entity Access, Business Partners, Item Catalogue & UoM, Purchasing & Two-Gate Receiving, Moving-Average Inventory & Locations/Lots, Sales & Fulfillment, Billing/AP/AR/GL/Cash & Banking, Versioned Indonesian Tax Matrix, Documents & Outbox Integration, Operational/Financial Reporting.
 - **Explicitly Excluded:** Manufacturing/BOM/Foundry extensions, MRP/APS, HR/Payroll, POS, intercompany consolidation, automated statutory tax e-filing, live bank API transfers, autonomous AI actions.
-- **Adopted, not yet built (Owner direction, 2026-11-21):** Ask Athera is in product scope. No slice is scheduled and S00–S18 contain no AI code. Model/provider choice, tenant-data egress, permitted action classes and audit rules are undecided and need an Owner decision before any Ask Athera slice starts.
+- **Ask Athera (Owner direction, 2026-11-21; built from 2026-12-04):** S43 is built and awaiting Owner acceptance: questions about purchasing, receiving, stock, sales and fulfilment answered from records the person may open, with the records shown. It runs on a self-hosted model only, cannot write, and keeps its questions, reads and answers as evidence (`docs/decisions/ATH-CR-018-ask-athera-assistant.md`, unsigned). Drafting a Sales Order from a customer's purchase order (S44) and the remaining read tools (S45) are not built. Production model and hosting are undecided.
 - **Open Policy Gates (`OD-01`..`OD-13`):** Overdelivery tolerances, four-eyes duty matrix thresholds, 3-way match tolerances, negative/zero valuation pool edge cases, supplier return/credit matrices, qualified payment release triggers, statutory Indonesian PPN/PPh 23 rates/facilities, credit limits, and fiscal calendar rules remain explicitly gated until Product Owner sign-off.
 - **Derived under unattended `/goal` execution:** No interactive interview was conducted; all product scope statements above trace directly to `reference/ATH-PRD-001-v0.2.md`, `reference/ATH-BRS-P2P-001-v0.3.md`, `docs/design/ATH-UX-001.md`, and `docs/product/ATH-OPEN-DECISIONS-001.md`.
 
@@ -61,7 +61,7 @@ Binding per the orphac Sillage family identity (2026-11-23), which supersedes th
 ## Evidence on Hand
 
 - Authoritative specifications in `reference/ATH-PRD-001-v0.2.md`, `reference/ATH-BRS-P2P-001-v0.3.md`, `docs/architecture/*`, `docs/design/ATH-UX-001.md`, `docs/testing/ATH-TESTING-001.md`, and `docs/implementation/slices/S00_*.md`..`S18_*.md`.
-- **Absences (must never be fabricated):** No commercial customer testimonials, no live production metrics, no statutory Indonesian tax certification, no implemented AI or Ask Athera capability, and no Product Owner acceptance sign-offs exist. Demo identities/tenants in development are strictly synthetic `@demo.athera.local` fixtures.
+- **Absences (must never be fabricated):** No commercial customer testimonials, no live production metrics, no statutory Indonesian tax certification, no Owner-accepted Ask Athera capability, no measured answer quality on a real model, and no Product Owner acceptance sign-offs exist. Demo identities/tenants in development are strictly synthetic `@demo.athera.local` fixtures.
 
 ## Product Principles
 

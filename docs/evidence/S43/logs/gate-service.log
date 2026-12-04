@@ -1,0 +1,19 @@
+$ uv sync --locked
+$ uv run ruff check .
+$ uv run ruff format --check .
+$ uv run pyright
+$ uv run pytest -q
+utc=2026-12-04T17:51:07Z
+head=5929627772f48b1f724cd521e1267b98f710f9ee
+== uv sync --locked ==
+Resolved 45 packages in 21ms
+Checked 42 packages in 11ms
+== uv run ruff check . ==
+All checks passed!
+== uv run ruff format --check . ==
+27 files already formatted
+== uv run pyright ==
+0 errors, 0 warnings, 0 informations
+== uv run pytest -q ==
+.......................                                                  [100%]
+23 passed in 2.93s
