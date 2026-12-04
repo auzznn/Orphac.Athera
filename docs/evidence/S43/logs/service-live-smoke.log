@@ -1,0 +1,18 @@
+reusing_throwaway_database=true
+database=athera_s43_smoke_20261204162721_91058
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+migrating_and_seeding=true
+migration_seed_already_complete=true
+wait_5210/api/health=1
+wait_5310/healthz=1
+wait_5320/v1/models=1
+status_response={"enabled":true,"canUse":true}
+answer=Fake model: found 10 purchase order(s). First: PO-2026-00010, status APPROVED, remaining 0.
+run_id=d433591d-3996-4cf6-9572-d33255aaa11b
+thread_id=6efcb31f-9069-4827-b725-c4c4aeb99269
+citations=[{"recordType":"PURCHASE_ORDER","recordId":"8c806d9d-2c32-46cd-a723-ab1f53cc1563","number":"PO-2026-00010","label":"Sumber Makmur"}]
+thread_statuses=["COMPLETED"]
+db_run=COMPLETED|fake-model|s43.1
+db_read=GetEntityWorkspaceDetail|ALLOWED
+db_read=ListPurchaseOrders|ALLOWED
+smoke_complete=true
