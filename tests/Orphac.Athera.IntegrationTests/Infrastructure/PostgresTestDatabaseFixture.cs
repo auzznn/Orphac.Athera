@@ -109,7 +109,7 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
         return new AtheraDbContext(options);
     }
 
-    public WebApplicationFactory<Program> CreateApiFactory(Action<IServiceCollection>? configureServices = null, string environment = "Testing", bool? devConsoleEnabled = null)
+    public WebApplicationFactory<Program> CreateApiFactory(Action<IServiceCollection>? configureServices = null, string environment = "Testing", bool? devConsoleEnabled = null, IReadOnlyDictionary<string, string?>? additionalSettings = null)
     {
         return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
@@ -127,6 +127,13 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
                 if (devConsoleEnabled.HasValue)
                 {
                     settings["DevConsole:Enabled"] = devConsoleEnabled.Value ? "true" : "false";
+                }
+                if (additionalSettings is not null)
+                {
+                    foreach (var (key, value) in additionalSettings)
+                    {
+                        settings[key] = value;
+                    }
                 }
                 TestDataProtection.Shared.Value.AddTo(settings);
                 config.AddInMemoryCollection(settings);

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Orphac.Athera.Modules.AccountsPayable;
 using Orphac.Athera.Modules.Approval;
+using Orphac.Athera.Modules.Assistant;
 using Orphac.Athera.Modules.Audit;
 using Orphac.Athera.Modules.Billing;
 using Orphac.Athera.Modules.Cash;
@@ -49,6 +50,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<LoginChallenge> LoginChallenges => Set<LoginChallenge>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<InboxReceipt> InboxReceipts => Set<InboxReceipt>();
+    public DbSet<AssistantRun> AssistantRuns => Set<AssistantRun>();
+    public DbSet<AssistantRunRead> AssistantRunReads => Set<AssistantRunRead>();
     public DbSet<CommandIdempotency> CommandIdempotencies => Set<CommandIdempotency>();
     public DbSet<Partner> Partners => Set<Partner>();
     public DbSet<PartnerContact> PartnerContacts => Set<PartnerContact>();
@@ -216,6 +219,7 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        AssistantConfiguration.Configure(builder);
         FifoCostLayerConfiguration.Configure(builder);
         FifoTransitBillConfiguration.Configure(builder);
         StandardCostVersionConfiguration.Configure(builder);

@@ -15,6 +15,7 @@ public static class GrantStatuses
 public static class PermissionCodes
 {
     public const string WorkspaceView = "workspace.view";
+    public const string AssistantUse = "assistant.use";
     public const string ProcurementRead = "procurement.read";
     public const string ProcurementManage = "procurement.manage";
     public const string ProcurementApprove = "procurement.approve";
@@ -52,6 +53,7 @@ public static class PermissionCodes
     public static readonly IReadOnlyList<string> KnownAll =
     [
         WorkspaceView,
+        AssistantUse,
         ProcurementRead,
         ProcurementManage,
         ProcurementApprove,

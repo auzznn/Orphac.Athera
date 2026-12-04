@@ -151,6 +151,7 @@ public static partial class DemoDataSeeder
 
         // U1: NUSA-JKT only (NUSA-SBY and SMDR-BDG remain inaccessible; SoD: no approval, quality.inspect, or finance grants)
         await EnsureGrantAsync(db, nusaId, nusaJktId, u1Id, PermissionCodes.WorkspaceView, nowUtc, ct);
+        await EnsureGrantAsync(db, nusaId, nusaJktId, u1Id, PermissionCodes.AssistantUse, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaJktId, u1Id, PermissionCodes.ProcurementRead, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaJktId, u1Id, PermissionCodes.ProcurementManage, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaJktId, u1Id, PermissionCodes.ReceivingRead, nowUtc, ct);
@@ -168,6 +169,7 @@ public static partial class DemoDataSeeder
         foreach (var scopePair in new[] { (nusaId, nusaJktId), (nusaId, nusaSbyId), (smdrId, smdrBdgId) })
         {
             await EnsureGrantAsync(db, scopePair.Item1, scopePair.Item2, u2Id, PermissionCodes.WorkspaceView, nowUtc, ct);
+            await EnsureGrantAsync(db, scopePair.Item1, scopePair.Item2, u2Id, PermissionCodes.AssistantUse, nowUtc, ct);
             await EnsureGrantAsync(db, scopePair.Item1, scopePair.Item2, u2Id, PermissionCodes.FinanceRead, nowUtc, ct);
             await EnsureGrantAsync(db, scopePair.Item1, scopePair.Item2, u2Id, PermissionCodes.AdminRead, nowUtc, ct);
             await EnsureGrantAsync(db, scopePair.Item1, scopePair.Item2, u2Id, PermissionCodes.AdminManage, nowUtc, ct);
@@ -223,7 +225,7 @@ public static partial class DemoDataSeeder
         await EnsureGrantAsync(db, nusaId, nusaSbyId, u2Id, PermissionCodes.ApRead, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaSbyId, u2Id, PermissionCodes.SalesRead, nowUtc, ct);
         await EnsureGrantAsync(db, nusaId, nusaSbyId, u2Id, PermissionCodes.FinanceJournalApprove, nowUtc, ct);
-        foreach (var permission in new[] { PermissionCodes.WorkspaceView, PermissionCodes.FinanceRead, PermissionCodes.FinanceJournalPost })
+        foreach (var permission in new[] { PermissionCodes.WorkspaceView, PermissionCodes.AssistantUse, PermissionCodes.FinanceRead, PermissionCodes.FinanceJournalPost })
             await EnsureGrantAsync(db, nusaId, nusaSbyId, u4Id, permission, nowUtc, ct);
         await EnsureGrantAsync(db, smdrId, smdrBdgId, u2Id, PermissionCodes.PartnersManage, nowUtc, ct);
         await EnsureGrantAsync(db, smdrId, smdrBdgId, u2Id, PermissionCodes.CatalogManage, nowUtc, ct);

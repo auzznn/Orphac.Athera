@@ -282,6 +282,29 @@ builder.Services.AddAuthorization(options =>
         .RequireAuthenticatedUser()
         .Build();
 });
+builder.Services.AddOptions<AssistantOptions>()
+    .Bind(builder.Configuration.GetSection("Assistant"))
+    .Validate(options => options.TimeoutSeconds > 0, "Assistant:TimeoutSeconds must be positive.")
+    .Validate(
+        options => !options.Enabled || (!string.IsNullOrWhiteSpace(options.ServiceKey) && options.ServiceKey.Length >= 32),
+        "Assistant:ServiceKey must be at least 32 characters when Assistant:ServiceUrl is set.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<AssistantRunToken>();
+builder.Services.AddHttpClient<AssistantServiceClient>((sp, client) =>
+{
+    var options = sp.GetRequiredService<IOptions<AssistantOptions>>().Value;
+    client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+    client.MaxResponseContentBufferSize = 8 * 1024 * 1024;
+    if (options.Enabled)
+    {
+        var serviceUrl = options.ServiceUrl!.TrimEnd('/') + "/";
+        client.BaseAddress = new Uri(serviceUrl, UriKind.Absolute);
+        if (!string.IsNullOrWhiteSpace(options.ServiceKey))
+        {
+            client.DefaultRequestHeaders.Add("X-Athera-Service-Key", options.ServiceKey);
+        }
+    }
+});
 builder.Services.AddScoped<TenantScopeExecutor>();
 builder.Services.AddScoped<TenantOutboxProcessor>();
 builder.Services.AddSingleton<ITenantOutboxSignal, TenantOutboxSignal>();
@@ -294,6 +317,7 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseForwardedHeaders();
 app.UseAuthentication();
+app.UseMiddleware<AssistantRunMiddleware>();
 app.UseMiddleware<CsrfProtectionMiddleware>();
 app.UseAuthorization();
 
@@ -306,6 +330,7 @@ app.MapHealthAndAuthEndpoints();
 app.MapSecurityAuthEndpoints();
 app.MapAccountCredentialEndpoints();
 app.MapWorkspaceEndpoints();
+app.MapAssistantEndpoints();
 app.MapAdminAndApprovalEndpoints();
 app.MapMasterDataEndpoints();
 app.MapFinanceEndpoints();

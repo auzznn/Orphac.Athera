@@ -71,12 +71,12 @@ Security for both tables: `ENABLE` + `FORCE ROW LEVEL SECURITY`. Policies for `a
 - Sent by the service as `Authorization: AtheraRun <token>`.
 
 ## Run-token gate - `Security/AssistantRunMiddleware.cs`
-Registered after `UseAuthentication()` and before `CsrfProtectionMiddleware`. Acts only when the `Authorization` header uses the `AtheraRun` scheme; otherwise passes through untouched.
+Registered after `UseAuthentication()` and before `CsrfProtectionMiddleware`. Acts only when the `Authorization` header uses the `AtheraRun` scheme; otherwise passes through untouched and resolves no services.
 
 1. Unprotect the token. Invalid, tampered or expired: `401` problem `assistant_run_token_invalid`. Nothing is logged (no trusted scope).
 2. Replace `HttpContext.User` with an authenticated principal for the token's actor (name-identifier claim only). A session cookie on the same request is ignored: the token's limits always win.
 3. Decide the outcome, first match wins: method is not `GET` -> `DENIED_METHOD`; route `tenantId`/`entityId` missing or different from the token -> `DENIED_SCOPE`; endpoint name missing or not in `AssistantReadableEndpoints` -> `DENIED_ENDPOINT`; else `ALLOWED`.
-4. Inside `TenantScopeExecutor.ExecuteInEntityAsync` for the token's actor, tenant and entity with `assistant.use`: load the run without tracking; when it is missing or not `RUNNING` the outcome becomes `DENIED_RUN_STATE`; insert one `run_reads` row with the outcome. When the scope itself is denied (membership or grant gone): `403`, nothing logged.
+4. Inside `TenantScopeExecutor.ExecuteInEntityAsync` for the token's actor, tenant and entity with `assistant.use`: load the run without tracking; when it is not `RUNNING` the outcome becomes `DENIED_RUN_STATE`; insert one `run_reads` row with the outcome. When the scope itself is denied (membership or grant gone) or the run row does not exist: `403`, nothing logged.
 5. Outcome other than `ALLOWED`: `403` problem `assistant_read_not_permitted`. Otherwise continue to the endpoint, which applies its own permission checks and RLS as for any request. The gate leaves nothing tracked in the request's `DbContext`.
 
 `Security/AssistantReadableEndpoints.cs` holds the list. S43 entries (endpoint names): `GetEntityWorkspaceDetail`, `ListPartners`, `GetPartnerDetail`, `ListCatalogItems`, `GetCatalogItemDetail`, `ListPurchaseOrders`, `GetPurchaseOrderDetail`, `ListGoodsReceipts`, `GetGoodsReceiptDetail`, `ListValuedAcceptances`, `GetValuedAcceptanceDetail`, `GetInventoryOverview`, `GetItemStockDetail`, `GetItemValuationLedger`, `ListSalesOrders`, `GetSalesOrderDetail`, `GetFulfillmentOverview`, `ListApprovalCases`.
@@ -88,7 +88,7 @@ Base: `/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/assistant`. All 
 |---|---|---|
 | `GET /status` | `GetAssistantStatus` | `AssistantStatusResponse(Enabled, CanUse)`. `Enabled` = `Assistant:ServiceUrl` is set. `CanUse` = the actor holds `assistant.use`. Any member of the entity may call it. |
 | `POST /runs` | `StartAssistantRun` | Body `StartAssistantRunRequest(ThreadId?, Message, Locale, Context?)`; `Context` = `AssistantRecordContextDto(RecordType, RecordId)` with `RecordType` in `PURCHASE_ORDER`, `SALES_ORDER`. Returns `AssistantRunResponse(RunId, ThreadId, Answer, Citations)`. |
-| `GET /threads/{threadId:guid}` | `GetAssistantThread` | `AssistantThreadResponse(ThreadId, Turns)`; a turn = `RunId, Status, Question, Answer?, Citations, ErrorCode?, StartedAtUtc, CompletedAtUtc?`. Only the actor's own turns (RLS and query). No turns: `404`. |
+| `GET /threads/{threadId:guid}` | `GetAssistantThread` | `AssistantThreadResponse(ThreadId, Turns)`; a turn = `RunId, Status, Question, Answer?, Citations, ErrorCode?, StartedAtUtc, CompletedAtUtc?`. Requires `assistant.use`. Only the actor's own turns (RLS and query). No turns: `404`. |
 
 `AssistantCitationDto(RecordType, RecordId, Number, Label?)`.
 
@@ -97,9 +97,10 @@ Base: `/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/assistant`. All 
 - Feature disabled: `503 assistant_disabled`. No `assistant.use`: `403 insufficient_entity_permission`.
 - `ThreadId` given but the actor has no run in it: `404 assistant_thread_not_found`. Not given: the server creates one.
 - tx1 first marks the actor's `RUNNING` runs older than `TimeoutSeconds + 60` s as `FAILED` / `abandoned`, then inserts the run. A second run in progress (unique index): `409 assistant_run_in_progress`.
-- History sent to the service: transcripts of the thread's last 8 `COMPLETED` runs, oldest first.
+- History sent to the service: the question and answer of the thread's last 8 `COMPLETED` runs, oldest first. Stored transcripts are evidence only and are never replayed, so a change of model library cannot break old threads.
 - Service unreachable, timeout or 5xx: run `FAILED` (`service_unavailable` or `service_timeout`), response `503 assistant_unavailable`. Service reports `step_limit_exceeded`: run `FAILED`, response `422 assistant_step_limit`. Service reports `model_unavailable`: run `FAILED`, `503 assistant_unavailable`. Request cancelled by the client: run `FAILED` / `cancelled`. tx2 never uses the request's cancellation token.
-- The service's citations are stored only when well-formed (known record type, non-empty GUID, number 1..80 characters, at most 20); malformed ones are dropped.
+- The service's response is bounded: body at most 8 MiB; an answer over 20,000 characters is treated as a malformed response (`FAILED` / `service_unavailable`, `503`).
+- The service's citations are stored only when well-formed (known record type, non-empty GUID, number 1..80 characters, at most 20); malformed ones are dropped. A label over 160 characters is stored as null.
 - tx2 appends an `AuditEvent`: `ASSISTANT_RUN_COMPLETED` or `ASSISTANT_RUN_FAILED`, subject `ASSISTANT_RUN` / run id, payload `runId, threadId, modelId, promptVersion, readCount, inputTokens, outputTokens, errorCode`. The question and answer are not copied into the audit event.
 
 Configuration: `Assistant:ServiceUrl`, `Assistant:ServiceKey`, `Assistant:TimeoutSeconds` (default 240). `ServiceUrl` set without a `ServiceKey` of at least 32 characters: the host fails at start.
@@ -112,7 +113,7 @@ Request:
 { "runId": "uuid", "runToken": "string", "tenantId": "uuid", "entityId": "uuid",
   "locale": "id-ID", "message": "string",
   "context": { "recordType": "PURCHASE_ORDER", "recordId": "uuid" },
-  "history": [ [ "model messages of one earlier turn" ] ],
+  "history": [ { "question": "string", "answer": "string" } ],
   "permissions": ["procurement.read"], "readableEndpoints": ["ListPurchaseOrders"] }
 ```
 Response `200`:
@@ -125,10 +126,10 @@ Response `200`:
 ```
 Errors: `401` wrong service key; `422` `{ "errorCode": "step_limit_exceeded" }`; `503` `{ "errorCode": "model_unavailable" }`; `504` `{ "errorCode": "run_timeout" }`.
 
-`transcript` and `history` are opaque JSON to the API.
+`transcript` is opaque JSON to the API: stored, never interpreted, never sent back.
 
 ## Assistant service - `services/assistant/`
-`uv` project, Python 3.13, package `athera_assistant`. Dependencies added with `uv add` under `[tool.uv] exclude-newer = "2026-11-27T00:00:00Z"` (nothing younger than seven days): `fastapi`, `uvicorn`, `pydantic-ai-slim[openai]`, `pydantic-settings`, `httpx`; dev: `pytest`, `pytest-asyncio`, `respx`, `ruff`, `pyright`.
+`uv` project, Python 3.13, package `athera_assistant`. Dependencies added with `uv add` under `[tool.uv] exclude-newer = "2026-11-27T00:00:00Z"` (nothing younger than seven days): `fastapi`, `uvicorn`, `pydantic-ai-slim[openai]` (resolves to 2.75.0), `pydantic-settings`, `httpx2` (the HTTP client that Pydantic AI and the OpenAI SDK already bring in; no second HTTP stack); dev: `pytest`, `pytest-asyncio`, `ruff`, `pyright`. API calls are mocked in tests with `httpx2.MockTransport`.
 
 Settings (environment, prefix `ATHERA_ASSISTANT_`): `SERVICE_KEY` (required, 32+ characters), `API_BASE_URL` (default `http://127.0.0.1:5200`), `MODEL_BASE_URL` and `MODEL_NAME` (required), `MODEL_API_KEY` (default `unused`), `MODEL_HOST_ALLOWLIST` (default empty), `MAX_STEPS` (12), `RUN_TIMEOUT_SECONDS` (220), `HOST` (`127.0.0.1`), `PORT` (5300).
 
@@ -138,7 +139,7 @@ Modules: `main.py` (app, `/v1/runs`, `/healthz`, constant-time key check), `sett
 
 `erp_client.py`: one method, `get(tool, path_params, query)`. It builds the URL from the tool's registered path template and the run's tenant and entity; it has no way to send another method or an arbitrary path. Path parameters must be UUIDs. Responses are parsed with `parse_float=Decimal`; every decimal is handed to the model as a string. `403` -> `{"error": "forbidden"}`, `404` -> `{"error": "not_found"}`, other failures -> `{"error": "unavailable"}`; tools return these instead of raising.
 
-Run sequence: preflight `GetEntityWorkspaceDetail` (fills the prompt's context block) -> agent run with history -> citations -> response. Step limit `MAX_STEPS` model requests; total time `RUN_TIMEOUT_SECONDS`.
+Run sequence: preflight `GetEntityWorkspaceDetail` (fills the prompt's context block) -> agent run, with `history` replayed as alternating user and assistant text messages -> citations -> response. `transcript` is the model messages of this turn only. Step limit `MAX_STEPS` model requests; total time `RUN_TIMEOUT_SECONDS`.
 
 Tool visibility: a tool is offered to the model only when its endpoint name is in `readableEndpoints` and the person holds one of the permissions the endpoint accepts (mirrored from the endpoint's own permission list). This only avoids pointless calls; the API decides.
 
