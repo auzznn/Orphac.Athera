@@ -1,0 +1,70 @@
+command: scripts/dev/e2e-fresh-db.sh s17-documents-evidence.spec.ts
+utc: 2026-12-05T00:23:53Z
+head: 2a35afaa2f999da4705c9ea3afcc43b1b7b70983
+
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261205002353_13424
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (11ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test s17-documents-evidence.spec.ts
+
+[WebServer] INFO:     Started server process [13549]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:5300 (Press CTRL+C to quit)
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/s17-documents-evidence.spec.ts:51:3 › S17 Documents, Evidence Trails & Operational UX › S17-E2E-01 Upload & link evidence with SHA-256, inspect Exceptions/Outbox & Audit Trail, verify read-only NUSA-SBY & Mobile 390px (13.5s)
+
+
+  1) [chromium] › e2e/s17-documents-evidence.spec.ts:51:3 › S17 Documents, Evidence Trails & Operational UX › S17-E2E-01 Upload & link evidence with SHA-256, inspect Exceptions/Outbox & Audit Trail, verify read-only NUSA-SBY & Mobile 390px 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText(/faktur-pajak-s17\.pdf/i).first()
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText(/faktur-pajak-s17\.pdf/i).first() with timeout 10000ms
+      - waiting for getByText(/faktur-pajak-s17\.pdf/i).first()
+
+
+      70 |
+      71 |     await page.getByRole("button", { name: /Simpan & Tautkan Bukti|Upload & Link Evidence/i }).click();
+    > 72 |     await expect(page.getByText(/faktur-pajak-s17\.pdf/i).first()).toBeVisible({ timeout: 10000 });
+         |                                                                    ^
+      73 |     await assertNoLayoutClipping(page);
+      74 |     await captureFullPageScreenshot(page, "02-documents-ledger-desktop.png");
+      75 |
+        at /Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/e2e/s17-documents-evidence.spec.ts:72:68
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/s17-documents-evidence-S17-a744e--only-NUSA-SBY-Mobile-390px-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/s17-documents-evidence-S17-a744e--only-NUSA-SBY-Mobile-390px-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/s17-documents-evidence-S17-a744e--only-NUSA-SBY-Mobile-390px-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/s17-documents-evidence-S17-a744e--only-NUSA-SBY-Mobile-390px-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/s17-documents-evidence.spec.ts:51:3 › S17 Documents, Evidence Trails & Operational UX › S17-E2E-01 Upload & link evidence with SHA-256, inspect Exceptions/Outbox & Audit Trail, verify read-only NUSA-SBY & Mobile 390px 

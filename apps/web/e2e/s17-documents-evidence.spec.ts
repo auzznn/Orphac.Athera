@@ -1,5 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { signOut } from "./account-actions";
 
 const SCREENSHOT_DIR = path.resolve(__dirname, "../../../docs/evidence/S17/screenshots");
 const DEMO_PASSWORD = process.env.ATHERA_DEMO_PASSWORD || "AtheraDemo!2026";
@@ -50,7 +51,7 @@ test.describe("S17 Documents, Evidence Trails & Operational UX", () => {
   test("S17-E2E-01 Upload & link evidence with SHA-256, inspect Exceptions/Outbox & Audit Trail, verify read-only NUSA-SBY & Mobile 390px", async ({
     page,
   }) => {
-    await signInAs(page, "budi.santoso@demo.athera.local");
+    await signInAs(page, "dewi.lestari@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/documents`);
     await waitForDocumentsLoaded(page);
 
@@ -87,6 +88,8 @@ test.describe("S17 Documents, Evidence Trails & Operational UX", () => {
     await captureFullPageScreenshot(page, "04-audit-trail-desktop.png");
 
     // 5. Read-only NUSA-SBY view
+    await signOut(page);
+    await signInAs(page, "budi.santoso@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_SBY_ID}/documents`);
     await waitForDocumentsLoaded(page);
     await expect(page.getByText(/Mode baca saja|Read-only mode/i)).toBeVisible();

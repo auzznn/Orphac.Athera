@@ -1,0 +1,33 @@
+command: scripts/dev/e2e-fresh-db.sh s14-billing-ar.spec.ts s17-documents-evidence.spec.ts
+utc: 2026-12-05T00:58:25Z
+head: 2a35afaa2f999da4705c9ea3afcc43b1b7b70983
+purpose: diagnostic because isolated S17 database contains no customer invoice fixture
+
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261205005825_21363
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (11ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test s14-billing-ar.spec.ts s17-documents-evidence.spec.ts
+
+[WebServer] INFO:     Started server process [21479]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:5300 (Press CTRL+C to quit)
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/s14-billing-ar.spec.ts:82:3 › S14 Customer Billing, Output Tax & Accounts Receivable › S14-E2E-01 Sales drafts & submits partial invoice, Finance posts with Faktur Pajak (Dr 1200/Cr 4100/Cr 2210), verifies AR subledger, issues linked Credit Note (Nota Retur), read-only NUSA-SBY & mobile (9.1s)
+  ✓  2 [chromium] › e2e/s17-documents-evidence.spec.ts:51:3 › S17 Documents, Evidence Trails & Operational UX › S17-E2E-01 Upload & link evidence with SHA-256, inspect Exceptions/Outbox & Audit Trail, verify read-only NUSA-SBY & Mobile 390px (5.2s)
+
+  2 passed (23.3s)
