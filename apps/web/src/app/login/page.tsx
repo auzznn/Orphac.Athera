@@ -17,7 +17,6 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
-  const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState("");
   const [mfaMethod, setMfaMethod] = useState<"totp" | "recovery">("totp");
   const [challengePending, setChallengePending] = useState(false);
@@ -34,7 +33,6 @@ export default function LoginPage() {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorCode(null);
-    setErrorDetail(null);
 
     const missingEmail = !email.trim();
     const missingPassword = !password;
@@ -56,7 +54,6 @@ export default function LoginPage() {
       const problem = err as ApiProblemError;
       const code = problem.errorCode ?? "unknown";
       setErrorCode(code);
-      setErrorDetail(problem.detail ?? null);
       if (code === "mfa_challenge_required") {
         setChallengePending(true);
         setMfaMethod("totp");
@@ -78,7 +75,6 @@ export default function LoginPage() {
   async function handleMfaSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorCode(null);
-    setErrorDetail(null);
 
     const code = mfaCode.trim();
     if (mfaMethod === "totp" ? !/^\d{6}$/.test(code) : code.length === 0 || code.length > 64) {
@@ -96,14 +92,13 @@ export default function LoginPage() {
     } catch (err) {
       const problem = err as ApiProblemError;
       setErrorCode(problem.errorCode ?? "unknown");
-      setErrorDetail(problem.detail ?? null);
     } finally {
       setSubmitting(false);
     }
   }
 
   const resolvedErrorMessage = errorCode
-    ? (t.login.errors[errorCode] ?? errorDetail ?? t.login.errors.unknown)
+    ? (t.login.errors[errorCode] ?? t.login.errors.unknown)
     : null;
 
   const securityIcons = [KeyRound, ShieldCheck, Building2];
@@ -168,8 +163,7 @@ export default function LoginPage() {
                         setMfaCode("");
                         setMfaCodeInvalid(false);
                         setErrorCode(null);
-                        setErrorDetail(null);
-                      }}
+                                          }}
                       className={`min-h-11 flex-1 px-3 py-2 text-sm font-medium ${
                         mfaMethod === m
                           ? "bg-ink text-canvas"
@@ -223,8 +217,7 @@ export default function LoginPage() {
                   onClick={() => {
                     setChallengePending(false);
                     setErrorCode(null);
-                    setErrorDetail(null);
-                    setMfaCode("");
+                                    setMfaCode("");
                     setMfaCodeInvalid(false);
                   }}
                   className="text-sm font-medium text-pebble underline-offset-2 hover:text-ink hover:underline"
