@@ -52,6 +52,8 @@ public sealed class AtheraDbContext(DbContextOptions<AtheraDbContext> options)
     public DbSet<InboxReceipt> InboxReceipts => Set<InboxReceipt>();
     public DbSet<AssistantRun> AssistantRuns => Set<AssistantRun>();
     public DbSet<AssistantRunRead> AssistantRunReads => Set<AssistantRunRead>();
+    public DbSet<AssistantAttachment> AssistantAttachments => Set<AssistantAttachment>();
+    public DbSet<AssistantProposal> AssistantProposals => Set<AssistantProposal>();
     public DbSet<CommandIdempotency> CommandIdempotencies => Set<CommandIdempotency>();
     public DbSet<Partner> Partners => Set<Partner>();
     public DbSet<PartnerContact> PartnerContacts => Set<PartnerContact>();

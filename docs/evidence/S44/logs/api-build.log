@@ -1,0 +1,18 @@
+command: dotnet build Orphac.Athera.sln && dotnet ef migrations has-pending-model-changes --project src/Orphac.Athera.Modules --startup-project src/Orphac.Athera.Api --no-build
+2026-12-05T02:40:22Z
+HEAD: 728e155c5ebcc9a3245c332816eeb69356ca2f8e
+--- dotnet build
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Orphac.Athera.Modules -> /Users/Shared/Workspace/orphac/Orphac.Athera/src/Orphac.Athera.Modules/bin/Debug/net10.0/Orphac.Athera.Modules.dll
+  Orphac.Athera.Api -> /Users/Shared/Workspace/orphac/Orphac.Athera/src/Orphac.Athera.Api/bin/Debug/net10.0/Orphac.Athera.Api.dll
+  Orphac.Athera.UnitTests -> /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.UnitTests/bin/Debug/net10.0/Orphac.Athera.UnitTests.dll
+  Orphac.Athera.IntegrationTests -> /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.IntegrationTests/bin/Debug/net10.0/Orphac.Athera.IntegrationTests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.74
+--- ef pending model changes
+No changes have been made to the model since the last migration.

@@ -21,7 +21,9 @@ public static class AssistantReadableEndpoints
         "ListSalesOrders",
         "GetSalesOrderDetail",
         "GetFulfillmentOverview",
-        "ListApprovalCases"
+        "ListApprovalCases",
+        "GetAssistantAttachmentContent",
+        "GetSalesOrdersReferenceData"
     ];
 
     private static readonly HashSet<string> Names = new(All, StringComparer.Ordinal);

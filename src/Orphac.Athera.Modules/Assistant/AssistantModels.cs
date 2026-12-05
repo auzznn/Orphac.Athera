@@ -48,6 +48,7 @@ public sealed class AssistantRun
     public string Question { get; private set; } = string.Empty;
     public string? ContextRecordType { get; private set; }
     public Guid? ContextRecordId { get; private set; }
+    public Guid? AttachmentId { get; private set; }
     public string? Answer { get; private set; }
     public string CitationsJson { get; private set; } = "[]";
     public string? TranscriptJson { get; private set; }
@@ -74,7 +75,8 @@ public sealed class AssistantRun
         string question,
         string? contextRecordType,
         Guid? contextRecordId,
-        DateTimeOffset startedAtUtc)
+        DateTimeOffset startedAtUtc,
+        Guid? attachmentId = null)
     {
         if (tenantId == Guid.Empty) throw new ArgumentException("TenantId must not be empty.", nameof(tenantId));
         if (legalEntityId == Guid.Empty) throw new ArgumentException("LegalEntityId must not be empty.", nameof(legalEntityId));
@@ -122,6 +124,7 @@ public sealed class AssistantRun
             Question = trimmedQuestion,
             ContextRecordType = normalizedContextType,
             ContextRecordId = contextRecordId,
+            AttachmentId = attachmentId,
             CitationsJson = "[]",
             StartedAtUtc = startedAtUtc
         };
@@ -237,5 +240,170 @@ public sealed class AssistantRunRead
             Outcome = outcome,
             OccurredAtUtc = occurredAtUtc
         };
+    }
+}
+
+
+public static class AssistantProposalStatuses
+{
+    public const string Pending = "PENDING";
+    public const string Confirmed = "CONFIRMED";
+    public const string Dismissed = "DISMISSED";
+}
+
+public static class AssistantProposalKinds
+{
+    public const string SalesOrderDraft = "SALES_ORDER_DRAFT";
+}
+
+public sealed class AssistantAttachment
+{
+    public Guid TenantId { get; private set; }
+    public Guid LegalEntityId { get; private set; }
+    public Guid AttachmentId { get; private set; }
+    public Guid ActorUserId { get; private set; }
+    public string FileName { get; private set; } = string.Empty;
+    public string ContentType { get; private set; } = string.Empty;
+    public long ByteSize { get; private set; }
+    public string Sha256Hash { get; private set; } = string.Empty;
+    public byte[] ContentBytes { get; private set; } = [];
+    public DateTimeOffset CreatedAtUtc { get; private set; }
+
+    private AssistantAttachment()
+    {
+    }
+
+    public static AssistantAttachment Create(
+        Guid tenantId,
+        Guid legalEntityId,
+        Guid attachmentId,
+        Guid actorUserId,
+        string fileName,
+        string contentType,
+        byte[] contentBytes,
+        string sha256Hash,
+        DateTimeOffset createdAtUtc)
+    {
+        if (tenantId == Guid.Empty) throw new ArgumentException("TenantId must not be empty.", nameof(tenantId));
+        if (legalEntityId == Guid.Empty) throw new ArgumentException("LegalEntityId must not be empty.", nameof(legalEntityId));
+        if (attachmentId == Guid.Empty) throw new ArgumentException("AttachmentId must not be empty.", nameof(attachmentId));
+        if (actorUserId == Guid.Empty) throw new ArgumentException("ActorUserId must not be empty.", nameof(actorUserId));
+        if (string.IsNullOrWhiteSpace(fileName) || fileName.Trim().Length > 180) throw new ArgumentException("FileName invalid.", nameof(fileName));
+        if (!string.Equals(contentType, "application/pdf", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("ContentType must be application/pdf.", nameof(contentType));
+        if (contentBytes.Length == 0) throw new ArgumentException("ContentBytes must not be empty.", nameof(contentBytes));
+        if (sha256Hash is not { Length: 64 }) throw new ArgumentException("Sha256Hash invalid.", nameof(sha256Hash));
+
+        return new AssistantAttachment
+        {
+            TenantId = tenantId,
+            LegalEntityId = legalEntityId,
+            AttachmentId = attachmentId,
+            ActorUserId = actorUserId,
+            FileName = fileName.Trim(),
+            ContentType = "application/pdf",
+            ByteSize = contentBytes.Length,
+            Sha256Hash = sha256Hash.ToLowerInvariant(),
+            ContentBytes = contentBytes,
+            CreatedAtUtc = createdAtUtc
+        };
+    }
+}
+
+public sealed class AssistantProposal
+{
+    public Guid TenantId { get; private set; }
+    public Guid LegalEntityId { get; private set; }
+    public Guid ProposalId { get; private set; }
+    public Guid RunId { get; private set; }
+    public Guid AttachmentId { get; private set; }
+    public Guid ActorUserId { get; private set; }
+    public string Kind { get; private set; } = AssistantProposalKinds.SalesOrderDraft;
+    public string Status { get; private set; } = AssistantProposalStatuses.Pending;
+    public string ProposedPayloadJson { get; private set; } = string.Empty;
+    public string? FinalPayloadJson { get; private set; }
+    public Guid? DecidedByUserId { get; private set; }
+    public DateTimeOffset? DecidedAtUtc { get; private set; }
+    public string? ResultRecordType { get; private set; }
+    public Guid? ResultRecordId { get; private set; }
+    public string? ResultRecordNumber { get; private set; }
+    public string? DismissalReason { get; private set; }
+    public DateTimeOffset CreatedAtUtc { get; private set; }
+
+    private AssistantProposal()
+    {
+    }
+
+    public static AssistantProposal Create(
+        Guid tenantId,
+        Guid legalEntityId,
+        Guid proposalId,
+        Guid runId,
+        Guid attachmentId,
+        Guid actorUserId,
+        string kind,
+        string proposedPayloadJson,
+        DateTimeOffset createdAtUtc)
+    {
+        if (tenantId == Guid.Empty) throw new ArgumentException("TenantId must not be empty.", nameof(tenantId));
+        if (legalEntityId == Guid.Empty) throw new ArgumentException("LegalEntityId must not be empty.", nameof(legalEntityId));
+        if (proposalId == Guid.Empty) throw new ArgumentException("ProposalId must not be empty.", nameof(proposalId));
+        if (runId == Guid.Empty) throw new ArgumentException("RunId must not be empty.", nameof(runId));
+        if (attachmentId == Guid.Empty) throw new ArgumentException("AttachmentId must not be empty.", nameof(attachmentId));
+        if (actorUserId == Guid.Empty) throw new ArgumentException("ActorUserId must not be empty.", nameof(actorUserId));
+        if (kind != AssistantProposalKinds.SalesOrderDraft) throw new ArgumentException("Unsupported proposal kind.", nameof(kind));
+        if (string.IsNullOrWhiteSpace(proposedPayloadJson)) throw new ArgumentException("Proposed payload required.", nameof(proposedPayloadJson));
+
+        return new AssistantProposal
+        {
+            TenantId = tenantId,
+            LegalEntityId = legalEntityId,
+            ProposalId = proposalId,
+            RunId = runId,
+            AttachmentId = attachmentId,
+            ActorUserId = actorUserId,
+            Kind = kind,
+            Status = AssistantProposalStatuses.Pending,
+            ProposedPayloadJson = proposedPayloadJson,
+            CreatedAtUtc = createdAtUtc
+        };
+    }
+
+    public void Confirm(string finalPayloadJson, Guid actorUserId, DateTimeOffset decidedAtUtc, Guid resultRecordId, string resultRecordNumber)
+    {
+        EnsurePendingAndActor(actorUserId);
+        if (string.IsNullOrWhiteSpace(finalPayloadJson)) throw new ArgumentException("Final payload required.", nameof(finalPayloadJson));
+        if (resultRecordId == Guid.Empty) throw new ArgumentException("Result record id must not be empty.", nameof(resultRecordId));
+        if (string.IsNullOrWhiteSpace(resultRecordNumber) || resultRecordNumber.Length > 80) throw new ArgumentException("Result record number invalid.", nameof(resultRecordNumber));
+
+        Status = AssistantProposalStatuses.Confirmed;
+        FinalPayloadJson = finalPayloadJson;
+        DecidedByUserId = actorUserId;
+        DecidedAtUtc = decidedAtUtc;
+        ResultRecordType = AssistantRecordTypes.SalesOrder;
+        ResultRecordId = resultRecordId;
+        ResultRecordNumber = resultRecordNumber.Trim();
+        DismissalReason = null;
+    }
+
+    public void Dismiss(string? reason, Guid actorUserId, DateTimeOffset decidedAtUtc)
+    {
+        EnsurePendingAndActor(actorUserId);
+        var normalized = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        if (normalized is { Length: > 300 }) throw new ArgumentException("Dismissal reason too long.", nameof(reason));
+
+        Status = AssistantProposalStatuses.Dismissed;
+        FinalPayloadJson = null;
+        DecidedByUserId = actorUserId;
+        DecidedAtUtc = decidedAtUtc;
+        ResultRecordType = null;
+        ResultRecordId = null;
+        ResultRecordNumber = null;
+        DismissalReason = normalized;
+    }
+
+    private void EnsurePendingAndActor(Guid actorUserId)
+    {
+        if (actorUserId != ActorUserId) throw new ArgumentException("Only the proposal actor may decide it.", nameof(actorUserId));
+        if (Status != AssistantProposalStatuses.Pending) throw new InvalidOperationException($"Assistant proposal '{ProposalId}' is already decided ({Status}).");
     }
 }

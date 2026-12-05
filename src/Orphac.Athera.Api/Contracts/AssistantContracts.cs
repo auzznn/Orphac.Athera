@@ -14,7 +14,54 @@ public sealed record StartAssistantRunRequest(
     Guid? ThreadId,
     string Message,
     string Locale,
-    AssistantRecordContextDto? Context);
+    AssistantRecordContextDto? Context,
+    Guid? AttachmentId = null);
+
+
+public sealed record UploadAssistantAttachmentRequest(
+    string FileName,
+    string ContentType,
+    string ContentBase64);
+
+public sealed record AssistantAttachmentDto(
+    Guid AttachmentId,
+    string FileName,
+    long ByteSize,
+    string Sha256Hash);
+
+public sealed record AssistantProposalSummaryDto(
+    Guid ProposalId,
+    string Kind,
+    string Status,
+    string? CustomerReference,
+    string? CustomerName,
+    int LineCount,
+    int AttentionCount,
+    string? ResultRecordNumber = null);
+
+public sealed record AssistantProposalDto(
+    Guid ProposalId,
+    string Kind,
+    string Status,
+    Guid AttachmentId,
+    string FileName,
+    JsonElement Proposed,
+    string? ResultRecordType,
+    Guid? ResultRecordId,
+    string? ResultRecordNumber,
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset? DecidedAtUtc);
+
+public sealed record DismissAssistantProposalRequest(string? Reason);
+
+public sealed record AssistantAttachmentReferenceDto(
+    Guid AttachmentId,
+    string FileName);
+
+public sealed record AssistantThreadProposalDto(
+    string Status,
+    string? CustomerReference,
+    string? ResultRecordNumber);
 
 public sealed record AssistantCitationDto(
     string RecordType,
@@ -26,7 +73,8 @@ public sealed record AssistantRunResponse(
     Guid RunId,
     Guid ThreadId,
     string Answer,
-    IReadOnlyList<AssistantCitationDto> Citations);
+    IReadOnlyList<AssistantCitationDto> Citations,
+    AssistantProposalSummaryDto? Proposal = null);
 
 public sealed record AssistantThreadTurnDto(
     Guid RunId,
@@ -36,7 +84,8 @@ public sealed record AssistantThreadTurnDto(
     IReadOnlyList<AssistantCitationDto> Citations,
     string? ErrorCode,
     DateTimeOffset StartedAtUtc,
-    DateTimeOffset? CompletedAtUtc);
+    DateTimeOffset? CompletedAtUtc,
+    AssistantProposalSummaryDto? Proposal = null);
 
 public sealed record AssistantThreadResponse(
     Guid ThreadId,
@@ -56,7 +105,9 @@ public sealed record AssistantServiceRunRequest(
     AssistantRecordContextDto? Context,
     IReadOnlyList<AssistantHistoryTurnDto> History,
     IReadOnlyList<string> Permissions,
-    IReadOnlyList<string> ReadableEndpoints);
+    IReadOnlyList<string> ReadableEndpoints,
+    AssistantAttachmentReferenceDto? Attachment = null,
+    IReadOnlyList<AssistantThreadProposalDto>? ThreadProposals = null);
 
 public sealed record AssistantUsageDto(
     int InputTokens,
@@ -69,7 +120,8 @@ public sealed record AssistantServiceRunResponse(
     JsonElement Transcript,
     string ModelId,
     string PromptVersion,
-    AssistantUsageDto Usage);
+    AssistantUsageDto Usage,
+    JsonElement? Proposal = null);
 
 public sealed record AssistantServiceErrorResponse(
     string ErrorCode);

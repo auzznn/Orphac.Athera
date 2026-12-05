@@ -35,6 +35,7 @@ internal static class AssistantConfiguration
             entity.Property(x => x.Question).HasColumnName("question").IsRequired();
             entity.Property(x => x.ContextRecordType).HasColumnName("context_record_type").HasMaxLength(40);
             entity.Property(x => x.ContextRecordId).HasColumnName("context_record_id");
+            entity.Property(x => x.AttachmentId).HasColumnName("attachment_id");
             entity.Property(x => x.Answer).HasColumnName("answer");
             entity.Property(x => x.CitationsJson).HasColumnName("citations").HasColumnType("jsonb").HasDefaultValueSql("'[]'::jsonb").IsRequired();
             entity.Property(x => x.TranscriptJson).HasColumnName("transcript").HasColumnType("jsonb");
@@ -62,6 +63,12 @@ internal static class AssistantConfiguration
                 .WithMany()
                 .HasForeignKey(x => new { x.TenantId, x.ActorUserId })
                 .HasPrincipalKey(m => new { m.TenantId, m.UserId })
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<AssistantAttachment>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.AttachmentId })
+                .HasPrincipalKey(a => new { a.TenantId, a.LegalEntityId, a.AttachmentId })
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -98,5 +105,100 @@ internal static class AssistantConfiguration
                 .HasPrincipalKey(m => new { m.TenantId, m.UserId })
                 .OnDelete(DeleteBehavior.Restrict);
         });
+
+        builder.Entity<AssistantAttachment>(entity =>
+        {
+            entity.ToTable("attachments", "assistant", t =>
+            {
+                t.HasCheckConstraint("ck_assistant_attachments_content_type", "content_type = 'application/pdf'");
+                t.HasCheckConstraint("ck_assistant_attachments_sha256", "sha256_hash ~ '^[0-9a-f]{64}$'");
+                t.HasCheckConstraint("ck_assistant_attachments_size", "byte_size > 0");
+            });
+
+            entity.HasKey(x => new { x.TenantId, x.LegalEntityId, x.AttachmentId }).HasName("pk_assistant_attachments");
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.AttachmentId).HasColumnName("attachment_id").ValueGeneratedNever();
+            entity.Property(x => x.ActorUserId).HasColumnName("actor_user_id").IsRequired();
+            entity.Property(x => x.FileName).HasColumnName("file_name").HasMaxLength(180).IsRequired();
+            entity.Property(x => x.ContentType).HasColumnName("content_type").HasMaxLength(100).IsRequired();
+            entity.Property(x => x.ByteSize).HasColumnName("byte_size").IsRequired();
+            entity.Property(x => x.Sha256Hash).HasColumnName("sha256_hash").HasMaxLength(64).IsFixedLength().IsRequired();
+            entity.Property(x => x.ContentBytes).HasColumnName("content_bytes").IsRequired();
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+
+            entity.HasOne<LegalEntity>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId })
+                .HasPrincipalKey(e => new { e.TenantId, e.LegalEntityId })
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<TenantMembership>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.ActorUserId })
+                .HasPrincipalKey(m => new { m.TenantId, m.UserId })
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<AssistantProposal>(entity =>
+        {
+            entity.ToTable("proposals", "assistant", t =>
+            {
+                t.HasCheckConstraint("ck_assistant_proposals_kind", "kind = 'SALES_ORDER_DRAFT'");
+                t.HasCheckConstraint("ck_assistant_proposals_status", "status IN ('PENDING', 'CONFIRMED', 'DISMISSED')");
+                t.HasCheckConstraint("ck_assistant_proposals_payload_size", "octet_length(proposed_payload::text) <= 262144");
+                t.HasCheckConstraint("ck_assistant_proposals_decision_state", """
+                    (status = 'PENDING' AND final_payload IS NULL AND decided_by_user_id IS NULL AND decided_at_utc IS NULL AND result_record_type IS NULL AND result_record_id IS NULL AND result_record_number IS NULL AND dismissal_reason IS NULL)
+                    OR (status = 'CONFIRMED' AND final_payload IS NOT NULL AND decided_by_user_id = actor_user_id AND decided_at_utc IS NOT NULL AND result_record_type = 'SALES_ORDER' AND result_record_id IS NOT NULL AND result_record_number IS NOT NULL AND dismissal_reason IS NULL)
+                    OR (status = 'DISMISSED' AND final_payload IS NULL AND decided_by_user_id = actor_user_id AND decided_at_utc IS NOT NULL AND result_record_type IS NULL AND result_record_id IS NULL AND result_record_number IS NULL)
+                    """);
+            });
+
+            entity.HasKey(x => new { x.TenantId, x.LegalEntityId, x.ProposalId }).HasName("pk_assistant_proposals");
+            entity.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+            entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
+            entity.Property(x => x.ProposalId).HasColumnName("proposal_id").ValueGeneratedNever();
+            entity.Property(x => x.RunId).HasColumnName("run_id").IsRequired();
+            entity.Property(x => x.AttachmentId).HasColumnName("attachment_id").IsRequired();
+            entity.Property(x => x.ActorUserId).HasColumnName("actor_user_id").IsRequired();
+            entity.Property(x => x.Kind).HasColumnName("kind").HasMaxLength(40).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            entity.Property(x => x.ProposedPayloadJson).HasColumnName("proposed_payload").HasColumnType("jsonb").IsRequired();
+            entity.Property(x => x.FinalPayloadJson).HasColumnName("final_payload").HasColumnType("jsonb");
+            entity.Property(x => x.DecidedByUserId).HasColumnName("decided_by_user_id");
+            entity.Property(x => x.DecidedAtUtc).HasColumnName("decided_at_utc");
+            entity.Property(x => x.ResultRecordType).HasColumnName("result_record_type").HasMaxLength(40);
+            entity.Property(x => x.ResultRecordId).HasColumnName("result_record_id");
+            entity.Property(x => x.ResultRecordNumber).HasColumnName("result_record_number").HasMaxLength(80);
+            entity.Property(x => x.DismissalReason).HasColumnName("dismissal_reason").HasMaxLength(300);
+            entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.RunId }).IsUnique();
+
+            entity.HasOne<LegalEntity>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId })
+                .HasPrincipalKey(e => new { e.TenantId, e.LegalEntityId })
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<AssistantRun>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.RunId })
+                .HasPrincipalKey(r => new { r.TenantId, r.LegalEntityId, r.RunId })
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<AssistantAttachment>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.AttachmentId })
+                .HasPrincipalKey(a => new { a.TenantId, a.LegalEntityId, a.AttachmentId })
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<TenantMembership>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.ActorUserId })
+                .HasPrincipalKey(m => new { m.TenantId, m.UserId })
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
     }
 }

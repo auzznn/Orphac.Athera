@@ -44,6 +44,7 @@ public static class DocumentSourceResolver
         new("AP", "SUPPLIER_INVOICE", PermissionCodes.ApManage),
         new("CASH", "SUPPLIER_PAYMENT", PermissionCodes.ApManage),
         new("BILLING", "CUSTOMER_INVOICE", PermissionCodes.SalesManage),
+        new("SALES", "SALES_ORDER", PermissionCodes.SalesManage),
         new("FULFILLMENT", "SALES_SHIPMENT", PermissionCodes.SalesManage),
         new("MANUAL_GL", "MANUAL_JOURNAL", PermissionCodes.FinanceJournalPost)
     ];
@@ -112,6 +113,7 @@ public static class DocumentSourceResolver
             "SUPPLIER_INVOICE" => await ResolveSupplierInvoiceAsync(db, tenantId, legalEntityId, selectorId, numberSelector, ct),
             "SUPPLIER_PAYMENT" => await ResolveSupplierPaymentAsync(db, tenantId, legalEntityId, selectorId, numberSelector, ct),
             "CUSTOMER_INVOICE" => await ResolveCustomerInvoiceAsync(db, tenantId, legalEntityId, selectorId, numberSelector, ct),
+            "SALES_ORDER" => await ResolveSalesOrderAsync(db, tenantId, legalEntityId, selectorId, numberSelector, ct),
             "SALES_SHIPMENT" => await ResolveSalesShipmentAsync(db, tenantId, legalEntityId, selectorId, numberSelector, ct),
             "MANUAL_JOURNAL" => await ResolveManualJournalAsync(db, tenantId, legalEntityId, selectorId, numberSelector, ct),
             _ => null
@@ -180,6 +182,25 @@ public static class DocumentSourceResolver
 
         return await query
             .Select(row => new ResolvedSourceRow(row.PurchaseOrderId, row.PoNumber ?? row.DraftCode))
+            .SingleOrDefaultAsync(ct);
+    }
+
+    private static async Task<ResolvedSourceRow?> ResolveSalesOrderAsync(
+        AtheraDbContext db,
+        Guid tenantId,
+        Guid legalEntityId,
+        Guid? selectorId,
+        string numberSelector,
+        CancellationToken ct)
+    {
+        var query = db.SalesOrders.AsNoTracking()
+            .Where(row => row.TenantId == tenantId && row.LegalEntityId == legalEntityId);
+        query = selectorId.HasValue
+            ? query.Where(row => row.SalesOrderId == selectorId.Value)
+            : query.Where(row => row.SoNumber == numberSelector || (row.SoNumber == null && row.DraftCode == numberSelector));
+
+        return await query
+            .Select(row => new ResolvedSourceRow(row.SalesOrderId, row.SoNumber ?? row.DraftCode))
             .SingleOrDefaultAsync(ct);
     }
 

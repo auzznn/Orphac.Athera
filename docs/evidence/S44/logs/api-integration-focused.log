@@ -1,0 +1,7 @@
+command: dotnet test tests/Orphac.Athera.IntegrationTests --filter "FullyQualifiedName~S44|FullyQualifiedName~S43|FullyQualifiedName~S12SalesOrders|FullyQualifiedName~S17Documents|FullyQualifiedName~SecurityBoundary"
+2026-12-05T02:40:27Z
+HEAD: 728e155c5ebcc9a3245c332816eeb69356ca2f8e
+Test run for /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.IntegrationTests/bin/Debug/net10.0/Orphac.Athera.IntegrationTests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    37, Skipped:     0, Total:    37, Duration: 1 m 26 s - Orphac.Athera.IntegrationTests.dll (net10.0)

@@ -2676,6 +2676,171 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.Assistant.AssistantAttachment", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("AttachmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("attachment_id");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_user_id");
+
+                    b.Property<long>("ByteSize")
+                        .HasColumnType("bigint")
+                        .HasColumnName("byte_size");
+
+                    b.Property<byte[]>("ContentBytes")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("content_bytes");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("Sha256Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("sha256_hash")
+                        .IsFixedLength();
+
+                    b.HasKey("TenantId", "LegalEntityId", "AttachmentId")
+                        .HasName("pk_assistant_attachments");
+
+                    b.HasIndex("TenantId", "ActorUserId");
+
+                    b.ToTable("attachments", "assistant", t =>
+                        {
+                            t.HasCheckConstraint("ck_assistant_attachments_content_type", "content_type = 'application/pdf'");
+
+                            t.HasCheckConstraint("ck_assistant_attachments_sha256", "sha256_hash ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("ck_assistant_attachments_size", "byte_size > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Assistant.AssistantProposal", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("LegalEntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("legal_entity_id");
+
+                    b.Property<Guid>("ProposalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposal_id");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_user_id");
+
+                    b.Property<Guid>("AttachmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("attachment_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateTimeOffset?>("DecidedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at_utc");
+
+                    b.Property<Guid?>("DecidedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by_user_id");
+
+                    b.Property<string>("DismissalReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("dismissal_reason");
+
+                    b.Property<string>("FinalPayloadJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("final_payload");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("ProposedPayloadJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("proposed_payload");
+
+                    b.Property<Guid?>("ResultRecordId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("result_record_id");
+
+                    b.Property<string>("ResultRecordNumber")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("result_record_number");
+
+                    b.Property<string>("ResultRecordType")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("result_record_type");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.HasKey("TenantId", "LegalEntityId", "ProposalId")
+                        .HasName("pk_assistant_proposals");
+
+                    b.HasIndex("TenantId", "ActorUserId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "AttachmentId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "RunId")
+                        .IsUnique();
+
+                    b.ToTable("proposals", "assistant", t =>
+                        {
+                            t.HasCheckConstraint("ck_assistant_proposals_decision_state", "(status = 'PENDING' AND final_payload IS NULL AND decided_by_user_id IS NULL AND decided_at_utc IS NULL AND result_record_type IS NULL AND result_record_id IS NULL AND result_record_number IS NULL AND dismissal_reason IS NULL)\nOR (status = 'CONFIRMED' AND final_payload IS NOT NULL AND decided_by_user_id = actor_user_id AND decided_at_utc IS NOT NULL AND result_record_type = 'SALES_ORDER' AND result_record_id IS NOT NULL AND result_record_number IS NOT NULL AND dismissal_reason IS NULL)\nOR (status = 'DISMISSED' AND final_payload IS NULL AND decided_by_user_id = actor_user_id AND decided_at_utc IS NOT NULL AND result_record_type IS NULL AND result_record_id IS NULL AND result_record_number IS NULL)");
+
+                            t.HasCheckConstraint("ck_assistant_proposals_kind", "kind = 'SALES_ORDER_DRAFT'");
+
+                            t.HasCheckConstraint("ck_assistant_proposals_payload_size", "octet_length(proposed_payload::text) <= 262144");
+
+                            t.HasCheckConstraint("ck_assistant_proposals_status", "status IN ('PENDING', 'CONFIRMED', 'DISMISSED')");
+                        });
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.Assistant.AssistantRun", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -2697,6 +2862,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.Property<string>("Answer")
                         .HasColumnType("text")
                         .HasColumnName("answer");
+
+                    b.Property<Guid?>("AttachmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("attachment_id");
 
                     b.Property<string>("CitationsJson")
                         .IsRequired()
@@ -2782,6 +2951,8 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.HasIndex("TenantId", "LegalEntityId", "ActorUserId")
                         .IsUnique()
                         .HasFilter("status = 'RUNNING'");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "AttachmentId");
 
                     b.HasIndex("TenantId", "LegalEntityId", "ActorUserId", "ThreadId", "StartedAtUtc");
 
@@ -16756,6 +16927,52 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Orphac.Athera.Modules.Assistant.AssistantAttachment", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Identity.TenantMembership", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ActorUserId")
+                        .HasPrincipalKey("TenantId", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Orphac.Athera.Modules.Assistant.AssistantProposal", b =>
+                {
+                    b.HasOne("Orphac.Athera.Modules.Identity.TenantMembership", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ActorUserId")
+                        .HasPrincipalKey("TenantId", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Platform.LegalEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId")
+                        .HasPrincipalKey("TenantId", "LegalEntityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Assistant.AssistantAttachment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "AttachmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Assistant.AssistantRun", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "RunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Orphac.Athera.Modules.Assistant.AssistantRun", b =>
                 {
                     b.HasOne("Orphac.Athera.Modules.Identity.TenantMembership", null)
@@ -16771,6 +16988,11 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "LegalEntityId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Orphac.Athera.Modules.Assistant.AssistantAttachment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "AttachmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Orphac.Athera.Modules.Assistant.AssistantRunRead", b =>

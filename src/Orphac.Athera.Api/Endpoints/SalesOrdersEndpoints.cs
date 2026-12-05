@@ -772,7 +772,7 @@ public static class SalesOrdersEndpoints
         public SalesWorkflowOutcome Outcome { get; } = outcome;
     }
 
-    private static IReadOnlyList<SoLineInput> MapLineInputs(IReadOnlyList<SoLineInputDto>? dtos) =>
+    internal static IReadOnlyList<SoLineInput> MapLineInputs(IReadOnlyList<SoLineInputDto>? dtos) =>
         (dtos ?? Array.Empty<SoLineInputDto>())
         .Select(d => new SoLineInput(
             d.LineageLineKey,
@@ -821,7 +821,7 @@ public static class SalesOrdersEndpoints
         return EndpointSupport.Conflict(httpContext, "so_conflict", "Sales order conflict occurred.");
     }
 
-    private static IResult MapWorkflowFailure(HttpContext httpContext, SalesWorkflowOutcome outcome)
+    internal static IResult MapWorkflowFailure(HttpContext httpContext, SalesWorkflowOutcome outcome)
     {
         var code = outcome.ErrorCode ?? "so_workflow_error";
         var detail = outcome.ErrorDetail ?? "Sales order operation failed.";
@@ -835,7 +835,7 @@ public static class SalesOrdersEndpoints
         };
     }
 
-    private static async Task<SalesOrderDetailDto?> LoadSalesOrderDetailDtoAsync(
+    internal static async Task<SalesOrderDetailDto?> LoadSalesOrderDetailDtoAsync(
         AtheraDbContext db,
         Guid tenantId,
         Guid entityId,

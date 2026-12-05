@@ -12,6 +12,7 @@ namespace Orphac.Athera.Api.Security;
 public sealed class AssistantRunMiddleware(RequestDelegate next)
 {
     private const string Scheme = "AtheraRun";
+    public const string TokenPayloadItemKey = "Athera.AssistantRunTokenPayload";
 
     public async Task InvokeAsync(HttpContext context)
     {
@@ -35,6 +36,7 @@ public sealed class AssistantRunMiddleware(RequestDelegate next)
             return;
         }
 
+        context.Items[TokenPayloadItemKey] = payload;
         context.User = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, payload.ActorUserId.ToString("D"))],
             Scheme));
