@@ -69,7 +69,7 @@ test.describe("S02 Organization Administration, Approvals, Audit and Outbox", ()
     await page.goto(`/invitations?token=${encodeURIComponent(rawToken)}`);
     await confirmAndRetry(page, page.getByRole("button", { name: /Terima Undangan & Aktifkan Akses|Accept Invitation & Activate Scope/ }), demoPassword);
     await expect(page.getByText(/Undangan Diterima|Invitation Accepted/)).toBeVisible();
-    await expect(page.getByRole("complementary").getByText(/Pilih Entitas \(1\)|Select Entity \(1\)/).first()).toBeVisible();
+    await expect(page.locator('button[aria-controls="scope-switcher-panel-desktop"]')).toContainText(/Pilih Entitas \(1\)|Select Entity \(1\)/);
     await expect(page.getByText(/Tanpa Ruang Kerja Aktif|No Active Workspace/)).toHaveCount(0);
     await page.screenshot({ path: path.join(evidenceDir, "s02-invitation-accept-desktop.png"), fullPage: true });
 

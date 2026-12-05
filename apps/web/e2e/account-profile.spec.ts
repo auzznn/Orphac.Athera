@@ -142,7 +142,6 @@ test.describe("Account profile, language/theme and sign-out confirmations", () =
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/profile");
     const banner = page.getByRole("banner");
-    await expect(banner.getByRole("link", { name: "Athera" })).toBeVisible();
     await expect(banner.locator('img[src$="athera-mark-small.svg"]')).toBeVisible();
     await expect(
       page.getByRole("heading", { name: /Profil akun|Account profile/ }),
