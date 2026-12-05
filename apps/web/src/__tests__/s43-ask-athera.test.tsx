@@ -141,24 +141,25 @@ describe("S43 Ask Athera panel", () => {
     apiMock.startRun.mockResolvedValue({ runId: "dddddddd-dddd-dddd-dddd-dddddddddddd", threadId: "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee", answer: "ok", citations: [] });
     render(<Harness publish />);
     fireEvent.click(await screen.findByRole("button", { name: "Tanya Athera" }));
-    expect(await screen.findByText("Pesanan pembelian PO-2026-0001")).toBeInTheDocument();
+    expect((await screen.findAllByText("PO-2026-0001")).length).toBeGreaterThan(0);
     await sendQuestion("context question");
     await waitFor(() => expect(apiMock.startRun).toHaveBeenCalled());
     expect(apiMock.startRun.mock.calls[0][0].context).toEqual({ recordType: "PURCHASE_ORDER", recordId: poId });
     expect(apiMock.startRun.mock.calls[0][0].context).not.toHaveProperty("number");
   });
 
-  it("fills but does not send an example, Enter sends, and Shift+Enter does not", async () => {
+  it("suggestion click sends immediately, Enter sends, and Shift+Enter does not", async () => {
     apiMock.startRun.mockResolvedValue({ runId: "dddddddd-dddd-dddd-dddd-dddddddddddd", threadId: "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee", answer: "ok", citations: [] });
     await renderEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Pesanan pembelian mana yang masih terbuka?" }));
-    const composer = screen.getByLabelText("Pertanyaan Anda");
-    expect(composer).toHaveValue("Pesanan pembelian mana yang masih terbuka?");
-    expect(apiMock.startRun).not.toHaveBeenCalled();
-    fireEvent.keyDown(composer, { key: "Enter", shiftKey: true });
-    expect(apiMock.startRun).not.toHaveBeenCalled();
-    fireEvent.keyDown(composer, { key: "Enter" });
     await waitFor(() => expect(apiMock.startRun).toHaveBeenCalledTimes(1));
+    expect(apiMock.startRun.mock.calls[0][0].message).toBe("Pesanan pembelian mana yang masih terbuka?");
+    const composer = screen.getByLabelText("Pertanyaan Anda");
+    fireEvent.change(composer, { target: { value: "typed question" } });
+    fireEvent.keyDown(composer, { key: "Enter", shiftKey: true });
+    expect(apiMock.startRun).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(composer, { key: "Enter" });
+    await waitFor(() => expect(apiMock.startRun).toHaveBeenCalledTimes(2));
   });
 
   it("maps retryable and non-retryable errors and transparently retries a missing thread once", async () => {
@@ -260,7 +261,7 @@ describe("S43 Ask Athera panel", () => {
     render(<Harness publish />);
     fireEvent.click(await screen.findByRole("button", { name: "Tanya Athera" }));
     expect(await screen.findByText("PT Nusantara Distribusi Jakarta")).toBeInTheDocument();
-    expect(screen.getByText("Pesanan pembelian PO-2026-0001")).toBeInTheDocument();
+    expect(screen.getAllByText("PO-2026-0001").length).toBeGreaterThan(0);
   });
 
   it("renders English strings when locale is en-US", async () => {

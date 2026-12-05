@@ -794,7 +794,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     >
       <Search className="h-3.5 w-3.5 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate [@container(max-width:760px)]:hidden">{t.shell.search.trigger}</span>
-      <kbd className="shrink-0 rounded-[4px] border border-hairline bg-canvas px-1 text-[10px] font-medium text-pebble [@container(max-width:760px)]:hidden">
+      <kbd aria-hidden="true" className="shrink-0 rounded-[4px] border border-hairline bg-canvas px-1 text-[10px] font-medium text-pebble [@container(max-width:760px)]:hidden">
         {kbdMod}K
       </kbd>
     </button>

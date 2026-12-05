@@ -97,7 +97,7 @@ export function CommandPalette({
   useEffect(() => {
     if (!open) return;
     const node = listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
-    node?.scrollIntoView({ block: "nearest" });
+    node?.scrollIntoView?.({ block: "nearest" });
   }, [selected, open]);
 
   useEffect(() => {
