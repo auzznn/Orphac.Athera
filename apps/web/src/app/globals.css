@@ -299,3 +299,44 @@ html:has(.night-page) body {
     animation: none !important;
   }
 }
+
+/* Refined Ledger shell additions. */
+@media (prefers-reduced-motion: reduce) {
+  .aibreath,
+  .citeflash {
+    animation: none;
+  }
+}
+
+.athera-point-breathing {
+  animation: aibreath 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .athera-point-breathing {
+    animation: none;
+  }
+}
+
+@keyframes cmdin {
+  from {
+    opacity: 0;
+    transform: scale(0.98) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cmdk-enter {
+    animation: cmdin 120ms ease-out;
+  }
+}
+
+/* Inset content panel: container query host. */
+.shell-panel {
+  container-type: inline-size;
+  container-name: panel;
+}

@@ -28,6 +28,8 @@ import {
   RefreshCw,
   RotateCcw,
   Scale,
+  Search,
+  Settings,
   ShoppingCart,
   Tags,
   Truck,
@@ -51,10 +53,13 @@ import { StarTrails } from "@/components/StarTrail";
 import { AskAtheraProvider } from "@/components/assistant/AskAtheraProvider";
 import { AskAtheraButton } from "@/components/assistant/AskAtheraButton";
 import { AskAtheraPanel } from "@/components/assistant/AskAtheraPanel";
+import { CommandPalette } from "@/components/CommandPalette";
+import { entityInitials } from "@/lib/entityInitials";
 
 const SessionContext = createContext<CurrentUserResponse | null>(null);
 const WorkspacesContext = createContext<WorkspacesResponse | null>(null);
 const RefreshShellContext = createContext<() => Promise<void>>(async () => {});
+const PaletteContext = createContext<() => void>(() => {});
 
 export function useSessionUser(): CurrentUserResponse {
   const user = useContext(SessionContext);
@@ -70,6 +75,10 @@ export function useWorkspaces(): WorkspacesResponse | null {
 
 export function useRefreshShell(): () => Promise<void> {
   return useContext(RefreshShellContext);
+}
+
+export function useOpenPalette(): () => void {
+  return useContext(PaletteContext);
 }
 
 interface ActiveScopeMatch {
@@ -101,6 +110,7 @@ function resolveActiveScope(
   return null;
 }
 
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const routerRef = useRef(router);
@@ -119,11 +129,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [scopeMenuOpen, setScopeMenuOpen] = useState(false);
   const [navCollapsed, setNavCollapsed] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const drawerCloseRef = useRef<HTMLButtonElement | null>(null);
   const scopeContainerRef = useRef<HTMLDivElement | null>(null);
-  const desktopTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const scopeTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const searchTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const scopeNodesRef = useRef(new Set<HTMLElement>());
+  const collectScopeNode = (node: HTMLElement | null) => {
+    if (node) scopeNodesRef.current.add(node);
+  };
+  // outside-click close covers whichever container is visible
+  useEffect(() => {
+    if (!scopeMenuOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      for (const node of scopeNodesRef.current) {
+        if (node.isConnected && node.contains(target)) return;
+      }
+      setScopeMenuOpen(false);
+    };
+    window.addEventListener("mousedown", onPointerDown);
+    return () => window.removeEventListener("mousedown", onPointerDown);
+  }, [scopeMenuOpen]);
+
 
   useEffect(() => {
     routerRef.current = router;
@@ -137,6 +167,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (mobileNavOpen) drawerCloseRef.current?.focus();
   }, [mobileNavOpen]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const meta = event.metaKey || event.ctrlKey;
+      if (meta && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   function toggleNavCollapsed() {
     setNavCollapsed((prev) => {
@@ -209,13 +251,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           menuButtonRef.current?.focus();
         }
         if (wasScopeOpen) {
-          const desktopBtn = desktopTriggerRef.current;
-          const mobileBtn = mobileTriggerRef.current;
-          if (desktopBtn && desktopBtn.offsetParent !== null) {
-            desktopBtn.focus();
-          } else if (mobileBtn && mobileBtn.offsetParent !== null) {
-            mobileBtn.focus();
-          }
+          scopeTriggerRef.current?.focus();
         }
       }
     };
@@ -279,14 +315,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={handleRetry}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-3.5 text-sm font-semibold text-canvas hover:bg-inkline"
+              className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-ink bg-ink px-3 text-[13px] font-medium text-canvas shadow-primary hover:border-inkline hover:bg-inkline"
             >
               <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               <span>{t.shell.errorRetry}</span>
             </button>
             <Link
               href="/login"
-              className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-3.5 text-sm font-medium text-ink hover:bg-canvas"
+              className="inline-flex h-8 items-center rounded-sm border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink shadow-xs hover:bg-panel-hover active:bg-press"
             >
               {t.shell.errorBackToLogin}
             </Link>
@@ -606,10 +642,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     },
   ];
 
-  const switcherSummary = activeScope
-    ? `${activeScope.tenant.code} · ${activeScope.entity.code} · ${activeScope.entity.functionalCurrencyCode}`
-    : `${t.shell.selectScope} (${authorizedCount})`;
-
   const allNavItems = [...topNavItems, ...liveEntityModules];
   const navItemByKey = new Map(allNavItems.map((item) => [item.key, item]));
   const isProfile = pathname === "/profile";
@@ -636,72 +668,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     .join("")
     .toUpperCase();
 
-  function renderNavItem(item: (typeof allNavItems)[number]) {
-    const Icon = item.icon;
-    const locked = !item.href || ("permitted" in item && !item.permitted);
-    const collapsedCls = navCollapsed ? "lg:justify-center lg:px-0" : "";
-    const labelCls = navCollapsed ? "lg:sr-only" : "";
-    const icon = <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />;
-    if (!locked && item.href) {
-      return (
-        <Link
-          key={item.key}
-          href={item.href}
-          aria-current={item.active ? "page" : undefined}
-          onClick={() => setMobileNavOpen(false)}
-          title={navCollapsed ? item.label : undefined}
-          className={`flex min-h-10 items-center gap-2.5 rounded-sm px-3 py-2 text-[13px] font-medium ${
-            item.active
-              ? "relative bg-canvas font-semibold text-ink before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-ink"
-              : "text-pebble hover:bg-canvas hover:text-ink"
-          } ${collapsedCls}`}
-        >
-          {icon}
-          <span className={`leading-snug ${labelCls}`}>{item.label}</span>
-        </Link>
-      );
-    }
-    return (
-      <button
-        key={item.key}
-        type="button"
-        disabled
-        title={t.shell.lockedSuffix}
-        className={`flex min-h-10 w-full cursor-not-allowed items-center gap-2.5 rounded-sm px-3 py-2 text-left text-[13px] font-medium text-pebble ${collapsedCls}`}
-      >
-        {icon}
-        <span className={`leading-snug ${labelCls}`}>{item.label}</span>
-        <Lock
-          className={`ml-auto h-3.5 w-3.5 shrink-0 text-pebble ${navCollapsed ? "lg:hidden" : ""}`}
-          strokeWidth={1.75}
-          aria-hidden="true"
-        />
-        <span className="sr-only"> — {t.shell.lockedSuffix}</span>
-      </button>
-    );
-  }
+  const isMacLike =
+    typeof navigator !== "undefined" && /mac|iphone|ipad/i.test(navigator.platform ?? "");
+  const kbdMod = isMacLike ? "\u2318" : "Ctrl+";
 
-  function renderScopePanel(panelId: string, positionClassName: string) {
+  function renderEntityRows(panelId: string) {
     if (!scopeMenuOpen || !workspaces || authorizedCount === 0) {
       return null;
     }
-
     return (
       <div
         id={panelId}
         data-scope-panel="true"
         role="region"
-        aria-label={t.shell.scopeMenuHeading}
-        className={`absolute z-50 max-h-[75vh] overflow-y-auto rounded-md bg-surface p-2 shadow-drawer ${positionClassName}`}
+        aria-label={t.shell.entityMenuHeading}
+        className="absolute left-0 top-full z-50 mt-1.5 max-h-[75vh] w-[320px] overflow-y-auto rounded-md border border-hairline bg-surface p-1 shadow-drawer"
       >
-        <div className="border-b border-hairline px-2.5 pb-2 pt-1 text-xs font-semibold text-pebble">
-          {t.shell.scopeMenuHeading}
+        <div className="px-2.5 pb-1 pt-1.5 text-xs font-medium text-pebble">
+          {t.shell.entityMenuHeading}
         </div>
-        <div className="mt-1 space-y-2">
+        <div className="space-y-1.5">
           {workspaces.tenants.map((tenant) => (
-            <div key={tenant.tenantId} className="space-y-1">
-              <div className="px-2.5 pt-1 text-xs font-semibold text-pebble">
-                <span className="font-code text-ink">{tenant.code}</span>
+            <div key={tenant.tenantId}>
+              <div className="px-2.5 pt-1 text-xs font-medium text-pebble">
+                <span className="text-ink">{tenant.code}</span>
                 {" · "}
                 <span>{tenant.name}</span>
               </div>
@@ -711,27 +701,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={entity.legalEntityId}
                     href={`/w/${tenant.tenantId}/${entity.legalEntityId}`}
-                    onClick={() => setScopeMenuOpen(false)}
-                    className={`flex min-h-10 items-center justify-between gap-2 rounded-sm px-2.5 py-2 text-xs transition-colors ${
-                      isSelected
-                        ? "bg-cobalt-wash font-semibold text-ink"
-                        : "text-ink hover:bg-canvas"
+                    onClick={() => {
+                      setScopeMenuOpen(false);
+                      setMobileNavOpen(false);
+                    }}
+                    className={`flex min-h-8 items-center justify-between gap-2 rounded-xs px-2.5 py-1.5 text-xs ${
+                      isSelected ? "bg-hover font-medium text-ink" : "text-ink hover:bg-hover"
                     }`}
                   >
                     <span className="min-w-0">
-                      <span className="font-code block font-semibold">
+                      <span className="block font-medium tabular-nums">
                         {entity.code} · {entity.functionalCurrencyCode}
                       </span>
-                      <span className="block truncate text-xs text-pebble">
-                        {entity.name}
-                      </span>
+                      <span className="block truncate text-xs text-pebble">{entity.name}</span>
                     </span>
                     {isSelected ? (
-                      <Check
-                        className="h-4 w-4 shrink-0 text-ink"
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
+                      <Check className="h-4 w-4 shrink-0 text-ink" strokeWidth={1.75} aria-hidden="true" />
                     ) : null}
                   </Link>
                 );
@@ -739,14 +724,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           ))}
         </div>
-        <div className="mt-2 border-t border-hairline px-2.5 pt-2 text-xs leading-relaxed text-pebble">
+        <div className="mt-1.5 border-t border-hairline px-2.5 pt-2 text-xs leading-relaxed text-pebble">
           {t.shell.scopeBoundHint}
         </div>
-        <div className="mt-2">
+        <div className="mt-1 pb-1">
           <Link
             href="/workspaces"
-            onClick={() => setScopeMenuOpen(false)}
-            className="flex min-h-9 items-center justify-between rounded-sm px-2.5 text-xs font-semibold text-cobalt-deep hover:bg-canvas"
+            onClick={() => {
+              setScopeMenuOpen(false);
+              setMobileNavOpen(false);
+            }}
+            className="flex min-h-8 items-center rounded-xs px-2.5 text-xs font-medium text-cobalt-deep hover:bg-hover"
           >
             <span>{t.shell.openDirectoryLink}</span>
           </Link>
@@ -755,70 +743,225 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const scopePanelPosition = navCollapsed
-    ? "left-0 right-0 top-full mt-1.5 lg:left-full lg:right-auto lg:top-0 lg:ml-2 lg:mt-0 lg:w-[320px]"
-    : "left-0 right-0 top-full mt-1.5 lg:right-auto lg:w-[320px]";
+  const railHide = "md:max-lg:hidden";
+  const railCenter = "md:max-lg:justify-center md:max-lg:px-0";
+  const collapsedHide = navCollapsed ? "min-[1024px]:hidden" : "";
+  const collapsedSrOnly = navCollapsed ? "min-[1024px]:sr-only" : "";
+  const collapsedCenter = navCollapsed ? "min-[1024px]:justify-center min-[1024px]:px-0" : "";
+
+  const entitySwitcherButton = (id: string, extraCls = "") =>
+    authorizedCount > 0 ? (
+      <button
+        ref={id === "topbar" ? scopeTriggerRef : undefined}
+        type="button"
+        onClick={() => setScopeMenuOpen((prev) => !prev)}
+        aria-expanded={scopeMenuOpen}
+        aria-controls={`scope-panel-${id}`}
+        aria-label={t.shell.switchScopeLabel}
+        className={`flex h-[30px] max-w-full items-center gap-2 rounded-sm px-1.5 text-left hover:bg-hover ${
+          scopeMenuOpen ? "bg-hover" : ""
+        } ${extraCls}`}
+      >
+        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] bg-inkline text-[9px] font-semibold text-canvas">
+          {activeScope ? entityInitials(activeScope.entity.name) : <Building2 className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />}
+        </span>
+        <span className="truncate text-[13px] font-semibold text-ink">
+          {activeScope ? activeScope.entity.name : `${t.shell.selectScope} (${authorizedCount})`}
+        </span>
+        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+      </button>
+    ) : (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-warn-wash px-2 py-1 text-xs font-medium text-warn">
+        <Building2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <span className="truncate">{t.shell.scopeCompactBadge}</span>
+      </span>
+    );
+
+  const searchTriggerButton = (
+    <button
+      ref={searchTriggerRef}
+      type="button"
+      onClick={() => setPaletteOpen(true)}
+      aria-label={t.shell.search.label}
+      title={t.shell.search.tooltip}
+      className="ml-auto flex h-8 min-w-[150px] max-w-[380px] items-center gap-2 rounded-sm border border-line-strong bg-surface px-2.5 text-left text-[13px] text-faint shadow-xs hover:bg-panel-hover [@container(max-width:760px)]:min-w-0 [@container(max-width:760px)]:w-8 [@container(max-width:760px)]:justify-center [@container(max-width:760px)]:px-0"
+    >
+      <Search className="h-3.5 w-3.5 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate [@container(max-width:760px)]:hidden">{t.shell.search.trigger}</span>
+      <kbd className="shrink-0 rounded-[4px] border border-hairline bg-canvas px-1 text-[10px] font-medium text-pebble [@container(max-width:760px)]:hidden">
+        {kbdMod}K
+      </kbd>
+    </button>
+  );
+
+  const navContent = (
+    <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+      <nav>
+        {navGroups.map((group) => (
+          <div key={group.keys.join("-")} className="mt-5 first:mt-1">
+            {group.header ? (
+              <p className={`px-2 pb-1 text-xs font-medium text-pebble ${railHide} ${collapsedHide}`}>
+                {group.header}
+              </p>
+            ) : null}
+            <div className="space-y-0.5">
+              {group.keys.map((key) => {
+                const item = navItemByKey.get(key);
+                if (!item) return null;
+                const Icon = item.icon;
+                const locked = !item.href || ("permitted" in item && !item.permitted);
+                const iconEl = (
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${item.active && !locked ? "text-ink" : ""}`}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                );
+                if (!locked && item.href) {
+                  return (
+                    <Link
+                      key={item.key}
+                      href={item.href}
+                      aria-current={item.active ? "page" : undefined}
+                      onClick={() => setMobileNavOpen(false)}
+                      title={item.label}
+                      className={`flex h-[30px] items-center gap-2.5 rounded-sm px-2 text-[13.5px] font-medium ${railCenter} ${collapsedCenter} ${
+                        item.active
+                          ? "border border-hairline bg-surface text-ink shadow-xs"
+                          : "border border-transparent text-pebble hover:bg-hover hover:text-ink"
+                      }`}
+                    >
+                      {iconEl}
+                      <span className={`leading-snug ${railHide} ${collapsedSrOnly}`}>{item.label}</span>
+                    </Link>
+                  );
+                }
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    disabled
+                    title={t.shell.lockedSuffix}
+                    className={`flex h-[30px] w-full cursor-not-allowed items-center gap-2.5 rounded-sm px-2 text-left text-[13.5px] font-medium text-faint ${railCenter} ${collapsedCenter}`}
+                  >
+                    {iconEl}
+                    <span className={`leading-snug ${railHide} ${collapsedSrOnly}`}>{item.label}</span>
+                    <Lock
+                      className={`ml-auto h-3.5 w-3.5 shrink-0 text-faint ${railHide} ${collapsedHide}`}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <span className="sr-only"> — {t.shell.lockedSuffix}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+    </div>
+  );
+
+  const sidebarFooter = (
+    <div className={`flex items-center gap-1 p-2 ${navCollapsed ? "min-[1024px]:flex-col" : ""} md:max-lg:flex-col`}>
+      <Link
+        href="/profile"
+        aria-label={t.profile.title}
+        aria-current={isProfile ? "page" : undefined}
+        title={`${user.displayName} · ${user.email}`}
+        onClick={() => {
+          setMobileNavOpen(false);
+          setScopeMenuOpen(false);
+        }}
+        className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-sm px-1.5 py-1.5 text-left hover:bg-hover ${
+          isProfile ? "bg-hover" : ""
+        } ${navCollapsed ? "min-[1024px]:w-full min-[1024px]:flex-none min-[1024px]:justify-center min-[1024px]:px-0" : ""} md:max-lg:w-full md:max-lg:flex-none md:max-lg:justify-center md:max-lg:px-0`}
+      >
+        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-inkline text-[10px] font-semibold text-canvas">
+          {userInitials}
+        </span>
+        <span className={`min-w-0 ${railHide} ${collapsedHide}`}>
+          <span className="block truncate text-[13px] font-semibold leading-tight text-ink">
+            {user.displayName}
+          </span>
+          <span className="block truncate text-xs leading-tight text-pebble">{user.email}</span>
+        </span>
+      </Link>
+      <Link
+        href="/profile"
+        aria-label={t.shell.settings}
+        title={t.shell.settings}
+        onClick={() => setMobileNavOpen(false)}
+        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-pebble hover:bg-hover hover:text-ink ${railHide} ${collapsedHide}`}
+      >
+        <Settings className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+      </Link>
+      <button
+        type="button"
+        onClick={(event) => {
+          event.currentTarget.focus();
+          setConfirmSignOut(true);
+        }}
+        disabled={signingOut}
+        title={t.shell.signOut}
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-pebble hover:bg-hover hover:text-ink disabled:opacity-60"
+      >
+        <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <span className="sr-only">{signingOut ? t.shell.signingOut : t.shell.signOut}</span>
+      </button>
+    </div>
+  );
+
+  const lockup = (
+    <Link
+      href="/"
+      aria-label="Athera"
+      className={`inline-flex shrink-0 items-center ${navCollapsed ? "min-[1024px]:hidden" : ""} md:max-lg:hidden`}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/athera-lockup.svg" alt="" width={132} height={28} className="h-[22px] w-auto dark:hidden" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/athera-lockup-night.svg" alt="" width={132} height={28} className="hidden h-[22px] w-auto dark:block" />
+    </Link>
+  );
+
+  const railMark = (
+    <Link
+      href="/"
+      aria-label="Athera"
+      className={`hidden shrink-0 items-center md:max-lg:inline-flex ${navCollapsed ? "" : "min-[1024px]:hidden"}`}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/athera-mark-small.svg" alt="" width={22} height={22} className="h-[22px] w-auto dark:hidden" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/athera-mark-small-night.svg" alt="" width={22} height={22} className="hidden h-[22px] w-auto dark:block" />
+    </Link>
+  );
 
   return (
     <RefreshShellContext.Provider value={refreshShell}>
       <SessionContext.Provider value={user}>
         <WorkspacesContext.Provider value={workspaces}>
+          <PaletteContext.Provider value={() => setPaletteOpen(true)}>
           <AskAtheraProvider
             tenantId={activeScope?.tenant.tenantId ?? null}
             entityId={activeScope?.entity.legalEntityId ?? null}
             entityName={activeScope?.entity.name ?? ""}
-            permissions={activeScope?.entity.permissions ?? []}
+            permissions={activeScope?.entity.permissions}
           >
-          <div className="min-h-dvh bg-canvas text-ink lg:flex">
+          <div className="flex h-dvh overflow-hidden">
             <a
               href="#main-content"
-              className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-sm focus:bg-ink focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-canvas"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-sm focus:bg-ink focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-canvas"
             >
               {t.shell.skipToMain}
             </a>
-
-            <header className="sticky top-0 z-30 flex h-12 items-center gap-3 border-b border-hairline bg-surface px-4 lg:hidden">
-              <button
-                ref={menuButtonRef}
-                type="button"
-                onClick={() => setMobileNavOpen((prev) => !prev)}
-                aria-label={mobileNavOpen ? t.shell.closeMenu : t.shell.openMenu}
-                aria-expanded={mobileNavOpen}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink hover:bg-canvas"
-              >
-                {mobileNavOpen ? (
-                  <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                ) : (
-                  <Menu className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                )}
-              </button>
-              <Link href="/" aria-label="Athera" className="inline-flex shrink-0 items-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/brand/athera-mark-small.svg"
-                  alt=""
-                  width={22}
-                  height={22}
-                  className="h-[22px] w-auto dark:hidden"
-                />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/brand/athera-mark-small-night.svg"
-                  alt=""
-                  width={22}
-                  height={22}
-                  className="hidden h-[22px] w-auto dark:block"
-                />
-              </Link>
-              <span className="min-w-0 truncate text-sm font-semibold text-ink">{currentPageLabel}</span>
-              <AskAtheraButton compact />
-            </header>
 
             {mobileNavOpen ? (
               <div
                 aria-hidden="true"
                 onClick={() => setMobileNavOpen(false)}
-                className="fixed inset-0 z-30 bg-night/32 dark:bg-night/70 lg:hidden"
+                className="fixed inset-0 z-30 bg-night/32 dark:bg-night/70 md:hidden"
               />
             ) : null}
 
@@ -826,45 +969,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label={t.shell.navTitle}
               className={`${
                 mobileNavOpen
-                  ? "fixed inset-y-0 left-0 z-40 flex w-[264px] overflow-y-auto shadow-drawer"
+                  ? "fixed inset-y-0 left-0 z-40 flex w-[264px] overflow-y-auto bg-canvas shadow-drawer"
                   : "hidden"
-              } flex-col border-r border-hairline bg-surface transition-[width] duration-200 lg:sticky lg:top-0 lg:z-auto lg:flex lg:h-dvh lg:shrink-0 lg:overflow-visible lg:shadow-none ${
-                navCollapsed ? "lg:w-[60px]" : "lg:w-[240px]"
+              } flex-col md:flex md:h-dvh md:shrink-0 md:overflow-visible md:bg-transparent md:shadow-none ${
+                navCollapsed ? "md:max-lg:w-14 min-[1024px]:w-[60px]" : "md:max-lg:w-14 min-[1024px]:w-[240px]"
               }`}
             >
               <div
-                className={`flex h-12 shrink-0 items-center justify-between gap-2 px-3 ${
-                  navCollapsed ? "lg:justify-center lg:px-0" : ""
-                }`}
+                className={`flex h-12 shrink-0 items-center gap-2 px-3 ${
+                  navCollapsed ? "min-[1024px]:justify-center min-[1024px]:px-0" : ""
+                } md:max-lg:justify-center md:max-lg:px-0`}
               >
-                <Link
-                  href="/"
-                  aria-label="Athera"
-                  className={`inline-flex shrink-0 items-center ${navCollapsed ? "lg:hidden" : ""}`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/brand/athera-lockup.svg"
-                    alt=""
-                    width={132}
-                    height={28}
-                    className="h-[22px] w-auto dark:hidden"
-                  />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/brand/athera-lockup-night.svg"
-                    alt=""
-                    width={132}
-                    height={28}
-                    className="hidden h-[22px] w-auto dark:block"
-                  />
-                </Link>
+                {lockup}
+                {railMark}
                 <button
                   ref={drawerCloseRef}
                   type="button"
                   onClick={() => setMobileNavOpen(false)}
                   aria-label={t.shell.closeMenu}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-pebble hover:bg-canvas hover:text-ink lg:hidden"
+                  className="ml-auto inline-flex h-8 w-8 items-center justify-center rounded-sm text-pebble hover:bg-hover hover:text-ink md:hidden"
                 >
                   <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </button>
@@ -873,7 +996,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onClick={toggleNavCollapsed}
                   aria-label={navCollapsed ? t.shell.expandNav : t.shell.collapseNav}
                   title={navCollapsed ? t.shell.expandNav : t.shell.collapseNav}
-                  className="hidden h-9 w-9 items-center justify-center rounded-sm text-pebble hover:bg-canvas hover:text-ink lg:inline-flex"
+                  className="ml-auto hidden h-8 w-8 items-center justify-center rounded-sm text-pebble hover:bg-hover hover:text-ink min-[1024px]:inline-flex"
                 >
                   {navCollapsed ? (
                     <PanelLeftOpen className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -883,129 +1006,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </button>
               </div>
 
-              <div ref={scopeContainerRef} className="relative px-3 pb-2">
-                {authorizedCount > 0 ? (
-                  <>
-                    <button
-                      ref={desktopTriggerRef}
-                      type="button"
-                      onClick={() => setScopeMenuOpen((prev) => !prev)}
-                      aria-expanded={scopeMenuOpen}
-                      aria-controls="scope-switcher-panel-desktop"
-                      aria-label={t.shell.switchScopeLabel}
-                      title={navCollapsed ? switcherSummary : undefined}
-                      className={`flex w-full items-center gap-2.5 rounded-sm border border-hairline bg-surface px-2.5 py-2 text-left hover:bg-canvas ${
-                        navCollapsed ? "lg:justify-center lg:border-transparent lg:bg-transparent lg:px-0" : ""
-                      }`}
-                    >
-                      <Building2 className="h-4 w-4 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
-                      <span className={`min-w-0 flex-1 ${navCollapsed ? "lg:hidden" : ""}`}>
-                        {activeScope ? (
-                          <>
-                            <span className="block truncate text-[13px] font-semibold text-ink">
-                              {activeScope.entity.name}
-                            </span>
-                            <span className="block truncate text-xs text-pebble tabular-nums">{switcherSummary}</span>
-                          </>
-                        ) : (
-                          <span className="block truncate text-[13px] font-semibold text-ink">{switcherSummary}</span>
-                        )}
-                      </span>
-                      <ChevronDown
-                        className={`h-3.5 w-3.5 shrink-0 text-pebble ${navCollapsed ? "lg:hidden" : ""}`}
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                    </button>
-                    {renderScopePanel("scope-switcher-panel-desktop", scopePanelPosition)}
-                  </>
-                ) : (
-                  <>
-                    <div>
-                      <div className="hidden items-center gap-1.5 rounded-sm bg-warn-wash px-2.5 py-2 text-xs font-medium text-warn lg:flex">
-                        <Building2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                        <span className="truncate">{t.shell.scopeUnboundBadge}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 rounded-sm bg-warn-wash px-2.5 py-2 text-xs font-medium text-warn lg:hidden">
-                        <Building2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                        <span className="truncate">{t.shell.scopeCompactBadge}</span>
-                      </div>
-                      <p
-                        className={`px-1 pt-1.5 text-xs leading-relaxed text-pebble ${
-                          navCollapsed ? "lg:hidden" : ""
-                        }`}
-                      >
-                        {t.shell.scopeUnboundHint}
-                      </p>
-                    </div>
-                  </>
-                )}
+              <div ref={collectScopeNode} className="relative px-3 pb-2 md:hidden">
+                {entitySwitcherButton("drawer", "w-full")}
+                {renderEntityRows("scope-panel-drawer")}
+                {authorizedCount === 0 ? (
+                  <p className="px-1 pt-1.5 text-xs leading-relaxed text-pebble">{t.shell.scopeUnboundHint}</p>
+                ) : null}
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
-                <nav>
-                  {navGroups.map((group) => (
-                    <div key={group.keys.join("-")} className="mt-2 first:mt-0">
-                      {group.header ? (
-                        <p
-                          className={`px-3 pb-1 pt-2 text-xs font-semibold text-pebble ${
-                            navCollapsed ? "lg:hidden" : ""
-                          }`}
-                        >
-                          {group.header}
-                        </p>
-                      ) : null}
-                      <div className="space-y-0.5">
-                        {group.keys.map((key) => {
-                          const item = navItemByKey.get(key);
-                          return item ? renderNavItem(item) : null;
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                </nav>
-              </div>
-
-              <div className={`flex items-center gap-1.5 border-t border-hairline p-2.5 ${navCollapsed ? "lg:flex-col" : ""}`}>
-                <Link
-                  href="/profile"
-                  aria-label={t.profile.title}
-                  aria-current={isProfile ? "page" : undefined}
-                  title={t.profile.title}
-                  onClick={() => {
-                    setMobileNavOpen(false);
-                    setScopeMenuOpen(false);
-                  }}
-                  className={`flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-sm px-2 text-left hover:bg-canvas ${
-                    isProfile ? "bg-canvas text-ink" : "text-ink"
-                  } ${navCollapsed ? "lg:w-full lg:flex-none lg:justify-center lg:px-0" : ""}`}
-                >
-                  <span className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-inkline text-[11px] font-semibold text-canvas">
-                    {userInitials}
-                  </span>
-                  <span className={`min-w-0 ${navCollapsed ? "lg:hidden" : ""}`}>
-                    <span className="block truncate text-[13px] font-semibold leading-tight">
-                      {t.profile.title}
-                    </span>
-                    <span className="block truncate text-xs leading-tight text-faint">
-                      {user.displayName}
-                    </span>
-                  </span>
-                </Link>
-                <button
-                    type="button"
-                    onClick={(event) => {
-                      event.currentTarget.focus();
-                      setConfirmSignOut(true);
-                    }}
-                    disabled={signingOut}
-                    title={t.shell.signOut}
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-hairline bg-surface text-ink hover:bg-canvas disabled:opacity-60 lg:h-9 lg:w-9"
-                  >
-                    <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                    <span className="sr-only">{signingOut ? t.shell.signingOut : t.shell.signOut}</span>
-                  </button>
-              </div>
+              {navContent}
+              {sidebarFooter}
             </aside>
 
             <ConfirmDialog
@@ -1021,48 +1031,95 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }}
             />
 
-            <div className="flex min-w-0 flex-1 flex-col">
-              <header className="sticky top-0 z-20 hidden h-12 items-center border-b border-hairline bg-canvas px-5 lg:flex">
-                <nav aria-label={t.shell.breadcrumbLabel}>
-                  <ol className="flex items-center gap-2 text-[13px] font-medium text-pebble">
-                    {activeScope && baseEntityPath ? (
-                      <>
-                        <li>
-                          <Link href={baseEntityPath} className="hover:text-ink">
-                            {activeScope.entity.name}
-                          </Link>
-                        </li>
-                        <li aria-hidden="true" className="text-faint">
-                          /
-                        </li>
-                      </>
-                    ) : null}
-                    <li aria-current="page" className="font-semibold text-ink">
-                      {currentPageLabel}
-                    </li>
-                  </ol>
-                </nav>
-                <div className="ml-auto">
-                  <AskAtheraButton />
-                </div>
-              </header>
-
-              <main id="main-content" className="min-w-0 flex-1 px-4 py-4 sm:px-6 lg:px-10 lg:py-6">
-                {signOutError ? (
-                  <div
-                    role="alert"
-                    className="mx-auto mb-4 flex max-w-4xl items-start gap-2.5 rounded-sm bg-danger-wash px-3.5 py-3 text-sm text-danger"
+            <div className="flex min-w-0 flex-1 gap-2 py-0 pr-0 md:py-2 md:pr-2">
+              <div className="shell-panel flex min-w-0 flex-1 flex-col overflow-hidden border-hairline bg-surface max-md:border-0 md:rounded-lg md:border md:shadow-xs">
+                <header className="flex h-[52px] shrink-0 items-center gap-2 border-b border-hairline px-3 md:hidden">
+                  <button
+                    ref={menuButtonRef}
+                    type="button"
+                    onClick={() => setMobileNavOpen((prev) => !prev)}
+                    aria-label={mobileNavOpen ? t.shell.closeMenu : t.shell.openMenu}
+                    aria-expanded={mobileNavOpen}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-ink hover:bg-hover"
                   >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                    <span>{signOutError}</span>
+                    {mobileNavOpen ? (
+                      <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <Menu className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                  </button>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/brand/athera-mark-small.svg" alt="" width={20} height={20} className="h-5 w-auto dark:hidden" />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/brand/athera-mark-small-night.svg" alt="" width={20} height={20} className="hidden h-5 w-auto dark:block" />
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">{currentPageLabel}</span>
+                  <button
+                    type="button"
+                    onClick={() => setPaletteOpen(true)}
+                    aria-label={t.shell.search.label}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-pebble hover:bg-hover hover:text-ink"
+                  >
+                    <Search className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                  <AskAtheraButton compact />
+                </header>
+
+                <header className="hidden h-12 shrink-0 items-center gap-2 border-b border-hairline px-4 md:flex">
+                  <div ref={collectScopeNode} className="relative flex min-w-0 items-center">
+                    {entitySwitcherButton("topbar")}
+                    {renderEntityRows("scope-panel-topbar")}
                   </div>
-                ) : null}
-                {children}
-              </main>
+                  <nav aria-label={t.shell.breadcrumbLabel} className="min-w-0">
+                    <ol className="flex items-center gap-1.5 text-[13px] text-pebble">
+                      <li aria-hidden="true" className="text-faint">
+                        /
+                      </li>
+                      <li aria-current="page" className="truncate font-medium text-ink">
+                        {currentPageLabel}
+                      </li>
+                    </ol>
+                  </nav>
+                  {searchTriggerButton}
+                  <AskAtheraButton />
+                </header>
+
+                <main id="main-content" className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+                  {signOutError ? (
+                    <div
+                      role="alert"
+                      className="mx-auto mt-4 flex max-w-4xl items-start gap-2.5 rounded-sm bg-danger-wash px-3.5 py-3 text-sm text-danger"
+                    >
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{signOutError}</span>
+                    </div>
+                  ) : null}
+                  {children}
+                </main>
+              </div>
+
+              <AskAtheraPanel />
             </div>
-            <AskAtheraPanel />
+
+            <CommandPalette
+              open={paletteOpen}
+              onClose={() => {
+                setPaletteOpen(false);
+                window.setTimeout(() => searchTriggerRef.current?.focus(), 0);
+              }}
+              workspaces={workspaces}
+              navItems={allNavItems}
+              hints={{
+                label: t.shell.search.label,
+                placeholder: t.shell.search.trigger,
+                groupPages: t.shell.search.groupPages,
+                groupEntities: t.shell.search.groupEntities,
+                empty: t.shell.search.empty,
+                hints: t.shell.search.hints,
+              }}
+            />
           </div>
           </AskAtheraProvider>
+          </PaletteContext.Provider>
         </WorkspacesContext.Provider>
       </SessionContext.Provider>
     </RefreshShellContext.Provider>

@@ -124,6 +124,17 @@ export interface Dictionary {
     errorHeading: string;
     errorRetry: string;
     errorBackToLogin: string;
+    search: {
+      trigger: string;
+      label: string;
+      tooltip: string;
+      groupPages: string;
+      groupEntities: string;
+      empty: string;
+      hints: string;
+    };
+    entityMenuHeading: string;
+    settings: string;
   };
   stepUp: {
     title: string;
@@ -2576,7 +2587,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       scopeBoundHint: "Konteks tenant dan entitas diterapkan pada setiap permintaan sesuai hak akses Anda.",
       selectScope: "Pilih Entitas",
       switchScopeLabel: "Ganti ruang kerja entitas",
-      scopeMenuHeading: "Entitas Hukum Diotorisasi",
+      scopeMenuHeading: "Entitas",
       openDirectoryLink: "Buka Direktori Ruang Kerja",
       activeTag: "Aktif",
       signOut: "Keluar",
@@ -2642,6 +2653,17 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       errorHeading: "Gagal Memverifikasi Sesi",
       errorRetry: "Coba Lagi",
       errorBackToLogin: "Kembali ke Masuk",
+      search: {
+        trigger: "Cari halaman atau entitas…",
+        label: "Cari atau lompat ke",
+        tooltip: "Cari (\u2318K)",
+        groupPages: "Halaman",
+        groupEntities: "Entitas",
+        empty: "Tidak ada hasil.",
+        hints: "↑↓ pilih · ↵ buka · esc tutup",
+      },
+      entityMenuHeading: "Entitas",
+      settings: "Pengaturan",
     },
     stepUp: {
       title: "Verifikasi Ulang Diperlukan",
@@ -6326,6 +6348,17 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       errorHeading: "Unable to Verify Session",
       errorRetry: "Retry",
       errorBackToLogin: "Back to Sign In",
+      search: {
+        trigger: "Search pages or entities…",
+        label: "Search or jump to",
+        tooltip: "Search (⌘K)",
+        groupPages: "Pages",
+        groupEntities: "Entities",
+        empty: "No results.",
+        hints: "↑↓ select · ↵ open · esc close",
+      },
+      entityMenuHeading: "Entities",
+      settings: "Settings",
     },
     stepUp: {
       title: "Re-authentication Required",

@@ -8,6 +8,15 @@ export type AssistantMessages = {
   scopePurchaseOrder: string;
   scopeSalesOrder: string;
   emptyLead: string;
+  contextLabel: string;
+  suggestionsHeading: string;
+  sourcesHeading: string;
+  emptyTitleRecord: string;
+  emptyTitleEntity: string;
+  copyAnswer: string;
+  copied: string;
+  followUp: string;
+  draftAwaiting: string;
   examples: string[];
   examplePurchaseOrder: string;
   exampleSalesOrder: string;
@@ -57,6 +66,15 @@ export const ASSISTANT_MESSAGES: Record<SupportedLocale, AssistantMessages> = {
     scopePurchaseOrder: "Purchase order {number}",
     scopeSalesOrder: "Sales order {number}",
     emptyLead: "Ask about purchasing, stock, sales, supplier bills, payments, invoices, receivables and the ledger in {entity}. I answer from the records you can open and show which ones I used.",
+    contextLabel: "Context",
+    suggestionsHeading: "Suggestions",
+    sourcesHeading: "Sources",
+    emptyTitleRecord: "Ask about {number}",
+    emptyTitleEntity: "Ask about {entity}",
+    copyAnswer: "Copy answer",
+    copied: "Copied",
+    followUp: "Ask a follow-up",
+    draftAwaiting: "Awaiting your review",
     examples: [
       "Which purchase orders are still open?",
       "Which sales orders have not been fully dispatched?",
@@ -152,6 +170,15 @@ export const ASSISTANT_MESSAGES: Record<SupportedLocale, AssistantMessages> = {
     scopePurchaseOrder: "Pesanan pembelian {number}",
     scopeSalesOrder: "Pesanan penjualan {number}",
     emptyLead: "Tanyakan tentang pembelian, stok, penjualan, tagihan pemasok, pembayaran, faktur, piutang, dan buku besar di {entity}. Saya menjawab dari catatan yang dapat Anda buka dan menunjukkan catatan yang saya gunakan.",
+    contextLabel: "Konteks",
+    suggestionsHeading: "Saran",
+    sourcesHeading: "Sumber",
+    emptyTitleRecord: "Tanya tentang {number}",
+    emptyTitleEntity: "Tanya tentang {entity}",
+    copyAnswer: "Salin jawaban",
+    copied: "Disalin",
+    followUp: "Tanya lanjutan",
+    draftAwaiting: "Menunggu tinjauan Anda",
     examples: [
       "Pesanan pembelian mana yang masih terbuka?",
       "Pesanan penjualan mana yang belum dikirim seluruhnya?",
