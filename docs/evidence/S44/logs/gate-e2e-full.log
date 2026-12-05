@@ -1,0 +1,63 @@
+command: scripts/dev/e2e-fresh-db.sh
+Sat Dec  5 04:56:46 UTC 2026
+64878840c96302f3f800719db38f93244fadd04e
+  ✓  22 [chromium] › e2e/s08-stock-locations-quality.spec.ts:377:3 › S08 Stock Availability, Warehouses, Lots & Quality Restrictions › S08-E2E-02 NUSA-SBY empty-state isolation and U1 hostile cross-tenant SMDR inventory denial (2.3s)
+  ✓  23 [chromium] › e2e/s09-supplier-bills-ap.spec.ts:43:3 › S09 Supplier Invoice Three-Way Match, AP & Price Difference › S09-E2E-01 U4 drafts & submits variance bill, U2 approves/posts DEC-P2P-013 split, releases hold & verifies Inventory (5.2s)
+  ✓  24 [chromium] › e2e/s09-supplier-bills-ap.spec.ts:201:3 › S09 Supplier Invoice Three-Way Match, AP & Price Difference › S09-E2E-02 Enforces AP access denial for U1 and read-only enforcement on NUSA-SBY for U2 (2.4s)
+  ✓  25 [chromium] › e2e/s10-supplier-returns-credits.spec.ts:43:3 › S10 Supplier Returns, Replacements & Financial Corrections › S10-E2E-01 M1 unvalued dock rejection executes with zero GL, issues RPA, receives replacement & Gate 2 values it (5.9s)
+  ✓  26 [chromium] › e2e/s10-supplier-returns-credits.spec.ts:161:3 › S10 Supplier Returns, Replacements & Financial Corrections › S10-E2E-02 M2 valued unbilled return posts compensating GRNI/Inventory reversal and outbound movement (4.6s)
+  ✓  27 [chromium] › e2e/s10-supplier-returns-credits.spec.ts:229:3 › S10 Supplier Returns, Replacements & Financial Corrections › S10-E2E-03 M4 blocks replacement on billed item, OD-07 enforces Nota Retur, M3 creates SCN & reduces Payable (4.1s)
+  ✓  28 [chromium] › e2e/s10-supplier-returns-credits.spec.ts:322:3 › S10 Supplier Returns, Replacements & Financial Corrections › S10-E2E-04 Enforces NUSA-SBY read-only boundary and 390x844 mobile id-ID layout without clipping (1.7s)
+  ✓  29 [chromium] › e2e/s11-payments-bank-reconciliation.spec.ts:52:3 › S11 Supplier Settlement, Outbound Clearing & Bank Reconciliation › S11-E2E-01 Proposal & simulated file (0 GL), four-eyes release (Dr 2100/Cr 1120), CSV statement import & bank match (Dr 1120/Cr 1110), and read-only entity + mobile (5.4s)
+  ✓  30 [chromium] › e2e/s12-sales-orders.spec.ts:66:3 › S12 Customer Sales Orders and Commercial Commitments › S12-E2E-01 Live availability + Output VAT draft/submit (U5), four-eyes commitment approve (U2), Rev 2 amendment diff, read-only NUSA-SBY & mobile (6.7s)
+  ✓  31 [chromium] › e2e/s13-fulfillment.spec.ts:51:3 › S13 Sales Reservation, Pick and Dispatch › S13-E2E-01 Reserve UNRESTRICTED stock against approved SO-2026-00001, create & confirm Pick Order, partial dispatch with atomic weighted-average COGS (Dr 5100 / Cr 1300), confirm POD delivery, read-only NUSA-SBY & mobile (3.9s)
+  ✓  32 [chromium] › e2e/s14-billing-ar.spec.ts:82:3 › S14 Customer Billing, Output Tax & Accounts Receivable › S14-E2E-01 Sales drafts & submits partial invoice, Finance posts with Faktur Pajak (Dr 1200/Cr 4100/Cr 2210), verifies AR subledger, issues linked Credit Note (Nota Retur), read-only NUSA-SBY & mobile (3.9s)
+  ✓  33 [chromium] › e2e/s15-receivables-aging.spec.ts:42:3 › S15 Customer Receipts, Allocation & AR Aging › S15-E2E-01 Import inbound bank CREDIT CSV, confirm customer receipt with partial allocation & unapplied remainder, verify GL 1200 proof and AR Aging, read-only NUSA-SBY & mobile (1.8s)
+  ✓  34 [chromium] › e2e/s16-reports-period-close.spec.ts:59:3 › S16 Accounting Reports, Control Reconciliations & Period Close › S16-E2E-01 Reconciliation & Period Close cockpit, Trial Balance + GL Drilldown, P&L & Balance Sheet, Close + Reopen cycle, Read-only NUSA-SBY & Mobile 390px (6.1s)
+  ✓  35 [chromium] › e2e/s17-documents-evidence.spec.ts:51:3 › S17 Documents, Evidence Trails & Operational UX › S17-E2E-01 Upload & link evidence with SHA-256, inspect Exceptions/Outbox & Audit Trail, verify read-only NUSA-SBY & Mobile 390px (4.2s)
+  ✓  36 [chromium] › e2e/s18-release-candidate-uat.spec.ts:42:3 › S18 Cross-Module Release Candidate UAT & Multi-Viewport Polish Audit › S18-E2E-01 Verifies Entity Overview, P2P Payables, O2C Receivables, Accounting Reports & Documents across 1280px desktop, 768px tablet, and 390px mobile with keyboard focusability (3.0s)
+  ✓  37 [chromium] › e2e/s20-fiscal-years.spec.ts:35:3 › S20 Fiscal years, period balances and statements › S20-E2E-01 create, close and reopen a fiscal year with blockers shown as text (7.6s)
+  ✓  38 [chromium] › e2e/s20-fiscal-years.spec.ts:118:3 › S20 Fiscal years, period balances and statements › S20-E2E-02 reports run a year-to-date range with balance-sheet earnings and a reconciled cash flow (1.6s)
+  ✓  39 [chromium] › e2e/s21-close-management.spec.ts:26:3 › S21 Close management: soft locks, checklist, four-eyes reopen › S21-E2E-01 soft-lock toggles persist and permanent lock is only offered for closed periods (2.4s)
+  ✓  40 [chromium] › e2e/s21-close-management.spec.ts:73:3 › S21 Close management: soft locks, checklist, four-eyes reopen › S21-E2E-02 close drawer shows the ordered checklist and reopen requests are visible to the controller (1.8s)
+  ✓  41 [chromium] › e2e/s22-opening.spec.ts:29:1 › S22 opening cash, independent approval, tax evidence and go-live (5.9s)
+  ✓  42 [chromium] › e2e/s28-currencies.spec.ts:26:3 › S28 Currencies and Exchange Rates › S28-E2E-01 controller adds USD currency, officer submits BI rate, controller independently approves rate (4.5s)
+  ✓  43 [chromium] › e2e/s31-fifo-catalog.spec.ts:4:1 › S31 configures FIFO for an unposted stocked item (1.5s)
+  ✓  44 [chromium] › e2e/s32-inventory-costing.spec.ts:10:1 › S32 prepares a standard cost version and enforces an independent reviewer (2.7s)
+  ✓  45 [chromium] › e2e/s33-fixed-assets.spec.ts:42:1 › S33 posts an independently approved acquisition and monthly depreciation (4.9s)
+  ✓  46 [chromium] › e2e/s34-recognition.spec.ts:44:1 › S34 defers a posted service source and releases the earned portion (4.2s)
+  ✓  47 [chromium] › e2e/s35-intercompany.spec.ts:21:1 › S35 prepares and posts a journal pair after independent step-up (3.6s)
+  ✓  48 [chromium] › e2e/s36-consolidation.spec.ts:22:1 › S36 previews, prepares and independently publishes reconciled group statements (4.4s)
+  ✓  49 [chromium] › e2e/s37-multibook.spec.ts:28:1 › S37 closes and reopens a fiscal book and approves a correction in its own register (4.9s)
+  ✓  50 [chromium] › e2e/s38-tax.spec.ts:17:1 › S38 independently publishes, locks and reopens a tax period (4.9s)
+  ✓  51 [chromium] › e2e/s38-tax.spec.ts:69:1 › S38 filters and downloads all matching tax register rows (1.6s)
+  ✓  52 [chromium] › e2e/s40-bank-controls.spec.ts:29:1 › S40 posts independently approved bank interest and freezes the reconciled statement (4.9s)
+  ✓  53 [chromium] › e2e/s42-release-gate.spec.ts:31:1 › S42 locks the tax calendar and independently freezes a bank statement (4.2s)
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101 "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/procurement/purchase-orders "HTTP/1.1 200 OK"
+[WebServer] INFO athera_assistant erp_read run_id=7817e4c3-d446-4317-bd21-0739fef2b371 tool=list_purchase_orders status=200 duration_ms=19.8
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+  ✓  54 [chromium] › e2e/s43-ask-athera.spec.ts:28:3 › S43 Ask Athera › authorized journey answers with evidence, deep-links the order, and restores after reload (2.2s)
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101 "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/procurement/purchase-orders "HTTP/1.1 200 OK"
+[WebServer] INFO athera_assistant erp_read run_id=5e99f101-cafa-4ad2-9c27-ab96ce59e02b tool=list_purchase_orders status=200 duration_ms=10.5
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+  ✓  55 [chromium] › e2e/s43-ask-athera.spec.ts:62:3 › S43 Ask Athera › sheet breakpoints, dark theme, and service-unavailable error state (1.9s)
+  ✓  56 [chromium] › e2e/s43-ask-athera.spec.ts:113:3 › S43 Ask Athera › prohibited journey hides SBY entry and same-origin run POST is forbidden (1.3s)
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101 "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/assistant/attachments/2800bc64-3139-4345-bfda-f7af685cc283/content "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/sales-orders/reference-data "HTTP/1.1 200 OK"
+[WebServer] INFO athera_assistant assistant_intake run_id=0d9c5211-e957-45aa-b369-1c5a73af1177 outcome=proposed reason=ok pages=1 methods=text duration_ms=272.4
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+  ✓  57 [chromium] › e2e/s44-assistant-intake.spec.ts:33:3 › S44 assistant intake › attach, review, confirm journey (4.4s)
+  ✓  58 [chromium] › e2e/s44-assistant-intake.spec.ts:132:3 › S44 assistant intake › prohibited user has no attach control and confirm is forbidden (1.8s)
+  ✓  59 [chromium] › e2e/m19-passkey.spec.ts:5:1 › M19: registered passkey elevates a new session once (1.5s)
+  ✓  60 [chromium] › e2e/m20-account-settings.spec.ts:40:1 › M20: account settings tabs and passkey register via password step-up (2.1s)
+  ✓  61 [chromium] › e2e/m20-account-settings.spec.ts:105:1 › M20: passkey as step-up proof and revoking the current session (2.0s)
+  -  62 [chromium] › e2e/s02-dev-console.spec.ts:27:3 › S02 local development console › operator provisions a real login and pause/resume controls existing access
+
+  1 skipped
+  61 passed (3.8m)
