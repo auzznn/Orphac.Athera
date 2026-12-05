@@ -51,7 +51,7 @@ test.describe("S43 Ask Athera", () => {
 
     await page.reload();
     await openPanel(page);
-    await expect(page.getByText("Which purchase orders are still open?")).toBeVisible();
+    await expect(page.locator("#ask-athera-panel").locator("p", { hasText: "Which purchase orders are still open?" })).toBeVisible();
     await expect(page.locator("#ask-athera-panel").locator("p", { hasText: /Fake model: found/ })).toBeVisible();
     await page.getByRole("button", { name: /Percakapan baru|New conversation/ }).click();
     await expect(page.getByText(/Apa yang sudah diterima untuk pesanan pembelian ini/)).toBeVisible();

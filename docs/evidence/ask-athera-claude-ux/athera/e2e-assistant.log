@@ -1,0 +1,72 @@
+
+> @orphac-athera/web@0.1.0 e2e:fresh
+> ../../scripts/dev/e2e-fresh-db.sh e2e/s43-ask-athera.spec.ts e2e/s44-assistant-intake.spec.ts e2e/s00-auth.spec.ts e2e/s05-procurement-po.spec.ts --reporter=line
+
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261205194018_34292
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (11ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test e2e/s43-ask-athera.spec.ts e2e/s44-assistant-intake.spec.ts e2e/s00-auth.spec.ts e2e/s05-procurement-po.spec.ts --reporter=line
+
+[WebServer] INFO:     Started server process [34404]
+
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:5300 (Press CTRL+C to quit)
+
+
+Running 9 tests using 1 worker
+
+[1/9] [chromium] › e2e/s00-auth.spec.ts:11:3 › S00 Authenticated Vertical Path › login defaults to English and has no language switch
+[2/9] [chromium] › e2e/s00-auth.spec.ts:29:3 › S00 Authenticated Vertical Path › unauthenticated redirect, CSRF check, login failure/success, screenshots and sign out
+[3/9] [chromium] › e2e/s05-procurement-po.spec.ts:48:3 › S05 Purchase Orders, Approved Revisions and Four-Eyes › S05-E2E-01 U1 drafts & submits multi-line PO, self-approval is blocked, U2 approves Rev 1, U1 amends Rev 2, U2 compares diff & approves, Rev 1 unchanged, U1 short-closes
+[4/9] [chromium] › e2e/s05-procurement-po.spec.ts:183:3 › S05 Purchase Orders, Approved Revisions and Four-Eyes › S05-E2E-02 U2 sees NUSA-SBY read-only PO with Hash Snapshot, gets 403 on SMDR-BDG, and U1 gets 404 on SMDR
+[5/9] [chromium] › e2e/s43-ask-athera.spec.ts:28:3 › S43 Ask Athera › authorized journey answers with evidence, deep-links the order, and restores after reload
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101 "HTTP/1.1 200 OK"
+
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/procurement/purchase-orders "HTTP/1.1 200 OK"
+
+[WebServer] INFO athera_assistant erp_read run_id=34d5dfd5-1563-46cc-9f99-5082817dbdf3 tool=list_purchase_orders status=200 duration_ms=33.5
+
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+
+[6/9] [chromium] › e2e/s43-ask-athera.spec.ts:62:3 › S43 Ask Athera › sheet breakpoints, dark theme, and service-unavailable error state
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101 "HTTP/1.1 200 OK"
+
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/procurement/purchase-orders "HTTP/1.1 200 OK"
+
+[WebServer] INFO athera_assistant erp_read run_id=573a5586-c415-4306-b7b7-097aa3ba682c tool=list_purchase_orders status=200 duration_ms=10.2
+
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+
+[7/9] [chromium] › e2e/s43-ask-athera.spec.ts:124:3 › S43 Ask Athera › prohibited journey hides SBY entry and same-origin run POST is forbidden
+[8/9] [chromium] › e2e/s44-assistant-intake.spec.ts:33:3 › S44 assistant intake › attach, review, confirm journey
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101 "HTTP/1.1 200 OK"
+
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/assistant/attachments/dfdc62fd-dd4f-41ab-9f7c-0986a39e1867/content "HTTP/1.1 200 OK"
+
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/sales-orders/reference-data "HTTP/1.1 200 OK"
+
+[WebServer] INFO athera_assistant assistant_intake run_id=22ec7896-0dab-4760-81ac-9bd96ac64a2c outcome=proposed reason=ok pages=1 methods=text duration_ms=100.5
+
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+
+[9/9] [chromium] › e2e/s44-assistant-intake.spec.ts:132:3 › S44 assistant intake › prohibited user has no attach control and confirm is forbidden
+  9 passed (36.5s)
