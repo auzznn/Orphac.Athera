@@ -21,19 +21,37 @@ from pydantic_ai import (
 from pydantic_ai.models import Model
 
 from athera_assistant.agent import build_model, create_agent, run_agent
+from athera_assistant.answer import normalize_answer
 from athera_assistant.citations import CitationRecorder, select_citations
 from athera_assistant.contracts import RunRequest, RunResponse, Usage
 from athera_assistant.erp_client import ErpClient
 from athera_assistant.prompt import PROMPT_VERSION, render_prompt
 from athera_assistant.settings import Settings
 from athera_assistant.tools.deps import ToolDeps
-from athera_assistant.tools.registry import WORKSPACE_SPEC
+from athera_assistant.tools.registry import TOOLS, WORKSPACE_SPEC
 
 logger = logging.getLogger("athera_assistant")
 
 
 def error(status: int, code: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"errorCode": code})
+
+
+def inaccessible_areas(permissions: set[str]) -> str:
+    areas: list[str] = []
+    for spec in TOOLS:
+        if spec.area not in areas:
+            areas.append(spec.area)
+    denied = [
+        area
+        for area in areas
+        if all(
+            not permissions.intersection(spec.permissions)
+            for spec in TOOLS
+            if spec.area == area
+        )
+    ]
+    return ", ".join(denied) if denied else "none"
 
 
 def context_line(request: RunRequest) -> str:
@@ -52,7 +70,9 @@ def create_app(
 ) -> FastAPI:
     app = FastAPI()
     model_instance = model if model is not None else build_model(settings)
-    agent = create_agent(model_instance)
+    agent = create_agent(
+        model_instance, reasoning_effort=settings.model_reasoning_effort
+    )
 
     @app.get("/healthz")
     async def healthz() -> dict[str, str]:
@@ -146,6 +166,7 @@ async def execute_run(
             now_local=now_local.strftime("%Y-%m-%d %H:%M"),
             time_zone=tz_name,
             context_line=context_line(payload),
+            no_access_areas=inaccessible_areas(set(payload.permissions)),
         )
         recorder = CitationRecorder()
         deps = ToolDeps(
@@ -163,7 +184,11 @@ async def execute_run(
             max_steps=settings.max_steps,
         )
 
-        answer = result.output.strip() if isinstance(result.output, str) else ""
+        answer = (
+            normalize_answer(result.output).strip()
+            if isinstance(result.output, str)
+            else ""
+        )
         if not answer:
             logger.info("assistant_empty_answer run_id=%s", payload.run_id)
             return error(502, "model_error")

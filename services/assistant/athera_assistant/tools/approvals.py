@@ -32,6 +32,7 @@ LIST_ACCESS_APPROVAL_CASES = ToolSpec(
     ),
     "cases",
     25,
+    area="access approvals",
     function=list_access_approval_cases,
 )
 

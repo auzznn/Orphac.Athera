@@ -29,6 +29,7 @@ SEARCH_ITEMS = ToolSpec(
     "itemId",
     ("itemCode",),
     ("name",),
+    area="catalogue",
     function=search_items,
     argument_values={"item_kind": frozenset({"STOCKED_GOOD", "NON_STOCK_SERVICE"})},
 )
@@ -59,6 +60,7 @@ GET_ITEM = ToolSpec(
     citation_id="itemId",
     citation_number=("itemCode",),
     citation_label=("name",),
+    area="catalogue",
     function=get_item,
 )
 

@@ -158,6 +158,7 @@ GET_STOCK_OVERVIEW = ToolSpec(
     "itemId",
     ("itemCode",),
     ("itemName",),
+    area="stock",
     function=get_stock_overview,
     shape=shape_stock_overview,
     argument_values={"stock_status": STOCK_STATUSES},
@@ -187,6 +188,7 @@ GET_ITEM_STOCK = ToolSpec(
     citation_id="itemId",
     citation_number=("itemCode",),
     citation_label=("itemName",),
+    area="stock",
     function=get_item_stock,
     shape=shape_item_stock,
 )
@@ -211,6 +213,7 @@ GET_ITEM_VALUATION_LEDGER = ToolSpec(
     citation_id="itemId",
     citation_number=("itemCode",),
     citation_label=("itemName",),
+    area="stock",
     function=get_item_valuation_ledger,
     shape=shape_valuation_ledger,
 )

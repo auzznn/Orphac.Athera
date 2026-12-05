@@ -29,6 +29,7 @@ SEARCH_PARTNERS = ToolSpec(
     "partnerId",
     ("partnerCode",),
     ("displayName", "legalName"),
+    area="business partners",
     function=search_partners,
     argument_values={"role": frozenset({"SUPPLIER", "CUSTOMER"})},
 )
@@ -63,6 +64,7 @@ GET_PARTNER = ToolSpec(
     citation_id="partnerId",
     citation_number=("partnerCode",),
     citation_label=("displayName", "legalName"),
+    area="business partners",
     function=get_partner,
 )
 

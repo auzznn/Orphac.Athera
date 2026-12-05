@@ -25,6 +25,7 @@ class ToolSpec:
     number_keys: tuple[str, ...] = ()
     argument_values: dict[str, frozenset[str]] | None = None
     pass_through: tuple[str, ...] = ()
+    area: str = ""
 
 
 def scalar(*names: str) -> dict[str, Any]:

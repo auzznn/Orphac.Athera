@@ -108,6 +108,7 @@ LIST_GOODS_RECEIPTS = ToolSpec(
     "goodsReceiptId",
     ("receiptNumber",),
     ("supplierLegalNameSnapshot",),
+    area="receiving",
     function=list_goods_receipts,
     argument_values={"status": RECEIPT_STATUSES},
 )
@@ -132,6 +133,7 @@ GET_GOODS_RECEIPT = ToolSpec(
     citation_id="goodsReceiptId",
     citation_number=("receiptNumber",),
     citation_label=("supplierLegalNameSnapshot",),
+    area="receiving",
     function=get_goods_receipt,
 )
 
@@ -159,6 +161,7 @@ LIST_VALUED_ACCEPTANCES = ToolSpec(
     "valuedAcceptanceId",
     ("acceptanceNumber",),
     ("supplierName",),
+    area="valued acceptances",
     function=list_valued_acceptances,
 )
 
@@ -196,6 +199,7 @@ GET_VALUED_ACCEPTANCE = ToolSpec(
     citation_id="valuedAcceptanceId",
     citation_number=("acceptanceNumber",),
     citation_label=("supplierName",),
+    area="valued acceptances",
     function=get_valued_acceptance,
 )
 

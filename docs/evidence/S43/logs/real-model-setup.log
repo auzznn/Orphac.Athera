@@ -1,0 +1,93 @@
+command: ollama setup and OpenAI endpoint observations
+utc: 2026-12-05T00:28:07Z
+head: 2a35afaa2f999da4705c9ea3afcc43b1b7b70983
+
+$ ollama --version
+ollama version is 0.40.21
+
+$ ollama list
+NAME          ID              SIZE      MODIFIED      
+qwen3.5:9b    d63f830f28d5    7.6 GB    8 seconds ago    
+
+$ ollama show qwen3.5:9b
+  Model
+    architecture        qwen3_5            
+    parameters          9.7B               
+    context length      262144             
+    embedding length    4096               
+    quantization        nvfp4              
+    requires            0.22.0             
+    renderer            qwen3.5            
+    parser              qwen3.5            
+    template source     renderer_parser    
+
+  Capabilities
+    completion     
+    vision         
+    tools          
+    thinking       
+        levels     false, true    
+        default    true           
+
+  Parameters
+    presence_penalty     1.5     
+    repeat_penalty       1       
+    temperature          1       
+    top_k                20      
+    top_p                0.95    
+    draft_num_predict    3       
+    min_p                0       
+
+  License
+    Apache License               
+    Version 2.0, January 2004    
+    ...                          
+
+
+## OpenAI endpoint observations
+
+### curl text payload
+{"model":"qwen3.5:9b","messages":[{"role":"user","content":"Reply with one sentence about procurement record keeping."}]}
+
+### curl text result meta
+http_status=200
+time_total_seconds=122.584408
+real 122.61
+user 0.00
+sys 0.05
+
+text_tool_calls_present=False
+text_reasoning_present=True
+text_finish_reason=stop
+tool_tool_calls_present=True
+tool_reasoning_present=True
+tool_finish_reason=tool_calls
+### curl text raw response
+{"id":"chatcmpl-YEJ4HU6QT4DMHFGP7H2UYFJX5X","object":"chat.completion","created":1796430619,"model":"qwen3.5:9b","system_fingerprint":"fp_ollama","choices":[{"index":0,"message":{"role":"assistant","content":"Effective procurement record keeping establishes a transparent audit trail that ensures regulatory compliance and accountability throughout the supply chain.","reasoning":"Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Topic: Procurement record keeping.\n    *   Constraint: Reply with exactly one sentence.\n\n2.  **Identify Key Aspects of Procurement Record Keeping:**\n    *   Compliance/regulation.\n    *   Audit trails.\n    *   Transparency/accountability.\n    *   Risk management.\n    *   Historical reference.\n\n3.  **Draft Potential Sentences:**\n    *   *Draft 1:* Procurement record keeping ensures that all transactions are documented for compliance and audit purposes.\n    *   *Draft 2:* Maintaining accurate procurement records is essential for demonstrating transparency, managing risk, and meeting regulatory requirements.\n    *   *Draft 3:* Effective record keeping in procurement creates a clear audit trail that supports accountability and legal compliance throughout the supply chain.\n\n4.  **Select the Best Option:**\n    *   Draft 2 is strong because it covers the \"why\" (transparency, risk, compliance).\n    *   Draft 1 is a bit simple.\n    *   Draft 3 is good but maybe slightly wordy.\n    *   Let's refine Draft 2 for maximum impact and conciseness.\n\n    *Refined:* Effective procurement record keeping establishes a transparent audit trail that ensures regulatory compliance and accountability throughout the supply chain.\n\n5.  **Check Constraints:**\n    *   One sentence? Yes.\n    *   About procurement record keeping? Yes.\n\n6.  **Final Polish:** \"Maintaining comprehensive procurement records is essential for establishing an auditable trail that ensures transparency, regulatory compliance, and operational accountability.\" -\u003e This is a bit long but still one sentence. Let's make it punchier.\n\n    *Selection:* Effective procurement record keeping creates a transparent audit trail that ensures regulatory compliance and fosters accountability throughout the supply chain.\n\n7.  **Final Decision:** \"Maintaining accurate procurement records is critical for ensuring transparency, meeting regulatory compliance, and providing a clear audit trail for accountability.\" (Actually, let's keep it simpler).\n\n    *Simpler version:* \"Effective procurement record keeping ensures regulatory compliance and provides a transparent audit trail for accountability.\"\n\n    *Even better:* \"Maintaining detailed procurement records is essential to ensure regulatory compliance, transparency, and a clear audit trail for accountability.\"\n\n8.  **Final Output Generation:** (Matches the constraint strictly).\n    \"Maintaining accurate procurement records is essential to ensure regulatory compliance, foster transparency, and provide a clear audit trail for accountability.\"\n\n    Wait, I can make it more direct.\n    \"Effective procurement record keeping establishes a transparent audit trail that ensures regulatory compliance and operational accountability.\"\n\n    Let's go with: \"Maintaining comprehensive procurement records is vital for ensuring regulatory compliance, fostering transparency, and establishing a clear audit trail.\"\n\n    Actually, the prompt asks for *one sentence*. Just one.\n\n    Final choice: Effective procurement record keeping establishes a transparent audit trail that ensures regulatory compliance and accountability throughout the supply chain.cw"},"finish_reason":"stop"}],"usage":{"prompt_tokens":19,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens":656,"total_tokens":675}}
+
+
+### curl tool payload
+{"model":"qwen3.5:9b","messages":[{"role":"user","content":"Which purchase orders are open?"}],"tools":[{"type":"function","function":{"name":"list_purchase_orders","description":"List purchase orders visible to the user","parameters":{"type":"object","properties":{},"required":[]}}}]}
+
+### curl tool result meta
+http_status=200
+time_total_seconds=7.692368
+real 7.72
+user 0.00
+sys 0.01
+
+### curl tool raw response
+{"id":"chatcmpl-VKYBQNI2O4RJQWHIDZYPZ7ZRBL","object":"chat.completion","created":1796430627,"model":"qwen3.5:9b","system_fingerprint":"fp_ollama","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning":"The user is asking about open purchase orders. I need to use the list_purchase_orders function to get the purchase orders that are visible to the user, which should include their status information so I can identify which ones are open.\n\nLet me call this function to get the list of purchase orders.","tool_calls":[{"id":"call_k55b8fxw","index":0,"type":"function","function":{"name":"list_purchase_orders","arguments":"{}"}}]},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":262,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens":76,"total_tokens":338}}
+
+
+## Local evaluation stack
+database=athera_s43_smoke_20261204162721_91058
+api=http://127.0.0.1:5210 pid=18304 log=/tmp/athera-eval/api.log
+assistant_service=http://127.0.0.1:5310 pid=16841 log=/tmp/athera-eval/service.log
+ollama=http://127.0.0.1:11434 pid=13051 log=/tmp/athera-eval/ollama.log
+
+## ask.sh smoke output
+status=200
+elapsed_seconds=93.020800
+response_json=
+{"runId":"c2e30289-a7ae-4d6e-9eb4-25c2223d8e23","threadId":"c4704b6c-4097-4eee-96b1-7b0e87f08c70","answer":"You have 3 purchase orders with remaining open quantity:\n\n- PO-2026-00006: PARTIALLY_RECEIVED, remainingOpenBaseQuantity: 6.000000 units, total amount: IDR 1,665,000.00\n- PO-2026-00003: NOT_RECEIVED, remainingOpenBaseQuantity: 10.000000 units, total amount: IDR 10,545,000.00\n- PO-2026-00001: NOT_RECEIVED, remainingOpenBaseQuantity: 48.000000 units, total amount: IDR 1,065,600.00\n\nAll are approved purchase orders from supplier PT-SUP-001 (Sumber Makmur).","citations":[{"recordType":"PURCHASE_ORDER","recordId":"bc1204f0-9caf-443d-9c2b-a4f79c99ccec","number":"PO-2026-00006","label":"Sumber Makmur"},{"recordType":"PURCHASE_ORDER","recordId":"3d511987-159e-4b8f-9bb6-ec4e4a4e60cf","number":"PO-2026-00003","label":"Sumber Makmur"},{"recordType":"PURCHASE_ORDER","recordId":"e4a79060-6a4a-4089-8186-ae6a84dc47e8","number":"PO-2026-00001","label":"Sumber Makmur"}]}

@@ -11,7 +11,13 @@ cd services/assistant && uv run python -m devtools.fake_model --port 5320
 # terminal 2 - database, API, assistant service, web
 ATHERA_ASSISTANT_MODEL_BASE_URL=http://127.0.0.1:5320/v1 ATHERA_ASSISTANT_MODEL_NAME=fake-model scripts/dev/up.sh
 ```
-Web: `http://127.0.0.1:3200`. Demo password: `AtheraDemo!2026`. To use a real self-hosted model instead, point the two variables at its OpenAI-compatible endpoint (loopback or a private address).
+Web: `http://127.0.0.1:3200`. Demo password: `AtheraDemo!2026`. To use the real model installed on this Mac instead (slow here: one to two and a half minutes per question):
+
+```sh
+OLLAMA_HOST=127.0.0.1:11434 ollama serve      # if it is not already running
+ATHERA_ASSISTANT_MODEL_BASE_URL=http://127.0.0.1:11434/v1 ATHERA_ASSISTANT_MODEL_NAME=qwen3.5:9b scripts/dev/up.sh
+```
+Any other self-hosted OpenAI-compatible endpoint works the same way (loopback or a private address).
 
 ## Steps
 | # | Do | Expect |
@@ -42,7 +48,7 @@ B. Ownership: the assistant only reads; nothing in purchasing, stock or sales ch
 C. Controls: the Surabaya case in step 8; the evidence query above.
 D. Evidence: [README](README.md) and its logs for `5929627`.
 
-Not judged here: how good a real model's answers are. That needs a model on this machine and is measured in S45.
+How good a real model's answers are is not part of this script. A first check is in [real-model/README.md](real-model/README.md); the fuller measurement is S45.
 
 ## Owner sign-off (Owner only)
 - Reviewed SHA: `____________________`

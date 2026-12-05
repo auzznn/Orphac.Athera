@@ -1,0 +1,17 @@
+commands: uv run ruff check .; uv run ruff format --check .; uv run pyright; uv run pytest -q
+utc: 2026-12-05T02:01:57Z
+head: 2a35afaa2f999da4705c9ea3afcc43b1b7b70983
+working tree: uncommitted S17 spec fix + service s43.4
+
+$ uv run ruff check .
+All checks passed!
+
+$ uv run ruff format --check .
+29 files already formatted
+
+$ uv run pyright
+0 errors, 0 warnings, 0 informations
+
+$ uv run pytest -q
+.............................                                            [100%]
+29 passed in 3.08s

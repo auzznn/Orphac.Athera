@@ -1,13 +1,12 @@
-from typing import Any
+from typing import Any, Literal
 
 import httpx2
 from openai import AsyncOpenAI
 from pydantic_ai import Agent, RunContext, Tool, UsageLimits
 from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, UserPromptPart
 from pydantic_ai.models import Model
-from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.providers.openai import OpenAIProvider
-from pydantic_ai.settings import ModelSettings
 
 from athera_assistant.contracts import HistoryTurn, RunRequest
 from athera_assistant.settings import Settings
@@ -61,12 +60,19 @@ def history_messages(history: list[HistoryTurn]) -> list[ModelRequest | ModelRes
     return messages
 
 
-def create_agent(model: Model) -> Agent[ToolDeps, str]:
+def create_agent(
+    model: Model,
+    *,
+    reasoning_effort: Literal["none", "low", "medium", "high"] | None = None,
+) -> Agent[ToolDeps, str]:
+    model_settings = OpenAIChatModelSettings(temperature=0.2, max_tokens=2000)
+    if reasoning_effort is not None:
+        model_settings["openai_reasoning_effort"] = reasoning_effort
     return Agent(
         model,
         deps_type=ToolDeps,
         tools=build_tools(),
-        model_settings=ModelSettings(temperature=0.2, max_tokens=2000),
+        model_settings=model_settings,
     )
 
 
