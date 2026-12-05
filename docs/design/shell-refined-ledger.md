@@ -69,7 +69,7 @@ Dark values are derived, not designed (Owner decision 1): see `[data-theme="dark
 4. **Tanya docked panel** — width 360px at ≥1280 as specced; at exactly 1024–1279 it is an
    overlay (handover breakpoint), a behavior change from the old 1440 dock threshold.
 5. `scopeMenuHeading` copy changed to "Entitas"/"Entities" per Owner decision 2 default.
-6. Owner direction 2026-12-06: the Ask Athera trigger is a Cobalt-filled accent button without the Athera point (point kept in the panel title, answer attribution and working state); the empty state uses personal-assistant copy greeting the user by first name. Mobile trigger shows the short label Ask/Tanya. Contrast: white on #2f5bff 5.17:1; white on #1f44d6 7.35:1; dark canvas #121214 on #7d99ff 7.01:1; dark canvas #121214 on #a3b6ff 9.53:1.
+6. Owner direction 2026-12-06: the Ask Athera trigger is a Cobalt-filled accent button without the Athera point (point kept in the panel title, answer attribution and working state); the empty state uses personal-assistant copy greeting the user by first name. Mobile trigger shows the short label Ask/Tanya. Contrast: light and dark share the accent fill; white on #1f44d6 7.35:1, white on #1a39b8 9.05:1, white on the kbd fill (white 20% over #1f44d6) 4.79:1, and white on the kbd hover fill (white 20% over #1a39b8) 5.53:1.
 
 ## §9 items confirmed NOT built
 

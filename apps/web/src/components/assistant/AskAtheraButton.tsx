@@ -21,13 +21,13 @@ export function AskAtheraButton({ compact = false }: { compact?: boolean }) {
       aria-label={compact ? m.button : undefined}
       ref={(node) => ask.registerButton(node)}
       onClick={(event) => (ask.open ? ask.close() : ask.openFrom(event.currentTarget))}
-      className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm bg-cobalt px-2 text-[13px] font-medium text-white shadow-xs hover:bg-cobalt-deep active:bg-cobalt-deep dark:text-canvas ${
-        ask.open ? "bg-cobalt-deep" : ""
+      className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm bg-accent-fill px-2 text-[13px] font-semibold text-white shadow-xs hover:bg-accent-fill-hover active:bg-accent-fill-hover ${
+        ask.open ? "bg-accent-fill-hover" : ""
       } ${compact ? "h-9 px-2" : ""}`}
     >
       <span>{compact ? m.buttonShort : m.button}</span>
       {!compact ? (
-        <kbd aria-hidden="true" className="hidden rounded-[4px] border border-white/30 bg-white/15 px-1 text-[10px] font-medium text-white dark:border-canvas/30 dark:bg-canvas/10 dark:text-canvas min-[1024px]:inline">
+        <kbd aria-hidden="true" className="hidden rounded-[4px] border border-white/40 bg-white/20 px-1 text-[10px] font-semibold text-white min-[1024px]:inline">
           {isMacLike ? "\u2318" : "Ctrl+"}J
         </kbd>
       ) : null}

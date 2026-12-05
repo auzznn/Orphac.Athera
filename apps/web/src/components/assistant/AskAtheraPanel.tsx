@@ -503,7 +503,7 @@ export function AskAtheraPanel() {
               className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
                 ask.working || (draft.trim().length === 0 && !file)
                   ? "bg-silt text-pebble"
-                  : "bg-cobalt text-white hover:bg-cobalt-deep"
+                  : "bg-accent-fill text-white hover:bg-accent-fill-hover"
               }`}
             >
               <ArrowUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />

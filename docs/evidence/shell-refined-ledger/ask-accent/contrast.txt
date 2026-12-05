@@ -1,0 +1,4 @@
+white #ffffff on accent fill #1f44d6: 7.35:1
+white #ffffff on accent hover/open fill #1a39b8: 9.05:1
+kbd effective fill over accent fill: white 20% + #1f44d6 = rendered #4c69de; white on #4c69de: 4.79:1
+kbd effective fill over accent hover/open fill: white 20% + #1a39b8 = rendered #4861c6; white on #4861c6: 5.53:1

@@ -116,7 +116,7 @@ describe("S43 Ask Athera panel", () => {
     window.localStorage.setItem("athera.locale", "en-US");
     const { unmount } = render(<Harness />);
     const button = await screen.findByRole("button", { name: "Ask Athera" });
-    expect(button.className).toContain("bg-cobalt");
+    expect(button.className).toContain("bg-accent-fill");
     expect(button.querySelector(".inline-block.rounded-full")).toBeNull();
     unmount();
 

@@ -32,13 +32,66 @@ Error: Not implemented: navigation (except hash changes)
     at Timeout._onTimeout (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:80:7)
     at listOnTimeout (node:internal/timers:685:17)
     at processTimers (node:internal/timers:618:7) undefined
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: noticeRef.current?.scrollIntoView is not a function
+ ❯ Timeout._onTimeout src/app/(shell)/w/[tenantId]/[entityId]/sales-orders/page.tsx:468:61
+    466|     if (proposalReview.phase === "active" && activeTab === "editor" &&…
+    467|       noticeScrolledRef.current = true;
+    468|       const id = window.setTimeout(() => noticeRef.current?.scrollInto…
+       |                                                             ^
+    469|       return () => window.clearTimeout(id);
+    470|     }
+ ❯ listOnTimeout node:internal/timers:685:17
+ ❯ processTimers node:internal/timers:618:7
+
+This error originated in "src/__tests__/s44-assistant-intake.test.tsx" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "409 already decided shows the notice and leaves the form". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
 
  Test Files  39 passed (39)
       Tests  193 passed (193)
-   Start at  01:26:20
-   Duration  5.86s (tests 39%, environment 32%, import 18%, setup 6%, transform 4%, worker 1%)
+     Errors  1 error
+   Start at  01:42:20
+   Duration  5.71s (tests 40%, environment 30%, import 19%, setup 5%, transform 4%, worker 1%)
 
-Environment  jsdom was created 39 times · 11.53s total, 32% of tracked time
+Environment  jsdom was created 39 times · 10.48s total, 30% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+
+### npx vitest run (rerun; first parallel run hit a transient pre-existing jsdom scrollIntoView unhandled error)
+
+ RUN  v5.1.0 /Users/Shared/Workspace/orphac/Orphac.Athera/apps/web
+
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:80:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:80:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+ Test Files  39 passed (39)
+      Tests  193 passed (193)
+   Start at  01:44:13
+   Duration  5.66s (tests 41%, environment 32%, import 18%, setup 5%, transform 3%, worker 1%)
+
+Environment  jsdom was created 39 times · 10.99s total, 32% of tracked time
              create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
              learn more: https://vitest.dev/guide/improving-performance#test-environments
 

@@ -1,0 +1,12 @@
+{
+  "captures": [
+    "button-closeup-1440-light.png",
+    "button-closeup-1440-dark.png",
+    "button-closeup-390-light.png",
+    "focus-button.png",
+    "hover-button.png",
+    "open-button.png"
+  ],
+  "focusedByTab": true,
+  "deviceScaleFactor": 2
+}
