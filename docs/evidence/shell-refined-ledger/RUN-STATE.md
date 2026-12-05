@@ -71,3 +71,9 @@ shell.search.trigger/label/tooltip/groupPages/groupEntities/empty/hints; assista
 
 ## Verification commands
 apps/web: npm run typecheck / lint / test / build; e2e s00-auth s01-workspace s05-procurement-po s43-ask-athera then full npm run e2e. New focused tests: entity switcher/palette/tanya/shell/PO detail. Screenshots light+dark ID+EN at 1440(tanya open/closed)/1280/1024/800/390(page/drawer/tanya)+palette+entity menu+signin. contrast table. final greps: no hover:bg-canvas, no Balance assets, no star trails on working screens
+
+## Final session update (2026-12-06)
+
+All phases complete. Full Chromium suite running as final gate in background (shell log `/tmp/e2e-full.log`, must be copied into this directory with its exit line before PO review). If the run passes, update: README.md gate table, WORKSTREAM-STATE.md Shell-RL row engineering column, and commit. Dev stack was stopped for the run — restart with `scripts/dev/up.sh --no-seed` afterwards.
+
+Commits: 1167339 (tokens/assets), 4d73941 (shell), fd1baf6 (assistant), 6695f9a (recipes codemod), 4a0d708 (sign-in split), 3b0ce85 (focused tests), 6e0c3b9 (s43 breakpoints + design record), 6eccbf6 (docs/state/crumb), d971140 (evidence packet).
