@@ -762,7 +762,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         type="button"
         onClick={() => setScopeMenuOpen((prev) => !prev)}
         aria-expanded={scopeMenuOpen}
-        aria-controls={`scope-panel-${id}`}
+        aria-controls={id === "topbar" ? "scope-switcher-panel-desktop" : "scope-switcher-panel-drawer"}
         aria-label={t.shell.switchScopeLabel}
         className={`flex h-[30px] max-w-full items-center gap-2 rounded-sm px-1.5 text-left hover:bg-hover ${
           scopeMenuOpen ? "bg-hover" : ""
@@ -1014,7 +1014,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
               <div ref={collectScopeNode} className="relative px-3 pb-2 md:hidden">
                 {entitySwitcherButton("drawer", "w-full")}
-                {renderEntityRows("scope-panel-drawer")}
+                {renderEntityRows("scope-switcher-panel-drawer")}
                 {authorizedCount === 0 ? (
                   <p className="px-1 pt-1.5 text-xs leading-relaxed text-pebble">{t.shell.scopeUnboundHint}</p>
                 ) : null}
@@ -1073,7 +1073,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <header className="hidden h-12 shrink-0 items-center gap-2 border-b border-hairline px-4 md:flex">
                   <div ref={collectScopeNode} className="relative flex min-w-0 items-center">
                     {entitySwitcherButton("topbar")}
-                    {renderEntityRows("scope-panel-topbar")}
+                    {renderEntityRows("scope-switcher-panel-desktop")}
                   </div>
                   <nav aria-label={t.shell.breadcrumbLabel} className="min-w-0">
                     <ol className="flex items-center gap-1.5 text-[13px] text-pebble">
