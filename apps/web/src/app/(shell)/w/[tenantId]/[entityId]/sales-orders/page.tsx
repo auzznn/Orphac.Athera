@@ -33,9 +33,29 @@ import { useSessionUser } from "@/components/AppShell";
 import { SalesOrderDetailSheet, SalesStatusBadge } from "@/components/sales/SalesOrderDetailSheet";
 import { formatIdr, formatJakartaDateTime, todayJakartaDate } from "@/lib/i18n/messages";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { usePublishAskAtheraRecord } from "@/components/assistant/AskAtheraProvider";
+import { usePublishAskAtheraRecord, useAskAtheraOptional } from "@/components/assistant/AskAtheraProvider";
+import { ProposalReviewNotice, type ProposalPayload, useProposalMessages } from "@/components/assistant/ProposalReviewNotice";
+import { assistantApi } from "@/lib/api/assistant";
 
 type SalesTab = "orders" | "editor" | "queue";
+
+type ProposalLineMeta = {
+  printed: {
+    itemCode?: string | null;
+    description?: string | null;
+    quantity?: string | null;
+    unit?: string | null;
+    unitPrice?: string | null;
+    amount?: string | null;
+  };
+  flags: string[];
+  candidates: { itemId: string; itemCode?: string; name?: string }[];
+};
+
+type ProposalReviewState =
+  | { phase: "idle" }
+  | { phase: "active"; proposalId: string; fileName: string; payload: ProposalPayload; lineMeta: ProposalLineMeta[]; decided?: { kind: "saved" | "dismissed" | "unavailable"; number?: string | null; recordId?: string | null } }
+  | { phase: "blocked"; kind: "saved" | "dismissed" | "unavailable"; number?: string | null; recordId?: string | null };
 
 interface DraftLineRow {
   lineageLineKey: string | null;
@@ -123,6 +143,13 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
   const [notes, setNotes] = useState("");
   const [draftLines, setDraftLines] = useState<DraftLineRow[]>([]);
   const [savingDraft, setSavingDraft] = useState(false);
+  const assistantProposalParam = searchParams.get("assistantProposal");
+  const handledProposalRef = useRef<string | null>(null);
+  const [proposalReview, setProposalReview] = useState<ProposalReviewState>({ phase: "idle" });
+  const noticeRef = useRef<HTMLDivElement | null>(null);
+  const noticeScrolledRef = useRef(false);
+  const am = useProposalMessages();
+  const askAtheraCtx = useAskAtheraOptional();
 
   const mapError = useCallback(
     (err: unknown): string => {
@@ -303,6 +330,81 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, openId, tenantId, entityId]);
 
+  useEffect(() => {
+    if (loading || !refData || !assistantProposalParam) return;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(assistantProposalParam)) return;
+    if (handledProposalRef.current === assistantProposalParam) return;
+    handledProposalRef.current = assistantProposalParam;
+    const proposalId = assistantProposalParam;
+    let active = true;
+    assistantApi(tenantId, entityId)
+      .proposal(proposalId)
+      .then((detail) => {
+        if (!active) return;
+        if (detail.status !== "PENDING") {
+          setProposalReview({
+            phase: "blocked",
+            kind: detail.status === "CONFIRMED" ? "saved" : detail.status === "DISMISSED" ? "dismissed" : "unavailable",
+            number: detail.resultRecordNumber,
+            recordId: detail.resultRecordId,
+          });
+          return;
+        }
+        const payload = detail.proposed as ProposalPayload;
+        const draft = payload.draft ?? {};
+        const lines = draft.lines ?? [];
+        const customerOk = draft.customerPartnerId && refData.customers.some((c) => c.partnerId === draft.customerPartnerId);
+        if (customerOk) setCustomerId(draft.customerPartnerId!);
+        const customerDefault = refData.customers.find((c) => c.partnerId === (customerOk ? draft.customerPartnerId : customerId))?.defaultPaymentTermsDays;
+        setTermsDays(String(draft.paymentTermsDays ?? customerDefault ?? 0));
+        if (draft.requestedDeliveryDate) setRequestedDate(draft.requestedDeliveryDate);
+        if (draft.deliveryAddress) setDeliveryAddress(draft.deliveryAddress);
+        if (draft.customerReference) setCustomerRef(draft.customerReference);
+        if (draft.notes) setNotes(draft.notes);
+        setOrderDate(todayJakartaDate);
+        setEditingOrderId(null);
+        setEditingRevisionId(null);
+        setEditingRevNumber(1);
+        const meta: ProposalLineMeta[] = [];
+        setDraftLines(
+          lines.map((line) => {
+            const itemOk = line.itemId && refData.items.some((i) => i.itemId === line.itemId);
+            const itemObj = itemOk ? refData.items.find((i) => i.itemId === line.itemId) : undefined;
+            const uomOk =
+              line.orderedUomId && itemObj?.allowedUoms.some((u) => u.uomId === line.orderedUomId)
+                ? line.orderedUomId
+                : itemObj
+                  ? (itemObj.allowedUoms.find((u) => u.uomId === itemObj.defaultSalesUomId) ?? itemObj.allowedUoms[0])?.uomId ?? ""
+                  : "";
+            meta.push({
+              printed: line.printed ?? {},
+              flags: line.flags ?? [],
+              candidates: line.itemCandidates ?? [],
+            });
+            return {
+              lineageLineKey: null,
+              itemId: itemOk ? line.itemId! : "",
+              orderedUomId: uomOk ?? "",
+              quantity: line.orderedQuantity ?? "",
+              unitPrice: line.unitPrice ?? "",
+              taxCodeId: "",
+            };
+          }),
+        );
+        if (lines.length === 0) setDraftLines([emptyDraftLine(refData)]);
+        setProposalReview({ phase: "active", proposalId, fileName: detail.fileName, payload, lineMeta: meta });
+        setActiveTab("editor");
+      })
+      .catch(() => {
+        if (!active) return;
+        setProposalReview({ phase: "blocked", kind: "unavailable" });
+      });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, refData, assistantProposalParam, tenantId, entityId]);
+
   const openOrderDetail = async (salesOrderId: string) => {
     setActionError(null);
     try {
@@ -360,6 +462,28 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
     setActiveTab("editor");
   };
 
+  useEffect(() => {
+    if (proposalReview.phase === "active" && activeTab === "editor" && !noticeScrolledRef.current) {
+      noticeScrolledRef.current = true;
+      const id = window.setTimeout(() => noticeRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 50);
+      return () => window.clearTimeout(id);
+    }
+  }, [proposalReview.phase, activeTab]);
+
+  const lineFlagMessage = (flag: string, printed: ProposalLineMeta["printed"]): string => {
+    const printedText = printed.itemCode || printed.description
+      ? [printed.itemCode, printed.description].filter(Boolean).join(" — ")
+      : "";
+    const template = am.lineFlags[flag as keyof typeof am.lineFlags];
+    if (!template) return flag;
+    return template
+      .replaceAll("{printed}", printedText)
+      .replaceAll("{unit}", printed.unit ?? "")
+      .replaceAll("{quantity}", printed.quantity ?? "")
+      .replaceAll("{unitPrice}", printed.unitPrice ?? "")
+      .replaceAll("{amount}", printed.amount ?? "");
+  };
+
   const handleSaveDraft = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customerId || !deliveryAddress.trim()) return;
@@ -377,7 +501,37 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
     setSavingDraft(true);
     setActionError(null);
+    const activeProposal = proposalReview.phase === "active" && !proposalReview.decided ? proposalReview : null;
     try {
+      if (activeProposal) {
+        const body = {
+          customerPartnerId: customerId,
+          currencyCode: workspace?.entity.functionalCurrencyCode ?? "IDR",
+          orderDate,
+          requestedDeliveryDate: requestedDate || null,
+          deliveryAddressSnapshot: deliveryAddress.trim(),
+          paymentTermsDays: Number(termsDays || 0),
+          customerReference: customerRef.trim() || null,
+          creditLimitOverrideRequested: false,
+          notes: notes.trim() || null,
+          lines: mappedLines,
+        };
+        const confirmed = (await assistantApi(tenantId, entityId).confirmProposal(activeProposal.proposalId, body)) as SalesOrderDetailDto & {
+          resultRecordId?: string;
+          resultRecordNumber?: string;
+        };
+        askAtheraCtx?.updateProposal(activeProposal.proposalId, {
+          status: "CONFIRMED",
+          resultRecordNumber: confirmed.soNumber ?? confirmed.draftCode ?? confirmed.resultRecordNumber ?? null,
+        });
+        resetEditor();
+        setProposalReview({ phase: "idle" });
+        router.replace(`/w/${tenantId}/${entityId}/sales-orders`);
+        setSelectedDetail(confirmed);
+        setActiveTab("orders");
+        await loadData(true);
+        return;
+      }
       const saved =
         editingOrderId && editingRevisionId
           ? await updateSalesOrderRevision(tenantId, entityId, editingOrderId, editingRevisionId, {
@@ -410,6 +564,27 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       setActiveTab("orders");
       await loadData(true);
     } catch (err) {
+      const problem = err as Partial<ApiProblemError>;
+      if (activeProposal && problem.status === 409 && problem.errorCode === "assistant_proposal_already_decided") {
+        try {
+          const detail = await assistantApi(tenantId, entityId).proposal(activeProposal.proposalId);
+          setProposalReview({
+            ...activeProposal,
+            decided: {
+              kind: detail.status === "CONFIRMED" ? "saved" : "dismissed",
+              number: detail.resultRecordNumber,
+              recordId: detail.resultRecordId,
+            },
+          });
+          askAtheraCtx?.updateProposal(activeProposal.proposalId, {
+            status: detail.status,
+            resultRecordNumber: detail.resultRecordNumber,
+          });
+        } catch {
+          setProposalReview({ ...activeProposal, decided: { kind: "unavailable" } });
+        }
+        return;
+      }
       setActionError(mapError(err));
     } finally {
       setSavingDraft(false);
@@ -477,6 +652,48 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
+      {proposalReview.phase === "blocked" ? (
+        <div role="status" className="rounded-md border border-hairline bg-surface px-4 py-3 text-sm text-ink">
+          {proposalReview.kind === "saved" ? (
+            <>
+              {proposalReview.recordId ? (
+                <Link
+                  href={`/w/${tenantId}/${entityId}/sales-orders?open=${proposalReview.recordId}`}
+                  className="font-medium text-cobalt-deep underline underline-offset-2 hover:text-cobalt"
+                >
+                  {am.alreadySaved.replaceAll("{number}", proposalReview.number ?? "")}
+                </Link>
+              ) : (
+                am.alreadySaved.replaceAll("{number}", proposalReview.number ?? "")
+              )}
+            </>
+          ) : proposalReview.kind === "dismissed" ? (
+            am.alreadyDismissed
+          ) : (
+            am.proposalUnavailable
+          )}
+        </div>
+      ) : null}
+      {proposalReview.phase === "active" && proposalReview.decided ? (
+        <div role="status" className="rounded-md border border-hairline bg-surface px-4 py-3 text-sm text-ink">
+          {proposalReview.decided.kind === "saved" ? (
+            proposalReview.decided.recordId ? (
+              <Link
+                href={`/w/${tenantId}/${entityId}/sales-orders?open=${proposalReview.decided.recordId}`}
+                className="font-medium text-cobalt-deep underline underline-offset-2 hover:text-cobalt"
+              >
+                {am.alreadySaved.replaceAll("{number}", proposalReview.decided.number ?? "")}
+              </Link>
+            ) : (
+              am.alreadySaved.replaceAll("{number}", proposalReview.decided.number ?? "")
+            )
+          ) : proposalReview.decided.kind === "dismissed" ? (
+            am.alreadyDismissed
+          ) : (
+            am.proposalUnavailable
+          )}
+        </div>
+      ) : null}
       {/* Header */}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -831,6 +1048,16 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       {/* TAB 2: ORDER & REVISION EDITOR */}
       {activeTab === "editor" ? (
         <div id="so-panel-editor" role="tabpanel" aria-labelledby="so-tab-editor">
+          {proposalReview.phase === "active" ? (
+            <div ref={noticeRef} className="mb-4">
+              <ProposalReviewNotice
+                tenantId={tenantId}
+                entityId={entityId}
+                fileName={proposalReview.fileName}
+                payload={proposalReview.payload}
+              />
+            </div>
+          ) : null}
           {!canManage ? (
             <div className="rounded-md border border-hairline bg-surface p-6 text-xs text-pebble">
               {st.readOnlyBanner}
@@ -1006,6 +1233,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                               }}
                               className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
                             >
+                              {row.itemId === "" ? <option value="" /> : null}
                               {refData.items.map((it) => (
                                 <option key={it.itemId} value={it.itemId}>
                                   {it.itemCode} · {it.name}
@@ -1114,6 +1342,43 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                               </button>
                             ) : null}
                           </div>
+                          {proposalReview.phase === "active" && proposalReview.lineMeta[idx] && proposalReview.lineMeta[idx].flags.length > 0 ? (
+                            <div className="space-y-1 md:col-span-12">
+                              {proposalReview.lineMeta[idx].flags.map((flag) => (
+                                <p key={flag} className="flex items-start gap-1.5 text-xs text-warn">
+                                  <AlertCircle className="mt-px h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                                  <span>{lineFlagMessage(flag, proposalReview.lineMeta[idx].printed)}</span>
+                                </p>
+                              ))}
+                              {proposalReview.lineMeta[idx].candidates.length > 0 ? (
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-xs font-medium text-pebble">{am.candidatesLabel}</span>
+                                  {proposalReview.lineMeta[idx].candidates.map((candidate) => (
+                                    <button
+                                      key={candidate.itemId}
+                                      type="button"
+                                      onClick={() => {
+                                        const nextItem = itemMap.get(candidate.itemId);
+                                        const nextUom =
+                                          nextItem?.allowedUoms.find((u) => u.uomId === nextItem.defaultSalesUomId) ??
+                                          nextItem?.allowedUoms[0];
+                                        setDraftLines((prev) =>
+                                          prev.map((l, i) =>
+                                            i === idx
+                                              ? { ...l, itemId: candidate.itemId, orderedUomId: nextUom?.uomId ?? l.orderedUomId }
+                                              : l,
+                                          ),
+                                        );
+                                      }}
+                                      className="rounded-sm border border-hairline bg-surface px-2 py-1 text-xs font-medium text-ink hover:bg-canvas"
+                                    >
+                                      {candidate.itemCode ?? ""} — {candidate.name ?? ""}
+                                    </button>
+                                  ))}
+                                </div>
+                              ) : null}
+                            </div>
+                          ) : null}
                         </div>
                       );
                     })}

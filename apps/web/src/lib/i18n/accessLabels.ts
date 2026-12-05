@@ -103,6 +103,8 @@ export const ROLE_TEMPLATE_LABELS: Record<SupportedLocale, Record<string, string
 const auditEventLabelPairs = {
   ASSISTANT_RUN_COMPLETED: ["Ask Athera answered a question", "Tanya Athera menjawab pertanyaan"],
   ASSISTANT_RUN_FAILED: ["Ask Athera could not answer a question", "Tanya Athera tidak dapat menjawab pertanyaan"],
+  ASSISTANT_PROPOSAL_CONFIRMED: ["Ask Athera draft confirmed", "Draf Tanya Athera dikonfirmasi"],
+  ASSISTANT_PROPOSAL_DISMISSED: ["Ask Athera draft dismissed", "Draf Tanya Athera ditolak"],
   ACCOUNTING_BOOK_PERIOD_CLOSED: ["Accounting book period closed", "Periode buku akuntansi ditutup"],
   ACCOUNTING_BOOK_PERIOD_REOPENED: ["Accounting book period reopened", "Periode buku akuntansi dibuka kembali"],
   APPROVAL_APPROVED: ["Permission request approved", "Permintaan izin disetujui"],

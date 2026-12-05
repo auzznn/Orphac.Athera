@@ -5,6 +5,7 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 import {
   assistantApi,
   type AssistantCitationDto,
+  type AssistantProposalSummaryDto,
   type AssistantRecordContextDto,
   type AssistantStatusResponse,
 } from "@/lib/api/assistant";
@@ -18,6 +19,7 @@ export type AssistantTurn = {
   answer: string | null;
   citations: AssistantCitationDto[];
   error: AssistantErrorKind | null;
+  proposal?: AssistantProposalSummaryDto | null;
 };
 
 type AskAtheraContextValue = {
@@ -34,7 +36,9 @@ type AskAtheraContextValue = {
   entityName: string;
   tenantId: string | null;
   entityId: string | null;
-  send: (question: string) => Promise<void>;
+  send: (question: string, attachment?: { file: File; attachmentId?: string }) => Promise<void>;
+  canAttach: boolean;
+  updateProposal: (proposalId: string, patch: Partial<AssistantProposalSummaryDto>) => void;
   newConversation: () => void;
   refetchStatus: () => Promise<void>;
 };
@@ -59,13 +63,16 @@ export function AskAtheraProvider({
   tenantId,
   entityId,
   entityName,
+  permissions,
   children,
 }: {
   tenantId: string | null;
   entityId: string | null;
   entityName: string;
+  permissions?: string[];
   children: React.ReactNode;
 }) {
+  const canAttach = (permissions ?? []).includes("sales.manage");
   const { locale } = useLocale();
   const [status, setStatus] = useState<AssistantStatusResponse | null>(null);
   const [open, setOpen] = useState(false);
@@ -165,6 +172,7 @@ export function AskAtheraProvider({
             answer: turn.answer,
             citations: turn.citations,
             error: turn.status === "FAILED" ? "failedTurn" : null,
+            proposal: (turn as { proposal?: AssistantProposalSummaryDto | null }).proposal ?? null,
           })),
         );
       })
@@ -177,11 +185,23 @@ export function AskAtheraProvider({
   }, [tenantId, entityId, scopeKey]);
 
   const sendOne = useCallback(
-    async (question: string, retryAsNew: boolean) => {
+    async (question: string, retryAsNew: boolean, attachment?: { file: File; attachmentId?: string }) => {
       if (!tenantId || !entityId) return;
       const localId = crypto.randomUUID();
-      setTurns((prev) => [...prev, { runId: localId, question, answer: null, citations: [], error: null }]);
+      const shownQuestion = question || (attachment ? attachment.file.name : question);
+      setTurns((prev) => [...prev, { runId: localId, question: shownQuestion, answer: null, citations: [], error: null }]);
       setWorking(true);
+      let attachmentId = attachment?.attachmentId ?? null;
+      if (attachment && !attachmentId) {
+        try {
+          const uploaded = await assistantApi(tenantId, entityId).uploadAttachment(attachment.file);
+          attachmentId = (uploaded as { attachmentId: string }).attachmentId;
+        } catch {
+          setTurns((prev) => prev.map((turn) => (turn.runId === localId ? { ...turn, error: "unavailable" as const } : turn)));
+          setWorking(false);
+          return;
+        }
+      }
       let currentThreadId = retryAsNew ? null : threadId;
       for (let attempt = 0; attempt < 2; attempt += 1) {
         try {
@@ -193,13 +213,14 @@ export function AskAtheraProvider({
             message: question,
             locale,
             context,
+            attachmentId,
           });
           setThreadId(result.threadId);
           window.sessionStorage.setItem(storageKey(tenantId, entityId), result.threadId);
           setTurns((prev) =>
             prev.map((turn) =>
               turn.runId === localId
-                ? { runId: result.runId, question, answer: result.answer, citations: result.citations, error: null }
+                ? { runId: result.runId, question: shownQuestion, answer: result.answer, citations: result.citations, error: null, proposal: result.proposal ?? null }
                 : turn,
             ),
           );
@@ -230,7 +251,17 @@ export function AskAtheraProvider({
     [tenantId, entityId, record, threadId, locale, refetchStatus],
   );
 
-  const send = useCallback((question: string) => sendOne(question, false), [sendOne]);
+  const send = useCallback(
+    (question: string, attachment?: { file: File; attachmentId?: string }) => sendOne(question, false, attachment),
+    [sendOne],
+  );
+  const updateProposal = useCallback((proposalId: string, patch: Partial<AssistantProposalSummaryDto>) => {
+    setTurns((prev) =>
+      prev.map((turn) =>
+        turn.proposal?.proposalId === proposalId ? { ...turn, proposal: { ...turn.proposal, ...patch } } : turn,
+      ),
+    );
+  }, []);
   const newConversation = useCallback(() => {
     setTurns([]);
     setThreadId(null);
@@ -253,10 +284,12 @@ export function AskAtheraProvider({
       tenantId,
       entityId,
       send,
+      canAttach,
+      updateProposal,
       newConversation,
       refetchStatus,
     }),
-    [status, open, openFrom, close, registerButton, turns, working, threadId, record, entityName, tenantId, entityId, send, newConversation, refetchStatus],
+    [status, open, openFrom, close, registerButton, turns, working, threadId, record, entityName, tenantId, entityId, send, canAttach, updateProposal, newConversation, refetchStatus],
   );
 
   return (
@@ -264,6 +297,10 @@ export function AskAtheraProvider({
       <PublishContext.Provider value={setRecord}>{children}</PublishContext.Provider>
     </AskAtheraContext.Provider>
   );
+}
+
+export function useAskAtheraOptional(): AskAtheraContextValue | null {
+  return useContext(AskAtheraContext);
 }
 
 export function useAskAthera(): AskAtheraContextValue {

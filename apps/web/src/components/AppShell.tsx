@@ -767,6 +767,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             tenantId={activeScope?.tenant.tenantId ?? null}
             entityId={activeScope?.entity.legalEntityId ?? null}
             entityName={activeScope?.entity.name ?? ""}
+            permissions={activeScope?.entity.permissions ?? []}
           >
           <div className="min-h-dvh bg-canvas text-ink lg:flex">
             <a

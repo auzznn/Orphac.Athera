@@ -21,6 +21,31 @@ export type AssistantMessages = {
   askAgain: string;
   errors: Record<"noAccess" | "busy" | "stepLimit" | "unavailable" | "disabled" | "invalid" | "failedTurn", string>;
   recordTypes: Record<string, string>;
+  attach: string;
+  removeAttachment: string;
+  attachmentTooLarge: string;
+  attachmentNotPdf: string;
+  uploadFailed: string;
+  draftTitle: string;
+  draftMeta: string;
+  draftMetaClean: string;
+  reviewDraft: string;
+  dismissDraft: string;
+  draftSaved: string;
+  draftDismissed: string;
+  dismissFailed: string;
+  reviewTitle: string;
+  reviewLead: string;
+  openSource: string;
+  printedHeading: string;
+  printedLabels: Record<"customer" | "orderNumber" | "orderDate" | "requestedDelivery" | "paymentTerms" | "deliverTo" | "currency" | "subtotal" | "tax" | "total", string>;
+  taxNote: string;
+  proposalWarnings: Record<"customer_unresolved" | "addressed_to_other_company" | "currency_differs" | "totals_mismatch" | "pages_truncated", string>;
+  lineFlags: Record<"item_unresolved" | "matched_by_description" | "unit_unresolved" | "quantity_unreadable" | "price_unreadable" | "amount_mismatch", string>;
+  candidatesLabel: string;
+  alreadySaved: string;
+  alreadyDismissed: string;
+  proposalUnavailable: string;
 };
 
 export const ASSISTANT_MESSAGES: Record<SupportedLocale, AssistantMessages> = {
@@ -64,6 +89,55 @@ export const ASSISTANT_MESSAGES: Record<SupportedLocale, AssistantMessages> = {
       ITEM: "Item",
       PARTNER: "Business partner",
     },
+    attach: "Attach a purchase order (PDF)",
+    removeAttachment: "Remove {file}",
+    attachmentTooLarge: "The file is larger than 5 MB.",
+    attachmentNotPdf: "Only PDF files can be attached.",
+    uploadFailed: "The file could not be uploaded. Try again.",
+    draftTitle: "Draft sales order",
+    draftMeta: "{lines} lines · {attention} to check",
+    draftMetaClean: "{lines} lines",
+    reviewDraft: "Review draft",
+    dismissDraft: "Dismiss",
+    draftSaved: "Saved as {number}",
+    draftDismissed: "Dismissed",
+    dismissFailed: "The draft could not be dismissed. Try again.",
+    reviewTitle: "Prepared by Ask Athera from {file}",
+    reviewLead: "Check every value against the customer's document before you save. Nothing is created until you save.",
+    openSource: "Open the customer's document",
+    printedHeading: "As printed on the document",
+    printedLabels: {
+      customer: "Customer",
+      orderNumber: "Their order number",
+      orderDate: "Order date",
+      requestedDelivery: "Requested delivery",
+      paymentTerms: "Payment terms",
+      deliverTo: "Deliver to",
+      currency: "Currency",
+      subtotal: "Subtotal",
+      tax: "Tax",
+      total: "Total",
+    },
+    taxNote: "Tax codes are not proposed. Choose them on each line.",
+    proposalWarnings: {
+      customer_unresolved: "The customer could not be matched. Choose the customer.",
+      addressed_to_other_company: "The document is addressed to {name}, not to this legal entity.",
+      currency_differs: "The document's currency ({currency}) differs from this entity's currency.",
+      totals_mismatch: "The lines do not add up to the subtotal printed on the document.",
+      pages_truncated: "Only the first pages of the document were read.",
+    },
+    lineFlags: {
+      item_unresolved: "Item not matched. Printed: {printed}. Choose the item.",
+      matched_by_description: "Matched by description, not by code. Printed: {printed}. Confirm the item.",
+      unit_unresolved: "Unit “{unit}” is not a unit of this item. Choose the unit.",
+      quantity_unreadable: "Quantity could not be read with certainty. Printed: {quantity}.",
+      price_unreadable: "Unit price could not be read with certainty. Printed: {unitPrice}.",
+      amount_mismatch: "Quantity × unit price does not equal the printed amount ({amount}).",
+    },
+    candidatesLabel: "Possible items",
+    alreadySaved: "This draft was already saved as {number}.",
+    alreadyDismissed: "This draft was dismissed.",
+    proposalUnavailable: "This draft is not available.",
   },
   "id-ID": {
     button: "Tanya Athera",
@@ -105,6 +179,55 @@ export const ASSISTANT_MESSAGES: Record<SupportedLocale, AssistantMessages> = {
       ITEM: "Barang",
       PARTNER: "Mitra bisnis",
     },
+    attach: "Lampirkan pesanan pembelian (PDF)",
+    removeAttachment: "Hapus {file}",
+    attachmentTooLarge: "Ukuran berkas lebih dari 5 MB.",
+    attachmentNotPdf: "Hanya berkas PDF yang dapat dilampirkan.",
+    uploadFailed: "Berkas tidak dapat diunggah. Coba lagi.",
+    draftTitle: "Draf pesanan penjualan",
+    draftMeta: "{lines} baris · {attention} perlu diperiksa",
+    draftMetaClean: "{lines} baris",
+    reviewDraft: "Tinjau draf",
+    dismissDraft: "Abaikan",
+    draftSaved: "Disimpan sebagai {number}",
+    draftDismissed: "Diabaikan",
+    dismissFailed: "Draf tidak dapat diabaikan. Coba lagi.",
+    reviewTitle: "Disiapkan oleh Tanya Athera dari {file}",
+    reviewLead: "Periksa setiap nilai dengan dokumen pelanggan sebelum menyimpan. Belum ada yang dibuat sampai Anda menyimpan.",
+    openSource: "Buka dokumen pelanggan",
+    printedHeading: "Seperti tercetak pada dokumen",
+    printedLabels: {
+      customer: "Pelanggan",
+      orderNumber: "Nomor pesanan mereka",
+      orderDate: "Tanggal pesanan",
+      requestedDelivery: "Permintaan pengiriman",
+      paymentTerms: "Termin pembayaran",
+      deliverTo: "Kirim ke",
+      currency: "Mata uang",
+      subtotal: "Subtotal",
+      tax: "Pajak",
+      total: "Total",
+    },
+    taxNote: "Kode pajak tidak diusulkan. Pilih pada setiap baris.",
+    proposalWarnings: {
+      customer_unresolved: "Pelanggan tidak dapat dicocokkan. Pilih pelanggan.",
+      addressed_to_other_company: "Dokumen ditujukan kepada {name}, bukan kepada entitas hukum ini.",
+      currency_differs: "Mata uang dokumen ({currency}) berbeda dari mata uang entitas ini.",
+      totals_mismatch: "Jumlah baris tidak sama dengan subtotal yang tercetak pada dokumen.",
+      pages_truncated: "Hanya halaman pertama dokumen yang dibaca.",
+    },
+    lineFlags: {
+      item_unresolved: "Barang tidak cocok. Tercetak: {printed}. Pilih barang.",
+      matched_by_description: "Dicocokkan berdasarkan deskripsi, bukan kode. Tercetak: {printed}. Pastikan barangnya.",
+      unit_unresolved: "Satuan “{unit}” bukan satuan barang ini. Pilih satuan.",
+      quantity_unreadable: "Kuantitas tidak terbaca dengan pasti. Tercetak: {quantity}.",
+      price_unreadable: "Harga satuan tidak terbaca dengan pasti. Tercetak: {unitPrice}.",
+      amount_mismatch: "Kuantitas × harga satuan tidak sama dengan jumlah tercetak ({amount}).",
+    },
+    candidatesLabel: "Kemungkinan barang",
+    alreadySaved: "Draf ini sudah disimpan sebagai {number}.",
+    alreadyDismissed: "Draf ini sudah diabaikan.",
+    proposalUnavailable: "Draf ini tidak tersedia.",
   },
 };
 

@@ -2,10 +2,12 @@
 
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowUp, Plus, X } from "lucide-react";
+import { AlertCircle, ArrowUp, Paperclip, Plus, X } from "lucide-react";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { useAssistantMessages } from "@/lib/i18n/assistantMessages";
+import { useRouter } from "next/navigation";
 import { useAskAthera, type AssistantErrorKind } from "./AskAtheraProvider";
+import { DraftCard } from "./AssistantDraftCard";
 
 const RETRYABLE = new Set<AssistantErrorKind>(["busy", "unavailable"]);
 
@@ -50,6 +52,10 @@ export function AskAtheraPanel() {
   const { locale } = useLocale();
   const m = useAssistantMessages(locale);
   const [draft, setDraft] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [attachError, setAttachError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const router = useRouter();
   const panelRef = useRef<HTMLElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const messagesRef = useRef<HTMLDivElement | null>(null);
@@ -123,9 +129,31 @@ export function AskAtheraPanel() {
 
   async function submit(question = draft) {
     const text = question.trim();
-    if (!text || ask.working || text.length > 4000) return;
+    if ((!text && !file) || ask.working || text.length > 4000) return;
+    const f = file;
     setDraft("");
-    await ask.send(text);
+    setFile(null);
+    setAttachError(null);
+    await ask.send(text, f ? { file: f } : undefined);
+  }
+
+  function pickFile(selected: File | null) {
+    setAttachError(null);
+    if (!selected) return;
+    if (selected.type !== "application/pdf" && !selected.name.toLowerCase().endsWith(".pdf")) {
+      setAttachError(m.attachmentNotPdf);
+      return;
+    }
+    if (selected.size > 5 * 1024 * 1024) {
+      setAttachError(m.attachmentTooLarge);
+      return;
+    }
+    setFile(selected);
+  }
+
+  function reviewProposal(proposalId: string) {
+    if (!docked) ask.setOpen(false);
+    router.push(`${base}/sales-orders?assistantProposal=${proposalId}`);
   }
 
   const panel = (
@@ -215,6 +243,15 @@ export function AskAtheraPanel() {
                           </div>
                         </div>
                       ) : null}
+                      {turn.proposal ? (
+                        <DraftCard
+                          proposal={turn.proposal}
+                          tenantId={ask.tenantId ?? ""}
+                          entityId={ask.entityId ?? ""}
+                          docked={docked}
+                          onReview={reviewProposal}
+                        />
+                      ) : null}
                     </div>
                   </div>
                 ) : null}
@@ -234,7 +271,50 @@ export function AskAtheraPanel() {
 
       <footer className="shrink-0 border-t border-hairline p-3">
         <label htmlFor="ask-athera-composer" className="sr-only">{m.composerLabel}</label>
+        {file ? (
+          <div className="mb-2 flex items-center gap-1.5 rounded-[8px] border border-cobalt-line bg-cobalt-wash px-2 py-1 text-xs font-medium text-ink">
+            <Paperclip className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">{file.name}</span>
+            <button
+              type="button"
+              aria-label={replaceToken(m.removeAttachment, "file", file.name)}
+              onClick={() => setFile(null)}
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-pebble hover:text-ink"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
+        {attachError ? (
+          <p role="alert" className="mb-2 text-xs text-danger">{attachError}</p>
+        ) : null}
         <div className="flex items-end gap-2">
+          {ask.canAttach ? (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/pdf"
+                className="hidden"
+                aria-hidden="true"
+                tabIndex={-1}
+                onChange={(event) => {
+                  pickFile(event.target.files?.[0] ?? null);
+                  event.target.value = "";
+                }}
+              />
+              <button
+                type="button"
+                aria-label={m.attach}
+                title={m.attach}
+                disabled={ask.working}
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-pebble hover:bg-canvas hover:text-ink disabled:opacity-50"
+              >
+                <Paperclip className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </>
+          ) : null}
           <textarea
             ref={composerRef}
             id="ask-athera-composer"
@@ -250,9 +330,9 @@ export function AskAtheraPanel() {
                 void submit();
               }
             }}
-            className="max-h-26 min-h-9.5 flex-1 resize-none rounded-sm border border-control bg-surface px-3 py-2 text-sm text-ink placeholder:text-faint disabled:opacity-60"
+            className="max-h-26 min-h-9.5 flex-1 resize-none rounded-sm border border-control bg-surface px-3 py-2 text-sm text-ink placeholder:overflow-hidden placeholder:text-ellipsis placeholder:whitespace-nowrap placeholder:text-faint disabled:opacity-60"
           />
-          <button type="button" aria-label={m.send} disabled={ask.working || draft.trim().length === 0} onClick={() => void submit()} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cobalt text-white hover:bg-cobalt-deep disabled:opacity-50">
+          <button type="button" aria-label={m.send} disabled={ask.working || (draft.trim().length === 0 && !file)} onClick={() => void submit()} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cobalt text-white hover:bg-cobalt-deep disabled:opacity-50">
             <ArrowUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
