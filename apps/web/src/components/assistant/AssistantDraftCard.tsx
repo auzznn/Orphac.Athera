@@ -95,8 +95,11 @@ export function DraftCard({
   }
 
   return (
-    <div className="mt-3 rounded-[12px] border border-cobalt-line bg-cobalt-wash px-3 py-2.5">
-      <h3 className="text-sm font-semibold text-ink">{m.draftTitle}</h3>
+    <div className="mt-3 rounded-md border border-cobalt-line bg-cobalt-wash px-3.5 py-3">
+      <div className="flex items-baseline gap-2">
+        <h3 className="text-xs font-semibold text-cobalt-deep">{m.draftTitle}</h3>
+        <span className="text-xs text-pebble">{m.draftAwaiting}</span>
+      </div>
       {proposal.customerReference || proposal.customerName ? (
         <p className="mt-0.5 truncate text-xs text-ink">
           {[proposal.customerReference, proposal.customerName].filter(Boolean).join(" · ")}
@@ -111,7 +114,7 @@ export function DraftCard({
         <button
           type="button"
           onClick={() => onReview(proposal.proposalId)}
-          className="rounded-sm border border-hairline bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-canvas"
+          className="inline-flex h-7 items-center rounded-sm border border-ink bg-ink px-2.5 text-xs font-medium text-canvas shadow-primary hover:border-inkline hover:bg-inkline"
         >
           {m.reviewDraft}
         </button>
@@ -119,7 +122,7 @@ export function DraftCard({
           type="button"
           disabled={dismissing}
           onClick={() => void dismiss()}
-          className="rounded-sm px-2.5 py-1.5 text-xs font-medium text-pebble hover:bg-canvas hover:text-ink disabled:opacity-50"
+          className="inline-flex h-7 items-center rounded-sm px-2.5 text-xs font-medium text-pebble hover:bg-hover hover:text-ink disabled:opacity-50"
         >
           {m.dismissDraft}
         </button>

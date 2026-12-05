@@ -175,6 +175,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         event.preventDefault();
         setPaletteOpen((prev) => !prev);
       }
+      if (meta && event.key.toLowerCase() === "j") {
+        const target = event.target as HTMLElement | null;
+        if (target && /^(input|textarea|select)$/i.test(target.tagName)) return;
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent("athera.toggle-assistant"));
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

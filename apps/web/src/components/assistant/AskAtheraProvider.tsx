@@ -134,6 +134,12 @@ export function AskAtheraProvider({
   }, [refetchStatus]);
 
   useEffect(() => {
+    const onToggle = () => setOpen((prev) => !prev);
+    window.addEventListener("athera.toggle-assistant", onToggle);
+    return () => window.removeEventListener("athera.toggle-assistant", onToggle);
+  }, []);
+
+  useEffect(() => {
     if (!tenantId || !entityId || !scopeKey) {
       priorScopeRef.current = scopeKey;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reset conversation synchronously when scope is absent
