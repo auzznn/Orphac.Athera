@@ -41,7 +41,7 @@ test.describe("S44 assistant intake", () => {
     await page.screenshot({ path: path.join(evidenceDir, "s44-attach-chip-1440.png"), fullPage: false });
 
     await page.getByRole("button", { name: /Kirim pertanyaan|Send question/ }).click();
-    await expect(page.getByText(/Fake model: I read the attached purchase order/)).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator("#ask-athera-panel").locator("p", { hasText: /Fake model: I read the attached purchase order/ })).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText(/Draf pesanan penjualan|Draft sales order/)).toBeVisible();
     await expect(page.getByText(/3 baris · 1 perlu diperiksa|3 lines · 1 to check/)).toBeVisible();
     await page.screenshot({ path: path.join(evidenceDir, "s44-draft-card-1440.png"), fullPage: false });

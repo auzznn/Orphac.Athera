@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { entityInitials } from "@/lib/entityInitials";
 import { CommandPalette } from "@/components/CommandPalette";
@@ -181,7 +181,7 @@ describe("Tanya refined-ledger presentation", () => {
     expect(container.querySelector('img[src*="athera-mark"]')).toBeNull();
   });
 
-  it("breathing class present while working and absent when idle", async () => {
+  it("waiting dots present while working and absent when idle", async () => {
     let resolveRun: ((v: unknown) => void) | undefined;
     apiMock2.startRun.mockImplementation(() => new Promise((resolve) => { resolveRun = resolve; }));
     const { container } = render(<TanyaHarness />);
@@ -190,24 +190,30 @@ describe("Tanya refined-ledger presentation", () => {
     fireEvent.change(composer, { target: { value: "q" } });
     fireEvent.keyDown(composer, { key: "Enter" });
     await waitFor(() => {
-      expect(container.querySelector(".athera-point-breathing")).not.toBeNull();
+      expect(container.querySelector(".athera-waiting-dot")).not.toBeNull();
     });
     resolveRun?.({ runId: "r1", threadId: "th1", answer: "done", citations: [] });
     await waitFor(() => {
-      expect(container.querySelector(".athera-point-breathing")).toBeNull();
+      expect(container.querySelector(".athera-waiting-dot")).toBeNull();
     });
   });
 
-  it("no breathing animation under reduced motion", async () => {
-    // the class carries the animation; globals.css gates it under prefers-reduced-motion.
-    // here we assert the reduced-motion media query rule exists in the stylesheet contract:
-    // the panel must not use motion-dependent cues alone (sr-only status text is present).
+  it("waiting dots are static under reduced motion", async () => {
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query === "(prefers-reduced-motion: reduce)",
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    });
     apiMock2.startRun.mockImplementation(() => new Promise(() => {}));
-    render(<TanyaHarness />);
+    const { container } = render(<TanyaHarness />);
     fireEvent.click(await screen.findByRole("button", { name: "Tanya Athera" }));
     const composer = await screen.findByLabelText("Pertanyaan Anda");
     fireEvent.change(composer, { target: { value: "q" } });
     fireEvent.keyDown(composer, { key: "Enter" });
+    await waitFor(() => expect(container.querySelectorAll(".athera-waiting-dot-static")).toHaveLength(3));
     expect(await screen.findByRole("status")).toHaveTextContent("Athera sedang membaca catatan");
   });
 
@@ -235,7 +241,9 @@ describe("Tanya refined-ledger presentation", () => {
     fireEvent.change(composer, { target: { value: "q2" } });
     fireEvent.keyDown(composer, { key: "Enter" });
     await screen.findByText("ok");
-    const copyBtn = screen.getByRole("button", { name: "Salin jawaban" });
+    const feed = screen.getByRole("feed", { name: "Pesan obrolan" });
+    const answerArticle = within(feed).getAllByRole("article")[1];
+    const copyBtn = within(answerArticle).getByRole("button", { name: "Salin" });
     expect(() => fireEvent.click(copyBtn)).not.toThrow();
     Object.defineProperty(navigator, "clipboard", { value: clipboard, configurable: true });
   });

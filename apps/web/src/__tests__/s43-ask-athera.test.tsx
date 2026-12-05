@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 import { AskAtheraProvider, usePublishAskAtheraRecord } from "@/components/assistant/AskAtheraProvider";
@@ -76,7 +76,7 @@ async function renderEnabled() {
 }
 
 async function sendQuestion(text = "Pesanan pembelian mana yang masih terbuka?") {
-  const composer = await screen.findByLabelText("Pertanyaan Anda");
+  const composer = await screen.findByLabelText(/Pertanyaan Anda|Your question/);
   fireEvent.change(composer, { target: { value: text } });
   fireEvent.keyDown(composer, { key: "Enter" });
 }
@@ -150,7 +150,7 @@ describe("S43 Ask Athera panel", () => {
         { recordType: "SALES_ORDER", recordId: soId, number: "SO-2026-0001", label: "Customer" },
       ],
     });
-    expect(await screen.findByText(/Fake model: found/)).toBeInTheDocument();
+    expect((await screen.findAllByText(/Fake model: found/)).length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: /PO-2026-0001/ })).toHaveAttribute(
       "href",
       `/w/${tenantId}/${entityId}/procurement?open=${poId}`,
@@ -302,6 +302,169 @@ describe("S43 Ask Athera panel", () => {
     expect(await screen.findByLabelText("Your question")).toBeInTheDocument();
     expect(screen.getByText(/I'm your personal assistant for/)).toBeInTheDocument();
     expect(screen.getByText("Hi Budi, how can I help today?")).toBeInTheDocument();
+  });
+
+  async function renderEnglishPanel() {
+    window.localStorage.setItem("athera.locale", "en-US");
+    render(<Harness />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ask Athera" }));
+    await screen.findByLabelText("Your question");
+  }
+
+  async function answerEnglishQuestion(question = "first question", answer = "First sentence. The rest of the answer.") {
+    apiMock.startRun.mockResolvedValue({ runId: `run-${apiMock.startRun.mock.calls.length}`, threadId: "thread-1", answer, citations: [] });
+    await renderEnglishPanel();
+    const composer = screen.getByLabelText("Your question");
+    fireEvent.change(composer, { target: { value: question } });
+    fireEvent.keyDown(composer, { key: "Enter" });
+    await screen.findAllByText(/First sentence|edited answer|answer again/);
+  }
+
+  it("uses feed semantics and sr-only message headings", async () => {
+    await answerEnglishQuestion();
+    const feed = screen.getByRole("feed", { name: "Chat messages" });
+    expect(feed).toHaveTextContent("Use the up and down arrow keys to move between messages.");
+    const articles = within(feed).getAllByRole("article");
+    expect(articles).toHaveLength(2);
+    expect(articles[0]).toHaveAttribute("aria-label", "Message 1 of 2");
+    expect(articles[1]).toHaveAttribute("aria-label", "Message 2 of 2");
+    expect(within(articles[0]).getByRole("heading", { name: "You said: first question" })).toBeInTheDocument();
+    expect(within(articles[1]).getByRole("heading", { name: "Athera responded: First sentence." })).toBeInTheDocument();
+
+    articles[1].focus();
+    expect(articles[1]).toHaveFocus();
+    fireEvent.keyDown(articles[1], { key: "ArrowUp" });
+    expect(articles[0]).toHaveFocus();
+    fireEvent.keyDown(articles[0], { key: "ArrowDown" });
+    expect(articles[1]).toHaveFocus();
+  });
+
+  it("copies a user message with the guarded clipboard path", async () => {
+    const originalClipboard = navigator.clipboard;
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    try {
+      await answerEnglishQuestion();
+      const feed = screen.getByRole("feed", { name: "Chat messages" });
+      const userArticle = within(feed).getAllByRole("article")[0];
+      fireEvent.click(within(userArticle).getByRole("button", { name: "Copy" }));
+      expect(writeText).toHaveBeenCalledWith("first question");
+      expect(await within(userArticle).findByRole("button", { name: "Copied" })).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(navigator, "clipboard", { value: originalClipboard, configurable: true });
+    }
+  });
+
+  it("edits inline and saves as a new question while preserving the earlier turn", async () => {
+    apiMock.startRun
+      .mockResolvedValueOnce({ runId: "run-1", threadId: "thread-1", answer: "First answer.", citations: [] })
+      .mockResolvedValueOnce({ runId: "run-2", threadId: "thread-1", answer: "edited answer.", citations: [] });
+    await renderEnglishPanel();
+    const composer = screen.getByLabelText("Your question");
+    fireEvent.change(composer, { target: { value: "original question" } });
+    fireEvent.keyDown(composer, { key: "Enter" });
+    await screen.findByText("First answer.");
+
+    const feed = screen.getByRole("feed", { name: "Chat messages" });
+    const firstUserArticle = within(feed).getAllByRole("article")[0];
+    fireEvent.click(within(firstUserArticle).getByRole("button", { name: "Edit" }));
+    const editBox = await screen.findByRole("textbox", { name: "Edit" });
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(save).toBeDisabled();
+    fireEvent.change(editBox, { target: { value: "original question" } });
+    expect(save).toBeDisabled();
+    fireEvent.change(editBox, { target: { value: "edited question" } });
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+
+    await waitFor(() => expect(apiMock.startRun).toHaveBeenCalledTimes(2));
+    expect(apiMock.startRun.mock.calls[1][0].message).toBe("edited question");
+    expect(await screen.findByText("edited answer.")).toBeInTheDocument();
+    expect(within(feed).getAllByRole("article")).toHaveLength(4);
+    expect(screen.getAllByText("original question").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("edited question").length).toBeGreaterThan(0);
+  });
+
+  it("Escape cancels an inline edit without sending", async () => {
+    await answerEnglishQuestion();
+    const feed = screen.getByRole("feed", { name: "Chat messages" });
+    const userArticle = within(feed).getAllByRole("article")[0];
+    fireEvent.click(within(userArticle).getByRole("button", { name: "Edit" }));
+    const editBox = await screen.findByRole("textbox", { name: "Edit" });
+    fireEvent.change(editBox, { target: { value: "changed but cancelled" } });
+    fireEvent.keyDown(editBox, { key: "Escape" });
+    expect(screen.queryByRole("textbox", { name: "Edit" })).not.toBeInTheDocument();
+    expect(apiMock.startRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("Ask again re-sends the same question as a new turn", async () => {
+    apiMock.startRun
+      .mockResolvedValueOnce({ runId: "run-1", threadId: "thread-1", answer: "answer again once.", citations: [] })
+      .mockResolvedValueOnce({ runId: "run-2", threadId: "thread-1", answer: "answer again twice.", citations: [] });
+    await renderEnglishPanel();
+    const composer = screen.getByLabelText("Your question");
+    fireEvent.change(composer, { target: { value: "repeat question" } });
+    fireEvent.keyDown(composer, { key: "Enter" });
+    await screen.findByText("answer again once.");
+    fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
+    await waitFor(() => expect(apiMock.startRun).toHaveBeenCalledTimes(2));
+    expect(apiMock.startRun.mock.calls[1][0].message).toBe("repeat question");
+    expect(await screen.findByText("answer again twice.")).toBeInTheDocument();
+  });
+
+  it("shows scroll-to-latest only when the transcript is away from the bottom", async () => {
+    await answerEnglishQuestion();
+    const feed = screen.getByRole("feed", { name: "Chat messages" });
+    const scroller = feed.parentElement as HTMLElement;
+    Object.defineProperty(scroller, "scrollHeight", { value: 1000, configurable: true });
+    Object.defineProperty(scroller, "clientHeight", { value: 300, configurable: true });
+    Object.defineProperty(scroller, "scrollTop", { value: 0, configurable: true, writable: true });
+    fireEvent.scroll(scroller);
+    expect(await screen.findByRole("button", { name: "Scroll to latest" })).toBeInTheDocument();
+    scroller.scrollTop = 700;
+    fireEvent.scroll(scroller);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Scroll to latest" })).not.toBeInTheDocument());
+  });
+
+  it("has no Athera point inside the transcript", async () => {
+    await answerEnglishQuestion();
+    const feed = screen.getByRole("feed", { name: "Chat messages" });
+    expect(feed.querySelector(".inline-block.rounded-full")).toBeNull();
+  });
+
+  it("shows waiting dots while working and removes them when the answer arrives", async () => {
+    let resolveRun: ((value: unknown) => void) | undefined;
+    apiMock.startRun.mockImplementation(() => new Promise((resolve) => { resolveRun = resolve; }));
+    window.localStorage.setItem("athera.locale", "en-US");
+    const { container } = render(<Harness />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ask Athera" }));
+    const composer = await screen.findByLabelText("Your question");
+    fireEvent.change(composer, { target: { value: "waiting question" } });
+    fireEvent.keyDown(composer, { key: "Enter" });
+    await waitFor(() => expect(container.querySelectorAll(".athera-waiting-dot")).toHaveLength(3));
+    expect(container.querySelector(".athera-waiting-dot-static")).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("Athera is reading records");
+    resolveRun?.({ runId: "run-1", threadId: "thread-1", answer: "done", citations: [] });
+    await waitFor(() => expect(container.querySelector(".athera-waiting-dot")).toBeNull());
+  });
+
+  it("uses static waiting dots under reduced motion", async () => {
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query === "(prefers-reduced-motion: reduce)",
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    });
+    apiMock.startRun.mockImplementation(() => new Promise(() => {}));
+    window.localStorage.setItem("athera.locale", "en-US");
+    const { container } = render(<Harness />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ask Athera" }));
+    const composer = await screen.findByLabelText("Your question");
+    fireEvent.change(composer, { target: { value: "waiting question" } });
+    fireEvent.keyDown(composer, { key: "Enter" });
+    await waitFor(() => expect(container.querySelectorAll(".athera-waiting-dot-static")).toHaveLength(3));
   });
 });
 

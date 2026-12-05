@@ -321,6 +321,47 @@ html:has(.night-page) body {
   }
 }
 
+@keyframes athera-waiting-dot {
+  0%, 70%, 100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+.athera-waiting-dot {
+  animation: athera-waiting-dot 1.2s ease-in-out infinite;
+}
+
+.athera-waiting-dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.athera-waiting-dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.athera-waiting-dot-static {
+  animation: none;
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .athera-waiting-dot {
+    animation: none;
+    opacity: 0.55;
+  }
+}
+
+@media (hover: none) {
+  .athera-message-actions {
+    opacity: 1;
+  }
+}
+
 @keyframes cmdin {
   from {
     opacity: 0;

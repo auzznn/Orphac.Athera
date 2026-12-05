@@ -39,7 +39,7 @@ test.describe("S43 Ask Athera", () => {
     const composer = page.getByLabel(/Pertanyaan Anda|Your question/);
     await composer.fill("Which purchase orders are still open?");
     await composer.press("Enter");
-    await expect(page.getByText(/Fake model: found/)).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator("#ask-athera-panel").locator("p", { hasText: /Fake model: found/ })).toBeVisible({ timeout: 20_000 });
     const evidence = page.getByRole("link", { name: /PO-\d{4}-\d+/ }).first();
     await expect(evidence).toBeVisible();
     await expect(evidence).toHaveAttribute("href", /procurement\?open=[0-9a-f-]{36}/i);
@@ -52,7 +52,7 @@ test.describe("S43 Ask Athera", () => {
     await page.reload();
     await openPanel(page);
     await expect(page.getByText("Which purchase orders are still open?")).toBeVisible();
-    await expect(page.getByText(/Fake model: found/)).toBeVisible();
+    await expect(page.locator("#ask-athera-panel").locator("p", { hasText: /Fake model: found/ })).toBeVisible();
     await page.getByRole("button", { name: /Percakapan baru|New conversation/ }).click();
     await expect(page.getByText(/Apa yang sudah diterima untuk pesanan pembelian ini/)).toBeVisible();
     await expect(page.locator("#ask-athera-panel").getByText("PT Nusantara Distribusi Jakarta", { exact: true })).toBeVisible();
@@ -95,7 +95,7 @@ test.describe("S43 Ask Athera", () => {
     const composer = page.getByLabel(/Pertanyaan Anda|Your question/);
     await composer.fill("Which purchase orders are still open?");
     await composer.press("Enter");
-    await expect(page.getByText(/Fake model: found/)).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator("#ask-athera-panel").locator("p", { hasText: /Fake model: found/ })).toBeVisible({ timeout: 20_000 });
     await page.screenshot({ path: path.join(evidenceDir, "s43-answer-dark-1440.png"), fullPage: false });
 
     await page.route("**/api/workspaces/*/entities/*/assistant/runs", async (route) => {

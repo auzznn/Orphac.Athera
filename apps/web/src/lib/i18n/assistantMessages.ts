@@ -19,6 +19,18 @@ export type AssistantMessages = {
   copyAnswer: string;
   copied: string;
   followUp: string;
+  feedLabel: string;
+  feedHint: string;
+  messagePosition: string;
+  youSaid: string;
+  atheraResponded: string;
+  messageActions: string;
+  copyMessage: string;
+  editMessage: string;
+  cancelEdit: string;
+  saveEdit: string;
+  editHint: string;
+  scrollToLatest: string;
   draftAwaiting: string;
   examples: string[];
   examplePurchaseOrder: string;
@@ -80,6 +92,18 @@ export const ASSISTANT_MESSAGES: Record<SupportedLocale, AssistantMessages> = {
     copyAnswer: "Copy answer",
     copied: "Copied",
     followUp: "Ask a follow-up",
+    feedLabel: "Chat messages",
+    feedHint: "Use the up and down arrow keys to move between messages.",
+    messagePosition: "Message {n} of {total}",
+    youSaid: "You said: {text}",
+    atheraResponded: "Athera responded: {text}",
+    messageActions: "Message actions",
+    copyMessage: "Copy",
+    editMessage: "Edit",
+    cancelEdit: "Cancel",
+    saveEdit: "Save",
+    editHint: "Sends as a new question. The earlier answer stays in the history.",
+    scrollToLatest: "Scroll to latest",
     draftAwaiting: "Awaiting your review",
     examples: [
       "Which purchase orders are still open?",
@@ -187,6 +211,18 @@ export const ASSISTANT_MESSAGES: Record<SupportedLocale, AssistantMessages> = {
     copyAnswer: "Salin jawaban",
     copied: "Disalin",
     followUp: "Tanya lanjutan",
+    feedLabel: "Pesan obrolan",
+    feedHint: "Gunakan tombol panah atas dan bawah untuk berpindah antarpesan.",
+    messagePosition: "Pesan {n} dari {total}",
+    youSaid: "Anda berkata: {text}",
+    atheraResponded: "Athera menjawab: {text}",
+    messageActions: "Tindakan pesan",
+    copyMessage: "Salin",
+    editMessage: "Ubah",
+    cancelEdit: "Batal",
+    saveEdit: "Simpan",
+    editHint: "Dikirim sebagai pertanyaan baru. Jawaban sebelumnya tetap ada di riwayat.",
+    scrollToLatest: "Gulir ke terbaru",
     draftAwaiting: "Menunggu tinjauan Anda",
     examples: [
       "Pesanan pembelian mana yang masih terbuka?",
