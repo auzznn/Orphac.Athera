@@ -15,7 +15,7 @@ Contract: `docs/handover/ATH-SHELL-REFINED-LEDGER-HANDOVER.md`. Design record: `
 | Chromium s01-workspace | PASS 5/5 (with s05) | `e2e-s01s05.log` |
 | Chromium s05-procurement | PASS | `e2e-s01s05.log` |
 | Chromium s43-ask-athera | PASS 3/3 | `e2e-s43b.log` |
-| **Full Chromium suite** | **RUNNING at packet write time — see `/tmp/e2e-full.log`; result must be copied here before PO review** | pending |
+| **Full Chromium suite** | **PASS 61/61 (EXIT 0, 5.0m)** — first run 59/2 with two stale-presentation assertions, fixed in the spec update commit and verified in isolation 6/6 before the final run | `e2e-full-final.log` (final), `e2e-full.log` (first run), `e2e-fixcheck.log` (isolation) |
 
 ## Screenshots (`shots/`)
 
