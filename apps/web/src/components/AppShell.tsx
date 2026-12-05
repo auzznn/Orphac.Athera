@@ -1103,16 +1103,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </header>
 
                 <main id="main-content" className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-                  {signOutError ? (
-                    <div
-                      role="alert"
-                      className="mx-auto mt-4 flex max-w-4xl items-start gap-2.5 rounded-sm bg-danger-wash px-3.5 py-3 text-sm text-danger"
-                    >
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                      <span>{signOutError}</span>
-                    </div>
-                  ) : null}
-                  {children}
+                  <div className="mx-auto w-full min-w-0 max-w-[1120px] px-4 pb-14 pt-[22px] md:px-8 md:pb-16 md:pt-7">
+                    {signOutError ? (
+                      <div
+                        role="alert"
+                        className="mb-4 flex items-start gap-2.5 rounded-sm bg-danger-wash px-3.5 py-3 text-sm text-danger"
+                      >
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        <span>{signOutError}</span>
+                      </div>
+                    ) : null}
+                    {children}
+                  </div>
                 </main>
               </div>
 

@@ -21,7 +21,7 @@ export function AskAtheraButton({ compact = false }: { compact?: boolean }) {
       aria-controls="ask-athera-panel"
       ref={(node) => ask.registerButton(node)}
       onClick={(event) => (ask.open ? ask.close() : ask.openFrom(event.currentTarget))}
-      className={`inline-flex h-8 items-center gap-1.5 rounded-sm border border-line-strong bg-surface px-2 text-[13px] font-medium text-ink shadow-xs hover:bg-panel-hover active:bg-press ${
+      className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border border-line-strong bg-surface px-2 text-[13px] font-medium text-ink shadow-xs hover:bg-panel-hover active:bg-press ${
         ask.open ? "bg-press" : ""
       } ${compact ? "h-9 px-2" : ""}`}
     >

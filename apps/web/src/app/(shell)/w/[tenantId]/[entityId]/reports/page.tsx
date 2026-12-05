@@ -397,7 +397,7 @@ export default function AccountingReportsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
+    <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-col gap-3">
         <div className="min-w-0 space-y-1">

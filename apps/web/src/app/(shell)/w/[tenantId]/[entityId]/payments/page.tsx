@@ -462,7 +462,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl space-y-4">
+      <div className="space-y-4">
         <div className="rounded-md border border-hairline bg-surface p-6">
           <div className="h-5 w-64 animate-pulse rounded-xs bg-hover" />
           <div className="mt-3 h-4 w-96 animate-pulse rounded-xs bg-hover" />
@@ -520,7 +520,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="space-y-5">
       {/* Header */}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>

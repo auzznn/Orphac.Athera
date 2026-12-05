@@ -8,7 +8,7 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 export function ScopedLoadingSheet() {
   const { t } = useLocale();
   return (
-    <div className="mx-auto max-w-5xl rounded-md border border-hairline bg-surface p-6">
+    <div className="rounded-md border border-hairline bg-surface p-6">
       <div className="h-5 w-56 animate-pulse rounded-xs bg-hover" />
       <p className="mt-3 text-sm text-pebble">{t.entitySheet.loadingEntity}</p>
     </div>

@@ -178,7 +178,7 @@ export default function DevAdminPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="space-y-6">
       <div className="border-b border-hairline pb-4">
         <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">{dc.heading}</h1>
         <p className="mt-1 max-w-3xl text-sm leading-relaxed text-pebble">{dc.lead}</p>

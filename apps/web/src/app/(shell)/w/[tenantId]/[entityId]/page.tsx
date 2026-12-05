@@ -79,7 +79,7 @@ function EntityWorkspaceSheet({
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl rounded-md border border-hairline bg-surface p-6">
+      <div className="rounded-md border border-hairline bg-surface p-6">
         <div className="h-5 w-52 animate-pulse rounded-xs bg-hover" />
         <p className="mt-3 text-sm text-pebble">{t.entitySheet.loadingEntity}</p>
       </div>
@@ -195,7 +195,7 @@ function EntityWorkspaceSheet({
   ];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline pb-4">
         <div>
           <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">

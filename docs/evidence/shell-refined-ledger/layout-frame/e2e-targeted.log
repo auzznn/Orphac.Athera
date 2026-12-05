@@ -1,0 +1,65 @@
+
+> @orphac-athera/web@0.1.0 e2e:fresh
+> ../../scripts/dev/e2e-fresh-db.sh e2e/s01-workspace.spec.ts e2e/s05-procurement-po.spec.ts e2e/account-profile.spec.ts e2e/s43-ask-athera.spec.ts e2e/s02-admin-approvals.spec.ts --reporter=line
+
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261205175633_96733
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (11ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test e2e/s01-workspace.spec.ts e2e/s05-procurement-po.spec.ts e2e/account-profile.spec.ts e2e/s43-ask-athera.spec.ts e2e/s02-admin-approvals.spec.ts --reporter=line
+
+[WebServer] INFO:     Started server process [97086]
+
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:5300 (Press CTRL+C to quit)
+
+
+Running 14 tests using 1 worker
+
+[1/14] [chromium] › e2e/account-profile.spec.ts:16:3 › Account profile, language/theme and sign-out confirmations › unauthenticated /profile redirects to /login
+[2/14] [chromium] › e2e/account-profile.spec.ts:21:3 › Account profile, language/theme and sign-out confirmations › theme preference is confirmed and persists across reloads
+[3/14] [chromium] › e2e/account-profile.spec.ts:47:3 › Account profile, language/theme and sign-out confirmations › profile language + rail collapse + confirmed sign-out
+[4/14] [chromium] › e2e/account-profile.spec.ts:182:3 › Account profile, language/theme and sign-out confirmations › sign-out failure shows error and retry succeeds
+[5/14] [chromium] › e2e/s01-workspace.spec.ts:32:3 › S01 Secure Tenant and Legal-Entity Workspace › S01-E2E-01 U1 sees only NUSA-JKT and hostile tenant/entity URLs fail safely with zero leak
+[6/14] [chromium] › e2e/s01-workspace.spec.ts:68:3 › S01 Secure Tenant and Legal-Entity Workspace › S01-E2E-02 U2 navigates multi-tenant directory, switches entities and tenants cleanly, and fits mobile
+[7/14] [chromium] › e2e/s01-workspace.spec.ts:126:3 › S01 Secure Tenant and Legal-Entity Workspace › S01-E2E-03 U3 authenticated without workspaces sees accessible default-deny guidance
+[8/14] [chromium] › e2e/s02-admin-approvals.spec.ts:31:3 › S02 Organization Administration, Approvals, Audit and Outbox › S02-E2E-01 U2 invites U3, U3 accepts token and gains NUSA-JKT, then U2 dispatches outbox and revokes U3
+[9/14] [chromium] › e2e/s02-admin-approvals.spec.ts:104:3 › S02 Organization Administration, Approvals, Audit and Outbox › S02-E2E-02 U1 submits approval request, self-approval blocked in UI, and U2 approves independently
+[10/14] [chromium] › e2e/s05-procurement-po.spec.ts:48:3 › S05 Purchase Orders, Approved Revisions and Four-Eyes › S05-E2E-01 U1 drafts & submits multi-line PO, self-approval is blocked, U2 approves Rev 1, U1 amends Rev 2, U2 compares diff & approves, Rev 1 unchanged, U1 short-closes
+[11/14] [chromium] › e2e/s05-procurement-po.spec.ts:183:3 › S05 Purchase Orders, Approved Revisions and Four-Eyes › S05-E2E-02 U2 sees NUSA-SBY read-only PO with Hash Snapshot, gets 403 on SMDR-BDG, and U1 gets 404 on SMDR
+[12/14] [chromium] › e2e/s43-ask-athera.spec.ts:28:3 › S43 Ask Athera › authorized journey answers with evidence, deep-links the order, and restores after reload
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101 "HTTP/1.1 200 OK"
+
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/procurement/purchase-orders "HTTP/1.1 200 OK"
+
+[WebServer] INFO athera_assistant erp_read run_id=9472360a-e1bf-4db2-87fa-c8eae7169538 tool=list_purchase_orders status=200 duration_ms=20.9
+
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+
+[13/14] [chromium] › e2e/s43-ask-athera.spec.ts:62:3 › S43 Ask Athera › sheet breakpoints, dark theme, and service-unavailable error state
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101 "HTTP/1.1 200 OK"
+
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/procurement/purchase-orders "HTTP/1.1 200 OK"
+
+[WebServer] INFO athera_assistant erp_read run_id=72ced9c6-4099-4441-b369-24b5ab82d9da tool=list_purchase_orders status=200 duration_ms=17.0
+
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+
+[14/14] [chromium] › e2e/s43-ask-athera.spec.ts:124:3 › S43 Ask Athera › prohibited journey hides SBY entry and same-origin run POST is forbidden
+  14 passed (52.7s)

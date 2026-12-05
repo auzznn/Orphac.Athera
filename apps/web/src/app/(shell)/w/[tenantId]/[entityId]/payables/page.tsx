@@ -454,7 +454,7 @@ export default function PayablesPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl rounded-md border border-hairline bg-surface p-6">
+      <div className="rounded-md border border-hairline bg-surface p-6">
         <div className="h-4 w-56 animate-pulse rounded-xs bg-hover" />
         <p className="mt-3 text-sm text-pebble">{t.shell.loadingSession}</p>
       </div>
@@ -512,7 +512,7 @@ export default function PayablesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="space-y-5">
       {/* Page Title & Action Strip */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

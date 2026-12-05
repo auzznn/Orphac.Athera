@@ -1,0 +1,16 @@
+remaining width hits after shell frame refactor
+apps/web/src/app/(shell)/w/[tenantId]/[entityId]/payables/page.tsx:468:        className="mx-auto max-w-3xl rounded-md border border-hairline bg-surface p-6"
+apps/web/src/app/(shell)/w/[tenantId]/[entityId]/payables/page.tsx:492:      <section className="mx-auto max-w-3xl rounded-md border border-hairline bg-surface p-6">
+apps/web/src/app/(shell)/w/[tenantId]/[entityId]/page.tsx:95:      <div className="mx-auto max-w-2xl space-y-4">
+apps/web/src/app/(shell)/w/[tenantId]/[entityId]/inventory/page.tsx:105:      className="mx-auto max-w-2xl rounded-md border border-hairline bg-surface p-6"
+apps/web/src/app/(shell)/w/[tenantId]/[entityId]/payments/page.tsx:476:      <div className="mx-auto max-w-3xl">
+apps/web/src/app/(shell)/w/[tenantId]/[entityId]/payments/page.tsx:502:      <div className="mx-auto max-w-3xl">
+apps/web/src/app/(shell)/w/[tenantId]/[entityId]/receiving/page.tsx:232:      className="mx-auto max-w-2xl rounded-md border border-hairline bg-surface p-6"
+apps/web/src/app/(shell)/w/[tenantId]/[entityId]/approvals/page.tsx:168:      <div className="mx-auto max-w-2xl">
+apps/web/src/app/(shell)/w/[tenantId]/[entityId]/admin/page.tsx:210:      <div className="mx-auto max-w-2xl">
+apps/web/src/app/(shell)/w/[tenantId]/[entityId]/sales-orders/page.tsx:607:      <div className="mx-auto max-w-3xl">
+apps/web/src/app/(shell)/w/[tenantId]/[entityId]/sales-orders/page.tsx:633:      <div className="mx-auto max-w-3xl">
+apps/web/src/app/(shell)/dev-admin/page.tsx:135:      <div className="mx-auto max-w-3xl">
+apps/web/src/app/(shell)/dev-admin/page.tsx:155:      <div className="mx-auto max-w-3xl">
+
+classification: all are narrow centered forbidden/unavailable/error state cards or wrappers whose only child is that state card.

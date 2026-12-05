@@ -48,7 +48,7 @@ function InvitationAcceptanceForm() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="space-y-6">
       <div className="border-b border-hairline pb-4">
         <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">
           {t.invitations.heading}

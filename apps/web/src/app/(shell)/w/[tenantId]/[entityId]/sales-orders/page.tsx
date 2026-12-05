@@ -593,7 +593,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl space-y-4">
+      <div className="space-y-4">
         <div className="rounded-md border border-hairline bg-surface p-6">
           <div className="h-5 w-64 animate-pulse rounded-xs bg-hover" />
           <div className="mt-3 h-4 w-96 animate-pulse rounded-xs bg-hover" />
@@ -651,7 +651,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="space-y-5">
       {proposalReview.phase === "blocked" ? (
         <div role="status" className="rounded-md border border-hairline bg-surface px-4 py-3 text-sm text-ink">
           {proposalReview.kind === "saved" ? (

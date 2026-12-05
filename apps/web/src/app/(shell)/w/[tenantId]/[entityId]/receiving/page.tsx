@@ -1264,7 +1264,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
   const heldSummaryScaled = parseScaledBigInt(receiptsData?.sumHeldBaseQuantity ?? 0) ?? 0n;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="space-y-5">
       {/* Page Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">

@@ -1003,7 +1003,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   const sourceModuleLabel = (sourceModule: string) => t.reports.sourceModuleLabels[sourceModule] ?? sourceModule;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline pb-4">
         <div>
           <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">{t.finance.heading}</h1>
