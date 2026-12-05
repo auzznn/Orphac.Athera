@@ -447,6 +447,9 @@ def test_path_id_arguments_are_required_in_tool_json_schemas(settings):
             "inventory.read",
             "sales.read",
             "approval.request",
+            "ap.read",
+            "finance.read",
+            "admin.read",
         ],
         readableEndpoints=[spec.endpoint_name for spec in TOOL_MAP.values()]
         + ["GetEntityWorkspaceDetail"],

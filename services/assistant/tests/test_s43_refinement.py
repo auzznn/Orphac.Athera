@@ -236,4 +236,4 @@ def test_prompt_version_is_current(settings):
         "/v1/runs", json=run_payload(), headers={"X-Athera-Service-Key": SERVICE_KEY}
     )
     assert response.status_code == 200
-    assert response.json()["promptVersion"] == "s44.2"
+    assert response.json()["promptVersion"] == "s45.1"

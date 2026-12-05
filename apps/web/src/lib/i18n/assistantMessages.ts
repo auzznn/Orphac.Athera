@@ -56,7 +56,7 @@ export const ASSISTANT_MESSAGES: Record<SupportedLocale, AssistantMessages> = {
     newConversation: "New conversation",
     scopePurchaseOrder: "Purchase order {number}",
     scopeSalesOrder: "Sales order {number}",
-    emptyLead: "Ask about purchase orders, receipts, stock, sales orders and deliveries in {entity}. I answer from the records you can open and show which ones I used.",
+    emptyLead: "Ask about purchasing, stock, sales, supplier bills, payments, invoices, receivables and the ledger in {entity}. I answer from the records you can open and show which ones I used.",
     examples: [
       "Which purchase orders are still open?",
       "Which sales orders have not been fully dispatched?",
@@ -83,6 +83,11 @@ export const ASSISTANT_MESSAGES: Record<SupportedLocale, AssistantMessages> = {
     },
     recordTypes: {
       PURCHASE_ORDER: "Purchase order",
+      SUPPLIER_BILL: "Supplier bill",
+      SUPPLIER_PAYMENT: "Supplier payment",
+      SUPPLIER_RETURN: "Supplier return",
+      CUSTOMER_INVOICE: "Customer invoice",
+      JOURNAL: "Journal",
       SALES_ORDER: "Sales order",
       GOODS_RECEIPT: "Dock receipt",
       VALUED_ACCEPTANCE: "Valued acceptance",
@@ -146,7 +151,7 @@ export const ASSISTANT_MESSAGES: Record<SupportedLocale, AssistantMessages> = {
     newConversation: "Percakapan baru",
     scopePurchaseOrder: "Pesanan pembelian {number}",
     scopeSalesOrder: "Pesanan penjualan {number}",
-    emptyLead: "Tanyakan tentang pesanan pembelian, penerimaan barang, stok, pesanan penjualan, dan pengiriman di {entity}. Saya menjawab dari catatan yang dapat Anda buka dan menunjukkan catatan yang saya gunakan.",
+    emptyLead: "Tanyakan tentang pembelian, stok, penjualan, tagihan pemasok, pembayaran, faktur, piutang, dan buku besar di {entity}. Saya menjawab dari catatan yang dapat Anda buka dan menunjukkan catatan yang saya gunakan.",
     examples: [
       "Pesanan pembelian mana yang masih terbuka?",
       "Pesanan penjualan mana yang belum dikirim seluruhnya?",
@@ -173,6 +178,11 @@ export const ASSISTANT_MESSAGES: Record<SupportedLocale, AssistantMessages> = {
     },
     recordTypes: {
       PURCHASE_ORDER: "Pesanan pembelian",
+      SUPPLIER_BILL: "Tagihan pemasok",
+      SUPPLIER_PAYMENT: "Pembayaran pemasok",
+      SUPPLIER_RETURN: "Retur pemasok",
+      CUSTOMER_INVOICE: "Faktur pelanggan",
+      JOURNAL: "Jurnal",
       SALES_ORDER: "Pesanan penjualan",
       GOODS_RECEIPT: "Penerimaan dermaga",
       VALUED_ACCEPTANCE: "Penerimaan bernilai",

@@ -29,6 +29,16 @@ export function evidenceHref(base: string, citation: { recordType: string; recor
       return `${base}/catalog`;
     case "PARTNER":
       return `${base}/partners`;
+    case "SUPPLIER_BILL":
+      return `${base}/payables`;
+    case "SUPPLIER_PAYMENT":
+      return `${base}/payments`;
+    case "SUPPLIER_RETURN":
+      return `${base}/returns`;
+    case "CUSTOMER_INVOICE":
+      return `${base}/billing`;
+    case "JOURNAL":
+      return `${base}/finance`;
     default:
       return base;
   }

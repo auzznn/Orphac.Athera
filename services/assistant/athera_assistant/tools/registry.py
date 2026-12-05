@@ -1,10 +1,19 @@
 from athera_assistant.tools import (
     approvals,
+    billing,
+    budgets,
     catalog,
+    documents_register,
     inventory,
+    ledger,
     partners,
+    payables,
+    payments,
     procurement,
+    receivables,
     receiving,
+    reports,
+    returns,
     sales,
 )
 from athera_assistant.tools.spec import ToolSpec
@@ -28,6 +37,15 @@ TOOLS: tuple[ToolSpec, ...] = (
     *inventory.SPECS,
     *sales.SPECS,
     *approvals.SPECS,
+    *payables.SPECS,
+    *payments.SPECS,
+    *returns.SPECS,
+    *billing.SPECS,
+    *receivables.SPECS,
+    *ledger.SPECS,
+    *reports.SPECS,
+    *budgets.SPECS,
+    *documents_register.SPECS,
 )
 ATTACHMENT_CONTENT_SPEC = ToolSpec(
     name="get_assistant_attachment_content",

@@ -71,7 +71,11 @@ def test_tool_contract_walks_openapi():
         response_schema = resolve(
             operation["responses"]["200"]["content"]["application/json"]["schema"]
         )
-        if tool.list_key:
+        if response_schema.get("type") == "array":
+            assert_projection(
+                resolve(response_schema["items"]), tool.projection, tool.name
+            )
+        elif tool.list_key:
             assert tool.list_key in response_schema.get("properties", {}), (
                 f"{tool.name}: missing list key"
             )

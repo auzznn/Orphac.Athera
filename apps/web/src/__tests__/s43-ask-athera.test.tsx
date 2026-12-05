@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 import { AskAtheraProvider, usePublishAskAtheraRecord } from "@/components/assistant/AskAtheraProvider";
 import { AskAtheraButton } from "@/components/assistant/AskAtheraButton";
-import { AskAtheraPanel } from "@/components/assistant/AskAtheraPanel";
+import { AskAtheraPanel, evidenceHref } from "@/components/assistant/AskAtheraPanel";
 
 const tenantId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01";
 const entityId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101";
@@ -269,6 +269,32 @@ describe("S43 Ask Athera panel", () => {
     const button = await screen.findByRole("button", { name: "Ask Athera" });
     fireEvent.click(button);
     expect(await screen.findByLabelText("Your question")).toBeInTheDocument();
-    expect(screen.getByText(/Ask about purchase orders/)).toBeInTheDocument();
+    expect(screen.getByText(/Ask about purchasing, stock, sales/)).toBeInTheDocument();
+  });
+});
+
+describe("evidenceHref", () => {
+  it("maps the new citation record types to their module pages", () => {
+    const base = "/w/t/e";
+    const citation = (recordType: string) => ({ recordType, recordId: "abc-123" });
+    expect(evidenceHref(base, citation("SUPPLIER_BILL"))).toBe("/w/t/e/payables");
+    expect(evidenceHref(base, citation("SUPPLIER_PAYMENT"))).toBe("/w/t/e/payments");
+    expect(evidenceHref(base, citation("SUPPLIER_RETURN"))).toBe("/w/t/e/returns");
+    expect(evidenceHref(base, citation("CUSTOMER_INVOICE"))).toBe("/w/t/e/billing");
+    expect(evidenceHref(base, citation("JOURNAL"))).toBe("/w/t/e/finance");
+  });
+
+  it("has labels for the new record types in both locales", async () => {
+    const { ASSISTANT_MESSAGES } = await import("@/lib/i18n/assistantMessages");
+    for (const locale of ["en-US", "id-ID"] as const) {
+      const types = ASSISTANT_MESSAGES[locale].recordTypes;
+      expect(types.SUPPLIER_BILL).toBeTruthy();
+      expect(types.SUPPLIER_PAYMENT).toBeTruthy();
+      expect(types.SUPPLIER_RETURN).toBeTruthy();
+      expect(types.CUSTOMER_INVOICE).toBeTruthy();
+      expect(types.JOURNAL).toBeTruthy();
+    }
+    expect(ASSISTANT_MESSAGES["en-US"].recordTypes.SUPPLIER_BILL).toBe("Supplier bill");
+    expect(ASSISTANT_MESSAGES["id-ID"].recordTypes.SUPPLIER_BILL).toBe("Tagihan pemasok");
   });
 });

@@ -1,0 +1,9 @@
+command: dotnet build Orphac.Athera.sln && dotnet test tests/Orphac.Athera.IntegrationTests --filter "FullyQualifiedName~S43|FullyQualifiedName~S44|FullyQualifiedName~S45|FullyQualifiedName~SecurityBoundary"
+utc: 2026-12-05T05:32:09Z
+head: 7a12eb9eb7d712de8110ef60576e81e6224828e5
+--- dotnet build
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+--- dotnet test (filtered)
+Passed!  - Failed:     0, Passed:    29, Skipped:     0, Total:    29, Duration: 1 m 21 s - Orphac.Athera.IntegrationTests.dll (net10.0)

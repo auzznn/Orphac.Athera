@@ -24,6 +24,11 @@ public static class AssistantRecordTypes
     public const string GoodsReceipt = "GOODS_RECEIPT";
     public const string ValuedAcceptance = "VALUED_ACCEPTANCE";
     public const string SalesOrder = "SALES_ORDER";
+    public const string SupplierBill = "SUPPLIER_BILL";
+    public const string SupplierPayment = "SUPPLIER_PAYMENT";
+    public const string SupplierReturn = "SUPPLIER_RETURN";
+    public const string CustomerInvoice = "CUSTOMER_INVOICE";
+    public const string Journal = "JOURNAL";
 
     public static readonly IReadOnlyList<string> KnownCitationTypes =
     [
@@ -32,7 +37,12 @@ public static class AssistantRecordTypes
         PurchaseOrder,
         GoodsReceipt,
         ValuedAcceptance,
-        SalesOrder
+        SalesOrder,
+        SupplierBill,
+        SupplierPayment,
+        SupplierReturn,
+        CustomerInvoice,
+        Journal
     ];
 }
 

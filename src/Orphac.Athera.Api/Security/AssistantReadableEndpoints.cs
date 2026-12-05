@@ -23,7 +23,27 @@ public static class AssistantReadableEndpoints
         "GetFulfillmentOverview",
         "ListApprovalCases",
         "GetAssistantAttachmentContent",
-        "GetSalesOrdersReferenceData"
+        "GetSalesOrdersReferenceData",
+        "GetPayablesOverview",
+        "GetSupplierBillDetail",
+        "GetPaymentsOverview",
+        "GetSupplierPaymentDetail",
+        "GetReturnsOverview",
+        "GetSupplierReturnDetail",
+        "GetBillingOverview",
+        "GetCustomerInvoice",
+        "GetReceivablesOverview",
+        "GetCustomerCreditExposure",
+        "ListFinancialPeriods",
+        "ListGlAccounts",
+        "GetAccountLedgerDrilldown",
+        "ListJournals",
+        "GetJournalDetail",
+        "GetAccountingReportsOverview",
+        "GetPeriodCloseChecklist",
+        "ListBudgetVersions",
+        "GetBudgetVsActualReport",
+        "GetDocumentsOverview"
     ];
 
     private static readonly HashSet<string> Names = new(All, StringComparer.Ordinal);

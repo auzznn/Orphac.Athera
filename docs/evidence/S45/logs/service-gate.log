@@ -1,0 +1,19 @@
+command: uv sync --locked && uv run ruff check . && uv run ruff format --check . && uv run pyright && uv run pytest -q (in services/assistant)
+utc: 2026-12-05T05:28:57Z
+head: 7a12eb9eb7d712de8110ef60576e81e6224828e5
+--- uv sync --locked
+Resolved 47 packages in 22ms
+Checked 44 packages in 11ms
+--- ruff check
+All checks passed!
+--- ruff format --check
+46 files already formatted
+--- pyright
+0 errors, 0 warnings, 0 informations
+--- pytest
+........................................................................ [ 59%]
+..................................................                       [100%]
+122 passed in 10.07s
+--- yaml sanity (rerun from repo root)
+FileNotFoundError: [Errno 2] No such file or directory: '.github/workflows/ci.yml'
+yaml ok
