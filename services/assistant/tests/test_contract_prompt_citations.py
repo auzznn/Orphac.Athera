@@ -286,3 +286,14 @@ def test_fulfillment_shape_filters_caps_and_wraps_groups():
     assert shaped["reservations"]["items"][0]["salesOrderNumber"] == "SO-1"
     assert shaped["pickOrders"] == {"items": [], "total": 0, "truncated": False}
     assert shaped["shipments"] == {"items": [], "total": 0, "truncated": False}
+
+
+def test_nonmodel_intake_specs_match_openapi():
+    from athera_assistant.tools.registry import (
+        ATTACHMENT_CONTENT_SPEC,
+        SALES_REFERENCE_SPEC,
+    )
+
+    for spec in (ATTACHMENT_CONTENT_SPEC, SALES_REFERENCE_SPEC):
+        path, _operation = operation_for(spec.endpoint_name)
+        assert spec.path_template == path

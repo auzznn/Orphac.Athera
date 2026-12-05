@@ -1,0 +1,24 @@
+upload_status=200
+run_status=200
+elapsed_seconds=52.263284
+answer_text=A draft sales order has been prepared for your review based on the attached purchase order from PT Graha Ritel Nusantara. No record has been created yet; please check and save the draft yourself in Athera.
+
+The customer's order details are:
+- Order number: GRN/PO/2026/1207
+- Date: 5 Desember 2026
+- Requested delivery date: 19 Desember 2026
+- Payment terms: 30 hari setelah faktur
+- Delivery address: Gudang Distribusi Bekasi Timur Blok C-12
+
+Points that need your attention:
+- The order contains three lines: Katup Industri PN16 50mm, Seal silikon hidrolik industrial, and Karton Lipat Polos 40x30x25 cm.
+- The customer requested the shipment in a single delivery and asked to contact Ibu Ratna (021-555-0142) before shipping.
+proposal_summary={"proposalId": "6e958000-d282-4182-8d16-c569a36c2879", "kind": "SALES_ORDER_DRAFT", "status": "PENDING", "customerReference": "GRN/PO/2026/1207", "customerName": "PT Graha Ritel Nusantara", "lineCount": 3, "attentionCount": 1, "resultRecordNumber": null}
+get_proposal_status=200
+source={"pages": 1, "methods": ["text"], "fileName": "customer-po-digital.pdf", "attachmentId": "b6864159-0164-435c-b645-c2ebba638224"}
+document={"notes": "Mohon dikirim dalam satu kali pengiriman. Hubungi Ibu Ratna (021-555-0142) sebelum pengiriman.", "total": "6.926.400", "poDate": "5 Desember 2026", "currency": "Rp", "poNumber": "GRN/PO/2026/1207", "subtotal": "6.240.000", "buyerName": "PT Graha Ritel Nusantara", "taxAmount": "686.400", "paymentTerms": "30 hari setelah faktur", "supplierName": "PT Nusantara Distribusi Jakarta", "deliveryAddress": "Gudang Distribusi Bekasi Timur Blok C-12", "requestedDeliveryDate": "19 Desember 2026"}
+warnings=[]
+draft.customerPartnerId=88524583-75ef-4e17-836b-7bfcf0876057
+line printed={"page": 1, "unit": "PCS", "amount": "1.140.000", "itemCode": "ITM-S09-VALVE-01", "quantity": "12", "unitPrice": "95.000", "lineNumber": "1", "description": "Katup Industri PN16 50mm"} itemId=2cde1c0e-233f-418b-b8da-b2cea82f087a matchedBy=code orderedUomId=d261353d-e597-42e4-b866-7ec9a20197e9 orderedQuantity=12 unitPrice=95000 flags=
+line printed={"page": 1, "unit": "PCS", "amount": "3.300.000", "itemCode": null, "quantity": "40", "unitPrice": "82.500", "lineNumber": "2", "description": "Seal silikon hidrolik industrial"} itemId=a1c199b7-b550-4bb8-8b53-7e894ca3787c matchedBy=description orderedUomId=d261353d-e597-42e4-b866-7ec9a20197e9 orderedQuantity=40 unitPrice=82500 flags=matched_by_description
+line printed={"page": 1, "unit": "BOX", "amount": "1.800.000", "itemCode": "ITM-PKG-001", "quantity": "3", "unitPrice": "600.000", "lineNumber": "3", "description": "Karton Lipat Polos 40x30x25 cm"} itemId=602aa9ed-9dd0-48bf-af02-4d73f5ab56ac matchedBy=code orderedUomId=457a1c3a-901c-4cdd-a079-ee707473f44a orderedQuantity=3 unitPrice=600000 flags=

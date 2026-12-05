@@ -64,14 +64,16 @@ def create_agent(
     model: Model,
     *,
     reasoning_effort: Literal["none", "low", "medium", "high"] | None = None,
+    with_tools: bool = True,
+    max_tokens: int = 2000,
 ) -> Agent[ToolDeps, str]:
-    model_settings = OpenAIChatModelSettings(temperature=0.2, max_tokens=2000)
+    model_settings = OpenAIChatModelSettings(temperature=0.2, max_tokens=max_tokens)
     if reasoning_effort is not None:
         model_settings["openai_reasoning_effort"] = reasoning_effort
     return Agent(
         model,
         deps_type=ToolDeps,
-        tools=build_tools(),
+        tools=build_tools() if with_tools else [],
         model_settings=model_settings,
     )
 

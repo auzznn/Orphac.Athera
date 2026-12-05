@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     model_api_key: str = "unused"
     model_host_allowlist: str = ""
     model_reasoning_effort: Literal["none", "low", "medium", "high"] | None = None
+    ocr_model_base_url: str | None = None
+    ocr_model_name: str | None = None
+    extraction_max_pages: int = 5
+    extraction_timeout_seconds: int = 120
     max_steps: int = 12
     run_timeout_seconds: int = 220
     host: str = "127.0.0.1"
@@ -26,25 +30,42 @@ class Settings(BaseSettings):
     def empty_reasoning_effort_is_unset(cls, value: object) -> object:
         return None if value == "" else value
 
-    @model_validator(mode="after")
-    def validate_model_host_allowed(self) -> "Settings":
-        host = urlparse(self.model_base_url).hostname
+    @field_validator("ocr_model_base_url", "ocr_model_name", mode="before")
+    @classmethod
+    def empty_ocr_setting_is_unset(cls, value: object) -> object:
+        return None if value == "" else value
+
+    @staticmethod
+    def _check_host(base_url: str, allowlist: str, label: str) -> None:
+        host = urlparse(base_url).hostname
         if not host:
-            raise ValueError("MODEL_BASE_URL must include a host")
-        allowed = {
-            x.strip().lower() for x in self.model_host_allowlist.split(",") if x.strip()
-        }
+            raise ValueError(f"{label} must include a host")
+        allowed = {x.strip().lower() for x in allowlist.split(",") if x.strip()}
         lowered = host.lower()
         if lowered == "localhost" or lowered in allowed:
-            return self
+            return
         try:
             ip = ipaddress.ip_address(lowered)
         except ValueError as exc:
             raise ValueError(
-                "MODEL_BASE_URL host must be localhost, a loopback/private IP literal, or allowlisted"
+                f"{label} host must be localhost, a loopback/private IP literal, or allowlisted"
             ) from exc
         if not (ip.is_loopback or ip.is_private):
             raise ValueError(
-                "MODEL_BASE_URL host must be localhost, a loopback/private IP literal, or allowlisted"
+                f"{label} host must be localhost, a loopback/private IP literal, or allowlisted"
+            )
+
+    @model_validator(mode="after")
+    def validate_model_host_allowed(self) -> "Settings":
+        self._check_host(
+            self.model_base_url, self.model_host_allowlist, "MODEL_BASE_URL"
+        )
+        if (self.ocr_model_base_url is None) != (self.ocr_model_name is None):
+            raise ValueError(
+                "OCR_MODEL_BASE_URL and OCR_MODEL_NAME must be set together"
+            )
+        if self.ocr_model_base_url is not None:
+            self._check_host(
+                self.ocr_model_base_url, self.model_host_allowlist, "OCR_MODEL_BASE_URL"
             )
         return self

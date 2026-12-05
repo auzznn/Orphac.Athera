@@ -25,10 +25,16 @@ from athera_assistant.answer import normalize_answer
 from athera_assistant.citations import CitationRecorder, select_citations
 from athera_assistant.contracts import RunRequest, RunResponse, Usage
 from athera_assistant.erp_client import ErpClient
+from athera_assistant.intake import attachment_block, run_intake
 from athera_assistant.prompt import PROMPT_VERSION, render_prompt
 from athera_assistant.settings import Settings
 from athera_assistant.tools.deps import ToolDeps
 from athera_assistant.tools.registry import TOOLS, WORKSPACE_SPEC
+
+WORDING_FALLBACK = {
+    "en-US": "I read {file_name} and prepared a draft sales order for your review. Nothing has been created yet. Check the draft, especially the points marked for attention, then save it yourself.",
+    "id-ID": "Saya membaca {file_name} dan menyiapkan draf pesanan penjualan untuk Anda tinjau. Belum ada yang dibuat. Periksa draf tersebut, terutama bagian yang perlu perhatian, lalu simpan sendiri.",
+}
 
 logger = logging.getLogger("athera_assistant")
 
@@ -67,11 +73,18 @@ def create_app(
     *,
     model: Model | None = None,
     erp_transport: httpx2.AsyncBaseTransport | None = None,
+    extraction_transport: httpx2.AsyncBaseTransport | None = None,
 ) -> FastAPI:
     app = FastAPI()
     model_instance = model if model is not None else build_model(settings)
     agent = create_agent(
         model_instance, reasoning_effort=settings.model_reasoning_effort
+    )
+    wording_agent = create_agent(
+        model_instance,
+        reasoning_effort="none",
+        with_tools=False,
+        max_tokens=700,
     )
 
     @app.get("/healthz")
@@ -88,7 +101,14 @@ def create_app(
         started = asyncio.get_running_loop().time()
         try:
             async with asyncio.timeout(settings.run_timeout_seconds):
-                return await execute_run(settings, agent, payload, erp_transport)
+                return await execute_run(
+                    settings,
+                    agent,
+                    payload,
+                    erp_transport,
+                    extraction_transport,
+                    wording_agent=wording_agent,
+                )
         except TimeoutError:
             logger.info(
                 "assistant_run_timeout run_id=%s duration_ms=%.1f",
@@ -128,12 +148,28 @@ def create_app(
     return app
 
 
+def thread_proposals_line(payload: RunRequest) -> str | None:
+    if not payload.thread_proposals:
+        return None
+    parts = []
+    for proposal in payload.thread_proposals:
+        reference = proposal.customer_reference or "unknown reference"
+        text = f"{reference} is {proposal.status}"
+        if proposal.result_record_number:
+            text += f" as {proposal.result_record_number}"
+        parts.append(text)
+    return "- Earlier drafts in this conversation: " + "; ".join(parts)
+
+
 async def execute_run(
     settings: Settings,
     agent: Agent[ToolDeps, str],
     payload: RunRequest,
     erp_transport: httpx2.AsyncBaseTransport | None,
+    extraction_transport: httpx2.AsyncBaseTransport | None = None,
+    wording_agent: Agent[ToolDeps, str] | None = None,
 ) -> JSONResponse | RunResponse:
+    run_started = asyncio.get_running_loop().time()
     async with httpx2.AsyncClient(
         base_url=settings.api_base_url, transport=erp_transport, timeout=30.0
     ) as http:
@@ -158,16 +194,39 @@ async def execute_run(
         except ZoneInfoNotFoundError:
             tz_name = "UTC"
             now_local = datetime.now(ZoneInfo("UTC"))
+        entity_name = str(entity.get("name") or "")
+        currency_code = str(entity.get("functionalCurrencyCode") or "")
         instructions = render_prompt(
             language="Bahasa Indonesia" if payload.locale == "id-ID" else "English",
-            entity_name=str(entity.get("name") or ""),
+            entity_name=entity_name,
             entity_code=str(entity.get("code") or ""),
-            currency_code=str(entity.get("functionalCurrencyCode") or ""),
+            currency_code=currency_code,
             now_local=now_local.strftime("%Y-%m-%d %H:%M"),
             time_zone=tz_name,
             context_line=context_line(payload),
             no_access_areas=inaccessible_areas(set(payload.permissions)),
         )
+        proposal: dict[str, object] | None = None
+        intake_outcome: str | None = None
+        if payload.attachment is not None:
+            intake = await run_intake(
+                settings,
+                erp,
+                run_id=str(payload.run_id),
+                attachment=payload.attachment,
+                entity_name=entity_name,
+                currency_code=currency_code,
+                permissions=set(payload.permissions),
+                extraction_transport=extraction_transport,
+            )
+            proposal = intake.proposal
+            intake_outcome = intake.outcome
+            instructions += "\n\n" + attachment_block(
+                intake.outcome, payload.attachment.file_name, intake.result_json
+            )
+            proposals_line = thread_proposals_line(payload)
+            if proposals_line is not None:
+                instructions += "\n" + proposals_line
         recorder = CitationRecorder()
         deps = ToolDeps(
             run_id=str(payload.run_id),
@@ -176,21 +235,64 @@ async def execute_run(
             permissions=set(payload.permissions),
             readable_endpoints=set(payload.readable_endpoints),
         )
-        result = await run_agent(
-            agent=agent,
-            deps=deps,
-            request=payload,
-            instructions=instructions,
-            max_steps=settings.max_steps,
-        )
+        active_agent = agent
+        if payload.attachment is not None and wording_agent is not None:
+            active_agent = wording_agent
+        result = None
+        failure_kind = "EmptyAnswer"
+        try:
+            if payload.attachment is not None:
+                elapsed = asyncio.get_running_loop().time() - run_started
+                remaining = settings.run_timeout_seconds - elapsed
+                budget = max(5.0, min(60.0, remaining - 10.0))
+                async with asyncio.timeout(budget):
+                    result = await run_agent(
+                        agent=active_agent,
+                        deps=deps,
+                        request=payload,
+                        instructions=instructions,
+                        max_steps=settings.max_steps,
+                    )
+            else:
+                result = await run_agent(
+                    agent=active_agent,
+                    deps=deps,
+                    request=payload,
+                    instructions=instructions,
+                    max_steps=settings.max_steps,
+                )
+        except Exception as exc:
+            if intake_outcome != "proposed":
+                raise
+            failure_kind = (
+                "Timeout" if isinstance(exc, TimeoutError) else type(exc).__name__
+            )
 
-        answer = (
-            normalize_answer(result.output).strip()
-            if isinstance(result.output, str)
-            else ""
-        )
+        answer = ""
+        if result is not None and isinstance(result.output, str):
+            answer = normalize_answer(result.output).strip()
+        if not answer and intake_outcome == "proposed" and proposal is not None:
+            logger.info(
+                "assistant_wording_fallback run_id=%s exception=%s",
+                payload.run_id,
+                failure_kind,
+            )
+            sentence = WORDING_FALLBACK[payload.locale].format(
+                file_name=payload.attachment.file_name if payload.attachment else ""
+            )
+            return RunResponse(
+                answer=sentence,
+                citations=[],
+                transcript=[],
+                model_id=settings.model_name,
+                prompt_version=PROMPT_VERSION,
+                usage=Usage(input_tokens=0, output_tokens=0, requests=0),
+                proposal=proposal,
+            )
         if not answer:
             logger.info("assistant_empty_answer run_id=%s", payload.run_id)
+            return error(502, "model_error")
+        if result is None:
             return error(502, "model_error")
         usage = result.usage
         model_name = getattr(result.response, "model_name", None) or settings.model_name
@@ -206,4 +308,5 @@ async def execute_run(
                 output_tokens=usage.output_tokens or 0,
                 requests=usage.requests,
             ),
+            proposal=proposal,
         )

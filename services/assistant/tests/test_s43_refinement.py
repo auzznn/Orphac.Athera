@@ -224,7 +224,7 @@ def test_reasoning_effort_unset_is_absent(settings):
     assert "reasoning_effort" not in body
 
 
-def test_prompt_version_is_s43_3(settings):
+def test_prompt_version_is_current(settings):
     model = FunctionModel(
         lambda m, i: ModelResponse(parts=[TextPart("done")], model_name="x"),
         model_name="x",
@@ -236,4 +236,4 @@ def test_prompt_version_is_s43_3(settings):
         "/v1/runs", json=run_payload(), headers={"X-Athera-Service-Key": SERVICE_KEY}
     )
     assert response.status_code == 200
-    assert response.json()["promptVersion"] == "s43.4"
+    assert response.json()["promptVersion"] == "s44.2"

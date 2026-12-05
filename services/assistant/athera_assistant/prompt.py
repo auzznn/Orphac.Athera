@@ -1,4 +1,4 @@
-PROMPT_VERSION = "s43.4"
+PROMPT_VERSION = "s44.2"
 
 SYSTEM_PROMPT = """You are Ask Athera, the assistant inside the Orphac Athera ERP. You help one signed-in person with their daily work in one legal entity.
 

@@ -29,5 +29,32 @@ TOOLS: tuple[ToolSpec, ...] = (
     *sales.SPECS,
     *approvals.SPECS,
 )
-REGISTERED_SPECS = (*TOOLS, WORKSPACE_SPEC)
+ATTACHMENT_CONTENT_SPEC = ToolSpec(
+    name="get_assistant_attachment_content",
+    description="",
+    endpoint_name="GetAssistantAttachmentContent",
+    path_template="/api/workspaces/{tenantId}/entities/{entityId}/assistant/attachments/{attachmentId}/content",
+    arguments=(),
+    query_map={},
+    permissions=frozenset(),
+    projection={},
+)
+
+SALES_REFERENCE_SPEC = ToolSpec(
+    name="get_sales_orders_reference_data",
+    description="",
+    endpoint_name="GetSalesOrdersReferenceData",
+    path_template="/api/workspaces/{tenantId}/entities/{entityId}/sales-orders/reference-data",
+    arguments=(),
+    query_map={},
+    permissions=frozenset(),
+    projection={},
+)
+
+REGISTERED_SPECS = (
+    *TOOLS,
+    WORKSPACE_SPEC,
+    ATTACHMENT_CONTENT_SPEC,
+    SALES_REFERENCE_SPEC,
+)
 TOOL_MAP = {tool.name: tool for tool in TOOLS}

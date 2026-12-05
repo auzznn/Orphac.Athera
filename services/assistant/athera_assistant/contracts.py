@@ -1,7 +1,7 @@
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
 
 
@@ -19,17 +19,36 @@ class HistoryTurn(CamelModel):
     answer: str
 
 
+class AttachmentReference(CamelModel):
+    attachment_id: UUID
+    file_name: str
+
+
+class ThreadProposal(CamelModel):
+    status: str
+    customer_reference: str | None = None
+    result_record_number: str | None = None
+
+
 class RunRequest(CamelModel):
     run_id: UUID
     run_token: str
     tenant_id: UUID
     entity_id: UUID
     locale: Literal["id-ID", "en-US"]
-    message: str = Field(min_length=1, max_length=4000)
+    message: str = Field(max_length=4000)
     context: RecordContext | None = None
     history: list[HistoryTurn] = Field(default_factory=list, max_length=8)
     permissions: list[str]
     readable_endpoints: list[str]
+    attachment: AttachmentReference | None = None
+    thread_proposals: list[ThreadProposal] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def message_or_attachment_required(self) -> "RunRequest":
+        if not self.message and self.attachment is None:
+            raise ValueError("message must not be empty when no attachment is present")
+        return self
 
 
 class Citation(CamelModel):
@@ -52,3 +71,4 @@ class RunResponse(CamelModel):
     model_id: str
     prompt_version: str
     usage: Usage
+    proposal: dict[str, Any] | None = None
