@@ -5,7 +5,7 @@ import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 import { ThemeProvider } from "@/lib/theme/ThemeProvider";
 
 const urbanist = Urbanist({
-  weight: "500",
+  weight: ["500", "600"],
   subsets: ["latin"],
   variable: "--font-urbanist",
   display: "swap",

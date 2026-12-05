@@ -4,8 +4,13 @@
 @theme {
   --color-*: initial;
   --color-canvas: #f2f1ec;
-  --color-surface: #f8f7f3;
-  --color-hairline: #dcdad2;
+  --color-surface: #fcfbf9;
+  --color-hairline: rgb(23 23 26 / 0.08);
+  --color-silt: #dcdad2;
+  --color-line-strong: rgb(23 23 26 / 0.14);
+  --color-hover: rgb(23 23 26 / 0.035);
+  --color-press: rgb(23 23 26 / 0.06);
+  --color-panel-hover: #f6f5f1;
   --color-control: #86857f;
   --color-faint: #a8a7a1;
   --color-pebble: #62625e;
@@ -26,11 +31,16 @@
   --color-danger-wash: #fbe9e6;
 
   --radius-*: initial;
-  --radius-xs: 8px;
-  --radius-sm: 12px;
-  --radius-md: 16px;
+  --radius-2xs: 4px;
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
 
   --shadow-*: initial;
+  --shadow-xs: 0 1px 2px rgb(23 23 26 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(23 23 26 / 0.06), 0 1px 1px rgb(23 23 26 / 0.03);
+  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.10), 0 1px 2px rgb(23 23 26 / 0.24);
   --shadow-drawer: 0 12px 32px -12px rgb(23 23 26 / 0.18);
 }
 
@@ -48,7 +58,12 @@
   color-scheme: dark;
   --color-canvas: #121214;
   --color-surface: #1b1b1e;
-  --color-hairline: #2e2e33;
+  --color-hairline: rgb(236 235 230 / 0.09);
+  --color-silt: #2e2e33;
+  --color-line-strong: rgb(236 235 230 / 0.16);
+  --color-hover: rgb(236 235 230 / 0.05);
+  --color-press: rgb(236 235 230 / 0.09);
+  --color-panel-hover: #222225;
   --color-control: #6e6d68;
   --color-faint: #7a7974;
   --color-pebble: #a8a7a1;
@@ -64,6 +79,9 @@
   --color-warn-wash: #2e2410;
   --color-danger: #ff7a6b;
   --color-danger-wash: #3a1714;
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.40);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.45), 0 1px 1px rgb(0 0 0 / 0.25);
+  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.5);
   --shadow-drawer: 0 12px 32px -12px rgb(0 0 0 / 0.6);
 }
 
@@ -83,7 +101,7 @@ body {
 
 html {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-hairline) transparent;
+  scrollbar-color: var(--color-silt) transparent;
 }
 
 ::-webkit-scrollbar {
@@ -92,7 +110,7 @@ html {
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: var(--color-hairline);
+  background-color: var(--color-silt);
   border-radius: 5px;
   border: 2px solid var(--color-canvas);
 }
@@ -155,8 +173,13 @@ html:has(.night-page) body {
 [data-theme="dark"] .night-sky {
   color-scheme: light;
   --color-canvas: #f2f1ec;
-  --color-surface: #f8f7f3;
-  --color-hairline: #dcdad2;
+  --color-surface: #fcfbf9;
+  --color-hairline: rgb(23 23 26 / 0.08);
+  --color-silt: #dcdad2;
+  --color-line-strong: rgb(23 23 26 / 0.14);
+  --color-hover: rgb(23 23 26 / 0.035);
+  --color-press: rgb(23 23 26 / 0.06);
+  --color-panel-hover: #f6f5f1;
   --color-control: #86857f;
   --color-faint: #a8a7a1;
   --color-pebble: #62625e;
@@ -172,6 +195,9 @@ html:has(.night-page) body {
   --color-warn-wash: #f5ebd5;
   --color-danger: #b42318;
   --color-danger-wash: #fbe9e6;
+  --shadow-xs: 0 1px 2px rgb(23 23 26 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(23 23 26 / 0.06), 0 1px 1px rgb(23 23 26 / 0.03);
+  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.10), 0 1px 2px rgb(23 23 26 / 0.24);
   --shadow-drawer: 0 12px 32px -12px rgb(23 23 26 / 0.18);
 }
 
@@ -227,6 +253,32 @@ html:has(.night-page) body {
   }
 }
 
+@keyframes aibreath {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.aibreath {
+  animation: aibreath 1.4s ease-in-out infinite;
+}
+
+@keyframes citeflash {
+  0%, 70% {
+    background-color: var(--color-cobalt-wash);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.citeflash {
+  animation: citeflash 1.2s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -241,7 +293,9 @@ html:has(.night-page) body {
   }
 
   .animate-pulse,
-  .animate-spin {
+  .animate-spin,
+  .aibreath,
+  .citeflash {
     animation: none !important;
   }
 }
