@@ -63,11 +63,22 @@ test.describe("S43 Ask Athera", () => {
     await signInAs(page, "rina.utami@demo.athera.local");
     await page.goto(`/w/${tenantId}/${jktId}/procurement`);
 
+    // Refined Ledger: overlay with scrim below 1280, docked without scrim at 1280+
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await openPanel(page);
+    await expect(page.locator(".bg-ink\\/24")).toBeVisible();
+    await page.screenshot({ path: path.join(evidenceDir, "s43-sheet-scrim-1024.png"), fullPage: false });
+    await page.keyboard.press("Escape");
+
     await page.setViewportSize({ width: 1280, height: 800 });
     await openPanel(page);
-    await expect(page.locator(".bg-night\\/32")).toBeVisible();
-    await page.screenshot({ path: path.join(evidenceDir, "s43-sheet-scrim-1280.png"), fullPage: false });
+    await expect(page.locator(".bg-ink\\/24")).toHaveCount(0);
+    await page.screenshot({ path: path.join(evidenceDir, "s43-sheet-docked-1280.png"), fullPage: false });
+    // Docked panel does not close on Escape (only the overlay does); toggle the trigger instead
     await page.keyboard.press("Escape");
+    await expect(page.locator("#ask-athera-panel")).toBeVisible();
+    await page.locator('[data-testid="ask-athera-button"]:visible').first().click();
+    await expect(page.locator("#ask-athera-panel")).toHaveCount(0);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await openPanel(page);

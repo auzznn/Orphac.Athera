@@ -20,7 +20,7 @@ export function LocaleToggle({
   return (
     <>
       <div
-        className={`inline-flex w-fit max-w-full rounded-sm border border-hairline bg-surface p-[3px] ${vertical ? "flex-col items-stretch" : "items-center"}`}
+        className={`inline-flex w-fit max-w-full rounded-full bg-hover p-0.5 ${vertical ? "flex-col items-stretch" : "items-center"}`}
         role="group"
         aria-label={t.localeLabel}
       >
@@ -43,9 +43,9 @@ export function LocaleToggle({
               }}
               aria-label={opt.label}
               aria-pressed={active}
-              className={`rounded-xs font-semibold transition-colors ${
-                confirmChange ? "min-h-11 px-4 text-sm" : "min-h-9 min-w-10 px-2.5 text-xs"
-              } ${active ? "bg-cobalt-wash text-ink" : "text-pebble hover:text-ink"}`}
+              className={`rounded-full font-medium transition-colors ${
+                confirmChange ? "h-8 px-4 text-[13px]" : "h-7 min-w-10 px-2.5 text-xs"
+              } ${active ? "bg-surface text-ink shadow-sm" : "text-pebble hover:text-ink"}`}
             >
               {confirmChange ? opt.label : opt.short}
             </button>
