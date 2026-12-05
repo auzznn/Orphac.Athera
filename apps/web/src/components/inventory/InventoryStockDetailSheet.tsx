@@ -26,6 +26,7 @@ import {
 import { formatIdr, formatJakartaDateTime, formatUnitCostIdr } from "@/lib/i18n/messages";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { formatQuantityValue, formatSignedQuantityValue } from "@/lib/receivingMath";
+import { StatusBadge as SharedStatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 
 const QUALITY_REASON_CODES = [
   "PASSED_SPECIFICATION",
@@ -76,45 +77,23 @@ function isZoneCompatible(zoneType: string, stockStatus: string): boolean {
 }
 
 export function StockStatusBadge({ status, label }: { status: string; label: string }) {
-  if (status === "UNRESTRICTED") {
-    return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
-        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-        <span>{label}</span>
-      </span>
-    );
-  }
-  if (status === "QUALITY_INSPECTION") {
-    return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
-        <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-        <span>{label}</span>
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-danger-wash px-2.5 py-1 text-xs font-semibold text-danger">
-      <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-      <span>{label}</span>
-    </span>
-  );
+  const tone: StatusTone =
+    status === "UNRESTRICTED"
+      ? "ok"
+    : status === "QUALITY_INSPECTION"
+      ? "warn"
+    : "danger";
+
+  return <SharedStatusBadge tone={tone} label={label} />;
 }
 
 export function InspectionStatusBadge({ status, label }: { status: string; label: string }) {
-  if (status === "COMPLETED") {
-    return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
-        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-        <span>{label}</span>
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
-      <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-      <span>{label}</span>
-    </span>
-  );
+  const tone: StatusTone =
+    status === "COMPLETED"
+      ? "ok"
+    : "warn";
+
+  return <SharedStatusBadge tone={tone} label={label} />;
 }
 
 interface InventoryStockDetailSheetProps {

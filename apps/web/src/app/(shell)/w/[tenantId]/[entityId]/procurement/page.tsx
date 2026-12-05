@@ -44,6 +44,7 @@ import {
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { formatJakartaDateTime } from "@/lib/i18n/messages";
 import { usePublishAskAtheraRecord } from "@/components/assistant/AskAtheraProvider";
+import { StatusBadge as SharedStatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 
 type ProcurementTab = "list" | "editor";
 
@@ -125,29 +126,16 @@ function formatScaled6Qty(scaled6: bigint, locale: "id-ID" | "en-US", maxDecimal
 }
 
 function StatusBadge({ status, label }: { status: string; label: string }) {
-  const style =
+  const tone: StatusTone =
     status === "APPROVED" || status === "FULLY_RECEIVED" || status === "ADDED"
-      ? "bg-ok-wash text-ok"
-      : status === "REJECTED" || status === "CANCELLED" || status === "REMOVED"
-        ? "bg-danger-wash text-danger"
-        : status === "SUPERSEDED" || status === "NOT_APPLICABLE" || status === "NOT_RECEIVED" || status === "UNCHANGED"
-          ? "border border-hairline bg-surface text-pebble"
-          : "bg-warn-wash text-warn";
+      ? "ok"
+    : status === "REJECTED" || status === "CANCELLED" || status === "REMOVED"
+      ? "danger"
+    : status === "SUPERSEDED" || status === "NOT_APPLICABLE" || status === "NOT_RECEIVED" || status === "UNCHANGED"
+      ? "neutral"
+    : "warn";
 
-  return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${style}`}>
-      {status === "APPROVED" || status === "FULLY_RECEIVED" || status === "ADDED" ? (
-        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-      ) : status === "REJECTED" || status === "CANCELLED" || status === "REMOVED" ? (
-        <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-      ) : status === "SUPERSEDED" || status === "UNCHANGED" ? (
-        <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-      ) : (
-        <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-      )}
-      <span>{label}</span>
-    </span>
-  );
+  return <SharedStatusBadge tone={tone} label={label} />;
 }
 
 function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: string }) {
@@ -574,8 +562,25 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
     try {
       const poDetail = await fetchPurchaseOrderDetail(tenantId, entityId, poId);
       applyLoadedPoDetail(poDetail);
+      if (openId !== poId) {
+        const params = new URLSearchParams(window.location.search);
+        params.set("open", poId);
+        routerRef.current.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false });
+      }
     } catch (err) {
       setLoadError(mapServerError(err, pt.loadErrorTitle));
+    }
+  }
+
+  function handleClosePoDetail() {
+    setSelectedPo(null);
+    setSelectedPoId(null);
+    setSelectedRevisionId(null);
+    if (openId) {
+      const params = new URLSearchParams(window.location.search);
+      params.delete("open");
+      const qs = params.toString();
+      routerRef.current.replace(qs ? `${window.location.pathname}?${qs}` : window.location.pathname, { scroll: false });
     }
   }
 
@@ -932,6 +937,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
       {activeTab === "list" ? (
         <div role="tabpanel" aria-labelledby="tab-po-list" className="space-y-6">
+          {!selectedPo ? (
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-hover px-4 py-2.5">
               <div className="flex items-center gap-2">
@@ -1080,16 +1086,24 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             )}
           </section>
 
-          {!selectedPo ? (
-            <div className="rounded-sm border border-hairline bg-hover px-4 py-4 text-xs text-pebble">
-              {pt.selectPoPrompt}
-            </div>
-          ) : selectedRevision ? (
+          ) : null}
+
+          {!selectedPo ? null : selectedRevision ? (
             <section
               id="po-detail-sheet"
               className="overflow-hidden rounded-md border border-hairline bg-surface"
             >
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-hover px-4 py-3">
+              <div className="border-b border-hairline px-4 py-2">
+                <button
+                  type="button"
+                  onClick={handleClosePoDetail}
+                  className="inline-flex h-7 items-center gap-1.5 rounded-sm px-2 text-xs font-medium text-pebble hover:bg-hover hover:text-ink"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <span>{pt.pageTitle}</span>
+                </button>
+              </div>
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline px-4 py-3">
                 <div>
                   <h2 className="text-sm font-semibold text-ink">
                     {pt.detailHeadingPrefix} —{" "}

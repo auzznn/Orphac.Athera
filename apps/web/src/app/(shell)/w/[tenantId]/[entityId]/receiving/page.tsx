@@ -54,6 +54,7 @@ import {
   formatScaledPlainInput,
   parseScaledBigInt,
 } from "@/lib/receivingMath";
+import { StatusBadge as SharedStatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 
 const DISCREPANCY_REASON_CODES = [
   "NONE",
@@ -193,34 +194,14 @@ function ReceivingStatusBadge({
   status: string;
   label: string;
 }) {
-  if (
-    status === "RELEASED_FOR_ACCEPTANCE" ||
-    status === "VALUED_ACCEPTED" ||
-    status === "DOCK_RELEASED"
-  ) {
-    return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
-        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-        <span>{label}</span>
-      </span>
-    );
-  }
+  const tone: StatusTone =
+    status === "RELEASED_FOR_ACCEPTANCE" || status === "VALUED_ACCEPTED" || status === "DOCK_RELEASED"
+      ? "ok"
+    : status === "FULLY_REJECTED_UNVALUED" || status === "DOCK_REJECTED"
+      ? "danger"
+    : "warn";
 
-  if (status === "FULLY_REJECTED_UNVALUED" || status === "DOCK_REJECTED") {
-    return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-danger-wash px-2.5 py-1 text-xs font-semibold text-danger">
-        <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-        <span>{label}</span>
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
-      <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-      <span>{label}</span>
-    </span>
-  );
+  return <SharedStatusBadge tone={tone} label={label} />;
 }
 
 function ReceivingErrorCard({

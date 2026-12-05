@@ -20,6 +20,7 @@ import {
 } from "@/lib/api/client";
 import { formatIdr, formatJakartaDateTime, todayJakartaDate } from "@/lib/i18n/messages";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
+import { StatusBadge as SharedStatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 
 export { todayJakartaDate };
 
@@ -31,36 +32,16 @@ function makeIdempotencyKey(prefix: string): string {
 }
 
 export function PaymentStatusBadge({ status, label }: { status: string; label: string }) {
-  if (status === "RECONCILED" || status === "POSTED" || status === "MATCHED") {
-    return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
-        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-        <span>{label}</span>
-      </span>
-    );
-  }
-  if (status === "BANK_REJECTED" || status === "CANCELLED" || status === "REVERSED") {
-    return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-danger-wash px-2.5 py-1 text-xs font-semibold text-danger">
-        <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-        <span>{label}</span>
-      </span>
-    );
-  }
-  if (status === "RELEASED" || status === "PARTIALLY_RECONCILED" || status === "PARTIALLY_MATCHED") {
-    return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
-        <RotateCcw className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-        <span>{label}</span>
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
-      <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-      <span>{label}</span>
-    </span>
-  );
+  const tone: StatusTone =
+    status === "RECONCILED" || status === "POSTED" || status === "MATCHED"
+      ? "ok"
+    : status === "BANK_REJECTED" || status === "CANCELLED" || status === "REVERSED"
+      ? "danger"
+    : status === "RELEASED" || status === "PARTIALLY_RECONCILED" || status === "PARTIALLY_MATCHED"
+      ? "warn"
+    : "warn";
+
+  return <SharedStatusBadge tone={tone} label={label} />;
 }
 
 export function SupplierPaymentDetailSheet({

@@ -41,6 +41,7 @@ import {
 import { formatIdr, formatUnitCostIdr, formatJakartaDateTime } from "@/lib/i18n/messages";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { formatQuantityValue, formatSignedQuantityValue, parseScaledBigInt } from "@/lib/receivingMath";
+import { StatusBadge as SharedStatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 
 const WAREHOUSE_ZONE_TYPES = ["STORAGE", "QUARANTINE", "BLOCKED_HOLD", "DISPATCH", "RECEIVING_STAGING"] as const;
 
@@ -59,37 +60,21 @@ async function fetchItemLedgerAndDetail(
 }
 
 function PoolStatusBadge({ status, label }: { status: string; label: string }) {
-  if (status === "ACTIVE") {
-    return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
-        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-        <span>{label}</span>
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-danger-wash px-2.5 py-1 text-xs font-semibold text-danger">
-      <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-      <span>{label}</span>
-    </span>
-  );
+  const tone: StatusTone =
+    status === "ACTIVE"
+      ? "ok"
+    : "danger";
+
+  return <SharedStatusBadge tone={tone} label={label} />;
 }
 
 function AccrualStatusBadge({ status, label }: { status: string; label: string }) {
-  if (status === "CLEARED") {
-    return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
-        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-        <span>{label}</span>
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warn-wash px-2.5 py-1 text-xs font-semibold text-warn">
-      <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-      <span>{label}</span>
-    </span>
-  );
+  const tone: StatusTone =
+    status === "CLEARED"
+      ? "ok"
+    : "warn";
+
+  return <SharedStatusBadge tone={tone} label={label} />;
 }
 
 function InventoryErrorCard({

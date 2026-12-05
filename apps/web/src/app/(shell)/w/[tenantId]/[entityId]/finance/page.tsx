@@ -80,6 +80,7 @@ import {
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { useSessionUser } from "@/components/AppShell";
 import { formatIdr, formatJakartaDateTime } from "@/lib/i18n/messages";
+import { StatusBadge as SharedStatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 
 type FinanceTab = "journals" | "coa" | "tax" | "opening" | "costing" | "fixed-assets" | "recognition" | "intercompany" | "consolidation" | "books";
 const canLoadFinanceDataForPermissions = (permissions: string[]) =>
@@ -153,25 +154,14 @@ function BookPaging({ locale, page, total, change }: {
 }
 
 function PeriodStatusBadge({ status, label }: { status: string; label: string }) {
-  const style =
+  const tone: StatusTone =
     status === "OPEN"
-      ? "bg-ok-wash text-ok"
-      : status === "LOCKED"
-        ? "bg-danger-wash text-danger"
-        : "bg-warn-wash text-warn";
+      ? "ok"
+    : status === "LOCKED"
+      ? "danger"
+    : "warn";
 
-  return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${style}`}>
-      {status === "OPEN" ? (
-        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-      ) : status === "LOCKED" ? (
-        <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-      ) : (
-        <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-      )}
-      <span>{label}</span>
-    </span>
-  );
+  return <SharedStatusBadge tone={tone} label={label} />;
 }
 
 function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: string }) {
