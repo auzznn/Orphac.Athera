@@ -1,0 +1,15 @@
+command: dotnet build Orphac.Athera.sln
+utc: 2026-12-05T06:03:24Z
+head: 0382292bba795673b1afb892631a24d8cf2cddff
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Orphac.Athera.Modules -> /Users/Shared/Workspace/orphac/Orphac.Athera/src/Orphac.Athera.Modules/bin/Debug/net10.0/Orphac.Athera.Modules.dll
+  Orphac.Athera.Api -> /Users/Shared/Workspace/orphac/Orphac.Athera/src/Orphac.Athera.Api/bin/Debug/net10.0/Orphac.Athera.Api.dll
+  Orphac.Athera.UnitTests -> /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.UnitTests/bin/Debug/net10.0/Orphac.Athera.UnitTests.dll
+  Orphac.Athera.IntegrationTests -> /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.IntegrationTests/bin/Debug/net10.0/Orphac.Athera.IntegrationTests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:31.29

@@ -1,0 +1,50 @@
+$ scripts/dev/e2e-fresh-db.sh s43-ask-athera.spec.ts s44-assistant-intake.spec.ts
+utc=2026-12-05T06:22:48Z
+head=0382292bba795673b1afb892631a24d8cf2cddff + uncommitted one-line spec fix
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261205062248_52142
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (10ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test s43-ask-athera.spec.ts s44-assistant-intake.spec.ts
+
+[WebServer] INFO:     Started server process [52238]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:5300 (Press CTRL+C to quit)
+
+Running 5 tests using 1 worker
+
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101 "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/procurement/purchase-orders "HTTP/1.1 200 OK"
+[WebServer] INFO athera_assistant erp_read run_id=fe227149-6d29-4dd3-a8e8-2990f3a38c0f tool=list_purchase_orders status=200 duration_ms=25.6
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+  ✓  1 [chromium] › e2e/s43-ask-athera.spec.ts:28:3 › S43 Ask Athera › authorized journey answers with evidence, deep-links the order, and restores after reload (2.9s)
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101 "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/procurement/purchase-orders "HTTP/1.1 200 OK"
+[WebServer] INFO athera_assistant erp_read run_id=67f63a41-eee0-4a1e-b662-43eab9cbf088 tool=list_purchase_orders status=200 duration_ms=12.9
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+  ✓  2 [chromium] › e2e/s43-ask-athera.spec.ts:62:3 › S43 Ask Athera › sheet breakpoints, dark theme, and service-unavailable error state (1.9s)
+  ✓  3 [chromium] › e2e/s43-ask-athera.spec.ts:113:3 › S43 Ask Athera › prohibited journey hides SBY entry and same-origin run POST is forbidden (1.3s)
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101 "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/assistant/attachments/22b6c68f-0ea5-4e47-839b-d2ca4a38d21e/content "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/sales-orders/reference-data "HTTP/1.1 200 OK"
+[WebServer] INFO athera_assistant assistant_intake run_id=191d1f2d-c7fa-491c-861d-042b9b64689c outcome=proposed reason=ok pages=1 methods=text duration_ms=54.5
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+  ✓  4 [chromium] › e2e/s44-assistant-intake.spec.ts:33:3 › S44 assistant intake › attach, review, confirm journey (3.9s)
+  ✓  5 [chromium] › e2e/s44-assistant-intake.spec.ts:132:3 › S44 assistant intake › prohibited user has no attach control and confirm is forbidden (1.8s)
+
+  5 passed (19.3s)

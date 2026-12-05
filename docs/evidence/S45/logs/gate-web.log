@@ -1,0 +1,38 @@
+command: npm run api:check && npm run lint && npm run typecheck && npm test && npm run build (in apps/web)
+utc: 2026-12-05T06:14:47Z
+head: 0382292bba795673b1afb892631a24d8cf2cddff
+--- api:check
+> openapi-typescript ../../docs/contracts/openapi.v1.json -o .openapi.check.d.ts && diff -u src/lib/api/schema.d.ts .openapi.check.d.ts && rm -f .openapi.check.d.ts
+
+✨ openapi-typescript 7.13.0
+🚀 ../../docs/contracts/openapi.v1.json → .openapi.check.d.ts [289.3ms]
+--- lint
+
+/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/e2e/s21-close-management.spec.ts
+  36:11  warning  'lockAp' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+✖ 1 problem (0 errors, 1 warning)
+
+--- typecheck
+
+> @orphac-athera/web@0.1.0 typecheck
+> tsc --noEmit
+
+--- vitest
+      Tests  178 passed (178)
+   Start at  13:15:02
+   Duration  4.65s (tests 39%, environment 34%, import 18%, setup 6%, transform 2%, worker 1%)
+
+Environment  jsdom was created 38 times · 9.42s total, 34% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+--- build
+├ ƒ /w/[tenantId]/[entityId]/returns
+├ ƒ /w/[tenantId]/[entityId]/sales-orders
+└ ƒ /workspaces
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

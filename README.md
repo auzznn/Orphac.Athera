@@ -1,6 +1,6 @@
 # Orphac Athera
 
-Industry-neutral ERP for Indonesian SMEs. S00-S18 implemented; local synthetic checks passed, real-data release BLOCKED, 0/19 slices accepted.
+Industry-neutral ERP for Indonesian SMEs. S00-S18 implemented; local synthetic checks passed, real-data release BLOCKED, 0/19 slices accepted. Later slices, including the Ask Athera assistant (S43-S45), are tracked in the workstream state ledger; none is Owner-accepted.
 
 - [Engineering & Operational Handover](docs/handover/ENGINEERING_AND_OPERATIONAL_HANDOVER.md)
 - [Workstream State Ledger](docs/implementation/WORKSTREAM-STATE.md)
@@ -31,6 +31,7 @@ Older SQL Server/Blazor technical artifacts are intentionally **not shipped** to
 - `docs/governance/ATH-PO-GOVERNANCE-001.md`: Product Owner authority and signed acceptance rules.
 - `reference/`: reviewed PRD/BRS and reusable Word sign-off template.
 - `bootstrap/`: optional local-only PostgreSQL Compose and ignore-file starting points.
+- `services/assistant/`: Ask Athera's Python service (FastAPI + Pydantic AI). It reads through the API with a per-run read-only token and never writes. Roadmap `docs/product/ATH-AI-SLICES-003.md`, decisions `docs/decisions/ATH-CR-018-ask-athera-assistant.md` (unsigned), architecture `docs/architecture/ATH-ADR-ASSISTANT-001.md`, running a model `docs/runbooks/assistant-local-model.md`.
 
 ## Project target
 Industry-neutral trading/distribution ERP MVP, with secure multi-tenancy; organization/approval; supplier/customer/item master data; purchasing/dock receiving/valued acceptance; moving-average inventory and GRNI; supplier invoice + AP + payments; sales/fulfillment/customer invoicing/AR; double-entry General Ledger, reconciliation, evidence and UAT.

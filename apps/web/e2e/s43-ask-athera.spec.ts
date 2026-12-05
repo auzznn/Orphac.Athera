@@ -33,7 +33,7 @@ test.describe("S43 Ask Athera", () => {
     await page.screenshot({ path: path.join(evidenceDir, "s43-closed-shell-light-1440.png"), fullPage: false });
 
     await openPanel(page);
-    await expect(page.getByText(/Tanyakan tentang pesanan pembelian/)).toBeVisible();
+    await expect(page.getByText(/Tanyakan tentang pembelian, stok, penjualan/)).toBeVisible();
     await page.screenshot({ path: path.join(evidenceDir, "s43-empty-id-1440.png"), fullPage: false });
 
     const composer = page.getByLabel(/Pertanyaan Anda|Your question/);
