@@ -1,0 +1,79 @@
+{
+  "userMsgP": {
+    "w": 555,
+    "h": 42,
+    "x": 541,
+    "font": "400 15px/21px anthropic-sans",
+    "color": "rgba(0, 0, 0, 0.9)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "radius": "0px",
+    "pad": "0px",
+    "opacity": "1",
+    "transition": "all"
+  },
+  "userBubble": {
+    "w": 587,
+    "x": 525,
+    "bg": "hsl(none 0% 4.31373% / 0.05)",
+    "radius": "12px",
+    "pad": "12px 16px"
+  },
+  "answerP": {
+    "w": 736,
+    "h": 84,
+    "x": 376,
+    "font": "400 15px/21px anthropic-serif",
+    "color": "rgba(0, 0, 0, 0.9)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "radius": "0px",
+    "pad": "0px 56px 0px 4px",
+    "opacity": "1",
+    "transition": "all"
+  },
+  "answerList": {
+    "w": 736,
+    "h": 179,
+    "x": 376,
+    "font": "400 15px/21px anthropic-serif",
+    "color": "rgba(0, 0, 0, 0.9)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "radius": "0px",
+    "pad": "0px 56px 0px 30px",
+    "opacity": "1",
+    "transition": "all"
+  },
+  "answerTableTh": {
+    "w": 104,
+    "h": 37,
+    "x": 380,
+    "font": "600 15px/21px anthropic-serif",
+    "color": "rgba(0, 0, 0, 0.9)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "radius": "0px",
+    "pad": "7.5625px 0px",
+    "opacity": "1",
+    "transition": "all"
+  },
+  "articleGap": [
+    -948,
+    -826,
+    45
+  ],
+  "column": {
+    "w": 912
+  },
+  "answerActionsToolbar": {
+    "opacity": "0",
+    "visibility": "visible"
+  },
+  "userActionsToolbarRest": 1,
+  "composerBox": {
+    "w": 912,
+    "h": 108,
+    "radius": "0px",
+    "border": "0px rgba(0, 0, 0, 0.9)",
+    "shadow": "none",
+    "bg": "rgba(0, 0, 0, 0)"
+  },
+  "composerPlaceholder": "Write a message…"
+}

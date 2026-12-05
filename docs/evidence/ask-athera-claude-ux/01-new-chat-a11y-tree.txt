@@ -1,0 +1,76 @@
+RootWebArea "New chat - Claude"
+  complementary "Sidebar"
+    button "Hide sidebar" [invalid=false]
+    heading "Navigation" [level=2]
+      StaticText "Navigation"
+    sectionheader ""
+      link "Claude"
+        StaticText "Claude"
+    navigation "Navigation"
+      link "New"
+        StaticText "New"
+      button "Search" [invalid=false]
+        StaticText "Search"
+      link "Projects"
+        StaticText "Projects"
+      link "Artifacts"
+        StaticText "Artifacts"
+      link "Code Upgrade"
+        StaticText "Code"
+      StaticText "Upgrade"
+      link "Plugins"
+        StaticText "Plugins"
+      heading "Chats and tasks" [level=3]
+        button "Chats and tasks" [expanded=True,invalid=false]
+          StaticText "Chats and tasks"
+        button "Group and sort" [hasPopup=menu,invalid=false]
+      list ""
+        listitem "" [level=1]  ... [REDACTED: user chat history, 20 items — link "<title>" + button "More options for <title>" (hasPopup=menu)]
+      link "View all"
+        StaticText "View all"
+      status "" [atomic=True,live=polite]
+    sectionfooter ""
+      button "<user> · <plan>" [hasPopup=menu,invalid=false]
+        StaticText "<user>"
+        StaticText "·"
+        StaticText "Free"
+      link "Get apps and extensions"
+    separator "Resize sidebar" [orientation=vertical,valuemax=420,valuemin=232]
+  main ""
+    heading "Claude" [level=1]
+      StaticText "Claude"
+    heading "New chat" [level=2]
+      StaticText "New chat"
+    toolbar "Page tools" [orientation=horizontal]
+      button "Use incognito"
+    StaticText "Free plan"
+    link "Upgrade"
+      StaticText "Upgrade"
+    StaticText "You’re here!"
+    status "" [live=polite]
+    status "" [live=polite]
+    status "" [live=polite]
+    status "" [live=polite]
+    status "" [atomic=True,live=polite]
+    status "" [atomic=True,live=polite]
+    form ""
+      group "" [invalid=false]
+        textbox "Write your prompt to Claude" [editable=richtext,focused=True,multiline=True]
+          paragraph "" [editable=richtext]
+        status "" [atomic=True,live=polite]
+        button "Add files, connectors, and more" [hasPopup=menu,invalid=false]
+        radiogroup "Surface"
+          radio "Chat" [checked=true] desc='Talk it through with Claude'
+          radio "Cowork" [checked=false,invalid=false] desc='Upgrade to use Cowork for long-running tasks'
+        button "Model: Haiku 5.5 Medium" [hasPopup=menu,invalid=false]
+        button "Dictate" [invalid=false]
+        button "Microphone" [hasPopup=menu,invalid=false]
+        button "Use voice mode" [invalid=false]
+  status "" [atomic=True,live=assertive]
+  status "" [atomic=True,live=polite]
+  status "" [atomic=True,live=polite]
+  status "" [atomic=True,live=polite]
+  status ""
+  status ""
+  status "" [atomic=True,live=polite]
+  region "Notifications"

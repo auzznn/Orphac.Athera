@@ -1,0 +1,142 @@
+- main:
+  - heading "Claude" [level=1]
+  - heading "Three-way match in accounts payable" [level=2]
+  - toolbar "Page tools":
+    - button "Three-way match in accounts payable, rename chat": Three-way match in accounts payable
+    - button "More options for Three-way match in accounts payable"
+    - text: Free plan
+    - link "Upgrade":
+      - /url: /upgrade?from=header_pill_plans
+    - button "Dismiss upgrade banner"
+    - button "Share"
+    - button "Side panel"
+  - feed "Chat messages":
+    - paragraph: Use the up and down arrow keys to move between messages.
+    - article "Message 1 of 4":
+      - 'heading "You said: In about 400 words, explain how a three-way match works in accounts payable." [level=3]'
+      - paragraph: In about 400 words, explain how a three-way match works in accounts payable. Include a short bulleted list and a small table comparing PO, receipt and invoice.
+      - toolbar "Message actions":
+        - time: just now
+        - button "Retry"
+        - button "Edit"
+        - button "Copy"
+      - status
+    - article "Message 2 of 4":
+      - 'heading "Claude responded: A three-way match is an accounts payable control that confirms a supplier should be paid before any money leaves the company." [level=3]'
+      - group:
+        - text: Checking how the table and list should be laid out
+        - button "Checking how the table and list should be laid out"
+      - status: Checking how the table and list should be laid out
+      - paragraph: "A three-way match is an accounts payable control that confirms a supplier should be paid before any money leaves the company. It compares three documents that describe the same purchase: the purchase order, the receiving record, and the supplier’s invoice. When all three agree on what was ordered, what arrived, and what is being billed, the invoice is approved for payment."
+      - paragraph: "The process usually works like this:"
+      - list:
+        - listitem: The buyer issues a purchase order that records the item, quantity, agreed unit price, and payment terms before anything is ordered.
+        - listitem: The receiving team records what actually arrived, noting quantities and condition on a goods receipt.
+        - listitem: When the supplier’s invoice arrives, accounts payable checks its quantities and prices against the purchase order and the receipt.
+        - listitem: If the documents agree within an acceptable tolerance, the invoice moves to payment. If not, it is flagged or returned for review.
+      - paragraph: "The table below shows how the three documents differ:"
+      - table:
+        - rowgroup:
+          - row "Document Created by Question it answers Key details checked":
+            - columnheader "Document"
+            - columnheader "Created by"
+            - columnheader "Question it answers"
+            - columnheader "Key details checked"
+        - rowgroup:
+          - row "Purchase order Purchasing What did we agree to buy? Item, quantity, unit price, terms":
+            - cell "Purchase order"
+            - cell "Purchasing"
+            - cell "What did we agree to buy?"
+            - cell "Item, quantity, unit price, terms"
+          - row "Receipt Receiving What did we actually get? Quantity received, condition, date":
+            - cell "Receipt"
+            - cell "Receiving"
+            - cell "What did we actually get?"
+            - cell "Quantity received, condition, date"
+          - row "Invoice Supplier What is the supplier asking us to pay? Quantity billed, unit price, total":
+            - cell "Invoice"
+            - cell "Supplier"
+            - cell "What is the supplier asking us to pay?"
+            - cell "Quantity billed, unit price, total"
+      - paragraph: The main value of the match is that it prevents paying for goods that never arrived, paying more than the agreed price, and paying the same invoice twice. Mismatches have ordinary causes, such as partial deliveries, a price change that was never updated on the purchase order, or an invoice sent before shipment. Many companies allow a small tolerance, either a percentage or a dollar amount, so that trivial rounding differences don’t hold up payment.
+      - paragraph: Some organizations use variations of the method. A two-way match compares only the purchase order and the invoice, which suits low-value purchases where receiving records are not kept. A four-way match adds a quality or inspection step, which is common for regulated or high-value goods.
+      - toolbar "Message actions":
+        - button "Copy"
+        - button "Read aloud"
+        - button "Good response"
+        - button "Bad response"
+        - button "Retry"
+        - time: just now
+    - article "Message 3 of 4":
+      - 'heading "You said: Now give a longer worked example (about 600 words) with numbers, a variance calculation and a short checklist at the end." [level=3]'
+      - paragraph: Now give a longer worked example (about 600 words) with numbers, a variance calculation and a short checklist at the end.
+      - button "Show message actions"
+      - status
+    - article "Message 4 of 4":
+      - 'heading "Claude responded: Here is a worked example that follows one purchase from order to payment." [level=3]'
+      - paragraph: Here is a worked example that follows one purchase from order to payment.
+      - paragraph:
+        - strong: Scenario
+      - paragraph: A manufacturing company, Harbor Components, orders 500 bearing units from a supplier, Northline Parts, at an agreed unit price of $12.40. The purchase order total is therefore $6,200.00 (500 × $12.40). The terms are net 30.
+      - paragraph: Northline ships 480 units because 20 were out of stock at the time of dispatch. The receiving team counts 480 units on arrival, finds them in good condition, and records a goods receipt for 480 units. The remaining 20 units are on backorder and are expected next month.
+      - paragraph: "A few days later, Northline sends an invoice for the full original order: 500 units at $12.40, totaling $6,200.00. The invoice is dated before the partial shipment was delivered and does not mention the backorder."
+      - paragraph:
+        - strong: "Step 1: Compare the quantities"
+      - paragraph: Accounts payable compares the three documents line by line.
+      - list:
+        - listitem: "Purchase order: 500 units at $12.40"
+        - listitem: "Goods receipt: 480 units received"
+        - listitem: "Invoice: 500 units at $12.40"
+      - paragraph: The invoice quantity (500) does not match the receipt quantity (480). The price matches, so the difference is entirely about quantity.
+      - paragraph:
+        - strong: "Step 2: Calculate the variance"
+      - paragraph: The variance is the amount by which the invoice exceeds what the company is entitled to pay for goods received.
+      - list:
+        - listitem: "Amount invoiced: 500 × $12.40 = $6,200.00"
+        - listitem: "Amount supported by receipt: 480 × $12.40 = $5,952.00"
+        - listitem: "Quantity variance: 20 units × $12.40 = $248.00"
+      - paragraph: So Harbor Components should not pay the full $6,200.00. The supported amount is $5,952.00, and the $248.00 difference is held as an open item.
+      - paragraph:
+        - strong: "Step 3: Apply the tolerance rule"
+      - paragraph: Suppose Harbor’s policy allows a 1% tolerance on invoice totals. The allowed variance would be 1% of $5,952.00, or $59.52. The $248.00 variance is far above that, so the invoice cannot be approved as submitted.
+      - paragraph:
+        - strong: "Step 4: Resolve the exception"
+      - paragraph: "Accounts payable contacts Northline and asks for a corrected invoice for 480 units ($5,952.00), or a credit note for the 20 units not shipped. Northline issues a revised invoice for $5,952.00. The match now passes: the PO, receipt, and invoice all agree on 480 units at $12.40."
+      - paragraph: When the 20 backordered units arrive next month, a new receipt is recorded and a separate invoice is matched against it.
+      - paragraph:
+        - strong: Checklist for a three-way match
+      - list:
+        - listitem: Confirm the PO was approved before the order was placed.
+        - listitem: Verify the receipt quantity against what was physically counted.
+        - listitem: Check that the invoice unit price matches the PO price.
+        - listitem: Compare the invoice quantity to the receipt, not just the PO.
+        - listitem: Calculate any variance in both units and dollars.
+        - listitem: Apply the tolerance policy, and document any approved exception.
+        - listitem: Hold unmatched invoices and contact the supplier promptly.
+        - listitem: Record the match before scheduling payment.
+      - toolbar "Message actions":
+        - button "Copy"
+        - button "Read aloud"
+        - button "Good response"
+        - button "Bad response"
+        - button "Retry"
+        - time: just now
+    - button "Scroll to bottom"
+  - status
+  - status
+  - status
+  - status
+  - status
+  - status
+  - status
+  - group:
+    - textbox "Write your prompt to Claude":
+      - paragraph
+    - status
+    - button "Add files, connectors, and more"
+    - button "Dictate"
+    - button "Microphone"
+    - button "Use voice mode"
+    - link "Claude is AI and can make mistakes. Please double-check responses.":
+      - /url: https://support.claude.com/articles/8525154
+    - 'button "Model: Haiku 5.5 Medium"': Haiku 5.5 Medium

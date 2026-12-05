@@ -1,0 +1,11 @@
+08-complete @1796497033514
+09-complete-hover @1796497034424
+10-followup-typed @1796497035058
+11-stream-400ms @1796497035662
+11-stream-1200ms @1796497036461
+11-stream-2500ms @1796497037714
+11-stream-4000ms @1796497039249
+11-stream-6000ms @1796497041267
+11-stream-9000ms @1796497044255
+followup done ~9215ms (stop control seen during stream: false)
+12-followup-complete @1796497045679

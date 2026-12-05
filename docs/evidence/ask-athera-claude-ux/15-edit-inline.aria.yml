@@ -1,0 +1,7 @@
+- article "Message 1 of 4":
+  - 'heading "You said: In about 400 words, explain how a three-way match works in accounts payable." [level=3]'
+  - textbox "Edit message": In about 400 words, explain how a three-way match works in accounts payable. Include a short bulleted list and a small table comparing PO, receipt and invoice.
+  - button "About saving"
+  - button "Cancel"
+  - button "Save" [disabled]
+  - status
