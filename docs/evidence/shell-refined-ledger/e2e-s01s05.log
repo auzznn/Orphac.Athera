@@ -1,0 +1,36 @@
+
+> @orphac-athera/web@0.1.0 e2e:fresh
+> ../../scripts/dev/e2e-fresh-db.sh e2e/s01-workspace.spec.ts e2e/s05-procurement-po.spec.ts --reporter=line
+
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261205170741_70830
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (10ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test e2e/s01-workspace.spec.ts e2e/s05-procurement-po.spec.ts --reporter=line
+
+[WebServer] INFO:     Started server process [70927]
+
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:5300 (Press CTRL+C to quit)
+
+
+Running 5 tests using 1 worker
+
+[1/5] [chromium] › e2e/s01-workspace.spec.ts:32:3 › S01 Secure Tenant and Legal-Entity Workspace › S01-E2E-01 U1 sees only NUSA-JKT and hostile tenant/entity URLs fail safely with zero leak
+[2/5] [chromium] › e2e/s01-workspace.spec.ts:68:3 › S01 Secure Tenant and Legal-Entity Workspace › S01-E2E-02 U2 navigates multi-tenant directory, switches entities and tenants cleanly, and fits mobile
+[3/5] [chromium] › e2e/s01-workspace.spec.ts:126:3 › S01 Secure Tenant and Legal-Entity Workspace › S01-E2E-03 U3 authenticated without workspaces sees accessible default-deny guidance
+[4/5] [chromium] › e2e/s05-procurement-po.spec.ts:48:3 › S05 Purchase Orders, Approved Revisions and Four-Eyes › S05-E2E-01 U1 drafts & submits multi-line PO, self-approval is blocked, U2 approves Rev 1, U1 amends Rev 2, U2 compares diff & approves, Rev 1 unchanged, U1 short-closes
+[5/5] [chromium] › e2e/s05-procurement-po.spec.ts:183:3 › S05 Purchase Orders, Approved Revisions and Four-Eyes › S05-E2E-02 U2 sees NUSA-SBY read-only PO with Hash Snapshot, gets 403 on SMDR-BDG, and U1 gets 404 on SMDR
+  5 passed (25.5s)

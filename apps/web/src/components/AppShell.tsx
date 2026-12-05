@@ -651,9 +651,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const allNavItems = [...topNavItems, ...liveEntityModules];
   const navItemByKey = new Map(allNavItems.map((item) => [item.key, item]));
   const isProfile = pathname === "/profile";
+  const activeNavItem = allNavItems.find((item) => item.active);
   const currentPageLabel = isProfile
     ? t.profile.title
-    : (allNavItems.find((item) => item.active)?.label ?? t.appName);
+    : (activeNavItem?.label ?? t.appName);
 
   const navGroups: { header?: string; keys: string[] }[] = [
     { keys: ["overview", "workspaces", "invitations"] },
@@ -665,6 +666,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { keys: ["documents"] },
     { keys: ["admin"] },
   ];
+
+  const activeCrumbGroup = activeNavItem
+    ? navGroups.find((group) => group.header && group.keys.includes(activeNavItem.key))?.header
+    : undefined;
 
   const userInitials = user.displayName
     .split(/\s+/)
@@ -1077,6 +1082,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </div>
                   <nav aria-label={t.shell.breadcrumbLabel} className="min-w-0">
                     <ol className="flex items-center gap-1.5 text-[13px] text-pebble">
+                      {activeCrumbGroup ? (
+                        <>
+                          <li aria-hidden="true" className="text-faint">
+                            /
+                          </li>
+                          <li className="hidden truncate min-[1000px]:inline">{activeCrumbGroup}</li>
+                        </>
+                      ) : null}
                       <li aria-hidden="true" className="text-faint">
                         /
                       </li>

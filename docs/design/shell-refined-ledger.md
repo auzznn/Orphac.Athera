@@ -94,3 +94,27 @@ Dark values are derived, not designed (Owner decision 1): see `[data-theme="dark
   (`sales.manage`), proposal confirm flow and focus return unchanged; only presentation changed.
 - ⌘J toggles the panel via a window event inside the provider; focus return falls back to the
   registered trigger buttons as before.
+
+## Reference comparison — accepted differences (2026-12-05/06)
+
+Compared side by side against `.impeccable/handover/refined-ledger/*.png` at matched viewports:
+
+1. **No notifications bell** in the top bar — handover §9 forbids it (no backend). Reference shows one.
+2. **No document results in the palette** (reference shows "Dokumen · PO-2026-0418") — §9 forbids document search. Pages and entities only.
+3. **Palette rows carry a leading chevron instead of the reference's right-aligned hint column** — simpler, still honest; no fake context hints.
+4. **No nav count pills** (reference shows "Pengadaan 3") — §9 forbids counts without real data.
+5. **No "Perlu tindakan Anda" queue, no filter rows with count pills, no checkbox column on registers** — §9 / no fake data.
+6. **Tanya Athera trigger absent in local dev captures** — the assistant is disabled locally (no model), so `status.enabled` is false and the button correctly hides. States were verified instead through the `page.route` mocking in `s43-ask-athera.spec.ts` (unit + e2e evidence).
+7. **Sign-in capture locale**: the automated capture labelled `signin-1440-id-*` rendered en-US copy because the capture script did not seed the locale on the fresh sign-in pages; form strings are fully catalogued in both locales and the ID rendering was verified live in earlier sessions.
+8. **A small dark square at the bottom-left of dev captures** is the Next.js dev-tools button; it does not exist in production builds.
+9. **Existing product copy kept**: page titles and sign-in strings follow the existing i18n catalog (no copy rewrites per constraint), so casing/wording differs from the mock's aspirational copy.
+10. **Entity switcher footer hint and directory link kept** per handover §5.4; reference styling matched otherwise (tenant grouping, check on current).
+11. **Language switcher absent from sidebar/footer** — Owner decision 4: ID/EN stays on `/profile` only.
+
+## Stepper gap (handover §8)
+
+The document stepper was **not built**: no PO workflow-state field exists in the procurement DTOs that maps to the mock's step sequence without inventing derivation logic, and inventing it would violate the no-fake-data constraint. Logged as a gap for the Owner; requires an API-side workflow projection or an Owner ruling on derivation.
+
+## DESIGN.md / PRODUCT.md sync
+
+`../design/athera/DESIGN.md` already carries the authoritative "App Shell: Refined Ledger" section (2026-12-05) matching the implementation; `.impeccable/design.json` regenerated 2026-12-06 with refined-ledger shadows, motion and breakpoints, the obsolete "Night Sidebar Band" component removed, and Status Badge / Navigation Item notes updated.

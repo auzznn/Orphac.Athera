@@ -1,0 +1,122 @@
+
+> @orphac-athera/web@0.1.0 e2e:fresh
+> ../../scripts/dev/e2e-fresh-db.sh e2e/s43-ask-athera.spec.ts --reporter=line
+
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261205170933_71961
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (19ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test e2e/s43-ask-athera.spec.ts --reporter=line
+
+[WebServer] INFO:     Started server process [72254]
+[WebServer] INFO:     Waiting for application startup.
+
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:5300 (Press CTRL+C to quit)
+
+
+Running 3 tests using 1 worker
+
+[1/3] [chromium] › e2e/s43-ask-athera.spec.ts:28:3 › S43 Ask Athera › authorized journey answers with evidence, deep-links the order, and restores after reload
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101 "HTTP/1.1 200 OK"
+
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/procurement/purchase-orders "HTTP/1.1 200 OK"
+
+[WebServer] INFO athera_assistant erp_read run_id=dfa71c72-faa2-4fce-9e02-6f9936e94e16 tool=list_purchase_orders status=200 duration_ms=19.6
+
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+
+[2/3] [chromium] › e2e/s43-ask-athera.spec.ts:62:3 › S43 Ask Athera › sheet breakpoints, dark theme, and service-unavailable error state
+  1) [chromium] › e2e/s43-ask-athera.spec.ts:62:3 › S43 Ask Athera › sheet breakpoints, dark theme, and service-unavailable error state 
+
+    Test timeout of 45000ms exceeded.
+
+    Error: locator.click: Test timeout of 45000ms exceeded.
+    Browser logs:
+
+    <launching> /Users/macbook/Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=/var/folders/_6/1c_97pd5301b1jbb8r9y47y40000gn/T/playwright_chromiumdev_profile-e5tdOS --remote-debugging-pipe --no-startup-window
+    <launched> pid=72364
+    [pid=72364][err] [1206/001021.645051:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=72364][err] [1206/001021.816052:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=72364][err] [1206/001021.906416:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=72364][err] [1206/001021.919823:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=72364][err] [1206/001021.996651:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=72364][err] [1206/001023.645990:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=72364][err] [1206/001025.343155:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=72364][err] [1206/001025.759536:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=72364][err] [1206/001025.801812:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=72364][err] [1206/001025.857536:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=72364][err] [1206/001025.873548:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=72364][err] [1206/001025.965153:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=72364][err] [1206/001027.121809:ERROR:ui/display/mac/cv_display_link_mac.mm:192] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [pid=72364] <gracefully close start>
+    Call log:
+      - waiting for locator('[data-testid="ask-athera-button"]:visible')
+        - locator resolved to <button type="button" aria-pressed="true" aria-expanded="true" data-testid="ask-athera-button" aria-controls="ask-athera-panel" class="inline-flex h-8 items-center gap-1.5 rounded-sm border border-line-strong bg-surface px-2 text-[13px] font-medium text-ink shadow-xs hover:bg-panel-hover active:bg-press bg-press h-9 px-2">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <button type="button" aria-label="Tutup Tanya Athera" class="inline-flex h-7 w-7 items-center justify-center rounded-xs text-pebble hover:bg-hover hover:text-ink">…</button> from <aside role="dialog" aria-modal="true" id="ask-athera-panel" aria-label="Tanya Athera" class="fixed bottom-2 right-2 top-2 z-50 flex w-[min(420px,calc(100vw-16px))] flex-col overflow-hidden rounded-lg border border-hairline bg-surface shadow-drawer">…</aside> subtree intercepts pointer events
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is visible, enabled and stable
+          - scrolling into view if needed
+          - done scrolling
+          - <button type="button" aria-label="Tutup Tanya Athera" class="inline-flex h-7 w-7 items-center justify-center rounded-xs text-pebble hover:bg-hover hover:text-ink">…</button> from <aside role="dialog" aria-modal="true" id="ask-athera-panel" aria-label="Tanya Athera" class="fixed bottom-2 right-2 top-2 z-50 flex w-[min(420px,calc(100vw-16px))] flex-col overflow-hidden rounded-lg border border-hairline bg-surface shadow-drawer">…</aside> subtree intercepts pointer events
+        - retrying click action
+          - waiting 100ms
+        82 × waiting for element to be visible, enabled and stable
+           - element is visible, enabled and stable
+           - scrolling into view if needed
+           - done scrolling
+           - <button type="button" aria-label="Tutup Tanya Athera" class="inline-flex h-7 w-7 items-center justify-center rounded-xs text-pebble hover:bg-hover hover:text-ink">…</button> from <aside role="dialog" aria-modal="true" id="ask-athera-panel" aria-label="Tanya Athera" class="fixed bottom-2 right-2 top-2 z-50 flex w-[min(420px,calc(100vw-16px))] flex-col overflow-hidden rounded-lg border border-hairline bg-surface shadow-drawer">…</aside> subtree intercepts pointer events
+         - retrying click action
+           - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+
+
+      19 |
+      20 | async function openPanel(page: Page) {
+    > 21 |   await page.locator('[data-testid="ask-athera-button"]:visible').click();
+         |                                                                   ^
+      22 |   await expect(page.getByLabel(/Pertanyaan Anda|Your question/)).toBeFocused();
+      23 | }
+      24 |
+        at openPanel (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/e2e/s43-ask-athera.spec.ts:21:67)
+        at /Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/e2e/s43-ask-athera.spec.ts:80:11
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/s43-ask-athera-S43-Ask-Ath-14707-ice-unavailable-error-state-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/s43-ask-athera-S43-Ask-Ath-14707-ice-unavailable-error-state-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/s43-ask-athera-S43-Ask-Ath-14707-ice-unavailable-error-state-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/s43-ask-athera-S43-Ask-Ath-14707-ice-unavailable-error-state-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[3/3] [chromium] › e2e/s43-ask-athera.spec.ts:120:3 › S43 Ask Athera › prohibited journey hides SBY entry and same-origin run POST is forbidden
+  1 failed
+    [chromium] › e2e/s43-ask-athera.spec.ts:62:3 › S43 Ask Athera › sheet breakpoints, dark theme, and service-unavailable error state 
+  2 passed (1.1m)

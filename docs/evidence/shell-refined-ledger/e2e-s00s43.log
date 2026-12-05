@@ -1,0 +1,86 @@
+
+> @orphac-athera/web@0.1.0 e2e:fresh
+> ../../scripts/dev/e2e-fresh-db.sh e2e/s00-auth.spec.ts e2e/s43-ask-athera.spec.ts --reporter=line
+
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261205170828_71187
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (11ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test e2e/s00-auth.spec.ts e2e/s43-ask-athera.spec.ts --reporter=line
+
+[WebServer] INFO:     Started server process [71367]
+
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:5300 (Press CTRL+C to quit)
+
+
+Running 5 tests using 1 worker
+
+[1/5] [chromium] › e2e/s00-auth.spec.ts:11:3 › S00 Authenticated Vertical Path › login defaults to English and has no language switch
+[2/5] [chromium] › e2e/s00-auth.spec.ts:29:3 › S00 Authenticated Vertical Path › unauthenticated redirect, CSRF check, login failure/success, screenshots and sign out
+[3/5] [chromium] › e2e/s43-ask-athera.spec.ts:28:3 › S43 Ask Athera › authorized journey answers with evidence, deep-links the order, and restores after reload
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101 "HTTP/1.1 200 OK"
+
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/procurement/purchase-orders "HTTP/1.1 200 OK"
+
+[WebServer] INFO athera_assistant erp_read run_id=3a9a73e3-c03c-4699-bb55-ac5a9c068014 tool=list_purchase_orders status=200 duration_ms=25.3
+
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5320/v1/chat/completions "HTTP/1.1 200 OK"
+
+[4/5] [chromium] › e2e/s43-ask-athera.spec.ts:62:3 › S43 Ask Athera › sheet breakpoints, dark theme, and service-unavailable error state
+  1) [chromium] › e2e/s43-ask-athera.spec.ts:62:3 › S43 Ask Athera › sheet breakpoints, dark theme, and service-unavailable error state 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('.bg-night\\/32')
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('.bg-night\\/32') with timeout 10000ms
+      - waiting for locator('.bg-night\\/32')
+
+
+      66 |     await page.setViewportSize({ width: 1280, height: 800 });
+      67 |     await openPanel(page);
+    > 68 |     await expect(page.locator(".bg-night\\/32")).toBeVisible();
+         |                                                  ^
+      69 |     await page.screenshot({ path: path.join(evidenceDir, "s43-sheet-scrim-1280.png"), fullPage: false });
+      70 |     await page.keyboard.press("Escape");
+      71 |
+        at /Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/e2e/s43-ask-athera.spec.ts:68:50
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/s43-ask-athera-S43-Ask-Ath-14707-ice-unavailable-error-state-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/s43-ask-athera-S43-Ask-Ath-14707-ice-unavailable-error-state-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/s43-ask-athera-S43-Ask-Ath-14707-ice-unavailable-error-state-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/s43-ask-athera-S43-Ask-Ath-14707-ice-unavailable-error-state-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[5/5] [chromium] › e2e/s43-ask-athera.spec.ts:113:3 › S43 Ask Athera › prohibited journey hides SBY entry and same-origin run POST is forbidden
+  1 failed
+    [chromium] › e2e/s43-ask-athera.spec.ts:62:3 › S43 Ask Athera › sheet breakpoints, dark theme, and service-unavailable error state 
+  4 passed (28.4s)
