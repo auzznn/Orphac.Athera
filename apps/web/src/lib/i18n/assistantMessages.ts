@@ -2,6 +2,7 @@ import type { SupportedLocale } from "./messages";
 
 export type AssistantMessages = {
   button: string;
+  buttonShort: string;
   title: string;
   close: string;
   newConversation: string;
@@ -13,6 +14,8 @@ export type AssistantMessages = {
   sourcesHeading: string;
   emptyTitleRecord: string;
   emptyTitleEntity: string;
+  emptyTitleRecordNoName: string;
+  emptyTitleEntityNoName: string;
   copyAnswer: string;
   copied: string;
   followUp: string;
@@ -60,17 +63,20 @@ export type AssistantMessages = {
 export const ASSISTANT_MESSAGES: Record<SupportedLocale, AssistantMessages> = {
   "en-US": {
     button: "Ask Athera",
+    buttonShort: "Ask",
     title: "Ask Athera",
     close: "Close Ask Athera",
     newConversation: "New conversation",
     scopePurchaseOrder: "Purchase order {number}",
     scopeSalesOrder: "Sales order {number}",
-    emptyLead: "Ask about purchasing, stock, sales, supplier bills, payments, invoices, receivables and the ledger in {entity}. I answer from the records you can open and show which ones I used.",
+    emptyLead: "I'm your personal assistant for {entity}. I can look into purchasing, stock, sales, supplier bills, payments, invoices, receivables and the ledger, using only the records you can open, and I'll show you which ones I used.",
     contextLabel: "Context",
     suggestionsHeading: "Suggestions",
     sourcesHeading: "Sources",
-    emptyTitleRecord: "Ask about {number}",
-    emptyTitleEntity: "Ask about {entity}",
+    emptyTitleRecord: "Hi {name}, need help with {number}?",
+    emptyTitleEntity: "Hi {name}, how can I help today?",
+    emptyTitleRecordNoName: "Need help with {number}?",
+    emptyTitleEntityNoName: "How can I help today?",
     copyAnswer: "Copy answer",
     copied: "Copied",
     followUp: "Ask a follow-up",
@@ -164,17 +170,20 @@ export const ASSISTANT_MESSAGES: Record<SupportedLocale, AssistantMessages> = {
   },
   "id-ID": {
     button: "Tanya Athera",
+    buttonShort: "Tanya",
     title: "Tanya Athera",
     close: "Tutup Tanya Athera",
     newConversation: "Percakapan baru",
     scopePurchaseOrder: "Pesanan pembelian {number}",
     scopeSalesOrder: "Pesanan penjualan {number}",
-    emptyLead: "Tanyakan tentang pembelian, stok, penjualan, tagihan pemasok, pembayaran, faktur, piutang, dan buku besar di {entity}. Saya menjawab dari catatan yang dapat Anda buka dan menunjukkan catatan yang saya gunakan.",
+    emptyLead: "Saya asisten pribadi Anda untuk {entity}. Saya bisa menelusuri pembelian, stok, penjualan, tagihan pemasok, pembayaran, faktur, piutang, dan buku besar, hanya dari catatan yang dapat Anda buka, dan saya tunjukkan catatan yang saya gunakan.",
     contextLabel: "Konteks",
     suggestionsHeading: "Saran",
     sourcesHeading: "Sumber",
-    emptyTitleRecord: "Tanya tentang {number}",
-    emptyTitleEntity: "Tanya tentang {entity}",
+    emptyTitleRecord: "Hai {name}, perlu bantuan dengan {number}?",
+    emptyTitleEntity: "Hai {name}, ada yang bisa saya bantu hari ini?",
+    emptyTitleRecordNoName: "Perlu bantuan dengan {number}?",
+    emptyTitleEntityNoName: "Ada yang bisa saya bantu hari ini?",
     copyAnswer: "Salin jawaban",
     copied: "Disalin",
     followUp: "Tanya lanjutan",

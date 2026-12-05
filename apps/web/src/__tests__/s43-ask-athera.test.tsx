@@ -5,6 +5,7 @@ import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 import { AskAtheraProvider, usePublishAskAtheraRecord } from "@/components/assistant/AskAtheraProvider";
 import { AskAtheraButton } from "@/components/assistant/AskAtheraButton";
 import { AskAtheraPanel, evidenceHref } from "@/components/assistant/AskAtheraPanel";
+import { SessionUserContext } from "@/components/sessionUser";
 
 const tenantId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01";
 const entityId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101";
@@ -12,6 +13,18 @@ const poId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
 const soId = "cccccccc-cccc-cccc-cccc-cccccccccccc";
 
 const dockedState = vi.hoisted(() => ({ value: false }));
+
+const sessionUser = {
+  userId: "11111111-1111-1111-1111-111111111102",
+  email: "budi.santoso@demo.athera.local",
+  displayName: "Budi Santoso",
+  preferredLocale: "en-US",
+  lastSignedInAtUtc: null,
+  workspaceAccessStatus: "ACTIVE_WORKSPACES",
+  authorizedWorkspaceCount: 1,
+  mfaEnabled: false,
+};
+
 
 const apiMock = vi.hoisted(() => ({
   status: vi.fn(),
@@ -41,14 +54,16 @@ function RecordProbe() {
   return null;
 }
 
-function Harness({ entity = entityId, entityName = "PT Nusantara Distribusi Jakarta", publish = false }: { entity?: string | null; entityName?: string; publish?: boolean }) {
+function Harness({ entity = entityId, entityName = "PT Nusantara Distribusi Jakarta", publish = false, compact = false }: { entity?: string | null; entityName?: string; publish?: boolean; compact?: boolean }) {
   return (
     <LocaleProvider>
-      <AskAtheraProvider tenantId={tenantId} entityId={entity} entityName={entityName}>
-        {publish ? <RecordProbe /> : null}
-        <AskAtheraButton />
-        <AskAtheraPanel />
-      </AskAtheraProvider>
+      <SessionUserContext.Provider value={sessionUser}>
+        <AskAtheraProvider tenantId={tenantId} entityId={entity} entityName={entityName}>
+          {publish ? <RecordProbe /> : null}
+          <AskAtheraButton compact={compact} />
+          <AskAtheraPanel />
+        </AskAtheraProvider>
+      </SessionUserContext.Provider>
     </LocaleProvider>
   );
 }
@@ -95,6 +110,21 @@ describe("S43 Ask Athera panel", () => {
 
     render(<Harness entity={null} />);
     expect(screen.queryByRole("button", { name: "Tanya Athera" })).not.toBeInTheDocument();
+  });
+
+  it("uses a cobalt trigger without the point and a visible short compact label", async () => {
+    window.localStorage.setItem("athera.locale", "en-US");
+    const { unmount } = render(<Harness />);
+    const button = await screen.findByRole("button", { name: "Ask Athera" });
+    expect(button.className).toContain("bg-cobalt");
+    expect(button.querySelector(".inline-block.rounded-full")).toBeNull();
+    unmount();
+
+    render(<Harness compact />);
+    const compactButton = await screen.findByRole("button", { name: "Ask Athera" });
+    expect(screen.getByText("Ask")).toBeVisible();
+    expect(compactButton).toHaveAttribute("aria-label", "Ask Athera");
+    expect(compactButton.className).toContain("h-9");
   });
 
   it("opens, focuses the composer, sends record selectors only, and renders answer plus evidence hrefs", async () => {
@@ -270,7 +300,8 @@ describe("S43 Ask Athera panel", () => {
     const button = await screen.findByRole("button", { name: "Ask Athera" });
     fireEvent.click(button);
     expect(await screen.findByLabelText("Your question")).toBeInTheDocument();
-    expect(screen.getByText(/Ask about purchasing, stock, sales/)).toBeInTheDocument();
+    expect(screen.getByText(/I'm your personal assistant for/)).toBeInTheDocument();
+    expect(screen.getByText("Hi Budi, how can I help today?")).toBeInTheDocument();
   });
 });
 

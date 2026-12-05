@@ -3,7 +3,6 @@
 import { useAssistantMessages } from "@/lib/i18n/assistantMessages";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { useAskAthera } from "./AskAtheraProvider";
-import { AtheraPoint } from "./AtheraPoint";
 
 export function AskAtheraButton({ compact = false }: { compact?: boolean }) {
   const { locale } = useLocale();
@@ -19,16 +18,16 @@ export function AskAtheraButton({ compact = false }: { compact?: boolean }) {
       aria-expanded={ask.open}
       aria-pressed={ask.open}
       aria-controls="ask-athera-panel"
+      aria-label={compact ? m.button : undefined}
       ref={(node) => ask.registerButton(node)}
       onClick={(event) => (ask.open ? ask.close() : ask.openFrom(event.currentTarget))}
-      className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm border border-line-strong bg-surface px-2 text-[13px] font-medium text-ink shadow-xs hover:bg-panel-hover active:bg-press ${
-        ask.open ? "bg-press" : ""
+      className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm bg-cobalt px-2 text-[13px] font-medium text-white shadow-xs hover:bg-cobalt-deep active:bg-cobalt-deep dark:text-canvas ${
+        ask.open ? "bg-cobalt-deep" : ""
       } ${compact ? "h-9 px-2" : ""}`}
     >
-      <AtheraPoint size="sm" />
-      <span className={compact ? "sr-only" : ""}>{m.button}</span>
+      <span>{compact ? m.buttonShort : m.button}</span>
       {!compact ? (
-        <kbd aria-hidden="true" className="hidden rounded-[4px] border border-hairline bg-hover px-1 text-[10px] font-medium text-pebble min-[1024px]:inline">
+        <kbd aria-hidden="true" className="hidden rounded-[4px] border border-white/30 bg-white/15 px-1 text-[10px] font-medium text-white dark:border-canvas/30 dark:bg-canvas/10 dark:text-canvas min-[1024px]:inline">
           {isMacLike ? "\u2318" : "Ctrl+"}J
         </kbd>
       ) : null}

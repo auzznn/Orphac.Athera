@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { useAssistantMessages } from "@/lib/i18n/assistantMessages";
+import { useSessionUser } from "@/components/sessionUser";
 import { useRouter } from "next/navigation";
 import { useAskAthera, type AssistantErrorKind } from "./AskAtheraProvider";
 import { DraftCard } from "./AssistantDraftCard";
@@ -109,6 +110,7 @@ export function AskAtheraPanel() {
   const ask = useAskAthera();
   const { locale } = useLocale();
   const m = useAssistantMessages(locale);
+  const sessionUser = useSessionUser();
   const [draft, setDraft] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [attachError, setAttachError] = useState<string | null>(null);
@@ -293,9 +295,16 @@ export function AskAtheraPanel() {
         {ask.turns.length === 0 ? (
           <div>
             <p className="text-sm font-semibold text-ink">
-              {ask.record
-                ? replaceToken(m.emptyTitleRecord, "number", ask.record.number)
-                : replaceToken(m.emptyTitleEntity, "entity", ask.entityName)}
+              {(() => {
+                const firstName = sessionUser.displayName.trim().split(/\s+/)[0] ?? "";
+                if (ask.record) {
+                  const template = firstName ? m.emptyTitleRecord : m.emptyTitleRecordNoName;
+                  return replaceToken(replaceToken(template, "number", ask.record.number), "name", firstName);
+                }
+                return firstName
+                  ? replaceToken(m.emptyTitleEntity, "name", firstName)
+                  : m.emptyTitleEntityNoName;
+              })()}
             </p>
             <p className="mt-1.5 text-[13px] leading-relaxed text-pebble">{replaceToken(m.emptyLead, "entity", ask.entityName)}</p>
             <h3 className="mt-5 text-xs font-medium text-pebble">{m.suggestionsHeading}</h3>

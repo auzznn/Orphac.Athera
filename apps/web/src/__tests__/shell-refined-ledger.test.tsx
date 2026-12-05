@@ -115,8 +115,21 @@ import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 import { AskAtheraProvider } from "@/components/assistant/AskAtheraProvider";
 import { AskAtheraButton } from "@/components/assistant/AskAtheraButton";
 import { AskAtheraPanel } from "@/components/assistant/AskAtheraPanel";
+import { SessionUserContext } from "@/components/sessionUser";
 
 const tId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01";
+
+const sessionUser = {
+  userId: "11111111-1111-1111-1111-111111111102",
+  email: "budi.santoso@demo.athera.local",
+  displayName: "Budi Santoso",
+  preferredLocale: "en-US",
+  lastSignedInAtUtc: null,
+  workspaceAccessStatus: "ACTIVE_WORKSPACES",
+  authorizedWorkspaceCount: 1,
+  mfaEnabled: false,
+};
+
 const eId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101";
 
 const apiMock2 = vi.hoisted(() => ({
@@ -138,10 +151,12 @@ vi.mock("@/lib/api/client", async () => {
 function TanyaHarness() {
   return (
     <LocaleProvider>
-      <AskAtheraProvider tenantId={tId} entityId={eId} entityName="PT Nusantara Distribusi Jakarta" permissions={[]}>
-        <AskAtheraButton />
-        <AskAtheraPanel />
-      </AskAtheraProvider>
+      <SessionUserContext.Provider value={sessionUser}>
+        <AskAtheraProvider tenantId={tId} entityId={eId} entityName="PT Nusantara Distribusi Jakarta" permissions={[]}>
+          <AskAtheraButton />
+          <AskAtheraPanel />
+        </AskAtheraProvider>
+      </SessionUserContext.Provider>
     </LocaleProvider>
   );
 }

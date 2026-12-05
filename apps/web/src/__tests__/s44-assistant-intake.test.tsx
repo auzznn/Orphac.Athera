@@ -5,12 +5,25 @@ import { LocaleProvider } from "@/lib/i18n/LocaleProvider";
 import { AskAtheraProvider } from "@/components/assistant/AskAtheraProvider";
 import { AskAtheraButton } from "@/components/assistant/AskAtheraButton";
 import { AskAtheraPanel } from "@/components/assistant/AskAtheraPanel";
+import { SessionUserContext } from "@/components/sessionUser";
 import SalesOrdersPage from "@/app/(shell)/w/[tenantId]/[entityId]/sales-orders/page";
 
 const TENANT_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01";
 const ENTITY_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101";
 const PROPOSAL_ID = "dddddddd-dddd-dddd-dddd-dddddddddddd";
 const ATTACHMENT_ID = "ffffffff-ffff-ffff-ffff-ffffffffffff";
+
+const sessionUser = {
+  userId: "11111111-1111-1111-1111-111111111105",
+  email: "dewi.lestari@demo.athera.local",
+  displayName: "Dewi Lestari",
+  preferredLocale: "en-US",
+  lastSignedInAtUtc: null,
+  workspaceAccessStatus: "ACTIVE_WORKSPACES",
+  authorizedWorkspaceCount: 1,
+  mfaEnabled: false,
+};
+
 
 const apiMock = vi.hoisted(() => ({
   status: vi.fn(),
@@ -234,10 +247,12 @@ const proposalDetail = {
 function PanelHarness({ permissions = ["sales.manage"] }: { permissions?: string[] }) {
   return (
     <LocaleProvider>
-      <AskAtheraProvider tenantId={TENANT_ID} entityId={ENTITY_ID} entityName="PT NDJ" permissions={permissions}>
-        <AskAtheraButton />
-        <AskAtheraPanel />
-      </AskAtheraProvider>
+      <SessionUserContext.Provider value={sessionUser}>
+        <AskAtheraProvider tenantId={TENANT_ID} entityId={ENTITY_ID} entityName="PT NDJ" permissions={permissions}>
+          <AskAtheraButton />
+          <AskAtheraPanel />
+        </AskAtheraProvider>
+      </SessionUserContext.Provider>
     </LocaleProvider>
   );
 }

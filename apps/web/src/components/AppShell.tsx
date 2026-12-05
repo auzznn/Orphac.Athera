@@ -55,19 +55,13 @@ import { AskAtheraButton } from "@/components/assistant/AskAtheraButton";
 import { AskAtheraPanel } from "@/components/assistant/AskAtheraPanel";
 import { CommandPalette } from "@/components/CommandPalette";
 import { entityInitials } from "@/lib/entityInitials";
+import { SessionUserContext } from "@/components/sessionUser";
 
-const SessionContext = createContext<CurrentUserResponse | null>(null);
+export { useSessionUser } from "@/components/sessionUser";
+
 const WorkspacesContext = createContext<WorkspacesResponse | null>(null);
 const RefreshShellContext = createContext<() => Promise<void>>(async () => {});
 const PaletteContext = createContext<() => void>(() => {});
-
-export function useSessionUser(): CurrentUserResponse {
-  const user = useContext(SessionContext);
-  if (!user) {
-    throw new Error("useSessionUser must be used inside authenticated AppShell");
-  }
-  return user;
-}
 
 export function useWorkspaces(): WorkspacesResponse | null {
   return useContext(WorkspacesContext);
@@ -951,7 +945,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <RefreshShellContext.Provider value={refreshShell}>
-      <SessionContext.Provider value={user}>
+      <SessionUserContext.Provider value={user}>
         <WorkspacesContext.Provider value={workspaces}>
           <PaletteContext.Provider value={() => setPaletteOpen(true)}>
           <AskAtheraProvider
@@ -1142,7 +1136,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </AskAtheraProvider>
           </PaletteContext.Provider>
         </WorkspacesContext.Provider>
-      </SessionContext.Provider>
+      </SessionUserContext.Provider>
     </RefreshShellContext.Provider>
   );
 }
