@@ -47,7 +47,7 @@ export function BudgetVsActualPanel({
 
   return (
     <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
         <div>
           <h2 className="text-xs font-semibold text-ink">{tr("Anggaran vs Realisasi (Budget vs Actual)", "Budget vs. Actual")}</h2>
           <p className="text-xs text-pebble">{tr("Anggaran tidak pernah memposting ke buku besar.", "Budgets never post to the general ledger.")}</p>

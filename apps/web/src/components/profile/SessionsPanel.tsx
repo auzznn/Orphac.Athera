@@ -141,7 +141,7 @@ export function SessionsPanel() {
             type="button"
             onClick={() => setRevokeOthersOpen(true)}
             disabled={busy}
-            className="inline-flex min-h-11 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+            className="inline-flex min-h-11 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-hover disabled:opacity-60"
           >
             {st.sessions.revokeOthersConfirm}
           </button>
@@ -162,7 +162,7 @@ export function SessionsPanel() {
           <button
             type="button"
             onClick={retry}
-            className="inline-flex min-h-11 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-canvas"
+            className="inline-flex min-h-11 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-hover"
           >
             {st.retry}
           </button>

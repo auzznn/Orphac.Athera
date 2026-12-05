@@ -535,7 +535,7 @@ export function InventoryStockDetailSheet({
       id="inv-stock-detail-sheet"
       className="overflow-hidden rounded-md border border-hairline bg-surface"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
         <div className="flex items-center gap-2">
           <MapPin className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <h2 className="text-sm font-semibold text-ink">{ds.sectionTitle}</h2>
@@ -617,7 +617,7 @@ export function InventoryStockDetailSheet({
           </div>
 
           {/* Detail Sub-tabs */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2">
             <div role="tablist" className="flex flex-wrap gap-x-5 border-b border-hairline">
               <button
                 type="button"
@@ -678,7 +678,7 @@ export function InventoryStockDetailSheet({
             <div className="divide-y divide-hairline">
               {/* 1. Location & Lot Balances Table */}
               <div>
-                <div className="bg-canvas px-4 py-2 text-xs font-semibold text-ink">
+                <div className="bg-hover px-4 py-2 text-xs font-semibold text-ink">
                   {ds.balancesTitle}
                 </div>
                 {detail.locationBalances.length === 0 ? (
@@ -686,7 +686,7 @@ export function InventoryStockDetailSheet({
                 ) : (
                   <div className="md:overflow-x-auto">
                     <table className="w-full border-collapse text-left text-[13px]">
-                      <thead className="hidden border-y border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                      <thead className="hidden border-y border-hairline font-semibold text-xs text-pebble md:table-header-group">
                         <tr>
                           <th scope="col" className="py-2 md:pl-4 md:pr-2">{ds.colLocationZone}</th>
                           <th scope="col" className="py-2 md:px-2">{ds.colLotExpiry}</th>
@@ -994,7 +994,7 @@ export function InventoryStockDetailSheet({
                           type="submit"
                           id="inv-status-submit"
                           disabled={stBusy}
-                          className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                          className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
                         >
                           {stBusy ? ds.submitStatusBusy : ds.submitStatusButton}
                         </button>
@@ -1041,7 +1041,7 @@ export function InventoryStockDetailSheet({
                                 setXferToLocId(compat?.locationId ?? "");
                               }
                             }}
-                            className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-canvas disabled:text-pebble"
+                            className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-hover disabled:text-pebble"
                           >
                             {movableBalances.length === 0 ? (
                               <option value="">{ds.emptyMovableBalancesOption}</option>
@@ -1063,7 +1063,7 @@ export function InventoryStockDetailSheet({
                             value={effectiveXferToLocId}
                             disabled={xferTargetOptions.length === 0}
                             onChange={(e) => setXferToLocId(e.target.value)}
-                            className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-canvas disabled:text-pebble"
+                            className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-hover disabled:text-pebble"
                           >
                             {xferTargetOptions.length === 0 ? (
                               <option value="">{ds.emptyTransferTargetOption}</option>
@@ -1124,7 +1124,7 @@ export function InventoryStockDetailSheet({
                             value={effectiveRsvBalanceId}
                             disabled={unrestrictedBalances.length === 0}
                             onChange={(e) => setRsvBalanceId(e.target.value)}
-                            className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-canvas disabled:text-pebble"
+                            className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-hover disabled:text-pebble"
                           >
                             {unrestrictedBalances.length === 0 ? (
                               <option value="">{ds.emptyReserveBalanceOption}</option>
@@ -1212,7 +1212,7 @@ export function InventoryStockDetailSheet({
                           value={effectiveIssBalanceId}
                           disabled={issuableBalances.length === 0}
                           onChange={(e) => setIssBalanceId(e.target.value)}
-                          className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-canvas disabled:text-pebble"
+                          className="min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-hover disabled:text-pebble"
                         >
                           {issuableBalances.length === 0 ? (
                             <option value="">{ds.emptyIssueBalanceOption}</option>
@@ -1305,7 +1305,7 @@ export function InventoryStockDetailSheet({
                   ) : (
                     <div className="md:overflow-x-auto">
                       <table className="w-full border-collapse text-left text-[13px]">
-                        <thead className="hidden border-y border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                        <thead className="hidden border-y border-hairline font-semibold text-xs text-pebble md:table-header-group">
                           <tr>
                             <th scope="col" className="py-2 md:pl-3 md:pr-2">{ds.colResRef}</th>
                             <th scope="col" className="py-2 md:px-2">{ds.colResSource}</th>
@@ -1385,7 +1385,7 @@ export function InventoryStockDetailSheet({
                                           id={`inv-rsv-release-${idx}`}
                                           disabled={releasingId === rsv.stockReservationId}
                                           onClick={() => void handleReleaseReservation(rsv.stockReservationId, false)}
-                                          className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                                          className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
                                         >
                                           {releasingId === rsv.stockReservationId
                                             ? ds.releaseBusy
@@ -1410,7 +1410,7 @@ export function InventoryStockDetailSheet({
           ) : (
             /* Sub-Tab 2: Movement & Valuation Trace Timeline */
             <div>
-              <div className="bg-canvas px-4 py-2 text-xs font-semibold text-ink">
+              <div className="bg-hover px-4 py-2 text-xs font-semibold text-ink">
                 {ds.timelineTitle}
               </div>
               {detail.movementTimeline.length === 0 ? (
@@ -1418,7 +1418,7 @@ export function InventoryStockDetailSheet({
               ) : (
                 <div className="md:overflow-x-auto">
                   <table className="w-full border-collapse text-left text-[13px]">
-                    <thead className="hidden border-y border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                    <thead className="hidden border-y border-hairline font-semibold text-xs text-pebble md:table-header-group">
                       <tr>
                         <th scope="col" className="py-2 md:pl-4 md:pr-2">{ds.colTimelineRef}</th>
                         <th scope="col" className="py-2 md:px-2">{ds.colTimelineLocationLot}</th>

@@ -195,7 +195,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
   if (loading && !overview) {
     return (
       <div className="mx-auto max-w-5xl rounded-md border border-hairline bg-surface p-6">
-        <div className="h-5 w-56 animate-pulse rounded-xs bg-canvas" />
+        <div className="h-5 w-56 animate-pulse rounded-xs bg-hover" />
         <p className="mt-3 text-sm text-pebble">{t.entitySheet.loadingEntity}</p>
       </div>
     );
@@ -261,7 +261,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             ) : null}
             <Link
               href="/workspaces"
-              className="inline-flex min-h-10 items-center gap-2 rounded-sm border border-hairline bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-canvas"
+              className="inline-flex min-h-10 items-center gap-2 rounded-sm border border-hairline bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-hover"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               <span>{t.entitySheet.returnWorkspaces}</span>
@@ -292,7 +292,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
         <Link
           href={`/w/${tenantId}/${entityId}`}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>{detail.entity.code}</span>
@@ -333,7 +333,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             type="button"
             disabled={dispatchBusy}
             onClick={handleDispatchOutbox}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
           >
             <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{dispatchBusy ? t.admin.dispatchBusy : t.admin.dispatchOutboxButton}</span>
@@ -342,14 +342,14 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       </section>
 
       <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-        <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+        <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
           <Users className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <h2 className="text-xs font-semibold text-ink">{t.admin.membersCardTitle}</h2>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-[13px]">
-            <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+            <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
               <tr>
                 <th scope="col" className="px-4 py-2.5">{t.admin.colMember}</th>
                 <th scope="col" className="px-4 py-2.5">{t.admin.colMembershipState}</th>
@@ -382,7 +382,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                     <td className="block pb-2 md:table-cell md:px-4 md:py-3 md:align-top">
                       <div className="font-medium text-ink">{m.displayName}</div>
                       <div className="font-code text-xs text-pebble">{m.email}</div>
-                      <span className="mt-1 inline-block rounded-sm border border-hairline bg-canvas px-1.5 py-0.5 text-xs text-pebble">
+                      <span className="mt-1 inline-block rounded-sm border border-hairline bg-hover px-1.5 py-0.5 text-xs text-pebble">
                         {m.mfaEnabled ? t.admin.mfaActiveTag : t.admin.mfaOffTag}
                       </span>
                     </td>
@@ -412,7 +412,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           m.permissions.map((perm) => (
                             <span
                               key={perm}
-                              className="rounded-sm border border-hairline bg-canvas px-2 py-0.5 text-xs text-pebble"
+                              className="rounded-sm border border-hairline bg-hover px-2 py-0.5 text-xs text-pebble"
                             >
                               {permissionLabel(perm, locale)}
                             </span>
@@ -441,7 +441,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             disabled={isGrantBusy}
                             aria-label={`${t.admin.grantButton} ${permissionLabel(selectedCode, locale)} (${m.email})`}
                             onClick={() => handleGrantPermission(m.userId, selectedCode)}
-                            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
                           >
                             {t.admin.grantButton}
                           </button>
@@ -488,7 +488,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       </section>
 
       <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-        <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+        <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
           <KeyRound className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <h2 className="text-xs font-semibold text-ink">{t.admin.inviteCardTitle}</h2>
         </div>
@@ -584,14 +584,14 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   <button
                     type="button"
                     onClick={handleCopyInviteToken}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ok hover:bg-canvas"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ok hover:bg-hover"
                   >
                     <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                     <span>{copiedToken ? t.admin.copiedTokenLabel : t.admin.copyTokenButton}</span>
                   </button>
                   <Link
                     href={`/invitations?token=${encodeURIComponent(issuedInvite.inviteToken)}`}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-hover"
                   >
                     <span>{t.admin.openRedeemLink}</span>
                     <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -605,7 +605,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
         {overview.invitations.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-[13px]">
-              <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+              <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                 <tr>
                   <th scope="col" className="px-4 py-2.5">{t.admin.colInviteEmail}</th>
                   <th scope="col" className="px-4 py-2.5">{t.admin.colInviteStatus}</th>
@@ -682,7 +682,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       </section>
 
       <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-        <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+        <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
           <ShieldCheck className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <h2 className="text-xs font-semibold text-ink">{t.admin.auditCardTitle}</h2>
         </div>
@@ -692,7 +692,7 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-[13px]">
-              <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+              <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                 <tr>
                   <th scope="col" className="px-4 py-2.5">{t.admin.colAuditTime}</th>
                   <th scope="col" className="px-4 py-2.5">{t.admin.colAuditEvent}</th>

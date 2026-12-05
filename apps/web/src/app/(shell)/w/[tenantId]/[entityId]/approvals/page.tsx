@@ -153,7 +153,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
   if (loading && !detail) {
     return (
       <div className="mx-auto max-w-5xl rounded-md border border-hairline bg-surface p-6">
-        <div className="h-5 w-56 animate-pulse rounded-xs bg-canvas" />
+        <div className="h-5 w-56 animate-pulse rounded-xs bg-hover" />
         <p className="mt-3 text-sm text-pebble">{t.entitySheet.loadingEntity}</p>
       </div>
     );
@@ -219,7 +219,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
             ) : null}
             <Link
               href="/workspaces"
-              className="inline-flex min-h-10 items-center gap-2 rounded-sm border border-hairline bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-canvas"
+              className="inline-flex min-h-10 items-center gap-2 rounded-sm border border-hairline bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-hover"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               <span>{t.entitySheet.returnWorkspaces}</span>
@@ -251,7 +251,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
 
         <Link
           href={`/w/${tenantId}/${entityId}`}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>{detail.entity.code}</span>
@@ -270,7 +270,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
 
       {canRequest ? (
         <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
             <Send className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
             <h2 className="text-xs font-semibold text-ink">{t.approvals.requestCardTitle}</h2>
           </div>
@@ -352,7 +352,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
       ) : null}
 
       <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-        <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+        <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
           <ShieldCheck className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <h2 className="text-xs font-semibold text-ink">{t.approvals.casesCardTitle}</h2>
         </div>
@@ -362,7 +362,7 @@ function ApprovalsSheet({ tenantId, entityId }: { tenantId: string; entityId: st
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-[13px]">
-              <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+              <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                 <tr>
                   <th scope="col" className="px-4 py-2.5">{t.approvals.colCase}</th>
                   <th scope="col" className="px-4 py-2.5">{t.approvals.colRequester}</th>

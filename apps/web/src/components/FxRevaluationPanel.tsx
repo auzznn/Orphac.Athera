@@ -5,7 +5,7 @@ import { fxRevaluationApi, type FxRevaluationPreviewDto, type FxRevaluationRunDt
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { formatIdr } from "@/lib/i18n/messages";
 
-const btn = "min-h-9 rounded-sm border border-control bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50";
+const btn = "min-h-9 rounded-sm border border-control bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-50";
 
 export function FxRevaluationPanel({
   tenantId,
@@ -41,7 +41,7 @@ export function FxRevaluationPanel({
 
   return (
     <section id="reports-fx-revaluation" className="overflow-hidden rounded-md border border-hairline bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
         <div>
           <h2 className="text-xs font-semibold text-ink">
             {tr("Revaluasi Kurs Akhir Periode (OD-18 / IAS 21)", "Period-End FX Revaluation (OD-18 / IAS 21)")}
@@ -87,15 +87,15 @@ export function FxRevaluationPanel({
         {preview && (preview.lines?.length ?? 0) > 0 && (
           <>
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-sm border border-hairline bg-canvas p-2.5">
+              <div className="rounded-sm border border-hairline bg-hover p-2.5">
                 <div className="text-pebble">{tr("Laba Belum Terealisasi", "Unrealized FX Gain")}</div>
                 <div className="mt-1 font-mono font-semibold tabular-nums text-ink">{formatIdr(Number(preview.totalUnrealizedGain))}</div>
               </div>
-              <div className="rounded-sm border border-hairline bg-canvas p-2.5">
+              <div className="rounded-sm border border-hairline bg-hover p-2.5">
                 <div className="text-pebble">{tr("Rugi Belum Terealisasi", "Unrealized FX Loss")}</div>
                 <div className="mt-1 font-mono font-semibold tabular-nums text-ink">{formatIdr(Number(preview.totalUnrealizedLoss))}</div>
               </div>
-              <div className="rounded-sm border border-hairline bg-canvas p-2.5">
+              <div className="rounded-sm border border-hairline bg-hover p-2.5">
                 <div className="text-pebble">{tr("Selisih Neto", "Net Unrealized")}</div>
                 <div className="mt-1 font-mono font-semibold tabular-nums text-ink">{formatIdr(Number(preview.netUnrealizedAmount))}</div>
               </div>

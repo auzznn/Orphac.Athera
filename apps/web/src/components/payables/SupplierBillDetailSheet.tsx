@@ -283,7 +283,7 @@ export function SupplierBillDetailSheet({
       className="overflow-hidden rounded-md border border-hairline bg-surface"
     >
       {/* Header strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
         <div className="flex items-center gap-2">
           <Receipt className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <h2 className="text-sm font-semibold text-ink">{dt.sectionTitle}</h2>
@@ -305,7 +305,7 @@ export function SupplierBillDetailSheet({
             type="button"
             onClick={onClose}
             aria-label={dt.closeButton}
-            className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
+            className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-hover"
           >
             <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{dt.closeButton}</span>
@@ -383,12 +383,12 @@ export function SupplierBillDetailSheet({
 
         {/* Billed Lines Table */}
         <div>
-          <div className="bg-canvas px-4 py-2 text-xs font-semibold text-ink">
+          <div className="bg-hover px-4 py-2 text-xs font-semibold text-ink">
             {dt.linesTitle}
           </div>
           <div className="md:overflow-x-auto">
             <table className="w-full border-collapse text-left text-[13px]">
-              <thead className="hidden border-y border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+              <thead className="hidden border-y border-hairline font-semibold text-xs text-pebble md:table-header-group">
                 <tr>
                   <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.composer.colOrderedAcceptedOpen}</th>
                   <th scope="col" className="py-2 md:px-2 text-right">{pt.composer.colBilledPrice}</th>
@@ -465,7 +465,7 @@ export function SupplierBillDetailSheet({
         {/* DEC-P2P-013 Stock Coverage Adjustments (when posted) */}
         {detail.priceAdjustments.length > 0 ? (
           <div>
-            <div className="bg-canvas px-4 py-2 text-xs font-semibold text-ink">
+            <div className="bg-hover px-4 py-2 text-xs font-semibold text-ink">
               {dt.adjustmentsTitle}
             </div>
             <div className="divide-y divide-hairline">
@@ -496,7 +496,7 @@ export function SupplierBillDetailSheet({
         {/* Evaluation History & Tax Determinations */}
         <div className="grid grid-cols-1 divide-y divide-hairline lg:grid-cols-2 lg:divide-x lg:divide-y-0">
           <div>
-            <div className="bg-canvas px-4 py-2 text-xs font-semibold text-ink">
+            <div className="bg-hover px-4 py-2 text-xs font-semibold text-ink">
               {dt.evaluationsTitle}
             </div>
             <div className="divide-y divide-hairline">
@@ -527,7 +527,7 @@ export function SupplierBillDetailSheet({
           </div>
 
           <div>
-            <div className="bg-canvas px-4 py-2 text-xs font-semibold text-ink">
+            <div className="bg-hover px-4 py-2 text-xs font-semibold text-ink">
               {dt.taxesTitle}
             </div>
             {detail.taxDeterminations.length === 0 ? (
@@ -561,7 +561,7 @@ export function SupplierBillDetailSheet({
         </div>
 
         {/* Workflow Actions Band */}
-        <div className="space-y-4 bg-canvas p-4">
+        <div className="space-y-4 bg-hover p-4">
           {bill.status === "DRAFT" ? (
             <div className="space-y-3">
               {isBlockedMatch || blockingReasons.length > 0 ? (
@@ -595,7 +595,7 @@ export function SupplierBillDetailSheet({
                         id="ap-edit-draft-btn"
                         disabled={busyAction !== null}
                         onClick={onEditDraft}
-                        className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                        className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
                       >
                         {dt.editDraftButton}
                       </button>
@@ -701,7 +701,7 @@ export function SupplierBillDetailSheet({
                       id="ap-reject-bill-btn"
                       disabled={busyAction !== null}
                       onClick={() => handleDecide("REJECTED")}
-                      className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-danger hover:bg-canvas disabled:opacity-60"
+                      className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-danger hover:bg-hover disabled:opacity-60"
                     >
                       {dt.rejectButton}
                     </button>
@@ -738,7 +738,7 @@ export function SupplierBillDetailSheet({
                       aria-controls={postReviewOpen ? "ap-post-review" : undefined}
                       disabled={busyAction !== null || isBlockedMatch || !postingDate}
                       onClick={() => postReviewOpen ? dismissPostReview() : setPostReviewOpen(true)}
-                      className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                      className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-hover disabled:opacity-60"
                     >
                       {dt.postButton}
                     </button>
@@ -788,7 +788,7 @@ export function SupplierBillDetailSheet({
                           ref={cancelPostReview}
                           disabled={busyAction !== null}
                           onClick={dismissPostReview}
-                          className="min-h-11 rounded-sm border border-hairline bg-surface px-4 font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                          className="min-h-11 rounded-sm border border-hairline bg-surface px-4 font-semibold text-ink hover:bg-hover disabled:opacity-60"
                         >
                           {dt.postCancelButton}
                         </button>
@@ -830,7 +830,7 @@ export function SupplierBillDetailSheet({
                     id="ap-payment-block-btn"
                     disabled={busyAction !== null}
                     onClick={() => handleTogglePaymentBlock("PAYMENT_BLOCKED")}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-danger hover:bg-canvas disabled:opacity-60"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-danger hover:bg-hover disabled:opacity-60"
                   >
                     <Lock className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                     <span>{busyAction === "block" ? dt.blockBusy : dt.holdPaymentButton}</span>

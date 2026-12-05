@@ -836,7 +836,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
         <Link
           href={`/w/${tenantId}/${entityId}`}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>
@@ -855,7 +855,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
         </div>
       ) : null}
 
-      <div className="flex items-start gap-2 rounded-sm border border-hairline bg-canvas px-4 py-2.5 text-xs text-pebble">
+      <div className="flex items-start gap-2 rounded-sm border border-hairline bg-hover px-4 py-2.5 text-xs text-pebble">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
         <span>{pt.governanceNotice}</span>
       </div>
@@ -933,7 +933,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       {activeTab === "list" ? (
         <div role="tabpanel" aria-labelledby="tab-po-list" className="space-y-6">
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-canvas px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-hover px-4 py-2.5">
               <div className="flex items-center gap-2">
                 <ShoppingCart className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
                 <h2 className="text-xs font-semibold text-ink">{pt.poListHeading}</h2>
@@ -977,7 +977,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-[13px]">
-                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="px-2.5 py-2.5 pl-4">{pt.colPoNumber}</th>
                       <th scope="col" className="px-2.5 py-2.5">{pt.colSupplier}</th>
@@ -1066,7 +1066,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             <button
                               type="button"
                               onClick={() => void handleInspectPo(po.purchaseOrderId)}
-                              className="inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+                              className="inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover"
                             >
                               {actionText}
                             </button>
@@ -1081,7 +1081,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
           </section>
 
           {!selectedPo ? (
-            <div className="rounded-sm border border-hairline bg-canvas px-4 py-4 text-xs text-pebble">
+            <div className="rounded-sm border border-hairline bg-hover px-4 py-4 text-xs text-pebble">
               {pt.selectPoPrompt}
             </div>
           ) : selectedRevision ? (
@@ -1089,7 +1089,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
               id="po-detail-sheet"
               className="overflow-hidden rounded-md border border-hairline bg-surface"
             >
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-canvas px-4 py-3">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-hover px-4 py-3">
                 <div>
                   <h2 className="text-sm font-semibold text-ink">
                     {pt.detailHeadingPrefix} —{" "}
@@ -1222,12 +1222,12 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
               {/* Revision Lines Table */}
               <div className="border-b border-hairline">
-                <div className="border-b border-hairline bg-canvas px-4 py-2 text-xs font-semibold text-ink">
+                <div className="border-b border-hairline bg-hover px-4 py-2 text-xs font-semibold text-ink">
                   {pt.lineTableHeading}
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-[13px]">
-                    <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                    <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                       <tr>
                         <th scope="col" className="px-4 py-2">{pt.colLineNo}</th>
                         <th scope="col" className="px-4 py-2">{pt.colItem}</th>
@@ -1292,7 +1292,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   </table>
                 </div>
 
-                <div className="grid grid-cols-1 gap-1.5 border-t border-hairline bg-canvas px-4 py-2.5 text-xs sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-x-6 sm:gap-y-1">
+                <div className="grid grid-cols-1 gap-1.5 border-t border-hairline bg-hover px-4 py-2.5 text-xs sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-x-6 sm:gap-y-1">
                   <div className="flex items-center justify-between gap-3 sm:block">
                     <span className="text-pebble">{pt.subtotalLabel} </span>
                     <span className="font-code font-semibold tabular-nums text-ink">{formatMoney(selectedRevision.subtotalAmount, locale)}</span>
@@ -1318,7 +1318,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
               {/* Approval Comparison Diff vs Baseline Revision */}
               {selectedRevision.diffFromBaseline && selectedRevision.diffFromBaseline.baselineRevisionNumber != null ? (
-                <div className="border-b border-hairline bg-canvas px-4 py-3 text-xs">
+                <div className="border-b border-hairline bg-hover px-4 py-3 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 font-semibold text-ink">
                       <GitCompare className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
@@ -1366,7 +1366,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
 
                   <div className="mt-2.5 overflow-x-auto rounded-sm border border-hairline bg-surface">
                     <table className="w-full border-collapse text-left text-[13px]">
-                      <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                      <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                         <tr>
                           <th scope="col" className="px-2.5 py-1.5 pl-3">{pt.colDiffLineKey}</th>
                           <th scope="col" className="px-2.5 py-1.5">{pt.colDiffChange}</th>
@@ -1478,7 +1478,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           e.preventDefault();
                           void handleDecideRevision("APPROVED");
                         }}
-                        className="space-y-2.5 rounded-sm border border-hairline bg-canvas p-3"
+                        className="space-y-2.5 rounded-sm border border-hairline bg-hover p-3"
                       >
                         <p className="text-xs text-pebble">{pt.pendingApprovalNote}</p>
                         <div>
@@ -1556,7 +1556,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                         <button
                           type="button"
                           onClick={() => loadRevisionIntoEditor(selectedPo, selectedRevision)}
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+                          className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover"
                         >
                           <span>{pt.editDraftButton}</span>
                         </button>
@@ -1582,7 +1582,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           e.preventDefault();
                           void handleCreateAmendment();
                         }}
-                        className="space-y-2 rounded-sm border border-hairline bg-canvas p-3"
+                        className="space-y-2 rounded-sm border border-hairline bg-hover p-3"
                       >
                         <label htmlFor="po-amendment-reason" className="block text-xs font-semibold text-ink">
                           {pt.amendmentHeading}
@@ -1608,7 +1608,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                         <button
                           type="submit"
                           disabled={amendBusy}
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                          className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
                         >
                           <GitCompare className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                           <span>{amendBusy ? pt.createAmendmentBusy : pt.createAmendmentButton}</span>
@@ -1622,7 +1622,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             e.preventDefault();
                             void handleShortClose();
                           }}
-                          className="space-y-2 rounded-sm border border-hairline bg-canvas p-3"
+                          className="space-y-2 rounded-sm border border-hairline bg-hover p-3"
                         >
                           <label htmlFor="po-close-reason" className="block text-xs font-semibold text-ink">
                             {pt.shortCloseHeading}
@@ -1708,7 +1708,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   ) : null}
 
                   {selectedPo.status === "CLOSED" || selectedPo.status === "CANCELLED" ? (
-                    <p className="rounded-sm border border-hairline bg-canvas px-3 py-2 text-xs text-pebble">
+                    <p className="rounded-sm border border-hairline bg-hover px-3 py-2 text-xs text-pebble">
                       {pt.terminalPoControlNote}
                     </p>
                   ) : null}
@@ -1727,7 +1727,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             }}
             className="overflow-hidden rounded-md border border-hairline bg-surface"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
               <h2 className="text-xs font-semibold text-ink">
                 {editingPoId
                   ? `${pt.editorEditDraftTitle} · ${editingPoNumber ?? ""}`
@@ -1739,7 +1739,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   resetEditorForNewDraft();
                   setActiveTab("list");
                 }}
-                className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+                className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover"
               >
                 {pt.cancelEditorButton}
               </button>
@@ -1917,7 +1917,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                       },
                     ]);
                   }}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover"
                 >
                   <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                   <span>{pt.addLineButton}</span>
@@ -1932,7 +1932,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                 return (
                   <div
                     key={line.key}
-                    className="grid grid-cols-1 gap-2 rounded-sm border border-hairline bg-canvas p-3 sm:grid-cols-12"
+                    className="grid grid-cols-1 gap-2 rounded-sm border border-hairline bg-hover p-3 sm:grid-cols-12"
                   >
                     <div className="sm:col-span-4">
                       <label htmlFor={`po-line-item-${idx}`} className="block text-xs font-medium text-pebble">
@@ -2084,7 +2084,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                 );
               })}
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-hairline bg-canvas px-3 py-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-hairline bg-hover px-3 py-2.5 text-xs">
                 <span className="text-pebble">{pt.od01NoticeLine}</span>
                 <div className="flex flex-wrap gap-4" data-testid="po-editor-totals">
                   <span>
@@ -2134,7 +2134,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   type="button"
                   disabled={editorBusy}
                   onClick={() => void handleSaveOrSubmitEditor(false)}
-                  className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                  className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
                 >
                   <span>{pt.saveDraftOnlyButton}</span>
                 </button>

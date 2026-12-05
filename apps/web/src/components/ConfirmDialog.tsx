@@ -52,7 +52,7 @@ export function ConfirmDialog({
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex min-h-11 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-canvas"
+          className="inline-flex min-h-11 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-hover"
         >
           {t.profile.cancel}
         </button>

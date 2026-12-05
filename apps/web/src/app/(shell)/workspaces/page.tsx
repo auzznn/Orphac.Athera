@@ -29,7 +29,7 @@ export default function WorkspacesDirectoryPage() {
           {user.canUseDevConsole === true ? (
             <Link
               href="/dev-admin"
-              className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+              className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover"
             >
               {t.workspaces.devConsoleCta}
             </Link>
@@ -98,7 +98,7 @@ export default function WorkspacesDirectoryPage() {
               key={tenant.tenantId}
               className="overflow-hidden rounded-md border border-hairline bg-surface"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-3">
                 <div className="flex items-center gap-2.5">
                   <Building2 className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
                   <h2 className="text-sm font-semibold text-ink">
@@ -115,7 +115,7 @@ export default function WorkspacesDirectoryPage() {
 
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-[13px]">
-                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="px-4 py-2.5">{t.workspaces.colEntity}</th>
                       <th scope="col" className="px-4 py-2.5">{t.workspaces.colFiscalProfile}</th>
@@ -127,7 +127,7 @@ export default function WorkspacesDirectoryPage() {
                     {tenant.entities.map((entity) => (
                       <tr
                         key={entity.legalEntityId}
-                        className="block border-b border-hairline p-4 last:border-b-0 hover:bg-canvas/60 md:table-row md:p-0"
+                        className="block border-b border-hairline p-4 last:border-b-0 hover:bg-hover/60 md:table-row md:p-0"
                       >
                         <td className="block pb-1.5 md:table-cell md:px-4 md:py-3">
                           <div className="font-code text-xs font-semibold text-ink">
@@ -159,7 +159,7 @@ export default function WorkspacesDirectoryPage() {
                             {entity.permissions.map((perm) => (
                               <span
                                 key={perm}
-                                className="font-code whitespace-nowrap rounded-sm border border-hairline bg-canvas px-2 py-0.5 text-xs text-pebble"
+                                className="font-code whitespace-nowrap rounded-sm border border-hairline bg-hover px-2 py-0.5 text-xs text-pebble"
                               >
                                 {perm}
                               </span>

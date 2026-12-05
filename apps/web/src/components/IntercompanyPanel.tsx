@@ -12,7 +12,7 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 const problemText = (error: unknown) => (error as ApiProblemError).detail ?? (error as Error).message;
 const box = "rounded-md border border-hairline bg-surface p-4";
 const input = "mt-1 min-h-10 w-full min-w-0 rounded-sm border border-control bg-surface px-2 text-sm";
-const button = "min-h-10 rounded-sm border border-control px-3 text-sm font-semibold hover:bg-canvas disabled:opacity-50";
+const button = "min-h-10 rounded-sm border border-control px-3 text-sm font-semibold hover:bg-hover disabled:opacity-50";
 const submit = "min-h-10 rounded-sm bg-ink px-3 text-sm font-semibold text-canvas disabled:opacity-50";
 type Choice = { id: string; name: string };
 type Mode = "journal" | "hierarchy" | "orders" | "correction";

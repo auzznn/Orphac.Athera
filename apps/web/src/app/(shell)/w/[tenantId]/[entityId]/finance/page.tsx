@@ -1028,7 +1028,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
         <Link
           href={`/w/${tenantId}/${entityId}`}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>
@@ -1044,7 +1044,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-hairline bg-canvas px-4 py-2.5 text-xs text-pebble">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-hairline bg-hover px-4 py-2.5 text-xs text-pebble">
         <div className="flex items-start gap-2">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <span>{t.finance.governanceNotice}</span>
@@ -1281,7 +1281,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           </div>}
           {canPost ? (
             <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
                 <div className="flex items-center gap-2">
                   <FileSpreadsheet className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
                   <h2 className="text-xs font-semibold text-ink">{t.finance.composerTitle}</h2>
@@ -1400,7 +1400,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
                 <div className="space-y-2.5 border-t border-hairline pt-3">
                   {draftLines.map((line, idx) => (
-                    <div key={line.key} className="grid grid-cols-1 gap-2 rounded-sm border border-hairline bg-canvas p-2.5 sm:grid-cols-12">
+                    <div key={line.key} className="grid grid-cols-1 gap-2 rounded-sm border border-hairline bg-hover p-2.5 sm:grid-cols-12">
                       <div className="sm:col-span-4">
                         <label htmlFor={`draft-acc-${idx}`} className="block text-xs font-semibold text-pebble">
                           {t.finance.lineAccountLabel} #{idx + 1}
@@ -1496,7 +1496,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-hairline bg-canvas px-3.5 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-hairline bg-hover px-3.5 py-2.5 text-xs">
                   <div className="flex flex-wrap items-center gap-4">
                     <div>
                       <span className="text-pebble">{t.finance.totalDebitLabel}: </span>
@@ -1566,7 +1566,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         },
                       ])
                     }
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover"
                   >
                     <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                     <span>{t.finance.addLineButton}</span>
@@ -1585,7 +1585,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           ) : null}
 
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
               <div>
                 <h2 className="text-xs font-semibold text-ink">{t.finance.journalRequests.sectionTitle}</h2>
                 <p className="mt-0.5 text-xs text-pebble">{t.finance.journalRequests.sectionLead}</p>
@@ -1613,7 +1613,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             ) : (
               <div className="overflow-x-auto">
                 <table className="block w-full border-collapse text-left text-[13px] md:table">
-                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="px-3 py-2.5">{t.finance.journalRequests.colReference}</th>
                       <th scope="col" className="px-3 py-2.5">{t.finance.journalRequests.colKind}</th>
@@ -1671,7 +1671,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
           {selectedJournalRequest ? (
             <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-              <div className="border-b border-hairline bg-canvas px-4 py-2.5">
+              <div className="border-b border-hairline bg-hover px-4 py-2.5">
                 <h2 className="text-xs font-semibold text-ink">
                   {t.finance.journalRequests.detailTitle} — <span className="font-code">{selectedJournalRequest.reference}</span>
                 </h2>
@@ -1679,7 +1679,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               <div className="space-y-4 p-4">
                 <div className="flex flex-wrap gap-2 text-xs">
                   <span className="rounded-full bg-warn-wash px-2.5 py-1 font-semibold text-warn">{requestStatusLabel(selectedJournalRequest.status)}</span>
-                  <span className="rounded-full bg-canvas px-2.5 py-1 font-semibold text-pebble">{requestKindLabel(selectedJournalRequest.kind)}</span>
+                  <span className="rounded-full bg-hover px-2.5 py-1 font-semibold text-pebble">{requestKindLabel(selectedJournalRequest.kind)}</span>
                   {selectedJournalRequest.useAdjustmentPeriod ? (
                     <span className="rounded-full border border-hairline px-2.5 py-1 font-semibold text-pebble">
                       {t.finance.journalRequests.adjustmentPeriodTag}
@@ -1706,7 +1706,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   <h3 className="text-xs font-semibold text-ink">{t.finance.journalRequests.linesTitle}</h3>
                   <div className="mt-2 overflow-x-auto rounded-sm border border-hairline">
                     <table className="w-full border-collapse text-left text-[13px]">
-                      <thead className="border-b border-hairline bg-canvas text-xs font-semibold text-pebble">
+                      <thead className="border-b border-hairline text-xs font-semibold text-pebble">
                         <tr>
                           <th scope="col" className="px-3 py-2">{t.finance.colLineAccount}</th>
                           <th scope="col" className="px-3 py-2">{t.finance.colLineMemo}</th>
@@ -1728,7 +1728,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   </div>
                 </div>
 
-                <div className="rounded-sm border border-hairline bg-canvas p-3">
+                <div className="rounded-sm border border-hairline bg-hover p-3">
                   <h3 className="text-xs font-semibold text-ink">{t.finance.journalRequests.decisionHistoryTitle}</h3>
                   <p className="mt-1.5 text-sm text-pebble">
                     {t.finance.journalRequests.preparedByLabel} {selectedJournalRequest.requestedByDisplayName} · {formatJakartaDateTime(selectedJournalRequest.requestedAtUtc, locale)}
@@ -1744,7 +1744,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 </div>
 
                 {selectedJournalRequest.status === "PENDING" ? (
-                  <div className="space-y-3 rounded-sm border border-hairline bg-canvas p-3">
+                  <div className="space-y-3 rounded-sm border border-hairline bg-hover p-3">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
                         <label htmlFor="journal-decision-note" className="block text-xs font-semibold text-pebble">
@@ -1785,7 +1785,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                             type="button"
                             disabled={decisionBusy !== null}
                             onClick={() => void handleCancelJournalRequest()}
-                            className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                            className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-hover disabled:opacity-60"
                           >
                             {decisionBusy === "cancel" ? t.finance.journalRequests.cancelBusy : t.finance.journalRequests.cancelButton}
                           </button>
@@ -1800,7 +1800,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           ) : null}
 
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
               <h2 className="text-xs font-semibold text-ink">{t.finance.ledgerTitle}</h2>
               <span className="font-code text-xs tabular-nums text-pebble">
                 {Number(journalsData.totalCount)}
@@ -1852,7 +1852,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             ) : (
               <div className="overflow-x-auto">
                 <table className="block w-full border-collapse text-left text-[13px] md:table">
-                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="px-3 py-2.5">{t.finance.colJournalNumber}</th>
                       <th scope="col" className="px-3 py-2.5">{t.finance.colDatePeriod}</th>
@@ -1931,7 +1931,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                               type="button"
                               aria-label={`${canPost && j.sourceModule === "GL_MANUAL" && j.entryKind === "STANDARD" && !j.isReversed ? t.finance.manageButton : t.finance.viewOnlyButton} (${j.journalNumber})`}
                               onClick={() => setSelectedJournalId(j.journalId)}
-                              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
+                              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-hover"
                             >
                               {canPost && j.sourceModule === "GL_MANUAL" && j.entryKind === "STANDARD" && !j.isReversed ? t.finance.manageButton : t.finance.viewOnlyButton}
                             </button>
@@ -1950,7 +1950,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
           {selectedJournal ? (
             <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
                 <div>
                   <h2 className="text-xs font-semibold text-ink">
                     {t.finance.detailTitle} —{" "}
@@ -1979,12 +1979,12 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
               <div className="space-y-4 p-4">
                 {selectedJournal.reversalOfJournalId || selectedJournal.reversedByJournalId ? (
-                  <div className="flex flex-wrap items-center gap-2 rounded-sm border border-hairline bg-canvas px-3 py-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 rounded-sm border border-hairline bg-hover px-3 py-2 text-xs">
                     {selectedJournal.reversalOfJournalId ? (
                       <button
                         type="button"
                         onClick={() => setSelectedJournalId(selectedJournal.reversalOfJournalId!)}
-                        className="inline-flex min-h-8 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-hover"
                       >
                         <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                         <span>{t.finance.viewOriginalJournalButton}</span>
@@ -1994,7 +1994,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       <button
                         type="button"
                         onClick={() => setSelectedJournalId(selectedJournal.reversedByJournalId!)}
-                        className="inline-flex min-h-8 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-hover"
                       >
                         <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                         <span>{t.finance.viewReversalJournalButton}</span>
@@ -2005,7 +2005,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
                 <div className="overflow-x-auto rounded-sm border border-hairline">
                   <table className="w-full border-collapse text-left text-[13px]">
-                    <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble sm:table-header-group">
+                    <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble sm:table-header-group">
                       <tr>
                         <th scope="col" className="px-3 py-2">{t.finance.colLineAccount}</th>
                         <th scope="col" className="px-3 py-2">{t.finance.colLineMemo}</th>
@@ -2044,7 +2044,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                         </tr>
                       ))}
                     </tbody>
-                    <tfoot className="border-t border-hairline bg-canvas font-semibold">
+                    <tfoot className="border-t border-hairline bg-hover font-semibold">
                       <tr className="block p-3 sm:table-row sm:p-0">
                         <td colSpan={2} className="block pb-1 text-ink sm:table-cell sm:px-3 sm:py-2">
                           {t.finance.totalDebitLabel} / {t.finance.totalCreditLabel}
@@ -2071,7 +2071,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 </div>
 
                 {selectedJournal.sourceModule !== "GL_MANUAL" ? (
-                  <p className="rounded-sm bg-canvas px-3 py-2.5 text-sm text-pebble">
+                  <p className="rounded-sm bg-hover px-3 py-2.5 text-sm text-pebble">
                     {t.finance.journalRequests.subledgerReversalNotice}
                   </p>
                 ) : null}
@@ -2080,7 +2080,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   <form
                     onSubmit={handleReverseJournal}
                     noValidate
-                    className="space-y-3 rounded-sm border border-hairline bg-canvas p-3.5"
+                    className="space-y-3 rounded-sm border border-hairline bg-hover p-3.5"
                   >
                     <h3 className="flex items-center gap-1.5 text-xs font-semibold text-ink">
                       <RotateCcw className="h-3.5 w-3.5 text-danger" strokeWidth={1.75} aria-hidden="true" />
@@ -2163,7 +2163,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         <div id="panel-coa" role="tabpanel" aria-labelledby="tab-btn-coa" className="space-y-6">
           {canManageConfig ? (
             <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-              <div className="border-b border-hairline bg-canvas px-4 py-2.5">
+              <div className="border-b border-hairline bg-hover px-4 py-2.5">
                 <h2 className="text-xs font-semibold text-ink">{t.finance.addAccountTitle}</h2>
               </div>
               <form onSubmit={handleCreateAccount} noValidate className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-12">
@@ -2306,7 +2306,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           ) : null}
 
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="flex items-center justify-between border-b border-hairline bg-canvas px-4 py-2.5">
+            <div className="flex items-center justify-between border-b border-hairline bg-hover px-4 py-2.5">
               <h2 className="text-xs font-semibold text-ink">{t.finance.coaTitle}</h2>
               <span className="font-code text-xs tabular-nums text-pebble">
                 {Number(accountsData.items.length)}
@@ -2319,7 +2319,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             ) : null}
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-[13px]">
-                <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="px-4 py-2.5">{t.finance.accountCodeLabel} &amp; {t.finance.accountNameLabel}</th>
                     <th scope="col" className="px-4 py-2.5">{t.finance.accountTypeLabel}</th>
@@ -2334,7 +2334,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       <tr
                         key={acc.accountId}
                         className={`block border-b border-hairline p-3 last:border-b-0 md:table-row md:p-0 ${
-                          isHeader ? "bg-canvas font-semibold" : ""
+                          isHeader ? "bg-hover font-semibold" : ""
                         }`}
                       >
                         <td className="block pb-1 md:table-cell md:px-4 md:py-2.5">
@@ -2383,7 +2383,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                                 type="button"
                                 disabled={accountToggleBusyId === acc.accountId}
                                 onClick={() => handleToggleAccountStatus(acc)}
-                                className="inline-flex min-h-8 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                                className="inline-flex min-h-8 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
                               >
                                 {acc.status === "ACTIVE" ? t.finance.deactivateAccountButton : t.finance.activateAccountButton}
                               </button>
@@ -2399,7 +2399,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           </section>
 
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5">
               <h2 className="text-xs font-semibold text-ink">{t.finance.mappingsTitle}</h2>
             </div>
             {mappingError ? (
@@ -2409,7 +2409,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             ) : null}
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-[13px]">
-                <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="px-4 py-2.5">{t.finance.colPurpose}</th>
                     <th scope="col" className="px-4 py-2.5">{t.finance.colMappedAccount}</th>
@@ -2464,7 +2464,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                               className={`inline-flex min-h-9 items-center rounded-sm px-3 text-xs font-semibold disabled:opacity-60 ${
                                 isDirty
                                   ? "bg-ink text-canvas hover:bg-inkline"
-                                  : "border border-hairline bg-surface text-ink hover:bg-canvas"
+                                  : "border border-hairline bg-surface text-ink hover:bg-hover"
                               }`}
                             >
                               {t.finance.saveMappingButton}
@@ -2489,7 +2489,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             permissions={detail.effectivePermissions} />
           {detail.effectivePermissions.includes("finance.read") && <TaxRegistersPanel key={entityId} tenantId={tenantId} entityId={entityId} />}
           <section id="fiscal-years" className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5">
               <h2 className="text-xs font-semibold text-ink">{t.finance.fiscalYears.title}</h2>
               <p className="mt-0.5 text-xs leading-relaxed text-pebble">{t.finance.fiscalYears.intro}</p>
             </div>
@@ -2539,7 +2539,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-[13px]">
-                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="px-4 py-2.5">{t.finance.fiscalYears.colYear}</th>
                       <th scope="col" className="px-4 py-2.5">{t.finance.fiscalYears.colStatus}</th>
@@ -2591,7 +2591,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                                 setSelectedFiscalYear(year);
                                 setFiscalYearError(null);
                               }}
-                              className="inline-flex min-h-8 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
+                              className="inline-flex min-h-8 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-hover"
                             >
                               {t.finance.fiscalYears.colAction} {year}
                             </button>
@@ -2702,7 +2702,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           </section>
 
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5">
               <h2 className="text-xs font-semibold text-ink">{t.finance.periodsTitle}</h2>
             </div>
 
@@ -2736,7 +2736,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-[13px]">
-                <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="px-4 py-2.5">{t.finance.periodCodeLabel}</th>
                     <th scope="col" className="px-4 py-2.5">{t.finance.startDateLabel} – {t.finance.endDateLabel}</th>
@@ -2826,7 +2826,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           </section>
 
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
               <div className="flex items-center gap-2">
                 <Receipt className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
                 <h2 className="text-xs font-semibold text-ink">{t.finance.taxCodesTitle}</h2>
@@ -2988,7 +2988,7 @@ function FinanceSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   {taxData.items.map((tc) => (
                     <li
                       key={tc.taxCodeId}
-                      className="rounded-sm border border-hairline bg-canvas p-2.5 text-xs"
+                      className="rounded-sm border border-hairline bg-hover p-2.5 text-xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-code font-semibold whitespace-nowrap text-ink">{tc.code}</span>

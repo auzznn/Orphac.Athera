@@ -274,7 +274,7 @@ export default function DocumentsAndEvidencePage() {
           <a
             href={auditCsvHref}
             download
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-canvas"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-hover"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             {td.exportAuditCsvButton}
@@ -284,7 +284,7 @@ export default function DocumentsAndEvidencePage() {
             type="button"
             onClick={() => void reload(searchText, categoryFilter)}
             disabled={loading}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-50"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-hover disabled:opacity-50"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
@@ -308,7 +308,7 @@ export default function DocumentsAndEvidencePage() {
       )}
 
       {/* Collapsible OD-12 governance notice */}
-      <details className="rounded-md border border-hairline bg-canvas px-3.5 py-2.5 text-xs">
+      <details className="rounded-md border border-hairline bg-hover px-3.5 py-2.5 text-xs">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-medium text-ink">
           <span>{td.governanceTitle}</span>
           <ChevronDown
@@ -417,7 +417,7 @@ export default function DocumentsAndEvidencePage() {
               type="button"
               onClick={() => setUploadOpen(false)}
               aria-label={td.drawerCancel}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-sm border border-hairline bg-surface text-pebble hover:bg-canvas"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-sm border border-hairline bg-surface text-pebble hover:bg-hover"
             >
               <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -558,7 +558,7 @@ export default function DocumentsAndEvidencePage() {
             <button
               type="button"
               onClick={() => setUploadOpen(false)}
-              className="min-h-9 rounded-sm border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-canvas"
+              className="min-h-9 rounded-sm border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-hover"
             >
               {td.drawerCancel}
             </button>
@@ -645,7 +645,7 @@ export default function DocumentsAndEvidencePage() {
           aria-labelledby="docs-tab-documents"
           className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="border-b border-hairline bg-canvas px-4 py-3">
+          <div className="border-b border-hairline bg-hover px-4 py-3">
             <h2 className="text-sm font-semibold text-ink">{td.docsTitle}</h2>
           </div>
           {overview.documents.length === 0 ? (
@@ -653,7 +653,7 @@ export default function DocumentsAndEvidencePage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-[13px]">
-                <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                   <tr>
                     <th className="px-4 py-2.5 font-semibold whitespace-nowrap">{td.colDocNumber}</th>
                     <th className="px-3 py-2.5 font-semibold">{td.colFile}</th>
@@ -668,7 +668,7 @@ export default function DocumentsAndEvidencePage() {
                   {overview.documents.map((doc) => (
                     <tr
                       key={doc.documentId}
-                      className="block p-3.5 hover:bg-canvas/50 md:table-row md:p-0"
+                      className="block p-3.5 hover:bg-hover/50 md:table-row md:p-0"
                     >
                       <td className="flex items-center justify-between py-1 md:table-cell md:px-4 md:py-2.5">
                         <span className="text-pebble md:hidden">{td.colDocNumber}</span>
@@ -722,7 +722,7 @@ export default function DocumentsAndEvidencePage() {
                           <button
                             type="button"
                             onClick={() => void handleSecureDownload(doc.documentId)}
-                            className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 py-1 text-xs font-medium text-cobalt-deep hover:bg-canvas whitespace-nowrap"
+                            className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 py-1 text-xs font-medium text-cobalt-deep hover:bg-hover whitespace-nowrap"
                           >
                             <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                             {td.downloadButton}
@@ -736,7 +736,7 @@ export default function DocumentsAndEvidencePage() {
                             )}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-canvas whitespace-nowrap"
+                            className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-hover whitespace-nowrap"
                           >
                             <FileText className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                             {td.pdfSummaryButton}
@@ -761,7 +761,7 @@ export default function DocumentsAndEvidencePage() {
           className="space-y-5"
         >
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-3">
+            <div className="border-b border-hairline bg-hover px-4 py-3">
               <h2 className="text-sm font-semibold text-ink">{td.exceptionsTitle}</h2>
             </div>
             {overview.exceptions.length === 0 ? (
@@ -798,7 +798,7 @@ export default function DocumentsAndEvidencePage() {
           </section>
 
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-3">
+            <div className="border-b border-hairline bg-hover px-4 py-3">
               <h2 className="text-sm font-semibold text-ink">{td.outboxTitle}</h2>
             </div>
             {overview.outboxMessages.length === 0 ? (
@@ -806,7 +806,7 @@ export default function DocumentsAndEvidencePage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-[13px]">
-                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                     <tr>
                       <th className="px-4 py-2.5 font-semibold">{td.colTopic}</th>
                       <th className="px-3 py-2.5 font-semibold whitespace-nowrap">{td.colStatus}</th>
@@ -852,7 +852,7 @@ export default function DocumentsAndEvidencePage() {
                                 type="button"
                                 disabled={retryingId === msg.messageId}
                                 onClick={() => void handleRetryOutbox(msg.messageId)}
-                                className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 py-1 text-xs font-medium text-cobalt-deep hover:bg-canvas disabled:opacity-50"
+                                className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 py-1 text-xs font-medium text-cobalt-deep hover:bg-hover disabled:opacity-50"
                               >
                                 <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                                 {td.retryButton}
@@ -880,7 +880,7 @@ export default function DocumentsAndEvidencePage() {
           aria-labelledby="docs-tab-audit"
           className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="border-b border-hairline bg-canvas px-4 py-3">
+          <div className="border-b border-hairline bg-hover px-4 py-3">
             <h2 className="text-sm font-semibold text-ink">{td.auditTitle}</h2>
           </div>
           {overview.auditEvents.length === 0 ? (
@@ -888,7 +888,7 @@ export default function DocumentsAndEvidencePage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-[13px]">
-                <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                   <tr>
                     <th className="px-4 py-2.5 font-semibold whitespace-nowrap">{td.colTime}</th>
                     <th className="px-3 py-2.5 font-semibold whitespace-nowrap">{td.colEventType}</th>

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { dimensionsApi, type ApiProblemError, type DimensionsOverviewResponse } from "@/lib/api/client";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
-const btn = "min-h-9 rounded-sm border border-control bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50";
+const btn = "min-h-9 rounded-sm border border-control bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-50";
 const input = "block min-h-9 w-full rounded-sm border border-control bg-surface px-2.5 text-sm text-ink";
 
 export function DimensionsPanel({ tenantId, entityId }: { tenantId: string; entityId: string }) {
@@ -38,7 +38,7 @@ export function DimensionsPanel({ tenantId, entityId }: { tenantId: string; enti
 
   return (
     <section id="finance-dimensions" className="overflow-hidden rounded-md border border-hairline bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
         <div>
           <h2 className="text-xs font-semibold text-ink">{tr("Dimensi Akuntansi (Departemen, Cabang, Proyek)", "Accounting Dimensions (Department, Branch, Project)")}</h2>
           <p className="mt-0.5 text-xs text-pebble">{tr("Dimensi tenant dengan kelayakan entitas dan aturan wajib departemen pada akun laba rugi (OD-17).", "Tenant dimensions with entity eligibility and mandatory department policy on P&L lines (OD-17).")}</p>

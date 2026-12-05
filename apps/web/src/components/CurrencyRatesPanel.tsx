@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { currenciesApi, type CurrenciesOverviewResponse } from "@/lib/api/currencies";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
-const btn = "min-h-9 rounded-sm border border-control bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50";
+const btn = "min-h-9 rounded-sm border border-control bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-50";
 const input = "block min-h-9 w-full rounded-sm border border-control bg-surface px-2.5 text-sm text-ink";
 
 export function CurrencyRatesPanel({ tenantId, entityId }: { tenantId: string; entityId: string }) {
@@ -43,7 +43,7 @@ export function CurrencyRatesPanel({ tenantId, entityId }: { tenantId: string; e
 
   return (
     <section id="finance-currencies" className="overflow-hidden rounded-md border border-hairline bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
         <div>
           <h2 className="text-xs font-semibold text-ink">{tr("Mata Uang & Kurs Pertukaran (OD-18)", "Currencies & Exchange Rates (OD-18)")}</h2>
           <p className="mt-0.5 text-xs text-pebble">

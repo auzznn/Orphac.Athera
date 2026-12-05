@@ -464,8 +464,8 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
     return (
       <div className="mx-auto max-w-5xl space-y-4">
         <div className="rounded-md border border-hairline bg-surface p-6">
-          <div className="h-5 w-64 animate-pulse rounded-xs bg-canvas" />
-          <div className="mt-3 h-4 w-96 animate-pulse rounded-xs bg-canvas" />
+          <div className="h-5 w-64 animate-pulse rounded-xs bg-hover" />
+          <div className="mt-3 h-4 w-96 animate-pulse rounded-xs bg-hover" />
         </div>
       </div>
     );
@@ -534,14 +534,14 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/w/${tenantId}/${entityId}`}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{pt.backToOverview}</span>
           </Link>
           <Link
             href={`/w/${tenantId}/${entityId}/payables`}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
           >
             <CreditCard className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{pt.openPayablesLink}</span>
@@ -551,7 +551,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
             id="pay-refresh-btn"
             onClick={() => loadData(true)}
             disabled={refreshing}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.75} aria-hidden="true" />
             <span>{pt.refreshButton}</span>
@@ -583,7 +583,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
             id="pay-stages-toggle"
             aria-expanded={stagesOpen}
             onClick={() => setStagesOpen((v) => !v)}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-hover"
           >
             <span>{stagesOpen ? pt.policyToggleHide : pt.policyToggleShow}</span>
             {stagesOpen ? (
@@ -762,7 +762,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                 id="pay-import-toggle"
                 aria-expanded={importOpen}
                 onClick={() => setImportOpen((v) => !v)}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
               >
                 <Upload className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span>{importOpen ? pt.statementImport.toggleClose : pt.statementImport.toggleOpen}</span>
@@ -777,7 +777,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
         <div id="pay-panel-payments" role="tabpanel" aria-labelledby="pay-tab-payments" className="space-y-5">
           {composerOpen && canPrepare ? (
             <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-              <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+              <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
                 {pt.composer.title}
               </div>
               {eligibleOpenPayables.length === 0 ? (
@@ -953,7 +953,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
 
           {/* Payments Table */}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.tables.paymentsTitle}
             </div>
             {overview.payments.length === 0 ? (
@@ -961,7 +961,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="pay-payments-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.tables.colPaymentRef}</th>
                       <th scope="col" className="py-2 md:px-2">{pt.tables.colSupplierBank}</th>
@@ -1025,7 +1025,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                             type="button"
                             data-testid={`open-payment-${pay.paymentNumber ?? pay.draftCode}`}
                             onClick={() => openPaymentDetail(pay.supplierPaymentId)}
-                            className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
+                            className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-hover"
                           >
                             <FileText className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                             <span>{pt.tables.openDetailCta}</span>
@@ -1041,7 +1041,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
 
           {/* Open Payables Summary */}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.tables.openPayablesTitle}
             </div>
             {overview.openPayables.length === 0 ? (
@@ -1049,7 +1049,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="pay-open-payables-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.tables.colPayable}</th>
                       <th scope="col" className="py-2 md:px-2">{pt.tables.colInvoiceDue}</th>
@@ -1110,7 +1110,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
         <div id="pay-panel-reconciliation" role="tabpanel" aria-labelledby="pay-tab-reconciliation" className="space-y-5">
           {importOpen && canReconcile ? (
             <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-              <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+              <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
                 {pt.statementImport.title}
               </div>
               <form onSubmit={handleImportStatement} className="space-y-3 p-4">
@@ -1229,7 +1229,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
               id="pay-reconcile-drawer"
               className="overflow-hidden rounded-md border border-hairline bg-surface"
             >
-              <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+              <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
                 {pt.reconcilePanel.matchAction}:{" "}
                 <span className="font-code tabular-nums">
                   {matchingLine.bankReference} · {formatIdr(matchingLine.unmatchedAmount)}
@@ -1327,7 +1327,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                 <button
                   type="button"
                   onClick={() => setMatchingLine(null)}
-                  className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+                  className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
                 >
                   {pt.reconcilePanel.cancelMatch}
                 </button>
@@ -1348,7 +1348,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
           {/* Bank Statement Lines Staging Table */}
           {(overview.bankStatements.length > 0 || bankPages.statementPage > 0) && (
             <section className="rounded-md border border-hairline bg-surface text-xs">
-              <h2 className="border-b border-hairline bg-canvas px-4 py-2.5 font-semibold text-ink">
+              <h2 className="border-b border-hairline bg-hover px-4 py-2.5 font-semibold text-ink">
                 {locale === "id-ID" ? "Rekonsiliasi saldo akhir" : "Closing balance reconciliation"}
               </h2>
               {overview.bankStatements.map((statement) => (
@@ -1361,7 +1361,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
             </section>
           )}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.tables.statementLinesTitle}
             </div>
             {overview.statementLines.length === 0 ? (
@@ -1369,7 +1369,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="pay-statement-lines-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.tables.colLineRef}</th>
                       <th scope="col" className="py-2 md:px-2 text-right">{pt.tables.colDirectionAmt}</th>
@@ -1444,7 +1444,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
 
           {/* Posted Matches Table */}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.tables.matchesTitle}
             </div>
             {overview.matches.length === 0 ? (
@@ -1452,7 +1452,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="pay-matches-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.tables.colMatchNo}</th>
                       <th scope="col" className="py-2 md:px-2">{pt.tables.colMatchedDocs}</th>
@@ -1529,7 +1529,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
         <div id="pay-panel-accounts" role="tabpanel" aria-labelledby="pay-tab-accounts" className="space-y-5">
           {/* Live 1120 Proof Table */}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
               <h2 className="text-xs font-semibold text-ink">{pt.bankConfig.clearingProofTitle}</h2>
               <PaymentStatusBadge
                 status={overview.clearingProof.isReconciled ? "RECONCILED" : "BANK_REJECTED"}
@@ -1566,7 +1566,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
 
           {/* Bank Accounts Table */}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.tables.bankAccountsTitle}
             </div>
             {overview.bankAccounts.length === 0 ? (
@@ -1613,7 +1613,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
           {/* Add/Configure Bank Account Form */}
           {canConfigureBank ? (
             <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-              <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+              <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
                 {pt.bankConfig.title}
               </div>
               <form onSubmit={handleSaveBankAccount} className="space-y-3 p-4">
@@ -1713,7 +1713,7 @@ function PaymentsSheet({ tenantId, entityId }: { tenantId: string; entityId: str
                   <button
                     type="submit"
                     disabled={savingBank}
-                    className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                    className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
                   >
                     {savingBank ? pt.bankConfig.saving : pt.bankConfig.saveCta}
                   </button>

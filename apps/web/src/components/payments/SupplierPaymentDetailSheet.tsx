@@ -184,7 +184,7 @@ export function SupplierPaymentDetailSheet({
       aria-label={`${dt.sheetLabel} ${p.paymentNumber ?? p.draftCode}`}
       className="overflow-hidden rounded-md border border-hairline bg-surface"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <h2 className="font-code text-sm font-semibold tabular-nums text-ink">
@@ -203,7 +203,7 @@ export function SupplierPaymentDetailSheet({
           id="pay-detail-close"
           onClick={onClose}
           aria-label={dt.closeLabel}
-          className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-sm border border-hairline bg-surface text-ink hover:bg-canvas"
+          className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-sm border border-hairline bg-surface text-ink hover:bg-hover"
         >
           <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         </button>
@@ -307,12 +307,12 @@ export function SupplierPaymentDetailSheet({
 
       {/* Payable Allocations */}
       <div className="border-b border-hairline">
-        <div className="border-b border-hairline bg-canvas px-4 py-2 text-xs font-semibold text-ink">
+        <div className="border-b border-hairline bg-hover px-4 py-2 text-xs font-semibold text-ink">
           {dt.allocationsTitle}
         </div>
         <div className="md:overflow-x-auto">
           <table className="w-full border-collapse text-left text-[13px]">
-            <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+            <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
               <tr>
                 <th scope="col" className="py-2 md:pl-4 md:pr-2">{dt.colPayableNo}</th>
                 <th scope="col" className="py-2 md:px-2">{dt.colInvoiceNo}</th>
@@ -375,7 +375,7 @@ export function SupplierPaymentDetailSheet({
                     SHA256 {inst.payloadSha256.slice(0, 16)}… · {formatJakartaDateTime(inst.generatedAtUtc, locale)}
                   </span>
                 </div>
-                <pre className="mt-2 max-w-full overflow-x-auto whitespace-pre border-t border-hairline bg-canvas p-2.5 font-code text-xs leading-relaxed text-ink">
+                <pre className="mt-2 max-w-full overflow-x-auto whitespace-pre border-t border-hairline bg-hover p-2.5 font-code text-xs leading-relaxed text-ink">
                   {inst.payloadText}
                 </pre>
               </div>
@@ -422,7 +422,7 @@ export function SupplierPaymentDetailSheet({
                 id="pay-simulate-file-btn"
                 disabled={busy !== null}
                 onClick={handleSimulateFile}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover disabled:opacity-60"
               >
                 <FileText className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span>{busy === "simulate" ? dt.simulatingFile : dt.simulateFileBtn}</span>

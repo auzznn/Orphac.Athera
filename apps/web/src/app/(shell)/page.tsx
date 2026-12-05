@@ -98,7 +98,7 @@ export default function SessionHomePage() {
       </div>
 
       <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-        <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+        <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
           <ShieldCheck className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <span className="text-xs font-semibold text-ink">
             {t.shell.recordCardTitle}
@@ -151,7 +151,7 @@ export default function SessionHomePage() {
               type="button"
               onClick={handleStartMfaSetup}
               disabled={mfaBusy}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
             >
               <span>{mfaBusy ? t.mfa.setupBusy : t.mfa.setupButton}</span>
             </button>
@@ -168,7 +168,7 @@ export default function SessionHomePage() {
           <form onSubmit={handleVerifyMfa} className="mt-4 space-y-3 border-t border-hairline pt-4">
             <div>
               <p className="text-xs font-medium text-pebble">{t.mfa.sharedKeyLabel}</p>
-              <p className="font-code mt-1 break-all rounded-sm border border-hairline bg-canvas px-3 py-2 text-xs font-semibold text-ink">
+              <p className="font-code mt-1 break-all rounded-sm border border-hairline bg-hover px-3 py-2 text-xs font-semibold text-ink">
                 {mfaSetup.sharedKey}
               </p>
             </div>
@@ -249,7 +249,7 @@ export default function SessionHomePage() {
             {!hasWorkspaces ? (
               <Link
                 href="/invitations"
-                className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-canvas"
+                className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-hover"
               >
                 {t.workspaces.openInvitationCta}
               </Link>

@@ -11,7 +11,7 @@ type RefundReceivable = components["schemas"]["SupplierRefundReceivable"];
 type CustomerAdvance = components["schemas"]["CustomerAdvance"];
 type ReceivableWriteOff = components["schemas"]["ReceivableWriteOff"];
 
-const btn = "min-h-8 rounded-sm border border-control bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50";
+const btn = "min-h-8 rounded-sm border border-control bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-50";
 
 export function ApCompletenessPanel({ tenantId, entityId }: { tenantId: string; entityId: string }) {
   const { locale } = useLocale();
@@ -34,7 +34,7 @@ export function ApCompletenessPanel({ tenantId, entityId }: { tenantId: string; 
 
   return (
     <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-      <div className="border-b border-hairline bg-canvas px-4 py-2.5">
+      <div className="border-b border-hairline bg-hover px-4 py-2.5">
         <h2 className="text-xs font-semibold text-ink">{tr("Uang Muka & Piutang Pengembalian Pemasok (OD-05/OD-08)", "Supplier Advances & Post-Payment Refund Receivables (OD-05/OD-08)")}</h2>
       </div>
       <div className="space-y-3 p-4 text-xs">
@@ -109,7 +109,7 @@ export function ArCompletenessPanel({ tenantId, entityId }: { tenantId: string; 
 
   return (
     <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-      <div className="border-b border-hairline bg-canvas px-4 py-2.5">
+      <div className="border-b border-hairline bg-hover px-4 py-2.5">
         <h2 className="text-xs font-semibold text-ink">{tr("Uang Muka Pelanggan & Penghapusan Piutang (OD-09)", "Customer Advances & Receivable Write-Offs (OD-09)")}</h2>
       </div>
       <div className="space-y-3 p-4 text-xs">

@@ -7,7 +7,7 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 const card = "rounded-md border border-hairline bg-surface p-4";
 const field = "mt-1 min-h-10 w-full min-w-0 rounded-sm border border-control bg-surface px-3 text-sm text-ink";
-const button = "min-h-10 rounded-sm border border-control bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50";
+const button = "min-h-10 rounded-sm border border-control bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-50";
 const primary = "min-h-10 rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-50";
 
 type Period = { periodId: string; periodCode: string; periodNumber: number | string; status: string };

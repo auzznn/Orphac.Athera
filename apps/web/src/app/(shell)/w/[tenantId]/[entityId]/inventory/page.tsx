@@ -141,7 +141,7 @@ function InventoryErrorCard({
             ) : null}
             <Link
               href="/workspaces"
-              className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-4 text-xs font-semibold text-ink hover:bg-canvas"
+              className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-4 text-xs font-semibold text-ink hover:bg-hover"
             >
               {t.entitySheet.returnWorkspaces}
             </Link>
@@ -395,7 +395,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
   if (loading) {
     return (
       <div className="mx-auto max-w-5xl space-y-4">
-        <div className="h-8 w-72 rounded-sm bg-canvas" />
+        <div className="h-8 w-72 rounded-sm bg-hover" />
         <div className="h-44 rounded-md border border-hairline bg-surface" />
       </div>
     );
@@ -444,7 +444,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
         {canAccessReceiving ? (
           <Link
             href={`/w/${tenantId}/${entityId}/receiving`}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-hover"
           >
             <Eye className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>{t.inventory.openReceivingLink}</span>
@@ -651,7 +651,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
             type="button"
             disabled={refreshing}
             onClick={() => void handleRefresh({ search: searchFilter, stockStatus: statusFilter })}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
           >
             <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{t.inventory.refreshButton}</span>
@@ -663,7 +663,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
               id="inv-warehouse-toggle"
               aria-expanded={whPanelOpen}
               onClick={() => setWhPanelOpen((v) => !v)}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover"
             >
               <Building2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>{t.inventory.detailSheet.warehouseToggleLabel}</span>
@@ -677,7 +677,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
           id="inv-warehouse-panel"
           className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
             <Building2 className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
             <h2 className="text-xs font-semibold text-ink">
               {t.inventory.detailSheet.warehouseToggleLabel}
@@ -742,7 +742,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
                 type="submit"
                 id="inv-wh-submit"
                 disabled={whBusy}
-                className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
               >
                 {whBusy ? t.inventory.detailSheet.createBusy : t.inventory.detailSheet.createWarehouseButton}
               </button>
@@ -842,7 +842,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
       {activeTab === "positions" ? (
         <div className="space-y-5">
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
               <Package className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
               <h2 className="text-sm font-semibold text-ink">
                 {t.inventory.positionsCardTitle}
@@ -861,7 +861,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
             ) : (
               <div className="md:overflow-x-auto">
                 <table className="w-full border-collapse text-left text-[13px]">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2.5 md:pl-3 md:pr-2.5">
                         {t.inventory.colItem}
@@ -909,7 +909,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
                               {pos.lotTrackingPolicy !== "NONE" || Number(pos.pendingInspectionCount) > 0 ? (
                                 <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
                                   {pos.lotTrackingPolicy !== "NONE" ? (
-                                    <span className="rounded-sm border border-hairline bg-canvas px-1.5 py-0.5 text-pebble">
+                                    <span className="rounded-sm border border-hairline bg-hover px-1.5 py-0.5 text-pebble">
                                       {t.inventory.lotPolicyLabels[pos.lotTrackingPolicy] ?? pos.lotTrackingPolicy}
                                     </span>
                                   ) : null}
@@ -1015,7 +1015,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
                               className={`inline-flex min-h-9 self-start items-center justify-center whitespace-nowrap rounded-sm border px-3 text-xs font-semibold sm:self-auto ${
                                 isSelected
                                   ? "border-cobalt-line bg-cobalt-wash text-ink"
-                                  : "border-hairline bg-surface text-ink hover:bg-canvas"
+                                  : "border-hairline bg-surface text-ink hover:bg-hover"
                               }`}
                             >
                               {isSelected ? t.inventory.activeLedgerButton : t.inventory.inspectLedgerButton}
@@ -1050,7 +1050,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
             id="inv-item-ledger-sheet"
             className="overflow-hidden rounded-md border border-hairline bg-surface"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
               <div className="flex items-center gap-2">
                 <ShieldCheck
                   className="h-4 w-4 text-pebble"
@@ -1083,7 +1083,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
             ) : (
               <div className="md:overflow-x-auto">
                 <table className="w-full border-collapse text-left text-[13px]">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-3 md:pr-2">
                         {t.inventory.colLedgerSeq}
@@ -1191,7 +1191,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
           id="inv-inspections-panel"
           className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
             <ClipboardCheck className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
             <h2 className="text-sm font-semibold text-ink">
               {t.inventory.inspectionsTab.cardTitle}
@@ -1210,7 +1210,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
           ) : (
             <div className="md:overflow-x-auto">
               <table className="w-full border-collapse text-left text-[13px]">
-                <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="py-2.5 md:pl-3 md:pr-2.5">{t.inventory.inspectionsTab.colInspectionRef}</th>
                     <th scope="col" className="py-2.5 md:px-2.5">{t.inventory.inspectionsTab.colSourceLot}</th>
@@ -1257,7 +1257,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
                               setActiveTab("positions");
                               void handleInspectItem(insp.itemId);
                             }}
-                            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
+                            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-hover"
                           >
                             {t.inventory.inspectionsTab.openItemButton}
                           </button>
@@ -1275,7 +1275,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
       {/* TAB 3: OPEN GRNI ACCRUALS */}
       {activeTab === "accruals" ? (
         <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
             <FileSpreadsheet className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
             <h2 className="text-sm font-semibold text-ink">
               {t.inventory.accrualsCardTitle}
@@ -1294,7 +1294,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
           ) : (
             <div className="md:overflow-x-auto">
               <table className="w-full border-collapse text-left text-[13px]">
-                <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="py-2.5 md:pl-3 md:pr-2.5">
                       {t.inventory.colAccrualRef}
@@ -1387,7 +1387,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
       {/* TAB 3: RECENT STOCK MOVEMENTS */}
       {activeTab === "movements" ? (
         <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
             <ArrowRightLeft className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
             <h2 className="text-sm font-semibold text-ink">
               {t.inventory.movementsCardTitle}
@@ -1406,7 +1406,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
           ) : (
             <div className="md:overflow-x-auto">
               <table className="w-full border-collapse text-left text-[13px]">
-                <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="py-2.5 md:pl-3 md:pr-2.5">
                       {t.inventory.colMovementRef}

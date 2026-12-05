@@ -28,7 +28,7 @@ export function AskAtheraButton({ compact = false }: { compact?: boolean }) {
       <AtheraPoint size="sm" />
       <span className={compact ? "sr-only" : ""}>{m.button}</span>
       {!compact ? (
-        <kbd className="hidden rounded-[4px] border border-hairline bg-canvas px-1 text-[10px] font-medium text-pebble min-[1024px]:inline">
+        <kbd className="hidden rounded-[4px] border border-hairline bg-hover px-1 text-[10px] font-medium text-pebble min-[1024px]:inline">
           {isMacLike ? "\u2318" : "Ctrl+"}J
         </kbd>
       ) : null}

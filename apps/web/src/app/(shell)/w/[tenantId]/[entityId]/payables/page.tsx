@@ -455,7 +455,7 @@ export default function PayablesPage() {
   if (loading) {
     return (
       <div className="mx-auto max-w-5xl rounded-md border border-hairline bg-surface p-6">
-        <div className="h-4 w-56 animate-pulse rounded-xs bg-canvas" />
+        <div className="h-4 w-56 animate-pulse rounded-xs bg-hover" />
         <p className="mt-3 text-sm text-pebble">{t.shell.loadingSession}</p>
       </div>
     );
@@ -477,7 +477,7 @@ export default function PayablesPage() {
         <div className="mt-5">
           <Link
             href={`/w/${tenantId}/${entityId}`}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-hover"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{pt.backToOverview}</span>
@@ -539,7 +539,7 @@ export default function PayablesPage() {
             type="button"
             onClick={() => void loadData(true)}
             disabled={refreshing}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.75} aria-hidden="true" />
             <span>{pt.refreshButton}</span>
@@ -653,7 +653,7 @@ export default function PayablesPage() {
           id="ap-bill-composer"
           className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
             <div className="flex items-center gap-2">
               <CreditCard className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
               <h2 className="text-sm font-semibold text-ink">
@@ -666,7 +666,7 @@ export default function PayablesPage() {
                 setComposerOpen(false);
                 setEditingBillState(null);
               }}
-              className="min-h-9 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+              className="min-h-9 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
             >
               {pt.composer.cancelButton}
             </button>
@@ -871,7 +871,7 @@ export default function PayablesPage() {
                       type="button"
                       id="ap-sync-gross-btn"
                       onClick={() => setDeclaredGross(String(previewResult.computedGrossTotal))}
-                      className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
+                      className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-hover"
                     >
                       {pt.composer.syncComputedGrossButton} ({formatIdr(previewResult.computedGrossTotal)})
                     </button>
@@ -907,7 +907,7 @@ export default function PayablesPage() {
             </div>
 
             {chosenAccrualLine ? (
-              <div className="bg-canvas px-4 py-2 text-xs text-pebble">
+              <div className="bg-hover px-4 py-2 text-xs text-pebble">
                 <span className="font-code font-semibold text-ink">
                   {chosenAccrualLine.itemCode}
                 </span>
@@ -944,7 +944,7 @@ export default function PayablesPage() {
                   id="ap-preview-match-btn"
                   disabled={previewBusy || !selectedAccrualLineId || !ppnTaxCodeId}
                   onClick={() => void handleRunPreview()}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
                 >
                   <Scale className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
                   <span>{previewBusy ? pt.composer.previewBusy : pt.composer.previewButton}</span>
@@ -974,7 +974,7 @@ export default function PayablesPage() {
             {/* Live Three-Way Match Comparison + GL Preview */}
             {previewResult ? (
               <div data-testid="ap-live-match-preview" className="divide-y divide-hairline">
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-canvas px-4 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-hover px-4 py-2.5">
                   <span className="text-xs font-semibold text-ink">{pt.composer.previewTitle}</span>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <MatchStatusBadge
@@ -1035,7 +1035,7 @@ export default function PayablesPage() {
                 {/* Comparison Grid */}
                 <div className="md:overflow-x-auto">
                   <table className="w-full border-collapse text-left text-[13px]">
-                    <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                    <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                       <tr>
                         <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.composer.colOrderedAcceptedOpen}</th>
                         <th scope="col" className="py-2 md:px-2 text-right">{pt.composer.colBilledPrice}</th>
@@ -1105,11 +1105,11 @@ export default function PayablesPage() {
                 {/* Journal Preview */}
                 {previewResult.journalPreview.length > 0 ? (
                   <div>
-                    <div className="bg-canvas px-4 py-2 text-xs font-semibold text-ink">
+                    <div className="bg-hover px-4 py-2 text-xs font-semibold text-ink">
                       {pt.composer.journalPreviewTitle}
                     </div>
                     <table className="w-full border-collapse text-left text-[13px]">
-                      <thead className="hidden border-y border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                      <thead className="hidden border-y border-hairline font-semibold text-xs text-pebble md:table-header-group">
                         <tr>
                           <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.composer.colJournalSide}</th>
                           <th scope="col" className="py-2 md:px-2">{pt.composer.colJournalAccount}</th>
@@ -1155,7 +1155,7 @@ export default function PayablesPage() {
       {activeTab === "bills" && overview ? (
         <div className="space-y-4">
           <div className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
                 <h2 className="text-xs font-semibold text-ink">{pt.billsCardTitle}</h2>
@@ -1179,7 +1179,7 @@ export default function PayablesPage() {
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ap-bills-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.detail.headerRef}</th>
                       <th scope="col" className="py-2 md:px-2">{pt.detail.headerVendor}</th>
@@ -1196,7 +1196,7 @@ export default function PayablesPage() {
                         <tr
                           key={b.supplierBillId}
                           className={`block p-3 md:table-row md:p-0 ${
-                            isSelected ? "bg-cobalt-wash" : "hover:bg-canvas"
+                            isSelected ? "bg-cobalt-wash" : "hover:bg-hover"
                           }`}
                         >
                           <td className="block py-1 md:table-cell md:py-2.5 md:pl-4 md:pr-2">
@@ -1261,7 +1261,7 @@ export default function PayablesPage() {
                               className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-sm px-3 text-xs font-semibold ${
                                 isSelected
                                   ? "bg-cobalt-wash text-ink"
-                                  : "border border-hairline bg-surface text-ink hover:bg-canvas"
+                                  : "border border-hairline bg-surface text-ink hover:bg-hover"
                               }`}
                             >
                               {isSelected ? pt.detail.activeDetailButton : pt.detail.openDetailButton}
@@ -1305,7 +1305,7 @@ export default function PayablesPage() {
       {/* Tab 2: Open GRNI Queue */}
       {activeTab === "grniQueue" && overview ? (
         <div className="overflow-hidden rounded-md border border-hairline bg-surface">
-          <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+          <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
             {pt.grniQueueCardTitle}
           </div>
           {overview.eligibleAccrualLines.length === 0 ? (
@@ -1316,7 +1316,7 @@ export default function PayablesPage() {
           ) : (
             <div className="md:overflow-x-auto">
               <table id="ap-grni-table" className="w-full border-collapse text-left text-xs">
-                <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.composer.accrualLineSelectLabel}</th>
                     <th scope="col" className="py-2 md:px-2">{pt.detail.headerVendor}</th>
@@ -1387,7 +1387,7 @@ export default function PayablesPage() {
       {activeTab === "subledger" && overview ? (
         <div className="space-y-4">
           <div className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.subledgerCardTitle}
             </div>
             {overview.payables.length === 0 ? (
@@ -1398,7 +1398,7 @@ export default function PayablesPage() {
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ap-subledger-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{pt.detail.headerRef}</th>
                       <th scope="col" className="py-2 md:px-2">{pt.detail.headerVendor}</th>
@@ -1475,7 +1475,7 @@ export default function PayablesPage() {
           </div>
 
           <div className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.priceAdjustmentsTitle}
             </div>
             {overview.recentPriceAdjustments.length === 0 ? (
@@ -1510,7 +1510,7 @@ export default function PayablesPage() {
       {activeTab === "policyTax" && overview ? (
         <div className="space-y-4">
           <div className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.policySectionTitle}
             </div>
             <div className="divide-y divide-hairline px-4 text-xs">
@@ -1538,7 +1538,7 @@ export default function PayablesPage() {
           </div>
 
           <div className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {pt.taxTableTitle}
             </div>
             <div className="divide-y divide-hairline">

@@ -392,7 +392,7 @@ export default function BillingPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/w/${tenantId}/${entityId}`}
-            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{bt.backToEntityLink}</span>
@@ -401,7 +401,7 @@ export default function BillingPage() {
             type="button"
             onClick={() => void handleRefresh()}
             disabled={refreshing}
-            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.75} aria-hidden="true" />
             <span>{refreshing ? bt.refreshing : bt.refreshButton}</span>
@@ -413,7 +413,7 @@ export default function BillingPage() {
       {!hasAnyAction ? (
         <div
           id="bil-readonly-banner"
-          className="flex items-start gap-2.5 rounded-md border border-hairline bg-canvas px-4 py-3 text-xs text-pebble"
+          className="flex items-start gap-2.5 rounded-md border border-hairline bg-hover px-4 py-3 text-xs text-pebble"
         >
           <Eye className="mt-0.5 h-4 w-4 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <span>{bt.readOnlyBanner}</span>
@@ -430,7 +430,7 @@ export default function BillingPage() {
           <button
             type="button"
             onClick={() => setShowPolicy((v) => !v)}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-hover"
           >
             <span>{showPolicy ? bt.policyToggleHide : bt.policyToggleShow}</span>
             {showPolicy ? (
@@ -513,7 +513,7 @@ export default function BillingPage() {
           id="bil-draft-drawer"
           className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {bt.billablePanel.drawerTitlePrefix}{" "}
               <span className="font-code whitespace-nowrap">{draftTarget.shipmentNumber}</span> ·{" "}
@@ -523,7 +523,7 @@ export default function BillingPage() {
               type="button"
               id="bil-draft-cancel-btn"
               onClick={() => setDraftTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
             >
               {bt.billablePanel.cancelBtn}
             </button>
@@ -661,7 +661,7 @@ export default function BillingPage() {
           id="bil-post-drawer"
           className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {bt.invoicesPanel.postDrawerTitlePrefix}{" "}
               <span className="font-code whitespace-nowrap">{postTarget.invoiceNumber}</span> (
@@ -671,7 +671,7 @@ export default function BillingPage() {
               type="button"
               id="bil-post-cancel-btn"
               onClick={() => setPostTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
             >
               {bt.billablePanel.cancelBtn}
             </button>
@@ -739,7 +739,7 @@ export default function BillingPage() {
           id="bil-credit-drawer"
           className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {bt.invoicesPanel.creditDrawerTitlePrefix}{" "}
               <span className="font-code whitespace-nowrap">{creditTarget.invoiceNumber}</span>
@@ -748,7 +748,7 @@ export default function BillingPage() {
               type="button"
               id="bil-credit-cancel-btn"
               onClick={() => setCreditTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
             >
               {bt.billablePanel.cancelBtn}
             </button>
@@ -903,7 +903,7 @@ export default function BillingPage() {
       {activeTab === "billable" ? (
         <div id="bil-panel-billable" role="tabpanel" aria-labelledby="bil-tab-billable">
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {bt.billablePanel.title}
             </div>
             {billableLines.length === 0 ? (
@@ -911,7 +911,7 @@ export default function BillingPage() {
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="bil-shipments-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{bt.billablePanel.colShipmentSo}</th>
                       <th scope="col" className="py-2 md:px-2">{bt.billablePanel.colCustomerItem}</th>
@@ -998,7 +998,7 @@ export default function BillingPage() {
       {activeTab === "invoices" ? (
         <div id="bil-panel-invoices" role="tabpanel" aria-labelledby="bil-tab-invoices">
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {bt.invoicesPanel.title}
             </div>
             {invoices.length === 0 ? (
@@ -1006,7 +1006,7 @@ export default function BillingPage() {
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="bil-invoices-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{bt.invoicesPanel.colDocType}</th>
                       <th scope="col" className="py-2 md:px-2">{bt.invoicesPanel.colCustomerSo}</th>
@@ -1150,7 +1150,7 @@ export default function BillingPage() {
                                         data-testid={`cancel-inv-${inv.invoiceNumber}`}
                                         disabled={busyInvoiceId === inv.invoiceId}
                                         onClick={() => void handleCancelDraft(inv)}
-                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
+                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-hover disabled:opacity-60"
                                       >
                                         <span>{bt.invoicesPanel.cancelBtn}</span>
                                       </button>
@@ -1160,7 +1160,7 @@ export default function BillingPage() {
                                         type="button"
                                         data-testid={`open-credit-${inv.invoiceNumber}`}
                                         onClick={() => openCreditDrawer(inv)}
-                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
+                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-hover"
                                       >
                                         <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                                         <span>{bt.invoicesPanel.creditBtn}</span>
@@ -1186,7 +1186,7 @@ export default function BillingPage() {
       {activeTab === "receivables" ? (
         <div id="bil-panel-receivables" role="tabpanel" aria-labelledby="bil-tab-receivables">
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {bt.receivablesPanel.title}
             </div>
             {receivables.length === 0 ? (
@@ -1194,7 +1194,7 @@ export default function BillingPage() {
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="bil-ar-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{bt.receivablesPanel.colArDoc}</th>
                       <th scope="col" className="py-2 md:px-2">{bt.receivablesPanel.colCustomer}</th>

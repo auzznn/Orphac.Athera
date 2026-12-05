@@ -58,7 +58,7 @@ export function BankEntryPanel({ tenantId, entityId, lineId, actor, maker, check
         if (!open) void run();
       }}>{id ? "Biaya / bunga" : "Charge / interest"}</button>
       {open && (
-        <div className="mt-2 grid max-w-full gap-2 rounded-sm border border-hairline bg-canvas p-2" aria-busy={busy}>
+        <div className="mt-2 grid max-w-full gap-2 rounded-sm border border-hairline bg-hover p-2" aria-busy={busy}>
           {error && <p role="alert" className="text-danger">{error}</p>}
           {busy && !review && <p role="status">{id ? "Memuat…" : "Loading…"}</p>}
           {review && (

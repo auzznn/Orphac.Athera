@@ -9,7 +9,7 @@ export function ScopedLoadingSheet() {
   const { t } = useLocale();
   return (
     <div className="mx-auto max-w-5xl rounded-md border border-hairline bg-surface p-6">
-      <div className="h-5 w-56 animate-pulse rounded-xs bg-canvas" />
+      <div className="h-5 w-56 animate-pulse rounded-xs bg-hover" />
       <p className="mt-3 text-sm text-pebble">{t.entitySheet.loadingEntity}</p>
     </div>
   );
@@ -79,7 +79,7 @@ export function ScopedBoundaryError({
           ) : null}
           <Link
             href="/workspaces"
-            className="inline-flex min-h-10 items-center gap-2 rounded-sm border border-hairline bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-canvas"
+            className="inline-flex min-h-10 items-center gap-2 rounded-sm border border-hairline bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-hover"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             <span>{t.entitySheet.returnWorkspaces}</span>

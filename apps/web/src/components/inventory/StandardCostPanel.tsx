@@ -5,7 +5,7 @@ import { dimensionsApi, inventoryCostingApi, type ApiProblemError, type Dimensio
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 const field = "mt-1 min-h-9 w-full rounded-sm border border-control bg-surface px-2 text-sm";
-const button = "min-h-9 rounded-sm border border-control bg-surface px-3 text-xs font-semibold hover:bg-canvas disabled:opacity-50";
+const button = "min-h-9 rounded-sm border border-control bg-surface px-3 text-xs font-semibold hover:bg-hover disabled:opacity-50";
 
 export function StandardCostPanel({
   tenantId, entityId, itemId, unit, currency, canPrepare, canApprove,

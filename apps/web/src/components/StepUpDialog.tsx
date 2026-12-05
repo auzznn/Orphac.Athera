@@ -124,7 +124,7 @@ export function StepUpDialog() {
           <p id={descriptionId} className="mt-2 text-sm leading-relaxed text-pebble">
             {st.successBody}
           </p>
-          <p className="mt-3 rounded-sm bg-canvas px-3 py-2.5 text-sm font-medium text-ink">
+          <p className="mt-3 rounded-sm bg-hover px-3 py-2.5 text-sm font-medium text-ink">
             {st.retryHint}
           </p>
           <div className="mt-6 flex justify-end">
@@ -162,7 +162,7 @@ export function StepUpDialog() {
                   setErrorCode(null);
                 }}
                 className={`min-h-11 flex-1 px-3 py-2 text-sm font-medium ${
-                  method === m ? "bg-ink text-canvas" : "bg-surface text-pebble hover:bg-canvas"
+                  method === m ? "bg-ink text-canvas" : "bg-surface text-pebble hover:bg-hover"
                 }`}
               >
                 {m === "password" ? st.passwordTab : m === "totp" ? st.totpTab : st.passkeyTab}
@@ -214,7 +214,7 @@ export function StepUpDialog() {
                 type="button"
                 onClick={close}
                 disabled={submitting}
-                className="inline-flex min-h-11 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                className="inline-flex min-h-11 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-hover disabled:opacity-60"
               >
                 {st.cancel}
               </button>

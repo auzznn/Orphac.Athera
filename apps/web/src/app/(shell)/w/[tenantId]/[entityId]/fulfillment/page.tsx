@@ -502,7 +502,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/w/${tenantId}/${entityId}`}
-              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
             >
               <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>{ft.backToEntityLink}</span>
@@ -512,7 +512,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
               id="ful-refresh-btn"
               disabled={refreshing}
               onClick={() => void loadData(true)}
-              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
+              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover disabled:opacity-60"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
@@ -549,7 +549,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
             id="ful-policy-toggle"
             aria-expanded={policyOpen}
             onClick={() => setPolicyOpen((v) => !v)}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-hover"
           >
             <span>{policyOpen ? ft.policyToggleHide : ft.policyToggleShow}</span>
             {policyOpen ? (
@@ -630,7 +630,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
           id="ful-reserve-drawer"
           className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {ft.ordersPanel.drawerTitlePrefix}{" "}
               <span className="font-code">{reserveTarget.order.soNumber}</span> ·{" "}
@@ -640,7 +640,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
               type="button"
               id="ful-rsv-cancel-btn"
               onClick={() => setReserveTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
             >
               {ft.ordersPanel.cancelDrawerBtn}
             </button>
@@ -714,7 +714,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
           id="ful-dispatch-drawer"
           className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {ft.picksPanel.dispatchDrawerTitlePrefix}{" "}
               <span className="font-code">{dispatchTarget.pickNumber}</span> (
@@ -724,7 +724,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
               type="button"
               id="ful-disp-cancel-btn"
               onClick={() => setDispatchTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
             >
               {ft.ordersPanel.cancelDrawerBtn}
             </button>
@@ -853,7 +853,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
           id="ful-deliver-drawer"
           className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {ft.shipmentsPanel.deliverDrawerTitlePrefix}{" "}
               <span className="font-code">{deliverTarget.shipmentNumber}</span> (
@@ -863,7 +863,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
               type="button"
               id="ful-pod-cancel-btn"
               onClick={() => setDeliverTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
             >
               {ft.ordersPanel.cancelDrawerBtn}
             </button>
@@ -973,7 +973,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
       {activeTab === "orders" ? (
         <div id="ful-panel-orders" role="tabpanel" aria-labelledby="ful-tab-orders">
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {ft.ordersPanel.title}
             </div>
             {orders.length === 0 ? (
@@ -981,7 +981,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ful-orders-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{ft.ordersPanel.colSoCustomer}</th>
                       <th scope="col" className="py-2 md:px-2">{ft.ordersPanel.colLineItem}</th>
@@ -1120,7 +1120,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
         <div id="ful-panel-picks" role="tabpanel" aria-labelledby="ful-tab-picks" className="space-y-5">
           {/* Active Reservations */}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {ft.picksPanel.reservationsTitle}
             </div>
             {reservations.length === 0 ? (
@@ -1130,7 +1130,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ful-reservations-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{ft.picksPanel.colRsvDoc}</th>
                       <th scope="col" className="py-2 md:px-2">{ft.picksPanel.colSoLineItem}</th>
@@ -1211,7 +1211,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
                                     data-testid={`release-rsv-${rsv.reservationNumber}`}
                                     disabled={busyRsvId === rsv.stockReservationId}
                                     onClick={() => void handleReleaseReservation(rsv)}
-                                    className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
+                                    className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-hover disabled:opacity-60"
                                   >
                                     <Undo2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                                     <span>
@@ -1250,7 +1250,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
 
           {/* Warehouse Pick Orders */}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {ft.picksPanel.picksTitle}
             </div>
             {pickOrders.length === 0 ? (
@@ -1258,7 +1258,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ful-picks-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{ft.picksPanel.colPickDoc}</th>
                       <th scope="col" className="py-2 md:px-2">{ft.picksPanel.colSoWarehouse}</th>
@@ -1378,7 +1378,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
       {activeTab === "shipments" ? (
         <div id="ful-panel-shipments" role="tabpanel" aria-labelledby="ful-tab-shipments">
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {ft.shipmentsPanel.title}
             </div>
             {shipments.length === 0 ? (
@@ -1386,7 +1386,7 @@ function FulfillmentWorkbench({ tenantId, entityId }: { tenantId: string; entity
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ful-shipments-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{ft.shipmentsPanel.colShipmentDoc}</th>
                       <th scope="col" className="py-2 md:px-2">{ft.shipmentsPanel.colCustomerDelivery}</th>

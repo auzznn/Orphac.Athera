@@ -10,7 +10,7 @@ import {
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { formatIdr } from "@/lib/i18n/messages";
 
-const btn = "min-h-8 rounded-sm border border-control bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50";
+const btn = "min-h-8 rounded-sm border border-control bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-50";
 
 export function InventoryOperationsPanel({ tenantId, entityId }: { tenantId: string; entityId: string }) {
   const { locale } = useLocale();
@@ -36,7 +36,7 @@ export function InventoryOperationsPanel({ tenantId, entityId }: { tenantId: str
 
   return (
     <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-      <div className="border-b border-hairline bg-canvas px-4 py-2.5">
+      <div className="border-b border-hairline bg-hover px-4 py-2.5">
         <h2 className="text-xs font-semibold text-ink">{tr("Penyesuaian, Stock Opname & Transfer Antar-Gudang (S25)", "Adjustments, Stock Counts & In-Transit Transfers (S25)")}</h2>
       </div>
       <div className="space-y-3 p-4 text-xs">

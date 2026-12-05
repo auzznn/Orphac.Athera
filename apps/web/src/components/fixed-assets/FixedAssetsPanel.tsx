@@ -174,7 +174,7 @@ export function FixedAssetsPanel({
               </tr></thead>
               <tbody className="divide-y divide-hairline">
                 {register.assets.map((asset) => (
-                  <tr key={asset.assetId} className={asset.assetId === assetId ? "bg-canvas" : undefined}>
+                  <tr key={asset.assetId} className={asset.assetId === assetId ? "bg-hover" : undefined}>
                     <td className="py-2 pr-2"><button className="min-h-10 text-left underline underline-offset-4" type="button"
                       onClick={() => setAssetId(asset.assetId)}>
                       <span className="font-semibold">{asset.code}</span> · {asset.name}

@@ -220,7 +220,7 @@ export default function DevAdminPage() {
                   value={activeTenantId}
                   disabled={subscriptionBusy || createBusy}
                   onChange={(event) => handleWorkspaceChange(event.target.value)}
-                  className="mt-1.5 min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-canvas disabled:text-pebble"
+                  className="mt-1.5 min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-hover disabled:text-pebble"
                 >
                   {workspaces.map((item) => (
                     <option key={item.tenantId} value={item.tenantId}>
@@ -269,7 +269,7 @@ export default function DevAdminPage() {
                   workspace: `${workspace.code} — ${workspace.name}`,
                   nextActive: !workspace.subscriptionActive,
                 })}
-                className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-hover disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {workspace.subscriptionActive ? (
                   <PauseCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -332,7 +332,7 @@ export default function DevAdminPage() {
                   value={activeEntityId}
                   disabled={createBusy || subscriptionBusy}
                   onChange={(event) => setSelectedEntityId(event.target.value)}
-                  className="mt-1.5 min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-canvas disabled:text-pebble"
+                  className="mt-1.5 min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-hover disabled:text-pebble"
                 >
                   {workspace.entities.map((entity) => (
                     <option key={entity.entityId} value={entity.entityId}>
@@ -351,7 +351,7 @@ export default function DevAdminPage() {
                   value={effectiveRole}
                   disabled={createBusy || subscriptionBusy}
                   onChange={(event) => setRoleTemplateCode(event.target.value)}
-                  className="mt-1.5 min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-canvas disabled:text-pebble"
+                  className="mt-1.5 min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-hover disabled:text-pebble"
                 >
                   {roleTemplates.map((role) => (
                     <option key={role} value={role}>
@@ -375,7 +375,7 @@ export default function DevAdminPage() {
                   pattern={String.raw`[a-z][a-z0-9\-]{0,31}`}
                   maxLength={32}
                   aria-describedby="dev-alias-help"
-                  className="mt-1.5 min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-canvas disabled:text-pebble"
+                  className="mt-1.5 min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-hover disabled:text-pebble"
                 />
                 <p id="dev-alias-help" className="mt-1.5 text-xs leading-relaxed text-pebble">{dc.aliasHelp}</p>
               </div>
@@ -392,7 +392,7 @@ export default function DevAdminPage() {
                   autoComplete="off"
                   required
                   maxLength={160}
-                  className="mt-1.5 min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-canvas disabled:text-pebble"
+                  className="mt-1.5 min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-hover disabled:text-pebble"
                 />
               </div>
 
@@ -410,7 +410,7 @@ export default function DevAdminPage() {
                   required
                   minLength={12}
                   maxLength={128}
-                  className="mt-1.5 min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-canvas disabled:text-pebble"
+                  className="mt-1.5 min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink disabled:bg-hover disabled:text-pebble"
                 />
                 <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-pebble">{dc.passwordHelp}</p>
               </div>

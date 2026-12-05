@@ -192,7 +192,7 @@ export function SalesOrderDetailSheet({
       className="overflow-hidden rounded-md border border-hairline bg-surface"
     >
       {/* Top Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <ShieldCheck className="h-4 w-4 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <h2 className="font-code text-sm font-semibold tabular-nums text-ink">
@@ -231,7 +231,7 @@ export function SalesOrderDetailSheet({
             id="so-detail-close"
             onClick={onClose}
             aria-label={dt.closeLabel}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-hairline bg-surface text-ink hover:bg-canvas"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-hairline bg-surface text-ink hover:bg-hover"
           >
             <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -333,7 +333,7 @@ export function SalesOrderDetailSheet({
           <h3 className="mb-2 text-xs font-semibold text-ink">{dt.linesTitle}</h3>
           <div className="overflow-hidden rounded-sm border border-hairline md:overflow-x-auto">
             <table id="so-detail-lines-table" className="w-full border-collapse text-left text-xs">
-              <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+              <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                 <tr>
                   <th scope="col" className="py-2 md:pl-3 md:pr-2">{dt.colLineItem}</th>
                   <th scope="col" className="py-2 md:px-2">{dt.colLineQtyBase}</th>
@@ -395,7 +395,7 @@ export function SalesOrderDetailSheet({
         {activeRev.diffFromBaseline ? (
           <div
             id="so-revision-diff"
-            className="overflow-hidden rounded-sm border border-hairline bg-canvas"
+            className="overflow-hidden rounded-sm border border-hairline bg-hover"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-3 py-2 text-xs font-semibold text-ink">
               <span>
@@ -454,7 +454,7 @@ export function SalesOrderDetailSheet({
               type="button"
               id="so-edit-draft-btn"
               onClick={() => onEditDraft(detail, activeRev)}
-              className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas"
+              className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-hover"
             >
               <Edit3 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               <span>{dt.editDraftCta}</span>
@@ -582,7 +582,7 @@ export function SalesOrderDetailSheet({
                   id="so-close-btn"
                   disabled={busy !== null || !closeReason.trim()}
                   onClick={() => handleCloseOrCancel(true)}
-                  className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
+                  className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover disabled:opacity-60"
                 >
                   <Lock className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                   <span>{busy === "close" ? dt.processingAction : dt.closeCta}</span>

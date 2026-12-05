@@ -595,8 +595,8 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
     return (
       <div className="mx-auto max-w-5xl space-y-4">
         <div className="rounded-md border border-hairline bg-surface p-6">
-          <div className="h-5 w-64 animate-pulse rounded-xs bg-canvas" />
-          <div className="mt-3 h-4 w-96 animate-pulse rounded-xs bg-canvas" />
+          <div className="h-5 w-64 animate-pulse rounded-xs bg-hover" />
+          <div className="mt-3 h-4 w-96 animate-pulse rounded-xs bg-hover" />
         </div>
       </div>
     );
@@ -707,7 +707,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/w/${tenantId}/${entityId}`}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{st.backToOverview}</span>
@@ -717,7 +717,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             id="so-refresh-btn"
             onClick={() => loadData(true)}
             disabled={refreshing}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.75} aria-hidden="true" />
             <span>{st.refreshButton}</span>
@@ -749,7 +749,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             id="so-policy-toggle"
             aria-expanded={policyOpen}
             onClick={() => setPolicyOpen((v) => !v)}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-hover"
           >
             <span>{policyOpen ? st.policyToggleHide : st.policyToggleShow}</span>
             {policyOpen ? (
@@ -939,7 +939,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
           </div>
 
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {st.tables.ordersTitle}
             </div>
             {orders.length === 0 ? (
@@ -947,7 +947,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="so-orders-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{st.tables.colOrderDoc}</th>
                       <th scope="col" className="py-2 md:px-2">{st.tables.colCustomerRef}</th>
@@ -1029,7 +1029,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             type="button"
                             data-testid={`open-so-${so.soNumber ?? so.draftCode}`}
                             onClick={() => openOrderDetail(so.salesOrderId)}
-                            className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
+                            className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-hover"
                           >
                             <Eye className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                             <span>{st.tables.detailCta}</span>
@@ -1068,7 +1068,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             </div>
           ) : (
             <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-              <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+              <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
                 {editingOrderId
                   ? editingRevNumber > 1
                     ? `${st.composer.titleEditAmendment} (${st.tables.revPrefix} ${editingRevNumber})`
@@ -1195,7 +1195,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                       type="button"
                       id="so-add-line-btn"
                       onClick={() => setDraftLines((prev) => [...prev, emptyDraftLine(refData)])}
-                      className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
+                      className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-hover"
                     >
                       <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                       <span>{st.composer.addLineBtn}</span>
@@ -1210,7 +1210,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                       return (
                         <div
                           key={`line-${idx}`}
-                          className="grid grid-cols-1 gap-2 rounded-sm border border-hairline bg-canvas p-3 md:grid-cols-12"
+                          className="grid grid-cols-1 gap-2 rounded-sm border border-hairline bg-hover p-3 md:grid-cols-12"
                         >
                           <label className="block space-y-1 md:col-span-4">
                             <span className="block text-xs font-medium text-pebble">{st.composer.colItem}</span>
@@ -1370,7 +1370,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                                           ),
                                         );
                                       }}
-                                      className="rounded-sm border border-hairline bg-surface px-2 py-1 text-xs font-medium text-ink hover:bg-canvas"
+                                      className="rounded-sm border border-hairline bg-surface px-2 py-1 text-xs font-medium text-ink hover:bg-hover"
                                     >
                                       {candidate.itemCode ?? ""} — {candidate.name ?? ""}
                                     </button>
@@ -1386,7 +1386,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                 </div>
 
                 {/* Live Totals Strip + Submit */}
-                <div className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-sm border border-hairline bg-canvas md:grid-cols-4 md:divide-x md:divide-y-0">
+                <div className="grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-sm border border-hairline bg-hover md:grid-cols-4 md:divide-x md:divide-y-0">
                   <div className="p-2.5">
                     <div className="text-xs text-pebble">{st.composer.totalBaseQtyLabel}</div>
                     <div className="font-code text-xs font-semibold tabular-nums text-ink">{previewTotals.totalBaseQty}</div>
@@ -1414,7 +1414,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                         resetEditor();
                         setActiveTab("orders");
                       }}
-                      className="inline-flex min-h-10 items-center whitespace-nowrap rounded-sm border border-hairline bg-surface px-3.5 text-xs font-medium text-ink hover:bg-canvas"
+                      className="inline-flex min-h-10 items-center whitespace-nowrap rounded-sm border border-hairline bg-surface px-3.5 text-xs font-medium text-ink hover:bg-hover"
                     >
                       {st.composer.resetEditorBtn}
                     </button>
@@ -1439,7 +1439,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
       {activeTab === "queue" ? (
         <div id="so-panel-queue" role="tabpanel" aria-labelledby="so-tab-queue">
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {st.tables.queueTitle}
             </div>
             {queueOrders.length === 0 ? (
@@ -1447,7 +1447,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="so-queue-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{st.tables.colOrderDoc}</th>
                       <th scope="col" className="py-2 md:px-2">{st.tables.colCustomerRef}</th>

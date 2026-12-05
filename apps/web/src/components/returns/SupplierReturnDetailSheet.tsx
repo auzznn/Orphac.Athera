@@ -233,7 +233,7 @@ export function SupplierReturnDetailSheet({
       className="overflow-hidden rounded-md border border-hairline bg-surface"
     >
       {/* Sheet Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <ShieldCheck className="h-4 w-4 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <h2 className="font-code text-xs font-semibold tabular-nums text-ink">
@@ -248,7 +248,7 @@ export function SupplierReturnDetailSheet({
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
+          className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-hover"
         >
           <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>{dt.closeSheet}</span>
@@ -367,12 +367,12 @@ export function SupplierReturnDetailSheet({
 
         {/* Return Lines Table */}
         <div>
-          <div className="bg-canvas px-4 py-2 text-xs font-semibold text-ink">
+          <div className="bg-hover px-4 py-2 text-xs font-semibold text-ink">
             {dt.linesTitle}
           </div>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-[13px]">
-              <thead className="hidden border-y border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+              <thead className="hidden border-y border-hairline text-xs font-semibold text-pebble md:table-header-group">
                 <tr>
                   <th scope="col" className="py-2 pl-4 pr-2 font-semibold">{dt.colItem}</th>
                   <th scope="col" className="py-2 px-2 font-semibold">{dt.colSourceBucket}</th>
@@ -443,7 +443,7 @@ export function SupplierReturnDetailSheet({
         {/* Issued Replacement Authorizations (RPA) */}
         {detail.replacementAuthorizations.length > 0 ? (
           <div>
-            <div className="bg-canvas px-4 py-2 text-xs font-semibold text-ink">
+            <div className="bg-hover px-4 py-2 text-xs font-semibold text-ink">
               {dt.replacementLinksTitle}
             </div>
             <div className="divide-y divide-hairline">
@@ -475,7 +475,7 @@ export function SupplierReturnDetailSheet({
                       <button
                         type="button"
                         onClick={() => onOpenReceiveReplacement(rpa.replacementAuthorizationId)}
-                        className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
+                        className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-hover"
                       >
                         {rt.receiveReplacementButton}
                       </button>
@@ -578,7 +578,7 @@ export function SupplierReturnDetailSheet({
             {!isBlockedPreview && preview.journalPreview.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-[13px]">
-                  <thead className="hidden border-y border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                  <thead className="hidden border-y border-hairline text-xs font-semibold text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-1.5 pl-2 pr-2 font-semibold">{rt.composer.journalPreviewTitle}</th>
                       <th scope="col" className="py-1.5 px-2 text-right font-semibold">{rt.composer.colDebit}</th>
@@ -626,7 +626,7 @@ export function SupplierReturnDetailSheet({
 
         {/* Action Footer: Submit / OD-02 Four-Eyes Decision / Execute */}
         {hdr.status !== "EXECUTED" && hdr.status !== "CANCELLED" ? (
-          <div className="space-y-3 bg-canvas/50 px-4 py-3.5">
+          <div className="space-y-3 bg-hover/50 px-4 py-3.5">
             {actionError ? (
               <div
                 id="ret-detail-error"
@@ -656,7 +656,7 @@ export function SupplierReturnDetailSheet({
                     id="ret-edit-draft-btn"
                     disabled={busyAction !== null}
                     onClick={() => onEditDraft(detail)}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-medium text-ink hover:bg-hover disabled:opacity-60"
                   >
                     <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                     <span>{rt.composer.updateDraftButton}</span>
@@ -712,7 +712,7 @@ export function SupplierReturnDetailSheet({
                         id="ret-reject-btn"
                         disabled={busyAction !== null}
                         onClick={() => handleDecide("REJECTED")}
-                        className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-danger hover:bg-canvas disabled:opacity-60"
+                        className="inline-flex min-h-10 items-center rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-danger hover:bg-hover disabled:opacity-60"
                       >
                         {dt.rejectButton}
                       </button>

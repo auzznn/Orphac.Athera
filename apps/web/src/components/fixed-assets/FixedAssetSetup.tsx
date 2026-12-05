@@ -1,7 +1,7 @@
 import type { FixedAssetClassDto, FixedAssetPolicyDto, GlAccountDto, fixedAssetsApi } from "@/lib/api/client";
 
 export const assetField = "mt-1 min-h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink";
-export const assetButton = "min-h-10 rounded-sm border border-control bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50";
+export const assetButton = "min-h-10 rounded-sm border border-control bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-50";
 export const assetPrimary = "min-h-10 rounded-sm bg-ink px-3 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-50";
 export const assetCard = "rounded-md border border-hairline bg-surface p-4";
 export const dataValue = (data: FormData, key: string) => String(data.get(key) ?? "").trim();

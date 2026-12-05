@@ -219,7 +219,7 @@ export function AuthenticationPanel() {
   const inputCls = "mt-1.5 block min-h-11 w-full rounded-sm border border-control bg-surface px-3 py-2 text-sm text-ink";
   const labelCls = "block text-sm font-medium text-ink";
   const btnCls = "inline-flex min-h-11 items-center rounded-sm bg-ink px-4 text-sm font-semibold text-canvas hover:bg-inkline disabled:opacity-60";
-  const ghostCls = "inline-flex min-h-11 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-60";
+  const ghostCls = "inline-flex min-h-11 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-hover disabled:opacity-60";
 
   return (
     <div className="space-y-6">
@@ -293,7 +293,7 @@ export function AuthenticationPanel() {
       <section className="rounded-md border border-hairline bg-surface p-4 sm:p-6" aria-labelledby="auth-mfa-heading">
         <div className="flex items-center gap-2.5">
           <h2 id="auth-mfa-heading" className="text-sm font-semibold text-ink">{st.mfa.heading}</h2>
-          <span className={`rounded-sm px-2 py-0.5 text-xs font-medium ${user.mfaEnabled ? "bg-ok-wash text-ok" : "bg-canvas text-pebble"}`}>
+          <span className={`rounded-sm px-2 py-0.5 text-xs font-medium ${user.mfaEnabled ? "bg-ok-wash text-ok" : "bg-hover text-pebble"}`}>
             {user.mfaEnabled ? st.mfa.enabled : st.mfa.disabled}
           </span>
         </div>
@@ -308,7 +308,7 @@ export function AuthenticationPanel() {
           <form onSubmit={submitVerify} className="mt-4 space-y-3" noValidate>
             <div>
               <span className={labelCls}>{st.mfa.sharedKeyLabel}</span>
-              <code className="mt-1.5 block break-all rounded-sm bg-canvas px-3 py-2 text-xs text-ink">{mfaSetup.sharedKey}</code>
+              <code className="mt-1.5 block break-all rounded-sm bg-hover px-3 py-2 text-xs text-ink">{mfaSetup.sharedKey}</code>
             </div>
             <div>
               <label htmlFor="totp-verify" className={labelCls}>{st.mfa.verifyLabel}</label>
@@ -339,7 +339,7 @@ export function AuthenticationPanel() {
             <p className="text-xs leading-relaxed text-pebble">{st.mfa.resetHint}</p>
             <div>
               <span className={labelCls}>{st.mfa.sharedKeyLabel}</span>
-              <code className="mt-1.5 block break-all rounded-sm bg-canvas px-3 py-2 text-xs text-ink">{mfaReset.sharedKey}</code>
+              <code className="mt-1.5 block break-all rounded-sm bg-hover px-3 py-2 text-xs text-ink">{mfaReset.sharedKey}</code>
             </div>
             <div>
               <label htmlFor="totp-reset" className={labelCls}>{st.mfa.resetConfirmLabel}</label>
@@ -352,7 +352,7 @@ export function AuthenticationPanel() {
         ) : null}
 
         {codes ? (
-          <div className="mt-4 rounded-sm border border-hairline bg-canvas p-4">
+          <div className="mt-4 rounded-sm border border-hairline bg-hover p-4">
             <h3 className="text-sm font-semibold text-ink">{st.mfa.codesTitle}</h3>
             <p className="mt-1 text-xs leading-relaxed text-pebble">{st.mfa.codesHint}</p>
             <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">

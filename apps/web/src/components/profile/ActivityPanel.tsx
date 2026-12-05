@@ -61,7 +61,7 @@ export function ActivityPanel() {
           <button
             type="button"
             onClick={retry}
-            className="inline-flex min-h-11 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-canvas"
+            className="inline-flex min-h-11 items-center rounded-sm border border-hairline bg-surface px-4 text-sm font-semibold text-ink hover:bg-hover"
           >
             {st.retry}
           </button>

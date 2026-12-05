@@ -9,7 +9,7 @@ import {
 } from "@/lib/api/recurringAllocations";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
-const btn = "min-h-8 rounded-sm border border-control bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50";
+const btn = "min-h-8 rounded-sm border border-control bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-50";
 
 export function RecurringAllocationsPanel({
   tenantId,
@@ -42,7 +42,7 @@ export function RecurringAllocationsPanel({
 
   return (
     <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-      <div className="border-b border-hairline bg-canvas px-4 py-2.5">
+      <div className="border-b border-hairline bg-hover px-4 py-2.5">
         <h2 className="text-xs font-semibold text-ink">{tr("Jurnal Berulang, Alokasi & Akun Statistik (S26)", "Recurring Journals, Allocations & Statistical Accounts (S26)")}</h2>
       </div>
       <div className="space-y-3 p-4 text-xs">

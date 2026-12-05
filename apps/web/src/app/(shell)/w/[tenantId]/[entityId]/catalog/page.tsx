@@ -422,7 +422,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
         <Link
           href={`/w/${tenantId}/${entityId}`}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>
@@ -449,7 +449,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       ) : null}
 
       <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
           <div className="flex items-center gap-2">
             <Scale className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
             <h2 className="text-xs font-semibold text-ink">{t.catalog.uomCardTitle}</h2>
@@ -550,7 +550,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       </section>
 
       <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-        <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+        <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
           <Search className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <h2 className="text-xs font-semibold text-ink">{t.catalog.filterCardTitle}</h2>
         </div>
@@ -618,7 +618,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
       {canManage ? (
         <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
             <Plus className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
             <h2 className="text-xs font-semibold text-ink">{t.catalog.createItemCardTitle}</h2>
           </div>
@@ -797,7 +797,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       ) : null}
 
       <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-        <div className="flex items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+        <div className="flex items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
           <div className="flex items-center gap-2">
             <Tags className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
             <h2 className="text-xs font-semibold text-ink">{t.catalog.listCardTitle}</h2>
@@ -812,7 +812,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-[13px]">
-              <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+              <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                 <tr>
                   <th scope="col" className="px-4 py-2.5">{t.catalog.colItem}</th>
                   <th scope="col" className="px-4 py-2.5">{t.catalog.colKind}</th>
@@ -937,7 +937,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                             type="button"
                             aria-label={`${canManage ? t.catalog.inspectButton : t.catalog.viewItemButton} (${item.itemCode} — ${item.name})`}
                             onClick={() => setSelectedId(item.itemId)}
-                            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
+                            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-hover"
                           >
                             {canManage ? t.catalog.inspectButton : t.catalog.viewItemButton}
                           </button>
@@ -954,7 +954,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
       {selectedItem ? (
         <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-canvas px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-hover px-4 py-2.5">
             <div>
               <h2 className="text-xs font-semibold text-ink">
                 {t.catalog.detailCardTitle} —{" "}
@@ -980,7 +980,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   type="button"
                   disabled={statusBusy || editScopeValue === selectedItem.entityScopeMode}
                   onClick={() => handleUpdateItemMeta(undefined, editScopeValue)}
-                  className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50"
+                  className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-50"
                 >
                   {t.catalog.toggleScopeButton}
                 </button>
@@ -1002,7 +1002,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       type="button"
                       disabled={statusBusy || editLotPolicyValue === selectedItem.lotTrackingPolicy}
                       onClick={() => handleUpdateItemMeta(undefined, undefined, editLotPolicyValue)}
-                      className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50"
+                      className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-50"
                     >
                       {t.catalog.updateLotPolicyButton}
                     </button>
@@ -1049,7 +1049,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                     type="button"
                     disabled={statusBusy || editCostingMethod === selectedItem.costingMethod}
                     onClick={() => handleUpdateItemMeta(undefined, undefined, undefined, editCostingMethod)}
-                    className="min-h-9 rounded-sm border border-hairline bg-surface px-3 font-semibold text-ink hover:bg-canvas disabled:opacity-50"
+                    className="min-h-9 rounded-sm border border-hairline bg-surface px-3 font-semibold text-ink hover:bg-hover disabled:opacity-50"
                   >
                     {t.catalog.applyCostingMethod}
                   </button>
@@ -1080,7 +1080,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                   {selectedItem.conversions.map((c) => (
                     <li
                       key={c.itemUomId}
-                      className="flex items-center justify-between rounded-sm border border-hairline bg-canvas px-3 py-2 text-xs"
+                      className="flex items-center justify-between rounded-sm border border-hairline bg-hover px-3 py-2 text-xs"
                     >
                       <span className="font-code font-semibold tabular-nums text-ink">
                         1 {c.uomCode} = {Number(c.factorToBase)} {selectedItem.baseUomCode}
@@ -1202,7 +1202,7 @@ function CatalogSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 <button
                   type="submit"
                   disabled={previewBusy}
-                  className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                  className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
                 >
                   {previewBusy ? t.catalog.convertBusy : t.catalog.convertButton}
                 </button>

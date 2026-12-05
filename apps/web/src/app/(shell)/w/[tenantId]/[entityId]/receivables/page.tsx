@@ -404,7 +404,7 @@ export default function ReceivablesPage() {
             type="button"
             onClick={() => void handleRefresh()}
             disabled={refreshing}
-            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.75} aria-hidden="true" />
             <span>{refreshing ? rt.refreshing : rt.refreshButton}</span>
@@ -427,7 +427,7 @@ export default function ReceivablesPage() {
       {!canManage ? (
         <div
           id="ar-readonly-banner"
-          className="flex items-start gap-2.5 rounded-md border border-hairline bg-canvas px-4 py-3 text-xs text-pebble"
+          className="flex items-start gap-2.5 rounded-md border border-hairline bg-hover px-4 py-3 text-xs text-pebble"
         >
           <Eye className="mt-0.5 h-4 w-4 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <span>{rt.readOnlyBanner}</span>
@@ -444,7 +444,7 @@ export default function ReceivablesPage() {
           <button
             type="button"
             onClick={() => setShowPolicy((v) => !v)}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-hover"
           >
             <span>{showPolicy ? rt.policyToggleHide : rt.policyToggleShow}</span>
             {showPolicy ? (
@@ -542,13 +542,13 @@ export default function ReceivablesPage() {
       {/* Inline CSV Import Drawer */}
       {showImportDrawer && canManage ? (
         <section id="ar-import-drawer" className="overflow-hidden rounded-md border border-hairline bg-surface">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
             <span>{rt.bankPanel.importDrawerTitle}</span>
             <button
               type="button"
               id="ar-import-cancel-btn"
               onClick={() => setShowImportDrawer(false)}
-              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
             >
               {rt.bankPanel.cancelBtn}
             </button>
@@ -635,7 +635,7 @@ export default function ReceivablesPage() {
       {/* Inline Confirm Receipt + Initial Multi-Invoice Allocation Drawer */}
       {confirmTarget && canManage ? (
         <section id="ar-confirm-drawer" className="overflow-hidden rounded-md border border-hairline bg-surface">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {rt.bankPanel.confirmDrawerTitlePrefix}{" "}
               <span className="font-code whitespace-nowrap">{confirmTarget.bankReference}</span> (
@@ -645,7 +645,7 @@ export default function ReceivablesPage() {
               type="button"
               id="ar-confirm-cancel-btn"
               onClick={() => setConfirmTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
             >
               {rt.bankPanel.cancelBtn}
             </button>
@@ -767,7 +767,7 @@ export default function ReceivablesPage() {
       {/* Inline Allocate Remaining Unapplied Funds Drawer */}
       {allocTarget && canManage ? (
         <section id="ar-alloc-drawer" className="overflow-hidden rounded-md border border-hairline bg-surface">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {rt.receiptsPanel.allocateDrawerTitlePrefix}{" "}
               <span className="font-code whitespace-nowrap">{allocTarget.receiptNumber}</span> (
@@ -778,7 +778,7 @@ export default function ReceivablesPage() {
               type="button"
               id="ar-alloc-cancel-btn"
               onClick={() => setAllocTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
             >
               {rt.bankPanel.cancelBtn}
             </button>
@@ -855,7 +855,7 @@ export default function ReceivablesPage() {
       {/* Inline Reversal Drawer */}
       {reverseTarget && canManage ? (
         <section id="ar-reverse-drawer" className="overflow-hidden rounded-md border border-hairline bg-surface">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
             <span>
               {rt.receiptsPanel.reverseDrawerTitlePrefix}{" "}
               <span className="font-code whitespace-nowrap">{reverseTarget.receiptNumber}</span>
@@ -864,7 +864,7 @@ export default function ReceivablesPage() {
               type="button"
               id="ar-reverse-cancel-btn"
               onClick={() => setReverseTarget(null)}
-              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
             >
               {rt.bankPanel.cancelBtn}
             </button>
@@ -965,7 +965,7 @@ export default function ReceivablesPage() {
       {activeTab === "bank" ? (
         <div id="ar-panel-bank" role="tabpanel" aria-labelledby="ar-tab-bank">
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {rt.bankPanel.title}
             </div>
             {inboundLines.length === 0 ? (
@@ -973,7 +973,7 @@ export default function ReceivablesPage() {
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ar-bank-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{rt.bankPanel.colDateRef}</th>
                       <th scope="col" className="py-2 md:px-2">{rt.bankPanel.colBankCounterparty}</th>
@@ -1046,7 +1046,7 @@ export default function ReceivablesPage() {
       {activeTab === "receipts" ? (
         <div id="ar-panel-receipts" role="tabpanel" aria-labelledby="ar-tab-receipts">
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {rt.receiptsPanel.title}
             </div>
             {receipts.length === 0 ? (
@@ -1054,7 +1054,7 @@ export default function ReceivablesPage() {
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ar-receipts-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{rt.receiptsPanel.colReceiptDoc}</th>
                       <th scope="col" className="py-2 md:px-2">{rt.receiptsPanel.colCustomerBank}</th>
@@ -1148,7 +1148,7 @@ export default function ReceivablesPage() {
                                         type="button"
                                         data-testid={`reverse-rct-${rct.receiptNumber}`}
                                         onClick={() => openReverseDrawer(rct)}
-                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
+                                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-hover"
                                       >
                                         <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                                         <span>{rt.receiptsPanel.reverseBtn}</span>
@@ -1174,7 +1174,7 @@ export default function ReceivablesPage() {
       {activeTab === "aging" ? (
         <div id="ar-panel-aging" role="tabpanel" aria-labelledby="ar-tab-aging">
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               <span>{rt.agingPanel.title}</span>
               <label className="inline-flex items-center gap-2 font-normal text-pebble">
                 <span>{rt.agingPanel.asOfLabel}</span>
@@ -1192,7 +1192,7 @@ export default function ReceivablesPage() {
             ) : (
               <div className="md:overflow-x-auto">
                 <table id="ar-aging-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2 md:pl-4 md:pr-2">{rt.agingPanel.colCustomer}</th>
                       <th scope="col" className="py-2 md:px-2 text-right">{rt.agingPanel.colCurrent}</th>
@@ -1244,7 +1244,7 @@ export default function ReceivablesPage() {
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot className="block border-t border-hairline bg-canvas font-semibold md:table-footer-group">
+                  <tfoot className="block border-t border-hairline bg-hover font-semibold md:table-footer-group">
                     <tr className="block p-3 md:table-row md:p-0">
                       <td className="block py-1 font-semibold text-ink md:table-cell md:py-2.5 md:pl-4 md:pr-2">{rt.agingPanel.totalRowLabel}</td>
                       <td className="block py-1 font-code whitespace-nowrap tabular-nums md:table-cell md:px-2 md:py-2.5 md:text-right">

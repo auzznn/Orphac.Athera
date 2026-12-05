@@ -76,7 +76,7 @@ function InvitationAcceptanceForm() {
                 {accepted.grantedPermissions.map((perm) => (
                   <span
                     key={perm}
-                    className="font-code rounded-sm border border-hairline bg-canvas px-2 py-0.5 text-xs text-pebble"
+                    className="font-code rounded-sm border border-hairline bg-hover px-2 py-0.5 text-xs text-pebble"
                   >
                     {perm}
                   </span>
@@ -97,7 +97,7 @@ function InvitationAcceptanceForm() {
         </section>
       ) : (
         <section className="rounded-md border border-hairline bg-surface">
-          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
             <KeyRound className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
             <h2 className="text-xs font-semibold text-ink">
               {t.invitations.cardTitle}

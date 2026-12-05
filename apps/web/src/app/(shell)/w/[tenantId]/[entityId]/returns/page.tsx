@@ -574,7 +574,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="h-8 w-64 animate-pulse rounded-sm bg-canvas" />
+        <div className="h-8 w-64 animate-pulse rounded-sm bg-hover" />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[0, 1, 2, 3].map((idx) => (
             <div
@@ -602,7 +602,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             </p>
             <Link
               href={`/w/${tenantId}/${entityId}`}
-              className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+              className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
             >
               <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>{rt.backToOverview}</span>
@@ -665,7 +665,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             aria-expanded={matrixOpen}
             aria-controls="ret-matrix-panel"
             onClick={() => setMatrixOpen((prev) => !prev)}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover"
           >
             {matrixOpen ? (
               <ChevronUp className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -678,7 +678,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             type="button"
             onClick={reload}
             disabled={refreshing}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:bg-hover disabled:opacity-60"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
@@ -709,7 +709,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         <div
           data-testid="returns-readonly-banner"
           role="status"
-          className="flex items-start gap-2 rounded-sm border border-hairline bg-canvas px-3.5 py-2.5 text-xs text-pebble"
+          className="flex items-start gap-2 rounded-sm border border-hairline bg-hover px-3.5 py-2.5 text-xs text-pebble"
         >
           <Eye className="mt-0.5 h-4 w-4 shrink-0 text-ink" strokeWidth={1.75} aria-hidden="true" />
           <span>{rt.readOnlyBanner}</span>
@@ -731,7 +731,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           </div>
           <Link
             href={`/w/${tenantId}/${entityId}/receiving`}
-            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ok hover:bg-canvas"
+            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ok hover:bg-hover"
           >
             {t.shell.navItems.receiving} →
           </Link>
@@ -744,13 +744,13 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           id="ret-matrix-panel"
           className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
             <ShieldCheck className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
             <h2 className="text-xs font-semibold text-ink">{rt.matrixTitle}</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-[13px]">
-              <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+              <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                 <tr>
                   <th scope="col" className="py-2 pl-4 pr-2 font-semibold">{rt.colMatrixCase}</th>
                   <th scope="col" className="py-2 px-2 font-semibold">{rt.colMatrixResolution}</th>
@@ -849,7 +849,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           ref={composerRef}
           className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
             <div className="flex items-center gap-2">
               <Plus className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
               <h2 className="text-xs font-semibold text-ink">
@@ -864,7 +864,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 setEditingReturnId(null);
                 setEditingDraftCode(null);
               }}
-              className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
+              className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-hover"
             >
               <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>{rt.composer.closeButton}</span>
@@ -1139,7 +1139,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                       ) : previewResult.journalPreview.length > 0 ? (
                         <div className="overflow-x-auto">
                           <table className="w-full border-collapse text-left text-[13px]">
-                            <thead className="hidden border-y border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                            <thead className="hidden border-y border-hairline text-xs font-semibold text-pebble md:table-header-group">
                               <tr>
                                 <th scope="col" className="py-1.5 pl-2 pr-2 font-semibold">{rt.composer.journalPreviewTitle}</th>
                                 <th scope="col" className="py-1.5 px-2 text-right font-semibold">{rt.composer.colDebit}</th>
@@ -1186,13 +1186,13 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               </div>
             ) : null}
 
-            <div className="flex flex-wrap items-center gap-2.5 bg-canvas/50 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2.5 bg-hover/50 px-4 py-3">
               <button
                 type="button"
                 id="ret-preview-btn"
                 disabled={previewBusy || saveBusy}
                 onClick={handleRunPreview}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
               >
                 <span>{previewBusy ? rt.composer.previewBusy : rt.composer.previewButton}</span>
               </button>
@@ -1202,7 +1202,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                 disabled={saveBusy || previewBusy}
                 className={
                   previewResult && previewResult.disposition !== "SUPPORTED"
-                    ? "inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-4 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                    ? "inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-4 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
                     : "inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-ink px-4 text-xs font-semibold text-canvas hover:bg-inkline disabled:opacity-60"
                 }
               >
@@ -1227,7 +1227,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           ref={rpaModalRef}
           className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
             <div>
               <h2 className="text-xs font-semibold text-ink">
                 {rt.replacementModal.title} ·{" "}
@@ -1238,7 +1238,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             <button
               type="button"
               onClick={() => setActiveRpa(null)}
-              className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-canvas"
+              className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 text-xs font-medium text-ink hover:bg-hover"
             >
               <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>{rt.replacementModal.cancelButton}</span>
@@ -1371,7 +1371,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
               </div>
             ) : null}
 
-            <div className="flex flex-wrap items-center gap-2.5 bg-canvas/50 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2.5 bg-hover/50 px-4 py-3">
               <button
                 type="submit"
                 id="ret-rpa-submit-btn"
@@ -1438,7 +1438,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
         <div className="space-y-4">
           {/* M1 Unvalued Dock Rejections */}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {rt.subQueues.m1Unvalued}
             </div>
             {overview.queuedUnvaluedRejections.length === 0 ? (
@@ -1449,7 +1449,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             ) : (
               <div className="overflow-x-auto">
                 <table id="ret-queue-m1-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2.5 pl-4 pr-2 font-semibold">{rt.colSourceDoc}</th>
                       <th scope="col" className="py-2.5 px-2 font-semibold">{rt.colItemAndPo}</th>
@@ -1500,7 +1500,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                               type="button"
                               id={`ret-prepare-m1-${row.goodsReceiptLineId}`}
                               onClick={() => openComposerFromM1(row)}
-                              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+                              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover"
                             >
                               {rt.prepareReturnButton}
                             </button>
@@ -1516,7 +1516,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
           {/* M2 Valued Unbilled Receipts (GRNI) */}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {rt.subQueues.m2Unbilled}
             </div>
             {overview.queuedValuedUnbilledLines.length === 0 ? (
@@ -1527,7 +1527,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             ) : (
               <div className="overflow-x-auto">
                 <table id="ret-queue-m2-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2.5 pl-4 pr-2 font-semibold">{rt.colSourceDoc}</th>
                       <th scope="col" className="py-2.5 px-2 font-semibold">{rt.colItemAndPo}</th>
@@ -1583,7 +1583,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                               id={`ret-prepare-m2-${row.receiptAccrualLineId}`}
                               disabled={Number(row.eligibleQuantity) <= 0}
                               onClick={() => openComposerFromM2(row)}
-                              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50"
+                              className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               {rt.prepareReturnButton}
                             </button>
@@ -1599,7 +1599,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
 
           {/* M3 Valued Billed Invoices (AP Credit Note Queue + M5/M6 Blocks) */}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+            <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
               {rt.subQueues.m3Billed}
             </div>
             {overview.queuedValuedBilledLines.length === 0 ? (
@@ -1610,7 +1610,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
             ) : (
               <div className="overflow-x-auto">
                 <table id="ret-queue-m3-table" className="w-full border-collapse text-left text-xs">
-                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2.5 pl-4 pr-2 font-semibold">{rt.colSourceDoc}</th>
                       <th scope="col" className="py-2.5 px-2 font-semibold">{rt.colItemAndPo}</th>
@@ -1691,7 +1691,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                                 id={`ret-prepare-m3-${row.supplierBillLineId}`}
                                 disabled={!isSupported}
                                 onClick={() => openComposerFromM3(row)}
-                                className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50"
+                                className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 {rt.prepareReturnButton}
                               </button>
@@ -1711,7 +1711,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       {/* TAB 2: Return Authorizations (SRN) */}
       {activeTab === "returns" ? (
         <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-          <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+          <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
             {rt.tabs.returns}
           </div>
           {overview.returns.length === 0 ? (
@@ -1722,7 +1722,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           ) : (
             <div className="overflow-x-auto">
               <table id="ret-returns-table" className="w-full border-collapse text-left text-xs">
-                <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="py-2.5 pl-4 pr-2 font-semibold">{rt.colReturnNumber}</th>
                     <th scope="col" className="py-2.5 px-2 font-semibold">{rt.colCaseAndMode}</th>
@@ -1794,7 +1794,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                             className={`inline-flex min-h-9 items-center rounded-sm border px-3 text-xs font-semibold ${
                               isViewing
                                 ? "border-cobalt-line bg-cobalt-wash text-ink"
-                                : "border-hairline bg-surface text-ink hover:bg-canvas"
+                                : "border-hairline bg-surface text-ink hover:bg-hover"
                             }`}
                           >
                             {isViewing ? rt.activeDetailButton : rt.openDetailButton}
@@ -1813,7 +1813,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       {/* TAB 3: Replacement Entitlements (RPA) */}
       {activeTab === "replacements" ? (
         <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-          <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+          <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
             {rt.tabs.replacements}
           </div>
           {overview.replacementAuthorizations.length === 0 ? (
@@ -1824,7 +1824,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           ) : (
             <div className="overflow-x-auto">
               <table id="ret-replacements-table" className="w-full border-collapse text-left text-xs">
-                <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="py-2.5 pl-4 pr-2 font-semibold">{rt.colRpaNumber}</th>
                     <th scope="col" className="py-2.5 px-2 font-semibold">{rt.colItemAndPo}</th>
@@ -1890,7 +1890,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
                             type="button"
                             id={`ret-receive-rpa-${rpa.replacementAuthorizationId}`}
                             onClick={() => openReceiveReplacement(rpa.replacementAuthorizationId)}
-                            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+                            className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover"
                           >
                             {rt.receiveReplacementButton}
                           </button>
@@ -1908,7 +1908,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
       {/* TAB 4: AP Supplier Credit Notes (SCN) */}
       {activeTab === "credits" ? (
         <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-          <div className="border-b border-hairline bg-canvas px-4 py-2.5 text-xs font-semibold text-ink">
+          <div className="border-b border-hairline bg-hover px-4 py-2.5 text-xs font-semibold text-ink">
             {rt.tabs.credits}
           </div>
           {overview.supplierCredits.length === 0 ? (
@@ -1919,7 +1919,7 @@ function ReturnsSheet({ tenantId, entityId }: { tenantId: string; entityId: stri
           ) : (
             <div className="overflow-x-auto">
               <table id="ret-credits-table" className="w-full border-collapse text-left text-xs">
-                <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                   <tr>
                     <th scope="col" className="py-2.5 pl-4 pr-2 font-semibold">{rt.colCreditNumber}</th>
                     <th scope="col" className="py-2.5 px-2 font-semibold">{rt.colNotaRetur}</th>

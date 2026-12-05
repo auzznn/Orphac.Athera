@@ -26,7 +26,7 @@ const areaFields: Record<string, (keyof Line)[]> = {
 };
 const blank: Line = { accountId: null, partnerId: null, itemId: null, warehouseId: null, quantity: null, amount: null,
   debitAmount: null, creditAmount: null, externalReference: null, documentDate: null, dueDate: null, description: null };
-const button = "min-h-10 rounded-sm border border-control bg-surface px-3 text-sm font-semibold hover:bg-canvas disabled:opacity-50";
+const button = "min-h-10 rounded-sm border border-control bg-surface px-3 text-sm font-semibold hover:bg-hover disabled:opacity-50";
 const input = "block min-h-10 w-full rounded-sm border border-control bg-surface px-2 text-sm text-ink";
 const section = "space-y-4 rounded-md border border-hairline bg-surface p-4 sm:p-5";
 

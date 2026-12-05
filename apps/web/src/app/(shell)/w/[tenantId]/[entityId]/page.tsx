@@ -80,7 +80,7 @@ function EntityWorkspaceSheet({
   if (loading) {
     return (
       <div className="mx-auto max-w-5xl rounded-md border border-hairline bg-surface p-6">
-        <div className="h-5 w-52 animate-pulse rounded-xs bg-canvas" />
+        <div className="h-5 w-52 animate-pulse rounded-xs bg-hover" />
         <p className="mt-3 text-sm text-pebble">{t.entitySheet.loadingEntity}</p>
       </div>
     );
@@ -151,7 +151,7 @@ function EntityWorkspaceSheet({
               href="/workspaces"
               className={`inline-flex min-h-10 items-center gap-2 rounded-sm px-3.5 text-sm font-semibold ${
                 !isForbidden && !isNotFound
-                  ? "border border-hairline bg-surface text-ink hover:bg-canvas"
+                  ? "border border-hairline bg-surface text-ink hover:bg-hover"
                   : "bg-ink text-canvas hover:bg-inkline"
               }`}
             >
@@ -212,7 +212,7 @@ function EntityWorkspaceSheet({
 
         <Link
           href="/workspaces"
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>{t.entitySheet.backToDirectory}</span>
@@ -220,7 +220,7 @@ function EntityWorkspaceSheet({
       </div>
 
       <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-        <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+        <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
           <Building2 className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <h2 className="text-xs font-semibold text-ink">
             {t.entitySheet.contextCardTitle}
@@ -255,7 +255,7 @@ function EntityWorkspaceSheet({
       </section>
 
       <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-        <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+        <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
           <ShieldCheck className="h-4 w-4 text-pebble" strokeWidth={1.75} aria-hidden="true" />
           <h2 className="text-xs font-semibold text-ink">
             {t.entitySheet.permissionsCardTitle}
@@ -266,7 +266,7 @@ function EntityWorkspaceSheet({
           {detail.effectivePermissions.map((perm) => (
             <span
               key={perm}
-              className="font-code rounded-sm border border-hairline bg-canvas px-2 py-0.5 text-xs text-pebble"
+              className="font-code rounded-sm border border-hairline bg-hover px-2 py-0.5 text-xs text-pebble"
             >
               {perm}
             </span>
@@ -275,7 +275,7 @@ function EntityWorkspaceSheet({
 
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-[13px]">
-            <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble sm:table-header-group">
+            <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble sm:table-header-group">
               <tr>
                 <th scope="col" className="px-4 py-2.5">{t.entitySheet.colModule}</th>
                 <th scope="col" className="px-4 py-2.5">{t.entitySheet.colPermission}</th>

@@ -365,7 +365,7 @@ export default function AccountingReportsPage() {
 
   const renderAgingCard = (title: string, aging: AgingBucketTotalsDto) => (
     <div className="overflow-hidden rounded-md border border-hairline bg-surface">
-      <div className="flex items-baseline justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+      <div className="flex items-baseline justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
         <h3 className="text-sm font-semibold text-ink">{title}</h3>
         <span className="font-code text-xs tabular-nums text-pebble whitespace-nowrap">
           {aging.openItemCount} {tr.agingOpenCountSuffix}
@@ -441,7 +441,7 @@ export default function AccountingReportsPage() {
                   setSelectedPeriodId(activePeriodId);
                   setSelectedFromPeriodId(fromOptions[0]?.periodId ?? "");
                 }}
-                className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-canvas"
+                className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-hover"
               >
                 {tr.range.ytdButton}
               </button>
@@ -499,7 +499,7 @@ export default function AccountingReportsPage() {
           <a
             href={csvHref}
             download
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-canvas"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-hover"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             {tr.exportCsvButton}
@@ -509,7 +509,7 @@ export default function AccountingReportsPage() {
             type="button"
             onClick={() => void loadOverview(activePeriodId || undefined)}
             disabled={loading}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-canvas disabled:opacity-50"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-hover disabled:opacity-50"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
@@ -533,7 +533,7 @@ export default function AccountingReportsPage() {
       )}
 
       {/* Collapsible OD-11 / OD-13 governance notice */}
-      <details className="rounded-md border border-hairline bg-canvas px-3.5 py-2.5 text-xs">
+      <details className="rounded-md border border-hairline bg-hover px-3.5 py-2.5 text-xs">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-medium text-ink">
           <span>{tr.governanceTitle}</span>
           <ChevronDown
@@ -701,7 +701,7 @@ export default function AccountingReportsPage() {
                 setDrawerPeriod(null);
               }}
               aria-label={tr.drawerCancel}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-sm border border-hairline bg-surface text-pebble hover:bg-canvas"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-sm border border-hairline bg-surface text-pebble hover:bg-hover"
             >
               <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -845,7 +845,7 @@ export default function AccountingReportsPage() {
                           className="mt-1 min-h-9 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink" />
                       </label>
                       <button type="button" disabled={ackBusy} onClick={() => void handleAcknowledge()}
-                        className="min-h-9 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-50">
+                        className="min-h-9 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-50">
                         {ackBusy ? tr.close.ackBusy : locale === "id-ID" ? "Catat tinjauan" : "Record variance review"}
                       </button>
                     </div>
@@ -879,7 +879,7 @@ export default function AccountingReportsPage() {
                 setDrawerAction(null);
                 setDrawerPeriod(null);
               }}
-              className="min-h-9 rounded-sm border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-canvas"
+              className="min-h-9 rounded-sm border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-hover"
             >
               {tr.drawerCancel}
             </button>
@@ -890,7 +890,7 @@ export default function AccountingReportsPage() {
       {/* S21: four-eyes reopen requests */}
       {overview && (
         <section id="reopen-requests" aria-labelledby="reopen-requests-heading" className="overflow-hidden rounded-md border border-hairline bg-surface">
-          <div className="border-b border-hairline bg-canvas px-4 py-2.5">
+          <div className="border-b border-hairline bg-hover px-4 py-2.5">
             <h2 id="reopen-requests-heading" className="text-sm font-semibold text-ink">{tr.close.requestsTitle}</h2>
           </div>
           {reopenRequests.length === 0 ? (
@@ -956,7 +956,7 @@ export default function AccountingReportsPage() {
                           type="button"
                           disabled={requestBusyId === r.requestId}
                           onClick={() => void handleRequestAction(r, "CANCEL")}
-                          className="min-h-9 rounded-sm border border-hairline bg-surface px-3 font-medium text-ink hover:bg-canvas disabled:opacity-50"
+                          className="min-h-9 rounded-sm border border-hairline bg-surface px-3 font-medium text-ink hover:bg-hover disabled:opacity-50"
                         >
                           {tr.close.cancel}
                         </button>
@@ -980,7 +980,7 @@ export default function AccountingReportsPage() {
         >
           {/* 5-Control Account Reconciliations */}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-3">
+            <div className="border-b border-hairline bg-hover px-4 py-3">
               <h2 className="text-sm font-semibold text-ink">
                 {tr.reconciliationsTitle}
               </h2>
@@ -990,7 +990,7 @@ export default function AccountingReportsPage() {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-[13px]">
-                <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble lg:table-header-group">
+                <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble lg:table-header-group">
                   <tr>
                     <th className="px-4 py-2.5 font-semibold">{tr.colControlAccount}</th>
                     <th className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">{tr.colGlBalance}</th>
@@ -1005,7 +1005,7 @@ export default function AccountingReportsPage() {
                   {overview.reconciliations.map((row) => (
                     <tr
                       key={row.purposeCode}
-                      className="block p-3.5 hover:bg-canvas/50 lg:table-row lg:p-0"
+                      className="block p-3.5 hover:bg-hover/50 lg:table-row lg:p-0"
                     >
                       <td className="block pb-2 lg:table-cell lg:px-4 lg:py-2.5">
                         <div className="font-medium text-ink">{row.controlLabel}</div>
@@ -1059,7 +1059,7 @@ export default function AccountingReportsPage() {
                           <button
                             type="button"
                             onClick={() => void openDrilldown(row.accountId!)}
-                            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-2.5 py-1 text-xs font-medium text-cobalt-deep hover:bg-canvas whitespace-nowrap"
+                            className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-2.5 py-1 text-xs font-medium text-cobalt-deep hover:bg-hover whitespace-nowrap"
                           >
                             <FileSearch className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                             {tr.drilldownButton}
@@ -1077,7 +1077,7 @@ export default function AccountingReportsPage() {
 
           {/* Financial Periods & Close Controls */}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-3">
+            <div className="border-b border-hairline bg-hover px-4 py-3">
               <h2 className="text-sm font-semibold text-ink">
                 {tr.periodCloseTitle}
               </h2>
@@ -1087,7 +1087,7 @@ export default function AccountingReportsPage() {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-[13px]">
-                <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                   <tr>
                     <th className="px-4 py-2.5 font-semibold whitespace-nowrap">{tr.colPeriodCode}</th>
                     <th className="px-3 py-2.5 font-semibold whitespace-nowrap">{tr.colDateRange}</th>
@@ -1102,7 +1102,7 @@ export default function AccountingReportsPage() {
                   {overview.periods.map((period) => (
                     <tr
                       key={period.periodId}
-                      className="block p-3.5 hover:bg-canvas/50 md:table-row md:p-0"
+                      className="block p-3.5 hover:bg-hover/50 md:table-row md:p-0"
                     >
                       <td className="flex items-center justify-between py-1 md:table-cell md:px-4 md:py-2.5">
                         <span className="text-pebble md:hidden">{tr.colPeriodCode}</span>
@@ -1143,7 +1143,7 @@ export default function AccountingReportsPage() {
                                 <button
                                   type="button"
                                   onClick={() => openPeriodDrawer("reopen", period)}
-                                  className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-canvas whitespace-nowrap"
+                                  className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-hover whitespace-nowrap"
                                 >
                                   <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                                   {tr.reopenPeriodButton}
@@ -1176,7 +1176,7 @@ export default function AccountingReportsPage() {
 
           {/* Period Close Audit History */}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-3">
+            <div className="border-b border-hairline bg-hover px-4 py-3">
               <h2 className="text-sm font-semibold text-ink">
                 {tr.closeHistoryTitle}
               </h2>
@@ -1188,7 +1188,7 @@ export default function AccountingReportsPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-[13px]">
-                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble lg:table-header-group">
+                  <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble lg:table-header-group">
                     <tr>
                       <th className="px-4 py-2.5 font-semibold whitespace-nowrap">{tr.colPeriodCode}</th>
                       <th className="px-3 py-2.5 font-semibold whitespace-nowrap">{tr.colReviewAction}</th>
@@ -1255,7 +1255,7 @@ export default function AccountingReportsPage() {
           aria-labelledby="reports-tab-trial-balance"
           className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="border-b border-hairline bg-canvas px-4 py-3">
+          <div className="border-b border-hairline bg-hover px-4 py-3">
             <h2 className="text-sm font-semibold text-ink">
               {tr.tbTitle} · {overview.trialBalance.periodCode}
             </h2>
@@ -1266,7 +1266,7 @@ export default function AccountingReportsPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-[13px]">
-                <thead className="border-b border-hairline bg-canvas text-xs font-semibold text-pebble">
+                <thead className="border-b border-hairline text-xs font-semibold text-pebble">
                   <tr>
                     <th className="px-4 py-2.5 font-semibold">{tr.colAccount}</th>
                     <th className="px-3 py-2.5 font-semibold whitespace-nowrap">{tr.colType}</th>
@@ -1280,7 +1280,7 @@ export default function AccountingReportsPage() {
                 </thead>
                 <tbody className="divide-y divide-hairline">
                   {overview.trialBalance.rows.map((row) => (
-                    <tr key={row.accountId} className="hover:bg-canvas/50">
+                    <tr key={row.accountId} className="hover:bg-hover/50">
                       <td className="px-4 py-2.5">
                         <button
                           type="button"
@@ -1314,7 +1314,7 @@ export default function AccountingReportsPage() {
                     </tr>
                   ))}
                 </tbody>
-                <tfoot className="border-t-2 border-hairline bg-canvas font-semibold">
+                <tfoot className="border-t-2 border-hairline bg-hover font-semibold">
                   <tr>
                     <td colSpan={2} className="px-4 py-2.5 text-ink">
                       {tr.tbTotalLabel}
@@ -1355,7 +1355,7 @@ export default function AccountingReportsPage() {
         >
           {/* P&L */}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="border-b border-hairline bg-canvas px-4 py-3">
+            <div className="border-b border-hairline bg-hover px-4 py-3">
               <h2 className="text-sm font-semibold text-ink">{tr.pnlTitle}</h2>
               <p className="mt-0.5 font-code text-xs tabular-nums text-pebble">
                 {tr.range.rangeCaption}: {overview.trialBalance.periodCode}
@@ -1459,7 +1459,7 @@ export default function AccountingReportsPage() {
 
           {/* Balance Sheet */}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="flex items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-3">
+            <div className="flex items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-3">
               <h2 className="text-sm font-semibold text-ink">{tr.bsTitle}</h2>
               <span
                 className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -1565,7 +1565,7 @@ export default function AccountingReportsPage() {
 
           {/* Cash flow (indirect) */}
           <section id="reports-cash-flow" className="overflow-hidden rounded-md border border-hairline bg-surface lg:col-span-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-3">
               <div>
                 <h2 className="text-sm font-semibold text-ink">{tr.range.cashFlowTitle}</h2>
                 <p className="mt-0.5 font-code text-xs tabular-nums text-pebble">
@@ -1678,7 +1678,7 @@ export default function AccountingReportsPage() {
           aria-label={tr.drilldownTitle}
           className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-3">
             <div>
               <h2 className="text-sm font-semibold text-ink">
                 {tr.drilldownTitle}
@@ -1691,7 +1691,7 @@ export default function AccountingReportsPage() {
                 setDrilldownAccountId(null);
                 setDrilldownData(null);
               }}
-              className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-3 py-1 text-xs font-medium text-ink hover:bg-canvas"
+              className="inline-flex min-h-9 items-center gap-1 rounded-sm border border-hairline bg-surface px-3 py-1 text-xs font-medium text-ink hover:bg-hover"
             >
               <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               {tr.drilldownCloseButton}
@@ -1705,7 +1705,7 @@ export default function AccountingReportsPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-[13px]">
-                <thead className="border-b border-hairline bg-canvas text-xs font-semibold text-pebble">
+                <thead className="border-b border-hairline text-xs font-semibold text-pebble">
                   <tr>
                     <th className="px-4 py-2.5 font-semibold whitespace-nowrap">{tr.colJournalNumber}</th>
                     <th className="px-3 py-2.5 font-semibold whitespace-nowrap">{tr.colPostingDate}</th>

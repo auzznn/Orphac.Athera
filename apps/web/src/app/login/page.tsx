@@ -167,7 +167,7 @@ export default function LoginPage() {
                       className={`min-h-11 flex-1 px-3 py-2 text-sm font-medium ${
                         mfaMethod === m
                           ? "bg-ink text-canvas"
-                          : "bg-surface text-pebble hover:bg-canvas"
+                          : "bg-surface text-pebble hover:bg-hover"
                       }`}
                     >
                       {m === "totp" ? t.login.mfaMethodTotp : t.login.mfaMethodRecovery}
@@ -273,7 +273,7 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? t.login.hidePassword : t.login.showPassword}
-                    className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-sm text-pebble hover:bg-canvas"
+                    className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-sm text-pebble hover:bg-hover"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />

@@ -268,7 +268,7 @@ function ReceivingErrorCard({
               <button
                 type="button"
                 onClick={onRetry}
-                className="inline-flex min-h-10 items-center gap-2 rounded-sm border border-hairline bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-canvas"
+                className="inline-flex min-h-10 items-center gap-2 rounded-sm border border-hairline bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-hover"
               >
                 <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{t.receiving.retryButton}</span>
@@ -392,7 +392,7 @@ function DockCheckLineCard({
                 type="button"
                 id={`dock-preset-release-${lineIndex}`}
                 onClick={() => onApplyPreset("release_cap")}
-                className="inline-flex min-h-9 items-center whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
+                className="inline-flex min-h-9 items-center whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-hover"
               >
                 {t.receiving.presetReleaseWithinCap}
               </button>
@@ -400,7 +400,7 @@ function DockCheckLineCard({
                 type="button"
                 id={`dock-preset-hold-${lineIndex}`}
                 onClick={() => onApplyPreset("hold_all")}
-                className="inline-flex min-h-9 items-center whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-canvas"
+                className="inline-flex min-h-9 items-center whitespace-nowrap rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-hover"
               >
                 {t.receiving.presetHoldAll}
               </button>
@@ -517,7 +517,7 @@ function DockCheckLineCard({
 
           <div
             data-testid={`dock-conservation-${lineIndex}`}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-canvas px-3 py-2 text-xs"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-hover px-3 py-2 text-xs"
           >
             <span className="text-pebble">
               {t.receiving.conservationFormulaLabel}:{" "}
@@ -1262,7 +1262,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="h-8 w-64 rounded-sm bg-canvas" />
+        <div className="h-8 w-64 rounded-sm bg-hover" />
         <div className="h-44 rounded-md border border-hairline bg-surface" />
       </div>
     );
@@ -1481,7 +1481,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
         >
           {/* Receipt Register Sheet */}
           <section className="overflow-hidden rounded-md border border-hairline bg-surface">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-canvas px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-hover px-4 py-2.5">
               <div className="flex items-center gap-2">
                 <PackageCheck
                   className="h-4 w-4 text-pebble"
@@ -1528,7 +1528,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                   type="button"
                   disabled={ledgerLoading}
                   onClick={() => void refreshData({ search: searchFilter, status: statusFilter })}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
                 >
                   <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                   <span>{t.receiving.refreshButton}</span>
@@ -1548,7 +1548,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
             ) : (
               <div className="md:overflow-x-auto">
                 <table className="w-full border-collapse text-left text-[13px]">
-                  <thead className="hidden border-b border-hairline bg-canvas text-xs font-semibold text-pebble md:table-header-group">
+                  <thead className="hidden border-b border-hairline text-xs font-semibold text-pebble md:table-header-group">
                     <tr>
                       <th scope="col" className="py-2.5 md:pl-3 md:pr-1.5">
                         {t.receiving.colReceipt}
@@ -1579,7 +1579,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                         <tr
                           key={item.goodsReceiptId}
                           className={`block p-4 md:table-row md:p-0 ${
-                            isSelected ? "bg-cobalt-wash" : "hover:bg-canvas"
+                            isSelected ? "bg-cobalt-wash" : "hover:bg-hover"
                           }`}
                         >
                           <td className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3 md:table-cell md:py-3 md:pl-3 md:pr-1.5">
@@ -1664,7 +1664,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                               className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-sm border px-3 text-xs font-semibold ${
                                 isSelected
                                   ? "border-cobalt-line bg-cobalt-wash text-ink"
-                                  : "border-hairline bg-surface text-ink hover:bg-canvas"
+                                  : "border-hairline bg-surface text-ink hover:bg-hover"
                               }`}
                             >
                               {isSelected
@@ -1686,7 +1686,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
             id="rcv-detail-sheet"
             className="overflow-hidden rounded-md border border-hairline bg-surface"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
               <div className="flex items-center gap-2">
                 <ClipboardCheck
                   className="h-4 w-4 text-pebble"
@@ -1744,7 +1744,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
               <div className="divide-y divide-hairline">
                 {/* Header Snapshot Summary */}
                 <div className="grid grid-cols-1 gap-px bg-hairline sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="bg-canvas p-3.5">
+                  <div className="bg-hover p-3.5">
                     <div className="text-xs text-pebble">
                       {t.receiving.fieldReceiptNumber}
                     </div>
@@ -1768,7 +1768,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     </div>
                   </div>
 
-                  <div className="bg-canvas p-3.5">
+                  <div className="bg-hover p-3.5">
                     <div className="text-xs text-pebble">
                       {t.receiving.fieldPoRef}
                     </div>
@@ -1781,7 +1781,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     </div>
                   </div>
 
-                  <div className="bg-canvas p-3.5">
+                  <div className="bg-hover p-3.5">
                     <div className="text-xs text-pebble">
                       {t.receiving.fieldDeliveryNote}
                     </div>
@@ -1793,7 +1793,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     </div>
                   </div>
 
-                  <div className="bg-canvas p-3.5">
+                  <div className="bg-hover p-3.5">
                     <div className="text-xs text-pebble">
                       {t.receiving.fieldStation}
                     </div>
@@ -1811,12 +1811,12 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
 
                 {/* Line Custody Table Summary */}
                 <div>
-                  <h3 className="bg-canvas px-4 py-2 text-xs font-semibold text-ink">
+                  <h3 className="bg-hover px-4 py-2 text-xs font-semibold text-ink">
                     {t.receiving.fieldLineCustody}
                   </h3>
                   <div className="md:overflow-x-auto">
                     <table className="w-full border-collapse border-t border-hairline text-left text-[13px]">
-                      <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                      <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                         <tr>
                           <th scope="col" className="py-2 md:pl-3 md:pr-2">
                             {t.receiving.colCustodyLine}
@@ -1915,7 +1915,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
 
                 {/* Append-Only Dock Inspection Audit Trail */}
                 <div>
-                  <div className="border-b border-hairline bg-canvas px-4 py-2 text-xs font-semibold text-ink">
+                  <div className="border-b border-hairline bg-hover px-4 py-2 text-xs font-semibold text-ink">
                     {t.receiving.historyCardTitle}
                   </div>
                   {selectedDetail.dockChecks.length === 0 ? (
@@ -1925,7 +1925,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                   ) : (
                     <div className="md:overflow-x-auto">
                       <table className="w-full border-collapse text-left text-[13px]">
-                        <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                        <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                           <tr>
                             <th scope="col" className="py-2 md:pl-3.5 md:pr-2">
                               {t.receiving.colCheckedAt}
@@ -2013,7 +2013,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                   id="gate2-acceptance-panel"
                   className="overflow-hidden rounded-md border border-hairline bg-surface"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
                     <div className="flex items-center gap-2">
                       <PackageCheck
                         className="h-4 w-4 text-pebble"
@@ -2027,7 +2027,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                   </div>
 
                   <div className="divide-y divide-hairline">
-                    <div className="flex items-start gap-2 bg-canvas px-4 py-2.5 text-xs text-pebble">
+                    <div className="flex items-start gap-2 bg-hover px-4 py-2.5 text-xs text-pebble">
                       <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                       <span>{t.receiving.gate2.od04Notice}</span>
                     </div>
@@ -2105,7 +2105,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                               return (
                                 <div
                                   key={line.goodsReceiptLineId}
-                                  className="space-y-2.5 bg-canvas px-4 py-3"
+                                  className="space-y-2.5 bg-hover px-4 py-3"
                                 >
                                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                     <div className="space-y-0.5 text-xs">
@@ -2266,7 +2266,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                           id="gate2-preview-btn"
                           disabled={gate2PreviewBusy || gate2Submitting}
                           onClick={() => void handleGate2Preview()}
-                          className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-canvas disabled:opacity-60"
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-hover disabled:opacity-60"
                         >
                           <Eye className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                           <span>
@@ -2302,7 +2302,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     {gate2Preview ? (
                       <div
                         id="gate2-preview-card"
-                        className="divide-y divide-hairline bg-canvas"
+                        className="divide-y divide-hairline bg-hover"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                           <span className="text-xs font-semibold text-ink">
@@ -2334,7 +2334,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                         {gate2Preview.lines.length > 0 ? (
                           <div className="md:overflow-x-auto">
                             <table className="w-full border-collapse bg-surface text-left text-[13px]">
-                              <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                              <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                                   <tr>
                                     <th scope="col" className="py-2 md:pl-3 md:pr-2">
                                       {t.receiving.gate2.colItem}
@@ -2460,7 +2460,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     {workspace?.effectivePermissions.includes("inventory.read") ? (
                       <Link
                         href={`/w/${tenantId}/${entityId}/inventory`}
-                        className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-cobalt-deep hover:bg-canvas"
+                        className="inline-flex min-h-9 items-center rounded-sm border border-hairline bg-surface px-2.5 text-xs font-semibold text-cobalt-deep hover:bg-hover"
                       >
                         {t.receiving.gate2.openInventoryLink}
                       </Link>
@@ -2474,7 +2474,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     id="gate2-linked-acceptances"
                     className="overflow-hidden rounded-md border border-hairline bg-surface"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
                       <h2 className="text-sm font-semibold text-ink">
                         {t.receiving.gate2.linkedSectionTitle}
                       </h2>
@@ -2489,7 +2489,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     </div>
                     <div className="md:overflow-x-auto">
                       <table className="w-full border-collapse text-left text-[13px]">
-                        <thead className="hidden border-b border-hairline bg-canvas font-semibold text-xs text-pebble md:table-header-group">
+                        <thead className="hidden border-b border-hairline font-semibold text-xs text-pebble md:table-header-group">
                           <tr>
                             <th scope="col" className="py-2 md:pl-3.5 md:pr-2">
                               {t.receiving.gate2.colAcceptanceRef}
@@ -2562,7 +2562,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
           aria-labelledby="rcv-tab-arrival"
           className="overflow-hidden rounded-md border border-hairline bg-surface"
         >
-          <div className="flex items-center gap-2 border-b border-hairline bg-canvas px-4 py-2.5">
+          <div className="flex items-center gap-2 border-b border-hairline bg-hover px-4 py-2.5">
             <PlusCircle
               className="h-4 w-4 text-pebble"
               strokeWidth={1.75}
@@ -2716,7 +2716,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                   return (
                     <div
                       key={lineDraft.poLineId}
-                      className="space-y-3 rounded-md border border-hairline bg-canvas p-4"
+                      className="space-y-3 rounded-md border border-hairline bg-hover p-4"
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <div>
