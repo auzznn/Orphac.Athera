@@ -77,3 +77,12 @@ apps/web: npm run typecheck / lint / test / build; e2e s00-auth s01-workspace s0
 All phases complete. Full Chromium suite running as final gate in background (shell log `/tmp/e2e-full.log`, must be copied into this directory with its exit line before PO review). If the run passes, update: README.md gate table, WORKSTREAM-STATE.md Shell-RL row engineering column, and commit. Dev stack was stopped for the run — restart with `scripts/dev/up.sh --no-seed` afterwards.
 
 Commits: 1167339 (tokens/assets), 4d73941 (shell), fd1baf6 (assistant), 6695f9a (recipes codemod), 4a0d708 (sign-in split), 3b0ce85 (focused tests), 6e0c3b9 (s43 breakpoints + design record), 6eccbf6 (docs/state/crumb), d971140 (evidence packet).
+
+## CLOSE-OUT STATUS (2026-12-06, final)
+
+Full Chromium suite ran: **59 passed, 2 failed** (`/tmp/e2e-full.log`, copy into this dir). Both failures assert REMOVED presentation, not behavior — fix instructions:
+
+1. `account-profile.spec.ts` line ~145: expects `banner` link "Athera" + `img[src$="athera-mark-small.svg"]` — the mobile top bar mark changed with the trail brand assets (§4). Inspect new markup in AppShell mobile header, update assertions (testid or new asset path), NEVER weaken behavior checks.
+2. `s02-admin-approvals.spec.ts` line ~160: expects `complementary` text `Pilih Entitas (1)|Select Entity (1)` — the entity switcher moved from the sidebar to the TOP BAR per §5. Update to target the topbar switcher (`scope-switcher-panel-desktop`).
+
+After fixing: `npm run build` in apps/web, rerun both specs via `e2e:fresh`, then rerun full `npm run e2e:fresh` as the final gate. Copy logs here, update README gate table + WORKSTREAM-STATE Shell-RL row, commit. Then restart dev: `scripts/dev/up.sh --no-seed`.
