@@ -184,6 +184,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setNavCollapsed((prev) => {
       const next = !prev;
       window.localStorage.setItem("athera.shell.navCollapsed", next ? "1" : "0");
+      if (next) {
+        document.documentElement.setAttribute("data-nav", "collapsed");
+      } else {
+        document.documentElement.removeAttribute("data-nav");
+      }
       return next;
     });
   }
@@ -750,9 +755,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const railHide = "md:max-lg:hidden";
   const railCenter = "md:max-lg:justify-center md:max-lg:px-0";
-  const collapsedHide = navCollapsed ? "min-[1024px]:hidden" : "";
-  const collapsedSrOnly = navCollapsed ? "min-[1024px]:sr-only" : "";
-  const collapsedCenter = navCollapsed ? "min-[1024px]:justify-center min-[1024px]:px-0" : "";
 
   const entitySwitcherButton = (id: string, extraCls = "") =>
     authorizedCount > 0 ? (
@@ -800,13 +802,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   const navContent = (
-    <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+    <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-2">
       <nav>
         {navGroups.map((group) => (
           <div key={group.keys.join("-")} className="mt-5 first:mt-1">
             {group.header ? (
-              <p className={`px-2 pb-1 text-xs font-medium text-pebble ${railHide} ${collapsedHide}`}>
-                {group.header}
+              <p className={`relative overflow-hidden whitespace-nowrap px-2.5 pb-1 text-xs font-medium text-pebble ${railHide}`}>
+                <span className="transition-opacity duration-150 delay-75 rail:opacity-0 rail:delay-0 motion-reduce:transition-none">
+                  {group.header}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1/2 top-[7px] h-px w-4 -translate-x-1/2 bg-silt opacity-0 transition-opacity duration-150 rail:opacity-100 motion-reduce:transition-none"
+                />
               </p>
             ) : null}
             <div className="space-y-0.5">
@@ -830,14 +838,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       aria-current={item.active ? "page" : undefined}
                       onClick={() => setMobileNavOpen(false)}
                       title={item.label}
-                      className={`flex h-[30px] items-center gap-2.5 rounded-sm px-2 text-[13.5px] font-medium ${railCenter} ${collapsedCenter} ${
+                      className={`flex h-[30px] items-center gap-2.5 overflow-hidden rounded-sm px-[9px] text-[13.5px] font-medium ${railCenter} ${
                         item.active
                           ? "border border-hairline bg-surface text-ink shadow-xs"
                           : "border border-transparent text-pebble hover:bg-hover hover:text-ink"
                       }`}
                     >
                       {iconEl}
-                      <span className={`leading-snug ${railHide} ${collapsedSrOnly}`}>{item.label}</span>
+                      <span className={`whitespace-nowrap leading-snug transition-opacity duration-150 delay-75 rail:opacity-0 rail:delay-0 motion-reduce:transition-none ${railHide}`}>{item.label}</span>
                     </Link>
                   );
                 }
@@ -847,12 +855,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     type="button"
                     disabled
                     title={t.shell.lockedSuffix}
-                    className={`flex h-[30px] w-full cursor-not-allowed items-center gap-2.5 rounded-sm px-2 text-left text-[13.5px] font-medium text-faint ${railCenter} ${collapsedCenter}`}
+                    className={`flex h-[30px] w-full cursor-not-allowed items-center gap-2.5 overflow-hidden rounded-sm px-2.5 text-left text-[13.5px] font-medium text-faint ${railCenter}`}
                   >
                     {iconEl}
-                    <span className={`leading-snug ${railHide} ${collapsedSrOnly}`}>{item.label}</span>
+                    <span className={`whitespace-nowrap leading-snug transition-opacity duration-150 delay-75 rail:opacity-0 rail:delay-0 motion-reduce:transition-none ${railHide}`}>{item.label}</span>
                     <Lock
-                      className={`ml-auto h-3.5 w-3.5 shrink-0 text-faint ${railHide} ${collapsedHide}`}
+                      className={`ml-auto h-3.5 w-3.5 shrink-0 text-faint ${railHide} transition-opacity rail:opacity-0`}
                       strokeWidth={1.75}
                       aria-hidden="true"
                     />
@@ -868,7 +876,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   const sidebarFooter = (
-    <div className={`flex items-center gap-1 p-2 ${navCollapsed ? "min-[1024px]:flex-col" : ""} md:max-lg:flex-col`}>
+    <div className="flex items-center gap-1 overflow-hidden p-2 rail:flex-col-reverse rail:items-start md:max-lg:flex-col">
       <Link
         href="/profile"
         aria-label={t.profile.title}
@@ -878,14 +886,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           setMobileNavOpen(false);
           setScopeMenuOpen(false);
         }}
-        className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-sm px-1.5 py-1.5 text-left hover:bg-hover ${
+        className={`flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden rounded-sm px-2 py-1.5 text-left hover:bg-hover ${
           isProfile ? "bg-hover" : ""
-        } ${navCollapsed ? "min-[1024px]:w-full min-[1024px]:flex-none min-[1024px]:justify-center min-[1024px]:px-0" : ""} md:max-lg:w-full md:max-lg:flex-none md:max-lg:justify-center md:max-lg:px-0`}
+        } rail:w-full rail:flex-none md:max-lg:w-full md:max-lg:flex-none md:max-lg:justify-center md:max-lg:px-0`}
       >
         <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-inkline text-[10px] font-semibold text-canvas">
           {userInitials}
         </span>
-        <span className={`min-w-0 ${railHide} ${collapsedHide}`}>
+        <span className={`min-w-0 transition-opacity duration-150 delay-75 rail:opacity-0 rail:delay-0 motion-reduce:transition-none ${railHide}`}>
           <span className="block truncate text-[13px] font-semibold leading-tight text-ink">
             {user.displayName}
           </span>
@@ -897,7 +905,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label={t.shell.settings}
         title={t.shell.settings}
         onClick={() => setMobileNavOpen(false)}
-        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-pebble hover:bg-hover hover:text-ink ${railHide} ${collapsedHide}`}
+        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-pebble hover:bg-hover hover:text-ink ${railHide} rail:hidden`}
       >
         <Settings className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
       </Link>
@@ -909,7 +917,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         }}
         disabled={signingOut}
         title={t.shell.signOut}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-pebble hover:bg-hover hover:text-ink disabled:opacity-60"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-pebble hover:bg-hover hover:text-ink disabled:opacity-60 rail:ml-1.5 rail:animate-[athera-fade-in_200ms_ease-out_120ms_both] motion-reduce:animate-none"
       >
         <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span className="sr-only">{signingOut ? t.shell.signingOut : t.shell.signOut}</span>
@@ -921,7 +929,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <Link
       href="/"
       aria-label="Athera"
-      className={`inline-flex shrink-0 items-center ${navCollapsed ? "min-[1024px]:hidden" : ""} md:max-lg:hidden`}
+      className="absolute left-3 right-[52px] top-1/2 inline-flex -translate-y-1/2 items-center overflow-hidden transition-[opacity,visibility] duration-150 delay-100 rail:invisible rail:opacity-0 rail:delay-0 md:max-lg:hidden motion-reduce:transition-none"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/athera-lockup.svg" alt="" width={132} height={28} className="h-[22px] w-auto dark:hidden" />
@@ -934,7 +942,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <Link
       href="/"
       aria-label="Athera"
-      className={`hidden shrink-0 items-center md:max-lg:inline-flex ${navCollapsed ? "" : "min-[1024px]:hidden"}`}
+      className="hidden shrink-0 items-center md:max-lg:inline-flex"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/athera-mark-small.svg" alt="" width={22} height={22} className="h-[22px] w-auto dark:hidden" />
@@ -976,15 +984,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 mobileNavOpen
                   ? "fixed inset-y-0 left-0 z-40 flex w-[264px] overflow-y-auto bg-canvas shadow-drawer"
                   : "hidden"
-              } flex-col md:flex md:h-dvh md:shrink-0 md:overflow-visible md:bg-transparent md:shadow-none ${
-                navCollapsed ? "md:max-lg:w-14 min-[1024px]:w-[60px]" : "md:max-lg:w-14 min-[1024px]:w-[240px]"
-              }`}
+              } flex-col md:flex md:h-dvh md:shrink-0 md:overflow-visible md:bg-transparent md:shadow-none md:max-lg:w-14 min-[1024px]:w-(--athera-rail) min-[1024px]:transition-[width] min-[1024px]:duration-[240ms] min-[1024px]:ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none`}
             >
-              <div
-                className={`flex h-12 shrink-0 items-center gap-2 px-3 ${
-                  navCollapsed ? "min-[1024px]:justify-center min-[1024px]:px-0" : ""
-                } md:max-lg:justify-center md:max-lg:px-0`}
-              >
+              <div className="relative flex h-12 shrink-0 items-center gap-2 overflow-hidden px-3 min-[1024px]:pr-[14px] md:max-lg:justify-center md:max-lg:px-0">
                 {lockup}
                 {railMark}
                 <button
@@ -1003,11 +1005,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   title={navCollapsed ? t.shell.expandNav : t.shell.collapseNav}
                   className="ml-auto hidden h-8 w-8 items-center justify-center rounded-sm text-pebble hover:bg-hover hover:text-ink min-[1024px]:inline-flex"
                 >
-                  {navCollapsed ? (
-                    <PanelLeftOpen className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                  ) : (
-                    <PanelLeftClose className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                  )}
+                  <PanelLeftClose className="h-4 w-4 rail:hidden" strokeWidth={1.75} aria-hidden="true" />
+                  <PanelLeftOpen className="hidden h-4 w-4 rail:block" strokeWidth={1.75} aria-hidden="true" />
                 </button>
               </div>
 
