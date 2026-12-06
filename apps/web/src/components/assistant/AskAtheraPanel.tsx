@@ -667,7 +667,7 @@ export function AskAtheraPanel() {
       {attachError ? (
         <p role="alert" className="mb-2 text-xs text-danger">{attachError}</p>
       ) : null}
-      <div className="rounded-lg border border-control bg-surface shadow-sm">
+      <div className="rounded-lg bg-surface shadow-drawer">
         <div className="flex items-center gap-1 px-2 pt-1.5">
           <span className="inline-flex h-[20px] max-w-[70%] items-center rounded-full bg-hover px-2 text-[11px] font-medium tabular-nums text-pebble">
             <span className="truncate">{scopePillLabel}</span>
