@@ -119,3 +119,7 @@ The document stepper was **not built**: no PO workflow-state field exists in the
 ## DESIGN.md / PRODUCT.md sync
 
 `../design/athera/DESIGN.md` already carries the authoritative "App Shell: Refined Ledger" section (2026-12-05) matching the implementation; `.impeccable/design.json` regenerated 2026-12-06 with refined-ledger shadows, motion and breakpoints, the obsolete "Night Sidebar Band" component removed, and Status Badge / Navigation Item notes updated.
+
+## Owner direction 2026-12-06: no dot in status pills
+
+The shared `components/ui/StatusBadge.tsx` (used by every status badge on every screen) no longer renders the 6px status dot; the pill is the label on its tone wash. Status is still never colour-only because the label is required. Icon-led pills (check, alert, clock, lock) are unchanged. `../design/athera/DESIGN.md` "Status" and `.impeccable/design.json` updated. Evidence: `docs/evidence/shell-refined-ledger/badge-no-dot/`.

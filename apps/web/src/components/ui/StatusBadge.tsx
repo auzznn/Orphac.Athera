@@ -20,9 +20,8 @@ export function StatusBadge({
 }) {
   return (
     <span
-      className={`inline-flex h-[22px] items-center gap-1.5 rounded-full px-2 text-xs font-medium ${toneClasses[tone]} ${className}`}
+      className={`inline-flex h-[22px] items-center rounded-full px-2 text-xs font-medium ${toneClasses[tone]} ${className}`}
     >
-      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
       <span>{label}</span>
     </span>
   );
