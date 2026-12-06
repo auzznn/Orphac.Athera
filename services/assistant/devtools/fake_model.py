@@ -1,10 +1,12 @@
 import argparse
+import asyncio
 import json
 import time
 import uuid
 
 import uvicorn
 from fastapi import FastAPI, Request
+from fastapi.responses import StreamingResponse
 
 app = FastAPI()
 
@@ -67,8 +69,8 @@ FIXTURE_EXTRACTION = json.dumps(
 )
 
 
-def completion(body: dict, assistant_message: dict) -> dict:
-    return {
+def completion(body: dict, assistant_message: dict, *, delay: float = 0):
+    result = {
         "id": "chatcmpl-fake-" + uuid.uuid4().hex,
         "object": "chat.completion",
         "created": int(time.time()),
@@ -78,10 +80,42 @@ def completion(body: dict, assistant_message: dict) -> dict:
         ],
         "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
     }
+    if not body.get("stream"):
+        return result
+
+    async def chunks():
+        header = {key: result[key] for key in ("id", "created", "model")}
+        header["object"] = "chat.completion.chunk"
+
+        def frame(delta: dict, finish: str | None = None) -> str:
+            item = {"index": 0, "delta": delta, "finish_reason": finish}
+            return "data: " + json.dumps({**header, "choices": [item]}) + "\n\n"
+
+        yield frame({"role": "assistant"})
+        if calls := assistant_message.get("tool_calls"):
+            yield frame(
+                {"tool_calls": [{"index": i, **call} for i, call in enumerate(calls)]}
+            )
+            yield frame({}, "tool_calls")
+        else:
+            text = assistant_message["content"]
+            yield frame({"content": text[:24]})
+            if delay:
+                await asyncio.sleep(delay)
+            yield frame({"content": text[24:]})
+            yield frame({}, "stop")
+        yield (
+            "data: "
+            + json.dumps({**header, "choices": [], "usage": result["usage"]})
+            + "\n\n"
+        )
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(chunks(), media_type="text/event-stream")
 
 
 @app.post("/v1/chat/completions")
-async def chat_completions(request: Request) -> dict[str, object]:
+async def chat_completions(request: Request):
     body = await request.json()
     messages = body.get("messages", [])
     tools = body.get("tools", [])
@@ -91,6 +125,27 @@ async def chat_completions(request: Request) -> dict[str, object]:
     all_text = " ".join(
         str(m.get("content") or "") for m in messages if isinstance(m, dict)
     )
+    if (
+        last.get("role") == "user"
+        and last.get("content") == "Compare the sample quantities"
+    ):
+        return completion(
+            body,
+            {
+                "role": "assistant",
+                "content": "Sample quantities by site:\n\n- **Jakarta**\n- Surabaya\n\n| Site | Qty |\n| --- | ---: |\n| JKT | 12 |\n| SBY | 8 |",
+            },
+            delay=2,
+        )
+    if last.get("role") == "user" and last.get("content") == "Show a slow answer":
+        return completion(
+            body,
+            {
+                "role": "assistant",
+                "content": "This is a response in progress. This sentence should never be displayed after Stop.",
+            },
+            delay=15,
+        )
     if "Attached document" in all_text and last.get("role") != "tool":
         return completion(
             body,
@@ -137,16 +192,7 @@ async def chat_completions(request: Request) -> dict[str, object]:
                 "role": "assistant",
                 "content": "Fake model: no tools available.",
             }
-    return {
-        "id": "chatcmpl-fake-" + uuid.uuid4().hex,
-        "object": "chat.completion",
-        "created": int(time.time()),
-        "model": body.get("model", "fake-model"),
-        "choices": [
-            {"index": 0, "message": assistant_message, "finish_reason": "stop"}
-        ],
-        "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
-    }
+    return completion(body, assistant_message)
 
 
 def main() -> None:

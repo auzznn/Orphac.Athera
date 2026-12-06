@@ -140,7 +140,7 @@ describe("S43 Ask Athera panel", () => {
     expect(composer).toHaveFocus();
     await sendQuestion();
     expect(screen.getByText("Pesanan pembelian mana yang masih terbuka?")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("Athera sedang membaca catatan");
+    expect(screen.getByRole("status")).toHaveTextContent("Athera sedang menyiapkan jawaban");
     resolveRun?.({
       runId: "dddddddd-dddd-dddd-dddd-dddddddddddd",
       threadId: "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
@@ -355,10 +355,10 @@ describe("S43 Ask Athera panel", () => {
     }
   });
 
-  it("edits inline and saves as a new question while preserving the earlier turn", async () => {
+  it("replaces an edited question in a new version and returns to the original", async () => {
     apiMock.startRun
       .mockResolvedValueOnce({ runId: "run-1", threadId: "thread-1", answer: "First answer.", citations: [] })
-      .mockResolvedValueOnce({ runId: "run-2", threadId: "thread-1", answer: "edited answer.", citations: [] });
+      .mockResolvedValueOnce({ runId: "run-2", threadId: "thread-2", answer: "edited answer.", citations: [] });
     await renderEnglishPanel();
     const composer = screen.getByLabelText("Your question");
     fireEvent.change(composer, { target: { value: "original question" } });
@@ -380,9 +380,17 @@ describe("S43 Ask Athera panel", () => {
     await waitFor(() => expect(apiMock.startRun).toHaveBeenCalledTimes(2));
     expect(apiMock.startRun.mock.calls[1][0].message).toBe("edited question");
     expect(await screen.findByText("edited answer.")).toBeInTheDocument();
-    expect(within(feed).getAllByRole("article")).toHaveLength(4);
-    expect(screen.getAllByText("original question").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("edited question").length).toBeGreaterThan(0);
+    expect(apiMock.startRun.mock.calls[1][0].replacesRunId).toBe("run-1");
+    expect(within(feed).getAllByRole("article")).toHaveLength(2);
+    expect(screen.queryByText("original question")).not.toBeInTheDocument();
+    apiMock.thread.mockResolvedValueOnce({
+      threadId: "thread-1",
+      turns: [{ runId: "run-1", question: "original question", answer: "First answer.", status: "COMPLETED", citations: [] }],
+      editedThreadIds: ["thread-2"],
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Conversation version" }), { target: { value: "thread-1" } });
+    expect(await screen.findByText("original question")).toBeInTheDocument();
+
   });
 
   it("Escape cancels an inline edit without sending", async () => {
@@ -443,7 +451,7 @@ describe("S43 Ask Athera panel", () => {
     fireEvent.keyDown(composer, { key: "Enter" });
     await waitFor(() => expect(container.querySelectorAll(".athera-waiting-dot")).toHaveLength(3));
     expect(container.querySelector(".athera-waiting-dot-static")).toBeNull();
-    expect(screen.getByRole("status")).toHaveTextContent("Athera is reading records");
+    expect(screen.getByRole("status")).toHaveTextContent("Athera is preparing a response");
     resolveRun?.({ runId: "run-1", threadId: "thread-1", answer: "done", citations: [] });
     await waitFor(() => expect(container.querySelector(".athera-waiting-dot")).toBeNull());
   });

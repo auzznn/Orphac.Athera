@@ -521,7 +521,7 @@ def test_ap_read_only_sees_bill_tools_not_ledger(settings):
 def test_prompt_has_areas_and_posting_line():
     from athera_assistant.prompt import PROMPT_VERSION, SYSTEM_PROMPT
 
-    assert PROMPT_VERSION == "s45.1"
+    assert PROMPT_VERSION == "s45.2"
     assert (
         "supplier bills, payments, supplier returns, customer invoices, receivables, ledger, reports, budgets, documents"
         in SYSTEM_PROMPT

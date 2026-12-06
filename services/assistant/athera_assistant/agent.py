@@ -1,9 +1,20 @@
+from collections.abc import AsyncIterable, Awaitable, Callable
 from typing import Any, Literal
 
 import httpx2
 from openai import AsyncOpenAI
 from pydantic_ai import Agent, RunContext, Tool, UsageLimits
-from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, UserPromptPart
+from pydantic_ai.messages import (
+    AgentStreamEvent,
+    ModelRequest,
+    ModelResponse,
+    PartDeltaEvent,
+    PartStartEvent,
+    TextPart,
+    TextPartDelta,
+    ToolCallPart,
+    UserPromptPart,
+)
 from pydantic_ai.models import Model
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.providers.openai import OpenAIProvider
@@ -13,6 +24,8 @@ from athera_assistant.settings import Settings
 from athera_assistant.tools.deps import ToolDeps
 from athera_assistant.tools.registry import TOOLS
 from athera_assistant.tools.spec import ToolSpec
+
+StreamOutput = Callable[[str, object], Awaitable[None]]
 
 
 def build_tools() -> list[Tool[ToolDeps]]:
@@ -85,11 +98,38 @@ async def run_agent(
     request: RunRequest,
     instructions: str,
     max_steps: int,
+    emit: StreamOutput | None = None,
 ) -> Any:
+    async def stream_text(
+        _context: RunContext[ToolDeps], events: AsyncIterable[AgentStreamEvent]
+    ) -> None:
+        assert emit is not None
+        sent_text = False
+        calling_tool = False
+        async for event in events:
+            if isinstance(event, PartStartEvent) and isinstance(
+                event.part, ToolCallPart
+            ):
+                if sent_text:
+                    await emit("reset", None)
+                calling_tool = True
+                sent_text = False
+            if calling_tool:
+                continue
+            if isinstance(event, PartStartEvent) and isinstance(event.part, TextPart):
+                await emit("text", event.part.content)
+                sent_text = True
+            if isinstance(event, PartDeltaEvent) and isinstance(
+                event.delta, TextPartDelta
+            ):
+                await emit("text", event.delta.content_delta)
+                sent_text = True
+
     return await agent.run(
         request.message,
         deps=deps,
         instructions=instructions,
         message_history=history_messages(request.history),
         usage_limits=UsageLimits(request_limit=max_steps),
+        event_stream_handler=stream_text if emit is not None else None,
     )

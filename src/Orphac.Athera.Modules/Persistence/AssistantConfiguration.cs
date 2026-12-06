@@ -13,14 +13,14 @@ internal static class AssistantConfiguration
         {
             entity.ToTable("runs", "assistant", t =>
             {
-                t.HasCheckConstraint("ck_assistant_runs_status", "status IN ('RUNNING', 'COMPLETED', 'FAILED')");
+                t.HasCheckConstraint("ck_assistant_runs_status", "status IN ('RUNNING', 'COMPLETED', 'FAILED', 'CANCELLED')");
                 t.HasCheckConstraint("ck_assistant_runs_locale", "locale IN ('id-ID', 'en-US')");
                 t.HasCheckConstraint("ck_assistant_runs_question", "length(question) BETWEEN 1 AND 4000");
                 t.HasCheckConstraint("ck_assistant_runs_context", "(context_record_type IS NULL) = (context_record_id IS NULL)");
                 t.HasCheckConstraint("ck_assistant_runs_finish_state", """
                     (status = 'RUNNING' AND answer IS NULL AND error_code IS NULL AND completed_at_utc IS NULL)
                     OR (status = 'COMPLETED' AND answer IS NOT NULL AND error_code IS NULL AND completed_at_utc IS NOT NULL)
-                    OR (status = 'FAILED' AND answer IS NULL AND error_code IS NOT NULL AND completed_at_utc IS NOT NULL)
+                    OR (status IN ('FAILED', 'CANCELLED') AND answer IS NULL AND error_code IS NOT NULL AND completed_at_utc IS NOT NULL)
                     """);
             });
 
@@ -29,6 +29,7 @@ internal static class AssistantConfiguration
             entity.Property(x => x.LegalEntityId).HasColumnName("legal_entity_id").IsRequired();
             entity.Property(x => x.RunId).HasColumnName("run_id").ValueGeneratedNever();
             entity.Property(x => x.ThreadId).HasColumnName("thread_id").IsRequired();
+            entity.Property(x => x.ReplacesRunId).HasColumnName("replaces_run_id");
             entity.Property(x => x.ActorUserId).HasColumnName("actor_user_id").IsRequired();
             entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
             entity.Property(x => x.Locale).HasColumnName("locale").HasMaxLength(8).IsRequired();
@@ -63,6 +64,14 @@ internal static class AssistantConfiguration
                 .WithMany()
                 .HasForeignKey(x => new { x.TenantId, x.ActorUserId })
                 .HasPrincipalKey(m => new { m.TenantId, m.UserId })
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.ActorUserId, x.ReplacesRunId })
+                .HasFilter("replaces_run_id IS NOT NULL");
+
+            entity.HasOne<AssistantRun>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.LegalEntityId, x.ReplacesRunId })
                 .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasOne<AssistantAttachment>()

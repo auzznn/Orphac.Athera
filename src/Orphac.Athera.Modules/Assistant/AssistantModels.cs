@@ -5,6 +5,7 @@ public static class AssistantRunStatuses
     public const string Running = "RUNNING";
     public const string Completed = "COMPLETED";
     public const string Failed = "FAILED";
+    public const string Cancelled = "CANCELLED";
 }
 
 public static class AssistantReadOutcomes
@@ -52,6 +53,7 @@ public sealed class AssistantRun
     public Guid LegalEntityId { get; private set; }
     public Guid RunId { get; private set; }
     public Guid ThreadId { get; private set; }
+    public Guid? ReplacesRunId { get; private set; }
     public Guid ActorUserId { get; private set; }
     public string Status { get; private set; } = AssistantRunStatuses.Running;
     public string Locale { get; private set; } = string.Empty;
@@ -86,7 +88,8 @@ public sealed class AssistantRun
         string? contextRecordType,
         Guid? contextRecordId,
         DateTimeOffset startedAtUtc,
-        Guid? attachmentId = null)
+        Guid? attachmentId = null,
+        Guid? replacesRunId = null)
     {
         if (tenantId == Guid.Empty) throw new ArgumentException("TenantId must not be empty.", nameof(tenantId));
         if (legalEntityId == Guid.Empty) throw new ArgumentException("LegalEntityId must not be empty.", nameof(legalEntityId));
@@ -128,6 +131,7 @@ public sealed class AssistantRun
             LegalEntityId = legalEntityId,
             RunId = runId,
             ThreadId = threadId,
+            ReplacesRunId = replacesRunId,
             ActorUserId = actorUserId,
             Status = AssistantRunStatuses.Running,
             Locale = normalizedLocale,
@@ -184,6 +188,12 @@ public sealed class AssistantRun
         TranscriptJson = null;
         ErrorCode = normalized;
         CompletedAtUtc = completedAtUtc;
+    }
+
+    public void Cancel(DateTimeOffset completedAtUtc)
+    {
+        Fail("cancelled", completedAtUtc);
+        Status = AssistantRunStatuses.Cancelled;
     }
 
     private void EnsureRunning()

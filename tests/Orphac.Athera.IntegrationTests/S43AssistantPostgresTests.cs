@@ -97,6 +97,9 @@ public sealed class S43AssistantPostgresTests
         var payload = await response.Content.ReadFromJsonAsync<AssistantRunResponse>(JsonOptions);
         Assert.NotNull(payload);
         Assert.Equal("The purchase order PO-TEST-0001 is open.", payload!.Answer);
+        Assert.NotNull(payload.Activity);
+        Assert.Equal(new[] { "workspace", "purchasing" }, payload.Activity.Steps.Select(step => step.Kind));
+        Assert.True(payload.Activity.Steps[0].OffsetMilliseconds <= payload.Activity.Steps[1].OffsetMilliseconds);
         var citation = Assert.Single(payload.Citations);
         Assert.Equal(AssistantRecordTypes.PurchaseOrder, citation.RecordType);
         Assert.Equal("PO-TEST-0001", citation.Number);
@@ -759,6 +762,114 @@ public sealed class S43AssistantPostgresTests
         Assert.Equal(0, await verify.AssistantRunReads.CountAsync(r => r.RunId == payload!.RunId));
     }
 
+    [Fact]
+    public async Task S43_Chat_CancelsScopedStreamingRunAndReleasesTheRunSlot()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx);
+        var handler = new StubAssistantServiceHandler();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        handler.BeforeRespond = async context =>
+        {
+            entered.SetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, context.CancellationToken);
+        };
+        using var factory = CreateAssistantFactory(fx, handler);
+        handler.AttachFactory(factory);
+        using var client = await TestAuthFlow.SignInAsync(factory, world.MainEmail, world.Password);
+        using var other = await TestAuthFlow.SignInAsync(factory, world.OtherEmail, world.Password);
+        var runs = AssistantPath(world.TenantAId, world.EntityA1Id, "/runs");
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var request = new HttpRequestMessage(HttpMethod.Post, runs)
+        {
+            Content = JsonContent.Create(new StartAssistantRunRequest(null, "Slow answer", "en-US", null))
+        };
+        request.Headers.Accept.ParseAdd("text/event-stream");
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+        Assert.Equal("text/event-stream", response.Content.Headers.ContentType?.MediaType);
+        using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(deadline.Token));
+        var start = await reader.ReadLineAsync(deadline.Token);
+        Assert.StartsWith("data: ", start);
+        using var frame = JsonDocument.Parse(start![6..]);
+        Assert.Equal("started", frame.RootElement.GetProperty("type").GetString());
+        var ids = frame.RootElement.GetProperty("data");
+        var runId = ids.GetProperty("runId").GetGuid();
+        var threadId = ids.GetProperty("threadId").GetGuid();
+        await entered.Task.WaitAsync(deadline.Token);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsync($"{runs}/{runId}/cancel", null, deadline.Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync($"{runs}/{runId}/cancel", null, deadline.Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync($"{runs}/{runId}/cancel", null, deadline.Token)).StatusCode);
+        Assert.Contains(""" "type":"cancelled" """.Trim(), await reader.ReadToEndAsync(deadline.Token));
+
+        var threadPath = AssistantPath(world.TenantAId, world.EntityA1Id, $"/threads/{threadId}");
+        var thread = await client.GetFromJsonAsync<AssistantThreadResponse>(threadPath, deadline.Token);
+        var turn = Assert.Single(thread!.Turns);
+        Assert.Equal(AssistantRunStatuses.Cancelled, turn.Status);
+        Assert.Null(turn.Answer);
+        Assert.NotNull(turn.Activity);
+        await using var db = fx.CreateMigratorDbContext();
+        Assert.Single(await db.AuditEvents.Where(e =>
+            e.SubjectId == runId.ToString("D") && e.EventType == "ASSISTANT_RUN_CANCELLED").ToListAsync(deadline.Token));
+
+        handler.BeforeRespond = null;
+        var next = await client.PostAsJsonAsync(runs, new StartAssistantRunRequest(threadId, "Ask again", "en-US", null), deadline.Token);
+        Assert.Equal(HttpStatusCode.OK, next.StatusCode);
+        Assert.Empty(handler.CapturedRuns[^1].RequestBody.GetProperty("history").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task S43_Chat_EditsForkHistoryAndRatingsStayOwnedAndAppendOnly()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        var world = await SeedWorldAsync(fx);
+        var handler = new StubAssistantServiceHandler { AnswerFactory = question => "Answer to " + question };
+        using var factory = CreateAssistantFactory(fx, handler);
+        handler.AttachFactory(factory);
+        using var client = await TestAuthFlow.SignInAsync(factory, world.MainEmail, world.Password);
+        using var other = await TestAuthFlow.SignInAsync(factory, world.OtherEmail, world.Password);
+        var runs = AssistantPath(world.TenantAId, world.EntityA1Id, "/runs");
+        var threads = AssistantPath(world.TenantAId, world.EntityA1Id, "/threads");
+
+        async Task<AssistantRunResponse> Send(Guid? thread, string question, Guid? edit = null)
+        {
+            using var response = await client.PostAsJsonAsync(runs, new StartAssistantRunRequest(thread, question, "en-US", null, ReplacesRunId: edit));
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync<AssistantRunResponse>(JsonOptions))!;
+        }
+
+        var first = await Send(null, "First");
+        var second = await Send(first.ThreadId, "Second");
+        await Send(first.ThreadId, "Third");
+
+        var rating = $"{runs}/{second.RunId}/rating";
+        var helpful = new RateAssistantRunRequest("helpful");
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync(rating, helpful)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync(rating, helpful)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync(rating, helpful)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(rating, new RateAssistantRunRequest("unhelpful"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync(runs,
+            new StartAssistantRunRequest(first.ThreadId, "Foreign edit", "en-US", null, ReplacesRunId: second.RunId))).StatusCode);
+
+        var edited = await Send(first.ThreadId, "Different second", second.RunId);
+        Assert.NotEqual(first.ThreadId, edited.ThreadId);
+        Assert.Equal("First", Assert.Single(handler.CapturedRuns[^1].RequestBody.GetProperty("history").EnumerateArray()).GetProperty("question").GetString());
+        await Send(edited.ThreadId, "Branch follow-up");
+        Assert.Equal(new[] { "First", "Different second" }, handler.CapturedRuns[^1].RequestBody.GetProperty("history")
+            .EnumerateArray().Select(r => r.GetProperty("question").GetString()));
+
+        var branch = await client.GetFromJsonAsync<AssistantThreadResponse>($"{threads}/{edited.ThreadId}");
+        Assert.Equal(first.ThreadId, branch!.ParentThreadId);
+        Assert.Equal(new[] { "First", "Different second", "Branch follow-up" }, branch.Turns.Select(t => t.Question));
+        var original = await client.GetFromJsonAsync<AssistantThreadResponse>($"{threads}/{first.ThreadId}");
+        Assert.Equal(edited.ThreadId, Assert.Single(original!.EditedThreadIds!));
+        Assert.Equal(new[] { "First", "Second", "Third" }, original.Turns.Select(t => t.Question));
+        Assert.Equal("helpful", original.Turns[1].Rating);
+        Assert.Equal("Answer to Second", original.Turns[1].Answer);
+    }
+
     private static async Task<AssistantWorld> SeedWorldAsync(PostgresTestDatabaseFixture fx)
     {
         const string password = "Pass!word1234";
@@ -900,8 +1011,10 @@ public sealed class S43AssistantPostgresTests
         Guid tenantId,
         Guid entityId,
         HttpClient apiClient,
-        WebApplicationFactory<Program> factory)
+        WebApplicationFactory<Program> factory,
+        CancellationToken cancellationToken)
     {
+        public CancellationToken CancellationToken { get; } = cancellationToken;
         public Guid RunId { get; } = runId;
         public string RunToken { get; } = runToken;
         public Guid TenantId { get; } = tenantId;
@@ -941,7 +1054,7 @@ public sealed class S43AssistantPostgresTests
 
             var apiClient = _factory!.Server.CreateClient();
             apiClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("AtheraRun", runToken);
-            var context = new StubRunContext(captured.RunId, runToken, captured.TenantId, captured.EntityId, apiClient, _factory);
+            var context = new StubRunContext(captured.RunId, runToken, captured.TenantId, captured.EntityId, apiClient, _factory, cancellationToken);
             try
             {
                 if (BeforeRespond is not null)

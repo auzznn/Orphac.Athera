@@ -38,6 +38,22 @@ export type AssistantMessages = {
   composerLabel: string;
   composerPlaceholder: string;
   send: string;
+  stop: string;
+  stopped: string;
+  stopFailed: string;
+  threadFailed: string;
+  editFailed: string;
+  responseActivity: string;
+  secondsUnit: string;
+  activityStep: Record<string, string>;
+  helpful: string;
+  unhelpful: string;
+  ratingSaved: string;
+  ratingFailed: string;
+  conversationVersion: string;
+  thisVersion: string;
+  earlierVersion: string;
+  editedVersion: string;
   working: string;
   evidenceHeading: string;
   footnote: string;
@@ -102,7 +118,7 @@ export const ASSISTANT_MESSAGES: Record<SupportedLocale, AssistantMessages> = {
     editMessage: "Edit",
     cancelEdit: "Cancel",
     saveEdit: "Save",
-    editHint: "Sends as a new question. The earlier answer stays in the history.",
+    editHint: "Starts a new conversation version here. You can return to the earlier version.",
     scrollToLatest: "Scroll to latest",
     draftAwaiting: "Awaiting your review",
     examples: [
@@ -115,7 +131,31 @@ export const ASSISTANT_MESSAGES: Record<SupportedLocale, AssistantMessages> = {
     composerLabel: "Your question",
     composerPlaceholder: "Ask about a record or a list",
     send: "Send question",
-    working: "Athera is reading records",
+    stop: "Stop response",
+    stopped: "Response stopped",
+    stopFailed: "Couldn’t stop the response. Try again.",
+    threadFailed: "Couldn’t open the conversation. Try again.",
+    editFailed: "Couldn’t send the edited question. Try again.",
+    responseActivity: "Activity · {seconds} {unit}",
+    secondsUnit: "s",
+    activityStep: {
+      workspace: "Checked workspace",
+      attachment: "Requested attachment",
+      purchasing: "Looked up purchasing records",
+      inventory: "Looked up stock records",
+      sales: "Looked up sales records",
+      finance: "Looked up financial records",
+      record: "Looked up a record",
+    },
+    helpful: "Helpful response",
+    unhelpful: "Unhelpful response",
+    ratingSaved: "Feedback saved",
+    ratingFailed: "Couldn’t save feedback. Try again.",
+    conversationVersion: "Conversation version",
+    thisVersion: "This version",
+    earlierVersion: "Earlier version",
+    editedVersion: "Edited version {number}",
+    working: "Athera is preparing a response",
     evidenceHeading: "Records used",
     footnote: "Athera reads only the records you can open. It cannot change anything.",
     charsLeft: "{count} characters left",
@@ -221,7 +261,7 @@ export const ASSISTANT_MESSAGES: Record<SupportedLocale, AssistantMessages> = {
     editMessage: "Ubah",
     cancelEdit: "Batal",
     saveEdit: "Simpan",
-    editHint: "Dikirim sebagai pertanyaan baru. Jawaban sebelumnya tetap ada di riwayat.",
+    editHint: "Membuat versi percakapan baru dari pesan ini. Anda dapat kembali ke versi sebelumnya.",
     scrollToLatest: "Gulir ke terbaru",
     draftAwaiting: "Menunggu tinjauan Anda",
     examples: [
@@ -234,7 +274,31 @@ export const ASSISTANT_MESSAGES: Record<SupportedLocale, AssistantMessages> = {
     composerLabel: "Pertanyaan Anda",
     composerPlaceholder: "Tanyakan tentang satu catatan atau daftar",
     send: "Kirim pertanyaan",
-    working: "Athera sedang membaca catatan",
+    stop: "Hentikan jawaban",
+    stopped: "Jawaban dihentikan",
+    stopFailed: "Jawaban belum dapat dihentikan. Coba lagi.",
+    threadFailed: "Percakapan belum dapat dibuka. Coba lagi.",
+    editFailed: "Pertanyaan yang diedit belum terkirim. Coba lagi.",
+    responseActivity: "Aktivitas · {seconds} {unit}",
+    secondsUnit: "dtk",
+    activityStep: {
+      workspace: "Memeriksa ruang kerja",
+      attachment: "Meminta lampiran",
+      purchasing: "Mencari catatan pembelian",
+      inventory: "Mencari catatan persediaan",
+      sales: "Mencari catatan penjualan",
+      finance: "Mencari catatan keuangan",
+      record: "Mencari catatan",
+    },
+    helpful: "Jawaban membantu",
+    unhelpful: "Jawaban kurang membantu",
+    ratingSaved: "Masukan tersimpan",
+    ratingFailed: "Masukan belum tersimpan. Coba lagi.",
+    conversationVersion: "Versi percakapan",
+    thisVersion: "Versi ini",
+    earlierVersion: "Versi sebelumnya",
+    editedVersion: "Versi edit {number}",
+    working: "Athera sedang menyiapkan jawaban",
     evidenceHeading: "Catatan yang digunakan",
     footnote: "Athera hanya membaca catatan yang dapat Anda buka. Athera tidak dapat mengubah apa pun.",
     charsLeft: "Sisa {count} karakter",

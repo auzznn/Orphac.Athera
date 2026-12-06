@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Orphac.Athera.Api.Contracts;
 
@@ -15,7 +16,8 @@ public sealed record StartAssistantRunRequest(
     string Message,
     string Locale,
     AssistantRecordContextDto? Context,
-    Guid? AttachmentId = null);
+    Guid? AttachmentId = null,
+    Guid? ReplacesRunId = null);
 
 
 public sealed record UploadAssistantAttachmentRequest(
@@ -69,12 +71,25 @@ public sealed record AssistantCitationDto(
     string Number,
     string? Label);
 
+public sealed record AssistantRunStartedDto(Guid RunId, Guid ThreadId, Guid? ParentThreadId = null);
+
+public sealed record AssistantRunStepDto(
+    string Kind,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] long OffsetMilliseconds);
+
+public sealed record AssistantRunActivityDto(
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] long ElapsedMilliseconds,
+    IReadOnlyList<AssistantRunStepDto> Steps);
+
+public sealed record RateAssistantRunRequest(string Rating);
+
 public sealed record AssistantRunResponse(
     Guid RunId,
     Guid ThreadId,
     string Answer,
     IReadOnlyList<AssistantCitationDto> Citations,
-    AssistantProposalSummaryDto? Proposal = null);
+    AssistantProposalSummaryDto? Proposal = null,
+    AssistantRunActivityDto? Activity = null);
 
 public sealed record AssistantThreadTurnDto(
     Guid RunId,
@@ -85,11 +100,15 @@ public sealed record AssistantThreadTurnDto(
     string? ErrorCode,
     DateTimeOffset StartedAtUtc,
     DateTimeOffset? CompletedAtUtc,
-    AssistantProposalSummaryDto? Proposal = null);
+    AssistantProposalSummaryDto? Proposal = null,
+    AssistantRunActivityDto? Activity = null,
+    string? Rating = null);
 
 public sealed record AssistantThreadResponse(
     Guid ThreadId,
-    IReadOnlyList<AssistantThreadTurnDto> Turns);
+    IReadOnlyList<AssistantThreadTurnDto> Turns,
+    Guid? ParentThreadId = null,
+    IReadOnlyList<Guid>? EditedThreadIds = null);
 
 public sealed record AssistantHistoryTurnDto(
     string Question,

@@ -1525,11 +1525,196 @@
         }
       }
     },
+    "/api/workspaces/{tenantId}/entities/{entityId}/assistant/runs/{runId}/cancel": {
+      "post": {
+        "tags": [
+          "Orphac.Athera.Api"
+        ],
+        "operationId": "CancelAssistantRun",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspaces/{tenantId}/entities/{entityId}/assistant/runs/{runId}/rating": {
+      "post": {
+        "tags": [
+          "Orphac.Athera.Api"
+        ],
+        "operationId": "RateAssistantRun",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateAssistantRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workspaces/{tenantId}/entities/{entityId}/assistant/runs": {
       "post": {
         "tags": [
           "Orphac.Athera.Api"
         ],
+        "description": "Request text/event-stream to receive started, text, reset, cancelled, error and completed SSE events as JSON envelopes (type, data).",
         "operationId": "StartAssistantRun",
         "parameters": [
           {
@@ -1568,6 +1753,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AssistantRunResponse"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -26088,6 +26278,25 @@
           }
         }
       },
+      "AssistantRunActivityDto": {
+        "required": [
+          "elapsedMilliseconds",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "elapsedMilliseconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantRunStepDto"
+            }
+          }
+        }
+      },
       "AssistantRunResponse": {
         "required": [
           "runId",
@@ -26123,6 +26332,32 @@
                 "$ref": "#/components/schemas/AssistantProposalSummaryDto"
               }
             ]
+          },
+          "activity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AssistantRunActivityDto"
+              }
+            ]
+          }
+        }
+      },
+      "AssistantRunStepDto": {
+        "required": [
+          "kind",
+          "offsetMilliseconds"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "offsetMilliseconds": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -26156,6 +26391,23 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AssistantThreadTurnDto"
+            }
+          },
+          "parentThreadId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "editedThreadIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         }
@@ -26220,6 +26472,22 @@
               {
                 "$ref": "#/components/schemas/AssistantProposalSummaryDto"
               }
+            ]
+          },
+          "activity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AssistantRunActivityDto"
+              }
+            ]
+          },
+          "rating": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }
@@ -45374,6 +45642,17 @@
           }
         }
       },
+      "RateAssistantRunRequest": {
+        "required": [
+          "rating"
+        ],
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "string"
+          }
+        }
+      },
       "ReceiptAccrualOverviewDto": {
         "required": [
           "receiptAccrualId",
@@ -49721,6 +50000,13 @@
             ]
           },
           "attachmentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "replacesRunId": {
             "type": [
               "null",
               "string"

@@ -142,6 +142,7 @@ async function proxyRequest(
       body,
       cache: "no-store",
       redirect: "manual",
+      signal: request.signal,
     };
     if (body) {
       upstreamRequest.duplex = "half";
@@ -194,7 +195,9 @@ async function proxyRequest(
   responseHeaders.set("Pragma", "no-cache");
 
   const noBody = request.method === "HEAD" || [204, 205, 304].includes(upstreamResponse.status);
-  return new Response(noBody ? null : await upstreamResponse.arrayBuffer(), {
+  const streaming = upstreamResponse.headers.get("content-type")?.startsWith("text/event-stream");
+  const responseBody = noBody ? null : streaming ? upstreamResponse.body : await upstreamResponse.arrayBuffer();
+  return new Response(responseBody, {
     status: upstreamResponse.status,
     statusText: upstreamResponse.statusText,
     headers: responseHeaders,

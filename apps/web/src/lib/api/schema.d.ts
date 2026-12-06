@@ -484,6 +484,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{tenantId}/entities/{entityId}/assistant/runs/{runId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CancelAssistantRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{tenantId}/entities/{entityId}/assistant/runs/{runId}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RateAssistantRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/assistant/runs": {
         parameters: {
             query?: never;
@@ -493,6 +525,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description Request text/event-stream to receive started, text, reset, cancelled, error and completed SSE events as JSON envelopes (type, data). */
         post: operations["StartAssistantRun"];
         delete?: never;
         options?: never;
@@ -5096,6 +5129,11 @@ export interface components {
             /** Format: uuid */
             recordId: string;
         };
+        AssistantRunActivityDto: {
+            /** Format: int64 */
+            elapsedMilliseconds: number;
+            steps: components["schemas"]["AssistantRunStepDto"][];
+        };
         AssistantRunResponse: {
             /** Format: uuid */
             runId: string;
@@ -5104,6 +5142,12 @@ export interface components {
             answer: string;
             citations: components["schemas"]["AssistantCitationDto"][];
             proposal?: null | components["schemas"]["AssistantProposalSummaryDto"];
+            activity?: null | components["schemas"]["AssistantRunActivityDto"];
+        };
+        AssistantRunStepDto: {
+            kind: string;
+            /** Format: int64 */
+            offsetMilliseconds: number;
         };
         AssistantStatusResponse: {
             enabled: boolean;
@@ -5113,6 +5157,9 @@ export interface components {
             /** Format: uuid */
             threadId: string;
             turns: components["schemas"]["AssistantThreadTurnDto"][];
+            /** Format: uuid */
+            parentThreadId?: null | string;
+            editedThreadIds?: null | string[];
         };
         AssistantThreadTurnDto: {
             /** Format: uuid */
@@ -5127,6 +5174,8 @@ export interface components {
             /** Format: date-time */
             completedAtUtc: null | string;
             proposal?: null | components["schemas"]["AssistantProposalSummaryDto"];
+            activity?: null | components["schemas"]["AssistantRunActivityDto"];
+            rating?: null | string;
         };
         AuditEventDto: {
             /** Format: uuid */
@@ -10120,6 +10169,9 @@ export interface components {
             poolValuedBaseQuantity: number | string;
             stockLocations: components["schemas"]["ReturnStockBalanceOptionDto"][];
         };
+        RateAssistantRunRequest: {
+            rating: string;
+        };
         ReceiptAccrualOverviewDto: {
             /** Format: uuid */
             receiptAccrualId: string;
@@ -11257,6 +11309,8 @@ export interface components {
             context: null | components["schemas"]["AssistantRecordContextDto"];
             /** Format: uuid */
             attachmentId?: null | string;
+            /** Format: uuid */
+            replacesRunId?: null | string;
         };
         StatementAccountLineDto: {
             /** Format: uuid */
@@ -14184,6 +14238,135 @@ export interface operations {
             };
         };
     };
+    CancelAssistantRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RateAssistantRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateAssistantRunRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     StartAssistantRun: {
         parameters: {
             query?: never;
@@ -14207,6 +14390,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssistantRunResponse"];
+                    "text/event-stream": string;
                 };
             };
             /** @description Bad Request */

@@ -25,7 +25,7 @@ Migration numbers continue from M54.
 8. Every new table has forced RLS, composite tenant and entity keys and a negative test with the low-privilege role. Assistant rows are also scoped to the person who created them.
 9. Per-slice execution, evidence and status tracking follow `AGENTS.md`.
 
-## Not in these slices
+## Excluded from the original slices
 Token streaming, a chat-history home screen, an administrator view of conversations, drafts other than a Sales Order, email inbox integration, scheduled or proactive assistant work, production deployment, any hosted model API, a manufacturing or planning module.
 
 ## Open decisions (see `ATH-CR-018` section 4)
@@ -33,3 +33,5 @@ OD-26 who receives `assistant.use`; OD-27 retention of transcripts and files; OD
 
 ## Stage exit rule
 As in `ATH-POST-MVP-SLICES-002`: each slice CODE_COMPLETE with engineering PASS and evidence under `docs/evidence/Sxx/`; `dotnet test`, the service's `pytest`, and the web and browser suites pass on a fresh PostgreSQL; Owner acceptance stays PENDING until signed.
+
+The Owner’s 2026-12-06 D1–D6 instruction adds streaming and conversation controls as a follow-up to S43. See the [conversation controls design](../design/slices/S43-chat-ux-design.md).

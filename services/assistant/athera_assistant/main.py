@@ -3,6 +3,8 @@ import json
 import logging
 import os
 import secrets
+from collections.abc import AsyncIterator
+from contextlib import suppress
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -11,7 +13,7 @@ import httpx2
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic_ai import (
     Agent,
     ModelAPIError,
@@ -20,8 +22,7 @@ from pydantic_ai import (
 )
 from pydantic_ai.models import Model
 
-from athera_assistant.agent import build_model, create_agent, run_agent
-from athera_assistant.answer import normalize_answer
+from athera_assistant.agent import StreamOutput, build_model, create_agent, run_agent
 from athera_assistant.citations import CitationRecorder, select_citations
 from athera_assistant.contracts import RunRequest, RunResponse, Usage
 from athera_assistant.erp_client import ErpClient
@@ -98,6 +99,49 @@ def create_app(
             key.encode("utf-8"), settings.service_key.encode("utf-8")
         ):
             return error(401, "unauthorized")
+        if request.headers.get("accept") == "text/event-stream":
+            return StreamingResponse(
+                stream_run(payload),
+                media_type="text/event-stream",
+                headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+            )
+        return await run(payload)
+
+    async def stream_run(payload: RunRequest) -> AsyncIterator[str]:
+        events: asyncio.Queue[tuple[str, str]] = asyncio.Queue(maxsize=16)
+
+        async def emit(kind: str, data: object) -> None:
+            await events.put(
+                (kind, f"data: {json.dumps({'type': kind, 'data': data})}\n\n")
+            )
+
+        async def produce() -> None:
+            result = await run(payload, emit)
+            if isinstance(result, JSONResponse):
+                await emit("error", json.loads(bytes(result.body))["errorCode"])
+            else:
+                await emit("completed", result.model_dump(mode="json", by_alias=True))
+
+        task = asyncio.create_task(produce())
+        try:
+            while True:
+                try:
+                    async with asyncio.timeout(10):
+                        kind, event = await events.get()
+                except TimeoutError:
+                    yield ": keepalive\n\n"
+                    continue
+                yield event
+                if kind in ("completed", "error"):
+                    break
+        finally:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+
+    async def run(
+        payload: RunRequest, emit: StreamOutput | None = None
+    ) -> JSONResponse | RunResponse:
         started = asyncio.get_running_loop().time()
         try:
             async with asyncio.timeout(settings.run_timeout_seconds):
@@ -108,6 +152,7 @@ def create_app(
                     erp_transport,
                     extraction_transport,
                     wording_agent=wording_agent,
+                    emit=emit,
                 )
         except TimeoutError:
             logger.info(
@@ -168,6 +213,7 @@ async def execute_run(
     erp_transport: httpx2.AsyncBaseTransport | None,
     extraction_transport: httpx2.AsyncBaseTransport | None = None,
     wording_agent: Agent[ToolDeps, str] | None = None,
+    emit: StreamOutput | None = None,
 ) -> JSONResponse | RunResponse:
     run_started = asyncio.get_running_loop().time()
     async with httpx2.AsyncClient(
@@ -252,6 +298,7 @@ async def execute_run(
                         request=payload,
                         instructions=instructions,
                         max_steps=settings.max_steps,
+                        emit=emit,
                     )
             else:
                 result = await run_agent(
@@ -260,6 +307,7 @@ async def execute_run(
                     request=payload,
                     instructions=instructions,
                     max_steps=settings.max_steps,
+                    emit=emit,
                 )
         except Exception as exc:
             if intake_outcome != "proposed":
@@ -270,7 +318,9 @@ async def execute_run(
 
         answer = ""
         if result is not None and isinstance(result.output, str):
-            answer = normalize_answer(result.output).strip()
+            candidate = result.output.strip()
+            if candidate.strip("*_#` \n\r\t"):
+                answer = candidate
         if not answer and intake_outcome == "proposed" and proposal is not None:
             logger.info(
                 "assistant_wording_fallback run_id=%s exception=%s",

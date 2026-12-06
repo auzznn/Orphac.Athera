@@ -562,3 +562,35 @@ def test_unexpected_model_behavior_is_model_error_and_internal_error_mapping(
     assert "RuntimeError" in logs
     assert "sensitive detail" not in logs
     assert "misbehaved" not in logs
+
+
+def test_sse_streams_answer_deltas_and_a_terminal_markdown_answer(settings):
+    import json
+
+    async def stream(_messages, _info):
+        yield "**Open**"
+        yield " purchase orders"
+
+    app = create_app(
+        settings,
+        model=FunctionModel(stream_function=stream),
+        erp_transport=erp_router([]),
+    )
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/runs",
+            json=run_payload(),
+            headers={
+                "X-Athera-Service-Key": SERVICE_KEY,
+                "Accept": "text/event-stream",
+            },
+        )
+    assert response.headers["content-type"].startswith("text/event-stream")
+    events = [
+        json.loads(line.removeprefix("data: "))
+        for line in response.text.splitlines()
+        if line.startswith("data: ")
+    ]
+    assert [event["type"] for event in events] == ["text", "text", "completed"]
+    assert "".join(event["data"] for event in events[:-1]) == "**Open** purchase orders"
+    assert events[-1]["data"]["answer"] == "**Open** purchase orders"

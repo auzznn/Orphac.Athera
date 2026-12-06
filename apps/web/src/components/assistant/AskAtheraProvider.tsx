@@ -5,6 +5,9 @@ import { useLocale } from "@/lib/i18n/LocaleProvider";
 import {
   assistantApi,
   type AssistantCitationDto,
+  type AssistantRating,
+  type AssistantRunActivity,
+  type AssistantThreadResponse,
   type AssistantProposalSummaryDto,
   type AssistantRecordContextDto,
   type AssistantStatusResponse,
@@ -20,6 +23,17 @@ export type AssistantTurn = {
   citations: AssistantCitationDto[];
   error: AssistantErrorKind | null;
   proposal?: AssistantProposalSummaryDto | null;
+  activity?: AssistantRunActivity | null;
+  rating?: AssistantRating | null;
+  pending?: boolean;
+  persisted?: boolean;
+  stopped?: boolean;
+};
+
+type ActiveRun = {
+  controller: AbortController;
+  runId: string | null;
+  stopping: boolean;
 };
 
 type AskAtheraContextValue = {
@@ -31,6 +45,14 @@ type AskAtheraContextValue = {
   registerButton: (element: HTMLElement | null) => void;
   turns: AssistantTurn[];
   working: boolean;
+  changingThread: boolean;
+  parentThreadId: string | null;
+  editedThreadIds: string[];
+  actionError: "stopFailed" | "threadFailed" | "editFailed" | null;
+  selectThread: (threadId: string) => Promise<void>;
+  stop: () => Promise<void>;
+  edit: (runId: string, question: string) => Promise<void>;
+  rate: (runId: string, rating: AssistantRating) => Promise<void>;
   threadId: string | null;
   record: PublishedAssistantRecord;
   entityName: string;
@@ -79,6 +101,12 @@ export function AskAtheraProvider({
   const [turns, setTurns] = useState<AssistantTurn[]>([]);
   const [threadId, setThreadId] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
+  const [changingThread, setChangingThread] = useState(false);
+  const [parentThreadId, setParentThreadId] = useState<string | null>(null);
+  const [editedThreadIds, setEditedThreadIds] = useState<string[]>([]);
+  const [actionError, setActionError] = useState<AskAtheraContextValue["actionError"]>(null);
+  const activeRun = useRef<ActiveRun | null>(null);
+  const loadingThread = useRef<AbortController | null>(null);
   const [record, setRecord] = useState<PublishedAssistantRecord>(null);
   const scopeKey = tenantId && entityId ? `${tenantId}/${entityId}` : null;
   const priorScopeRef = useRef<string | null>(null);
@@ -139,128 +167,236 @@ export function AskAtheraProvider({
     return () => window.removeEventListener("athera.toggle-assistant", onToggle);
   }, []);
 
-  useEffect(() => {
-    if (!tenantId || !entityId || !scopeKey) {
-      priorScopeRef.current = scopeKey;
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset conversation synchronously when scope is absent
-      setStatus(null);
-       
-      setOpen(false);
-       
-      setTurns([]);
-       
-      setThreadId(null);
-      return;
-    }
-    if (priorScopeRef.current && priorScopeRef.current !== scopeKey) {
-       
-      setOpen(false);
-       
-      setTurns([]);
-       
-      setThreadId(null);
-    }
-    priorScopeRef.current = scopeKey;
+  const applyThread = useCallback((thread: AssistantThreadResponse) => {
+    setThreadId(thread.threadId);
+    setParentThreadId(thread.parentThreadId ?? null);
+    setEditedThreadIds(thread.editedThreadIds ?? []);
+    setTurns(thread.turns.map((turn) => {
+      const stopped = turn.status === "CANCELLED" || (turn.status === "FAILED" && turn.errorCode === "cancelled");
+      return {
+        runId: turn.runId,
+        persisted: true,
+        question: turn.question,
+        answer: turn.answer,
+        citations: turn.citations,
+        error: !stopped && (turn.status === "FAILED" || turn.status === "RUNNING") ? "failedTurn" : null,
+        stopped,
+        proposal: turn.proposal,
+        activity: turn.activity,
+        rating: turn.rating === "helpful" || turn.rating === "unhelpful" ? turn.rating : null,
+      };
+    }));
+  }, []);
 
+  const selectThread = useCallback(async (id: string, restoring = false) => {
+    if (!tenantId || !entityId || activeRun.current || loadingThread.current) return;
+    const controller = new AbortController();
+    loadingThread.current = controller;
+    setChangingThread(true);
+    setActionError(null);
     const key = storageKey(tenantId, entityId);
-    const stored = window.sessionStorage.getItem(key);
-    if (!stored) return;
-    let active = true;
-    assistantApi(tenantId, entityId)
-      .thread(stored)
-      .then((thread) => {
-        if (!active) return;
-        setThreadId(thread.threadId);
-        setTurns(
-          thread.turns.map((turn) => ({
-            runId: turn.runId,
-            question: turn.question,
-            answer: turn.answer,
-            citations: turn.citations,
-            error: turn.status === "FAILED" ? "failedTurn" : null,
-            proposal: (turn as { proposal?: AssistantProposalSummaryDto | null }).proposal ?? null,
-          })),
-        );
-      })
-      .catch((problem: Partial<ApiProblemError>) => {
-        if (problem.status === 404) window.sessionStorage.removeItem(key);
-      });
-    return () => {
-      active = false;
-    };
-  }, [tenantId, entityId, scopeKey]);
+    try {
+      const thread = await assistantApi(tenantId, entityId).thread(id, controller.signal);
+      if (loadingThread.current !== controller) return;
+      applyThread(thread);
+      window.sessionStorage.setItem(key, thread.threadId);
+    } catch (err) {
+      if (loadingThread.current !== controller) return;
+      if (restoring && (err as Partial<ApiProblemError>).status === 404) {
+        window.sessionStorage.removeItem(key);
+      } else {
+        setActionError("threadFailed");
+      }
+    } finally {
+      if (loadingThread.current === controller) {
+        loadingThread.current = null;
+        setChangingThread(false);
+      }
+    }
+  }, [tenantId, entityId, applyThread]);
 
-  const sendOne = useCallback(
-    async (question: string, retryAsNew: boolean, attachment?: { file: File; attachmentId?: string }) => {
-      if (!tenantId || !entityId) return;
-      const localId = crypto.randomUUID();
-      const shownQuestion = question || (attachment ? attachment.file.name : question);
-      setTurns((prev) => [...prev, { runId: localId, question: shownQuestion, answer: null, citations: [], error: null }]);
-      setWorking(true);
+  useEffect(() => {
+    if (priorScopeRef.current !== scopeKey) {
+      priorScopeRef.current = scopeKey;
+      setOpen(false);
+      setTurns([]);
+      setThreadId(null);
+      setParentThreadId(null);
+      setEditedThreadIds([]);
+      setWorking(false);
+      setChangingThread(false);
+      setActionError(null);
+    }
+    if (tenantId && entityId) {
+      const stored = window.sessionStorage.getItem(storageKey(tenantId, entityId));
+      if (stored) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage restoration blocks concurrent thread actions
+        void selectThread(stored, true);
+      }
+    }
+    return () => {
+      activeRun.current?.controller.abort();
+      activeRun.current = null;
+      loadingThread.current?.abort();
+      loadingThread.current = null;
+    };
+  }, [tenantId, entityId, scopeKey, selectThread]);
+
+  const sendOne = useCallback(async (
+    question: string,
+    attachment?: { file: File; attachmentId?: string },
+    replacesRunId?: string,
+  ) => {
+    if (!tenantId || !entityId || activeRun.current || loadingThread.current) return;
+    const editedIndex = replacesRunId ? turns.findIndex((turn) => turn.runId === replacesRunId) : -1;
+    if (replacesRunId && (editedIndex < 0 || !threadId)) return;
+    const api = assistantApi(tenantId, entityId);
+    const run: ActiveRun = { controller: new AbortController(), runId: null, stopping: false };
+    activeRun.current = run;
+    const localId = crypto.randomUUID();
+    const pending: AssistantTurn = {
+      runId: localId,
+      question: question || attachment?.file.name || question,
+      answer: null,
+      citations: [],
+      error: null,
+      pending: true,
+    };
+    const updateTurn = (update: (turn: AssistantTurn) => AssistantTurn) => {
+      if (activeRun.current === run) {
+        setTurns((prev) => prev.map((turn) => turn.runId === localId ? update(turn) : turn));
+      }
+    };
+    const saveThread = (id: string) => {
+      setThreadId(id);
+      window.sessionStorage.setItem(storageKey(tenantId, entityId), id);
+    };
+
+    setWorking(true);
+    setActionError(null);
+    if (!replacesRunId) setTurns((prev) => [...prev, pending]);
+
+    try {
       let attachmentId = attachment?.attachmentId ?? null;
       if (attachment && !attachmentId) {
-        try {
-          const uploaded = await assistantApi(tenantId, entityId).uploadAttachment(attachment.file);
-          attachmentId = (uploaded as { attachmentId: string }).attachmentId;
-        } catch {
-          setTurns((prev) => prev.map((turn) => (turn.runId === localId ? { ...turn, error: "unavailable" as const } : turn)));
-          setWorking(false);
-          return;
-        }
+        const uploaded = await api.uploadAttachment(attachment.file, run.controller.signal);
+        attachmentId = uploaded.attachmentId;
       }
-      let currentThreadId = retryAsNew ? null : threadId;
-      for (let attempt = 0; attempt < 2; attempt += 1) {
+      run.controller.signal.throwIfAborted();
+      let currentThreadId = threadId;
+      for (let attempt = 0; ; attempt += 1) {
         try {
           const context: AssistantRecordContextDto | null = record
             ? { recordType: record.recordType, recordId: record.recordId }
             : null;
-          const result = await assistantApi(tenantId, entityId).startRun({
+          const result = await api.startRun({
             threadId: currentThreadId,
             message: question,
             locale,
             context,
             attachmentId,
+            ...(replacesRunId ? { replacesRunId } : {}),
+          }, {
+            signal: run.controller.signal,
+            onStarted: (started) => {
+              if (activeRun.current !== run || run.controller.signal.aborted) return;
+              run.runId = started.runId;
+              saveThread(started.threadId);
+              if (replacesRunId) {
+                setTurns((prev) => [...prev.slice(0, editedIndex), pending]);
+                setParentThreadId(started.parentThreadId ?? currentThreadId);
+                setEditedThreadIds([]);
+              }
+            },
+            onText: (text) => updateTurn((turn) => ({
+              ...turn,
+              answer: text === null ? null : (turn.answer ?? "") + text,
+            })),
           });
-          setThreadId(result.threadId);
-          window.sessionStorage.setItem(storageKey(tenantId, entityId), result.threadId);
-          setTurns((prev) =>
-            prev.map((turn) =>
-              turn.runId === localId
-                ? { runId: result.runId, question: shownQuestion, answer: result.answer, citations: result.citations, error: null, proposal: result.proposal ?? null }
-                : turn,
-            ),
-          );
-          setWorking(false);
+          if (activeRun.current !== run) return;
+          if ("cancelled" in result) {
+            updateTurn((turn) => ({ ...turn, runId: run.runId ?? localId, persisted: Boolean(run.runId), answer: null, pending: false, stopped: true, activity: result.activity }));
+          } else {
+            const completed = {
+              ...pending,
+              runId: result.runId,
+              persisted: true,
+              answer: result.answer,
+              pending: false,
+              citations: result.citations,
+              proposal: result.proposal,
+              activity: result.activity,
+            };
+            if (replacesRunId && !run.runId) {
+              setTurns((prev) => [...prev.slice(0, editedIndex), completed]);
+              setParentThreadId(currentThreadId);
+              setEditedThreadIds([]);
+            } else {
+              updateTurn(() => completed);
+            }
+            saveThread(result.threadId);
+          }
           return;
         } catch (err) {
           const problem = err as Partial<ApiProblemError>;
-          if (
-            attempt === 0 &&
-            !retryAsNew &&
-            problem.status === 404 &&
-            problem.errorCode === "assistant_thread_not_found"
-          ) {
+          if (!replacesRunId && attempt === 0 && !run.runId &&
+            problem.status === 404 && problem.errorCode === "assistant_thread_not_found") {
             currentThreadId = null;
             setThreadId(null);
+            setParentThreadId(null);
+            setEditedThreadIds([]);
+            setTurns([pending]);
             window.sessionStorage.removeItem(storageKey(tenantId, entityId));
             continue;
           }
-          const kind = errorKind(problem);
-          setTurns((prev) => prev.map((turn) => (turn.runId === localId ? { ...turn, error: kind } : turn)));
-          if (kind === "noAccess") void refetchStatus();
-          setWorking(false);
-          return;
+          throw err;
         }
       }
-      setWorking(false);
-    },
-    [tenantId, entityId, record, threadId, locale, refetchStatus],
-  );
+    } catch (err) {
+      if (activeRun.current !== run) return;
+      if (run.controller.signal.aborted) {
+        updateTurn((turn) => ({ ...turn, runId: run.runId ?? localId, persisted: Boolean(run.runId), answer: null, pending: false, stopped: true }));
+      } else {
+        const kind = errorKind(err as Partial<ApiProblemError>);
+        if (replacesRunId && !run.runId) setActionError("editFailed");
+        updateTurn((turn) => ({ ...turn, runId: run.runId ?? localId, persisted: Boolean(run.runId), answer: null, pending: false, error: kind }));
+        if (kind === "noAccess") void refetchStatus();
+      }
+    } finally {
+      if (activeRun.current === run) {
+        activeRun.current = null;
+        setWorking(false);
+      }
+    }
+  }, [tenantId, entityId, record, threadId, turns, locale, refetchStatus]);
 
-  const send = useCallback(
-    (question: string, attachment?: { file: File; attachmentId?: string }) => sendOne(question, false, attachment),
-    [sendOne],
-  );
+  const stop = useCallback(async () => {
+    const run = activeRun.current;
+    if (!run || run.stopping || !tenantId || !entityId) return;
+    run.stopping = true;
+    setActionError(null);
+    try {
+      if (run.runId) await assistantApi(tenantId, entityId).cancel(run.runId);
+      if (activeRun.current === run) run.controller.abort();
+    } catch (error) {
+      if (activeRun.current === run && (error as Partial<ApiProblemError>).status !== 409) {
+        setActionError("stopFailed");
+      }
+    } finally {
+      run.stopping = false;
+    }
+  }, [tenantId, entityId]);
+
+  const edit = useCallback((runId: string, question: string) => sendOne(question, undefined, runId), [sendOne]);
+
+  const rate = useCallback(async (runId: string, rating: AssistantRating) => {
+    if (!tenantId || !entityId) return;
+    await assistantApi(tenantId, entityId).rate(runId, rating);
+    if (priorScopeRef.current === scopeKey) {
+      setTurns((prev) => prev.map((turn) => turn.runId === runId ? { ...turn, rating } : turn));
+    }
+  }, [tenantId, entityId, scopeKey]);
+
   const updateProposal = useCallback((proposalId: string, patch: Partial<AssistantProposalSummaryDto>) => {
     setTurns((prev) =>
       prev.map((turn) =>
@@ -269,8 +405,12 @@ export function AskAtheraProvider({
     );
   }, []);
   const newConversation = useCallback(() => {
+    if (activeRun.current || loadingThread.current) return;
     setTurns([]);
     setThreadId(null);
+    setParentThreadId(null);
+    setEditedThreadIds([]);
+    setActionError(null);
     if (tenantId && entityId) window.sessionStorage.removeItem(storageKey(tenantId, entityId));
   }, [tenantId, entityId]);
 
@@ -289,13 +429,21 @@ export function AskAtheraProvider({
       entityName,
       tenantId,
       entityId,
-      send,
+      send: sendOne,
+      changingThread,
+      parentThreadId,
+      editedThreadIds,
+      actionError,
+      selectThread,
+      stop,
+      edit,
+      rate,
       canAttach,
       updateProposal,
       newConversation,
       refetchStatus,
     }),
-    [status, open, openFrom, close, registerButton, turns, working, threadId, record, entityName, tenantId, entityId, send, canAttach, updateProposal, newConversation, refetchStatus],
+    [status, open, openFrom, close, registerButton, turns, working, threadId, record, entityName, tenantId, entityId, sendOne, changingThread, parentThreadId, editedThreadIds, actionError, selectThread, stop, edit, rate, canAttach, updateProposal, newConversation, refetchStatus],
   );
 
   return (

@@ -2925,6 +2925,10 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("question");
 
+                    b.Property<Guid?>("ReplacesRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("replaces_run_id");
+
                     b.Property<DateTimeOffset>("StartedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("started_at_utc");
@@ -2954,19 +2958,24 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
 
                     b.HasIndex("TenantId", "LegalEntityId", "AttachmentId");
 
+                    b.HasIndex("TenantId", "LegalEntityId", "ReplacesRunId");
+
+                    b.HasIndex("TenantId", "LegalEntityId", "ActorUserId", "ReplacesRunId")
+                        .HasFilter("replaces_run_id IS NOT NULL");
+
                     b.HasIndex("TenantId", "LegalEntityId", "ActorUserId", "ThreadId", "StartedAtUtc");
 
                     b.ToTable("runs", "assistant", t =>
                         {
                             t.HasCheckConstraint("ck_assistant_runs_context", "(context_record_type IS NULL) = (context_record_id IS NULL)");
 
-                            t.HasCheckConstraint("ck_assistant_runs_finish_state", "(status = 'RUNNING' AND answer IS NULL AND error_code IS NULL AND completed_at_utc IS NULL)\nOR (status = 'COMPLETED' AND answer IS NOT NULL AND error_code IS NULL AND completed_at_utc IS NOT NULL)\nOR (status = 'FAILED' AND answer IS NULL AND error_code IS NOT NULL AND completed_at_utc IS NOT NULL)");
+                            t.HasCheckConstraint("ck_assistant_runs_finish_state", "(status = 'RUNNING' AND answer IS NULL AND error_code IS NULL AND completed_at_utc IS NULL)\nOR (status = 'COMPLETED' AND answer IS NOT NULL AND error_code IS NULL AND completed_at_utc IS NOT NULL)\nOR (status IN ('FAILED', 'CANCELLED') AND answer IS NULL AND error_code IS NOT NULL AND completed_at_utc IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_assistant_runs_locale", "locale IN ('id-ID', 'en-US')");
 
                             t.HasCheckConstraint("ck_assistant_runs_question", "length(question) BETWEEN 1 AND 4000");
 
-                            t.HasCheckConstraint("ck_assistant_runs_status", "status IN ('RUNNING', 'COMPLETED', 'FAILED')");
+                            t.HasCheckConstraint("ck_assistant_runs_status", "status IN ('RUNNING', 'COMPLETED', 'FAILED', 'CANCELLED')");
                         });
                 });
 
@@ -16992,6 +17001,11 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                     b.HasOne("Orphac.Athera.Modules.Assistant.AssistantAttachment", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "LegalEntityId", "AttachmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Orphac.Athera.Modules.Assistant.AssistantRun", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LegalEntityId", "ReplacesRunId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 

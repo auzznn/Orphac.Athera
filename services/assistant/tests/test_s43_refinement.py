@@ -16,7 +16,6 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
 import athera_assistant.main as main_module
-from athera_assistant.answer import normalize_answer
 from athera_assistant.main import create_app, inaccessible_areas
 from athera_assistant.settings import Settings
 from athera_assistant.tools.registry import TOOLS
@@ -102,14 +101,7 @@ def test_no_access_areas_none_and_partial_area(monkeypatch, settings):
     assert inaccessible_areas(set()) == "paired area"
 
 
-def test_answer_normalization_cases():
-    assert normalize_answer("**PO-1** is __open__") == "PO-1 is open"
-    assert normalize_answer("# Title\n- a") == "Title\n- a"
-    assert normalize_answer("use `this` code") == "use this code"
-    assert normalize_answer("ITM_A__B") == "ITM_A__B"
-
-
-def test_normalization_preserves_citations_and_empty_is_model_error(settings):
+def test_markdown_preserves_citations_and_empty_is_model_error(settings):
     calls = []
 
     def model_fn(messages, info):
@@ -134,11 +126,11 @@ def test_normalization_preserves_citations_and_empty_is_model_error(settings):
     )
     assert response.status_code == 200
     body = response.json()
-    assert body["answer"] == "PO-2026-0001 is open"
+    assert body["answer"] == "**PO-2026-0001** is __open__"
     assert body["citations"][0]["number"] == "PO-2026-0001"
 
     empty = FunctionModel(
-        lambda m, i: ModelResponse(parts=[TextPart("**")], model_name="x"),
+        lambda m, i: ModelResponse(parts=[TextPart("   ")], model_name="x"),
         model_name="x",
     )
     client = TestClient(
@@ -236,4 +228,4 @@ def test_prompt_version_is_current(settings):
         "/v1/runs", json=run_payload(), headers={"X-Athera-Service-Key": SERVICE_KEY}
     )
     assert response.status_code == 200
-    assert response.json()["promptVersion"] == "s45.1"
+    assert response.json()["promptVersion"] == "s45.2"

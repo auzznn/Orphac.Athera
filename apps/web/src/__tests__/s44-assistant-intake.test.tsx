@@ -25,6 +25,9 @@ const sessionUser = {
 };
 
 
+// jsdom has no scrollIntoView, but the sales-order review schedules it.
+Element.prototype.scrollIntoView = vi.fn();
+
 const apiMock = vi.hoisted(() => ({
   status: vi.fn(),
   startRun: vi.fn(),
@@ -332,7 +335,7 @@ describe("S44 composer attach", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send question" }));
     await waitFor(() => expect(apiMock.uploadAttachment).toHaveBeenCalled());
     await waitFor(() =>
-      expect(apiMock.startRun).toHaveBeenCalledWith(expect.objectContaining({ attachmentId: ATTACHMENT_ID })),
+      expect(apiMock.startRun).toHaveBeenCalledWith(expect.objectContaining({ attachmentId: ATTACHMENT_ID }), expect.any(Object)),
     );
     expect(await screen.findByText("po.pdf")).toBeInTheDocument();
   });

@@ -738,7 +738,7 @@ def test_run_with_attachment_returns_proposal_and_version():
     )
     assert response.status_code == 200
     body = response.json()
-    assert body["promptVersion"] == "s45.1"
+    assert body["promptVersion"] == "s45.2"
     assert body["proposal"] is not None
     assert body["proposal"]["kind"] == "SALES_ORDER_DRAFT"
     assert body["proposal"]["draft"]["customerPartnerId"] == str(CUSTOMER_ID)
@@ -914,7 +914,7 @@ def test_wording_fallback_when_model_raises(settings):
     assert body["transcript"] == []
     assert body["modelId"] == "fake-model"
     assert body["usage"] == {"inputTokens": 0, "outputTokens": 0, "requests": 0}
-    assert body["promptVersion"] == "s45.1"
+    assert body["promptVersion"] == "s45.2"
 
 
 def test_wording_fallback_when_answer_empty_and_id_locale(settings):

@@ -144,3 +144,69 @@ test.describe("S43 Ask Athera", () => {
     expect(result.body.errorCode).toBe("insufficient_entity_permission");
   });
 });
+
+test("streams Markdown, saves feedback and switches between a stopped edit and the original", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signInAs(page, "rina.utami@demo.athera.local");
+  await page.goto(`/w/${tenantId}/${jktId}/procurement`);
+  await openPanel(page);
+  const panel = page.locator("#ask-athera-panel");
+  const composer = panel.getByLabel("Pertanyaan Anda");
+  const screenshots = path.join(repoRoot, "docs/evidence/S43/chat-controls/screenshots");
+  fs.mkdirSync(screenshots, { recursive: true });
+
+  async function ask(question: string) {
+    await composer.fill(question);
+    await composer.press("Enter");
+  }
+
+  await ask("Which purchase orders are still open?");
+  await expect(panel.getByRole("link", { name: /PO-\d{4}-\d+/ }).first()).toBeVisible();
+  await panel.locator("summary").click();
+  await expect(panel.getByText("Mencari catatan pembelian")).toBeVisible();
+  await panel.getByRole("button", { name: "Jawaban membantu", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Jawaban membantu", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({ path: path.join(screenshots, "activity-feedback-desktop.png") });
+
+  await ask("Compare the sample quantities");
+  const stop = panel.getByRole("button", { name: "Hentikan jawaban" });
+  await expect(panel.locator("p", { hasText: "Sample quantities by" })).toBeVisible();
+  await expect(stop).toBeVisible();
+  await expect(panel.getByRole("table")).toHaveCount(0);
+  const table = panel.getByRole("table");
+  await expect(table.getByRole("cell", { name: "12", exact: true })).toBeVisible();
+  await expect(panel.locator("strong", { hasText: "Jakarta" })).toBeVisible();
+
+  const questionArticle = panel.getByRole("article").filter({
+    has: page.locator("p", { hasText: "Compare the sample quantities" }),
+  });
+  await questionArticle.hover();
+  await questionArticle.getByRole("button", { name: "Ubah" }).click();
+  await panel.getByRole("textbox", { name: "Ubah" }).fill("Show a slow answer");
+  await panel.getByRole("button", { name: "Simpan", exact: true }).click();
+  await expect(panel.locator("p", { hasText: "This is a response in" })).toBeVisible();
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+  await page.screenshot({ path: path.join(screenshots, "streaming-stop-dark.png") });
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
+  const cancellation = page.waitForResponse((response) => response.url().endsWith("/cancel") && response.status() === 204);
+  await stop.click();
+  await cancellation;
+  await expect(panel.getByText("Jawaban dihentikan")).toBeVisible();
+  await expect(panel.locator("p", { hasText: "This is a response in" })).toHaveCount(0);
+  await expect(panel.locator("p", { hasText: "Compare the sample quantities" })).toHaveCount(0);
+
+  await page.reload();
+  await openPanel(page);
+  await expect(panel.getByText("Jawaban dihentikan")).toHaveCount(1);
+  const versions = panel.getByLabel("Versi percakapan");
+  await versions.selectOption({ label: "Versi sebelumnya" });
+  await expect(table.getByRole("cell", { name: "12", exact: true })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Jawaban membantu", exact: true }).first()).toHaveAttribute("aria-pressed", "true");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await table.scrollIntoViewIfNeeded();
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.screenshot({ path: path.join(screenshots, "formatted-original-mobile.png") });
+  await versions.selectOption({ label: "Versi edit 1" });
+  await expect(panel.getByText("Jawaban dihentikan")).toBeVisible();
+});

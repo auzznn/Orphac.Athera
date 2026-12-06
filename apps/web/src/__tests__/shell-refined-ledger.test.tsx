@@ -214,7 +214,7 @@ describe("Tanya refined-ledger presentation", () => {
     fireEvent.change(composer, { target: { value: "q" } });
     fireEvent.keyDown(composer, { key: "Enter" });
     await waitFor(() => expect(container.querySelectorAll(".athera-waiting-dot-static")).toHaveLength(3));
-    expect(await screen.findByRole("status")).toHaveTextContent("Athera sedang membaca catatan");
+    expect(await screen.findByRole("status")).toHaveTextContent("Athera sedang menyiapkan jawaban");
   });
 
   it("follow-ups capped at 2 after an answer", async () => {

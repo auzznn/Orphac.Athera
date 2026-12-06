@@ -9,6 +9,7 @@ import {
   ArrowUpRight,
   Building2,
   Check,
+  ChevronRight,
   Copy,
   FileText,
   Info,
@@ -16,15 +17,20 @@ import {
   Pencil,
   Plus,
   RotateCcw,
+  Square,
+  ThumbsDown,
+  ThumbsUp,
   X,
 } from "lucide-react";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { useAssistantMessages } from "@/lib/i18n/assistantMessages";
+import type { AssistantRating } from "@/lib/api/assistant";
+import { useAssistantMessages, type AssistantMessages } from "@/lib/i18n/assistantMessages";
 import { useSessionUser } from "@/components/sessionUser";
 import { useRouter } from "next/navigation";
 import { useAskAthera, type AssistantErrorKind, type AssistantTurn } from "./AskAtheraProvider";
 import { DraftCard } from "./AssistantDraftCard";
 import { AtheraPoint } from "./AtheraPoint";
+import { AssistantAnswer } from "./AssistantAnswer";
 
 const RETRYABLE = new Set<AssistantErrorKind>(["busy", "unavailable"]);
 
@@ -147,6 +153,78 @@ function WaitingDots({ reducedMotion, label }: { reducedMotion: boolean; label: 
   );
 }
 
+function ResponseRating({ turn, m, rate }: {
+  turn: AssistantTurn;
+  m: AssistantMessages;
+  rate: (runId: string, rating: AssistantRating) => Promise<void>;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function save(rating: AssistantRating) {
+    setSaving(true);
+    setFailed(false);
+    try {
+      await rate(turn.runId, rating);
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <>
+      {([
+        { value: "helpful", label: m.helpful, Icon: ThumbsUp },
+        { value: "unhelpful", label: m.unhelpful, Icon: ThumbsDown },
+      ] as const).map(({ value, label, Icon }) => (
+        <button
+          key={value}
+          type="button"
+          aria-label={label}
+          title={label}
+          aria-pressed={turn.rating === value}
+          aria-disabled={saving || Boolean(turn.rating)}
+          onClick={() => { if (!saving && !turn.rating) void save(value); }}
+          className="inline-flex h-7 w-7 items-center justify-center rounded-xs text-pebble hover:bg-hover hover:text-ink aria-pressed:bg-hover aria-pressed:text-ink aria-disabled:cursor-default"
+        >
+          <Icon className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      ))}
+      {turn.rating ? <span role="status" className="sr-only">{m.ratingSaved}</span> : null}
+      {failed ? <span role="alert" className="ml-1 text-xs text-danger">{m.ratingFailed}</span> : null}
+    </>
+  );
+}
+
+function ResponseActivity({ turn, m, locale }: {
+  turn: AssistantTurn;
+  m: AssistantMessages;
+  locale: string;
+}) {
+  if (!turn.activity) return null;
+  const { elapsedMilliseconds, steps } = turn.activity;
+  const seconds = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const summary = replaceToken(replaceToken(m.responseActivity, "unit", m.secondsUnit), "seconds", seconds.format(elapsedMilliseconds / 1000));
+  if (!steps.length) return <p className="mb-2 text-xs text-pebble">{summary}</p>;
+  return (
+    <details className="group/activity mb-2 text-xs text-pebble">
+      <summary className="flex min-h-7 w-fit cursor-pointer list-none items-center gap-1 rounded-xs pr-1 hover:text-ink">
+        <ChevronRight className="h-3.5 w-3.5 group-open/activity:rotate-90" aria-hidden="true" />
+        {summary}
+      </summary>
+      <ol className="mt-1 space-y-1 border-l border-hairline py-1 pl-3">
+        {steps.map(({ kind, offsetMilliseconds }, index) => (
+          <li key={index} className="flex gap-2">
+            <span>{m.activityStep[kind] ?? m.activityStep.record}</span>
+            <span className="shrink-0 tabular-nums">+{seconds.format(offsetMilliseconds / 1000)} {m.secondsUnit}</span>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
 export function AskAtheraPanel() {
   const docked = useDocked();
   const ask = useAskAthera();
@@ -170,6 +248,15 @@ export function AskAtheraPanel() {
   const lastTurnRef = useRef<HTMLDivElement | null>(null);
   const articleRefs = useRef<(HTMLElement | null)[]>([]);
   const pendingScrollRef = useRef(false);
+  const focusAfterStop = useRef(false);
+  const busy = ask.working || ask.changingThread;
+
+  useEffect(() => {
+    if (!busy && focusAfterStop.current) {
+      focusAfterStop.current = false;
+      composerRef.current?.focus();
+    }
+  }, [busy]);
 
   const resize = useCallback(() => {
     const el = composerRef.current;
@@ -186,10 +273,10 @@ export function AskAtheraPanel() {
   }, []);
 
   useEffect(() => {
-    if (!ask.open) return;
+    if (!ask.open || ask.changingThread) return;
     const id = window.setTimeout(() => composerRef.current?.focus(), 0);
     return () => window.clearTimeout(id);
-  }, [ask.open]);
+  }, [ask.open, ask.changingThread]);
 
   useEffect(() => resize(), [draft, resize]);
   useEffect(() => resizeEdit(), [editText, editingTurnIndex, resizeEdit]);
@@ -289,7 +376,7 @@ export function AskAtheraPanel() {
 
   async function submit(question = draft) {
     const text = question.trim();
-    if ((!text && !file) || ask.working || text.length > 4000) return;
+    if ((!text && !file) || busy || text.length > 4000) return;
     const f = file;
     setDraft("");
     setFile(null);
@@ -360,11 +447,11 @@ export function AskAtheraPanel() {
   async function saveEdit() {
     if (editingTurnIndex === null) return;
     const text = editText.trim();
-    const original = ask.turns[editingTurnIndex]?.question.trim() ?? "";
-    if (!text || text === original || ask.working) return;
-    setEditingTurnIndex(null);
-    setEditText("");
-    await submit(text);
+    const original = ask.turns[editingTurnIndex];
+    if (!original || !text || text === original.question.trim() || busy) return;
+    cancelEdit();
+    pendingScrollRef.current = true;
+    await ask.edit(original.runId, text);
   }
 
   const askedQuestions = new Set(ask.turns.map((turn) => turn.question.trim()));
@@ -396,11 +483,19 @@ export function AskAtheraPanel() {
   }
 
   function renderAnswerContent(turn: AssistantTurn, isLast: boolean) {
-    if (turn.error) return renderError(turn);
-    if (!turn.answer) return isLast ? <WaitingDots reducedMotion={reducedMotion} label={m.working} /> : null;
+    if (turn.pending) {
+      return turn.answer
+        ? <p className="whitespace-pre-wrap break-words text-[14px] leading-[1.6] text-ink">{turn.answer}</p>
+        : <WaitingDots reducedMotion={reducedMotion} label={m.working} />;
+    }
+    const activity = <ResponseActivity turn={turn} m={m} locale={locale} />;
+    if (turn.error) return <>{activity}{renderError(turn)}</>;
+    if (turn.stopped) return <>{activity}<p role="status" className="text-xs text-pebble">{m.stopped}</p></>;
+    if (!turn.answer) return null;
     return (
       <>
-        <p className="whitespace-pre-wrap text-[14px] leading-[1.6] text-ink">{turn.answer}</p>
+        {activity}
+        <AssistantAnswer answer={turn.answer} />
         <div
           role="toolbar"
           aria-label={m.messageActions}
@@ -420,6 +515,7 @@ export function AskAtheraPanel() {
           >
             <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           </button>
+          <ResponseRating key={turn.runId} turn={turn} m={m} rate={ask.rate} />
         </div>
         {turn.citations.length > 0 ? (
           <div className="mt-3">
@@ -515,7 +611,7 @@ export function AskAtheraPanel() {
             </button>
             <button
               type="button"
-              disabled={!changed || ask.working}
+              disabled={!changed || busy}
               onClick={() => void saveEdit()}
               className="h-7 rounded-xs px-2 font-semibold text-ink hover:bg-hover disabled:cursor-not-allowed disabled:text-faint disabled:hover:bg-transparent"
             >
@@ -539,6 +635,7 @@ export function AskAtheraPanel() {
           <button
             type="button"
             aria-label={m.editMessage}
+            disabled={busy || !turn.persisted}
             title={m.editMessage}
             onClick={() => beginEdit(turnIndex, turn.question)}
             className="inline-flex h-7 w-7 items-center justify-center rounded-xs text-pebble hover:bg-hover hover:text-ink"
@@ -595,7 +692,7 @@ export function AskAtheraPanel() {
                 type="button"
                 aria-label={m.attach}
                 title={m.attach}
-                disabled={ask.working}
+                disabled={busy}
                 onClick={() => fileInputRef.current?.click()}
                 className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xs text-pebble hover:bg-hover hover:text-ink disabled:opacity-50"
               >
@@ -609,7 +706,7 @@ export function AskAtheraPanel() {
             value={draft}
             maxLength={4000}
             rows={1}
-            disabled={ask.working}
+            disabled={busy}
             placeholder={m.composerPlaceholder}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
@@ -622,16 +719,27 @@ export function AskAtheraPanel() {
           />
           <button
             type="button"
-            aria-label={m.send}
-            disabled={ask.working || (draft.trim().length === 0 && !file)}
-            onClick={() => void submit()}
+            aria-label={ask.working ? m.stop : m.send}
+            disabled={ask.changingThread || (!ask.working && draft.trim().length === 0 && !file)}
+            onClick={() => {
+              if (ask.working) {
+                focusAfterStop.current = true;
+                void ask.stop();
+              } else {
+                void submit();
+              }
+            }}
             className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-              ask.working || (draft.trim().length === 0 && !file)
-                ? "bg-silt text-pebble"
-                : "bg-accent-fill text-white hover:bg-accent-fill-hover"
+              ask.working
+                ? "bg-ink text-surface hover:opacity-80"
+                : ask.changingThread || (draft.trim().length === 0 && !file)
+                  ? "bg-silt text-pebble"
+                  : "bg-accent-fill text-white hover:bg-accent-fill-hover"
             }`}
           >
-            <ArrowUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            {ask.working
+              ? <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+              : <ArrowUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
           </button>
         </div>
       </div>
@@ -671,7 +779,7 @@ export function AskAtheraPanel() {
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-hairline px-3">
         <AtheraPoint breathing={ask.working} />
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{m.title}</h2>
-        <button type="button" aria-label={m.newConversation} title={m.newConversation} onClick={ask.newConversation} className="inline-flex h-7 w-7 items-center justify-center rounded-xs text-pebble hover:bg-hover hover:text-ink">
+        <button type="button" aria-label={m.newConversation} title={m.newConversation} disabled={busy} onClick={() => { cancelEdit(); ask.newConversation(); }} className="inline-flex h-7 w-7 items-center justify-center rounded-xs text-pebble hover:bg-hover hover:text-ink">
           <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         </button>
         <button type="button" aria-label={m.close} onClick={close} className="inline-flex h-7 w-7 items-center justify-center rounded-xs text-pebble hover:bg-hover hover:text-ink">
@@ -697,8 +805,29 @@ export function AskAtheraPanel() {
         ) : null}
       </div>
 
+      {ask.threadId && (ask.parentThreadId || ask.editedThreadIds.length) ? (
+        <label className="flex shrink-0 items-center gap-2 border-b border-hairline px-4 py-1.5 text-xs text-pebble">
+          {m.conversationVersion}
+          <select
+            className="min-h-7 min-w-0 rounded-xs border border-hairline bg-surface px-1.5 text-ink"
+            value={ask.threadId}
+            disabled={busy}
+            onChange={(event) => {
+              cancelEdit();
+              void ask.selectThread(event.target.value);
+            }}
+          >
+            <option value={ask.threadId}>{m.thisVersion}</option>
+            {ask.parentThreadId ? <option value={ask.parentThreadId}>{m.earlierVersion}</option> : null}
+            {ask.editedThreadIds.map((id, index) =>
+              <option key={id} value={id}>{replaceToken(m.editedVersion, "number", index + 1)}</option>
+            )}
+          </select>
+        </label>
+      ) : null}
+      {ask.actionError ? <p role="alert" className="px-4 pt-2 text-xs text-danger">{m[ask.actionError]}</p> : null}
       <div className="relative min-h-0 flex-1">
-        <div ref={messagesRef} onScroll={updateScrollState} className="h-full overflow-y-auto px-4 py-4">
+        <div ref={messagesRef} aria-busy={ask.changingThread} onScroll={updateScrollState} className="h-full overflow-y-auto px-4 py-4">
           {!hasTurns ? (
             <div className="flex min-h-full flex-col justify-center">
               <div>

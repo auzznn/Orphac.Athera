@@ -18,7 +18,7 @@ using Orphac.Athera.Modules.Sales;
 
 namespace Orphac.Athera.Api.Endpoints;
 
-public static class AssistantEndpoints
+public static partial class AssistantEndpoints
 {
     private const string BasePath = "/api/workspaces/{tenantId:guid}/entities/{entityId:guid}/assistant";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -61,6 +61,8 @@ public static class AssistantEndpoints
         .Produces<AssistantStatusResponse>(StatusCodes.Status200OK)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound);
+
+        MapAssistantRunControls(app);
 
         app.MapPost(BasePath + "/runs", async (
             Guid tenantId,
@@ -110,28 +112,36 @@ public static class AssistantEndpoints
                     PermissionCodes.AssistantUse,
                     async (scope, innerCt) =>
                     {
-                        if (request.ThreadId.HasValue)
+                        var ownedRuns = ActorRuns(db, tenantId, entityId, actorUserId);
+                        var thread = request.ThreadId.HasValue
+                            ? await ReadConversationAsync(ownedRuns, request.ThreadId.Value, innerCt)
+                            : new Conversation([], [], null);
+                        if (request.ThreadId.HasValue && thread.Turns.Count == 0)
                         {
-                            var threadExists = await db.AssistantRuns.AsNoTracking()
-                                .AnyAsync(r => r.TenantId == tenantId
-                                    && r.LegalEntityId == entityId
-                                    && r.ActorUserId == actorUserId
-                                    && r.ThreadId == request.ThreadId.Value,
-                                    innerCt);
-                            if (!threadExists)
+                            return StartTxResult.MissingThread;
+                        }
+
+                        ConversationRun? replaced = null;
+                        if (request.ReplacesRunId.HasValue)
+                        {
+                            var position = thread.Turns.FindIndex(r => r.RunId == request.ReplacesRunId.Value);
+                            if (position < 0 || thread.Turns[position].Status == AssistantRunStatuses.Running)
                             {
                                 return StartTxResult.MissingThread;
                             }
+                            replaced = thread.Turns[position];
+                            thread.Turns.RemoveRange(position, thread.Turns.Count - position);
                         }
 
+                        var attachmentId = replaced is null ? request.AttachmentId : replaced.AttachmentId;
                         AssistantAttachment? attachment = null;
-                        if (request.AttachmentId.HasValue)
+                        if (attachmentId.HasValue)
                         {
                             attachment = await db.AssistantAttachments.AsNoTracking()
                                 .SingleOrDefaultAsync(a => a.TenantId == tenantId
                                     && a.LegalEntityId == entityId
                                     && a.ActorUserId == actorUserId
-                                    && a.AttachmentId == request.AttachmentId.Value,
+                                    && a.AttachmentId == attachmentId.Value,
                                     innerCt);
                             if (attachment is null)
                             {
@@ -156,40 +166,35 @@ public static class AssistantEndpoints
                             tenantId,
                             entityId,
                             Guid.NewGuid(),
-                            request.ThreadId ?? Guid.NewGuid(),
+                            replaced is null ? request.ThreadId ?? Guid.NewGuid() : Guid.NewGuid(),
                             actorUserId,
                             request.Locale,
                             request.AttachmentId.HasValue && string.IsNullOrWhiteSpace(request.Message)
                                 ? attachment!.FileName
                                 : request.Message,
-                            request.Context?.RecordType,
-                            request.Context?.RecordId,
+                            replaced is null ? request.Context?.RecordType : replaced.ContextRecordType,
+                            replaced is null ? request.Context?.RecordId : replaced.ContextRecordId,
                             nowUtc,
-                            request.AttachmentId);
+                            attachmentId,
+                            replaced?.RunId);
                         db.AssistantRuns.Add(run);
+                        if (replaced is not null)
+                        {
+                            db.AuditEvents.Add(AuditEvent.Append(Guid.NewGuid(), tenantId, entityId, actorUserId,
+                                "ASSISTANT_THREAD_BRANCHED", "ASSISTANT_RUN", run.RunId.ToString("D"), "Assistant question edited",
+                                JsonSerializer.Serialize(new { run.ThreadId, run.ReplacesRunId }, JsonOptions), nowUtc));
+                        }
                         await db.SaveChangesAsync(innerCt);
 
-                        var history = await db.AssistantRuns.AsNoTracking()
-                            .Where(r => r.TenantId == tenantId
-                                && r.LegalEntityId == entityId
-                                && r.ActorUserId == actorUserId
-                                && r.ThreadId == run.ThreadId
-                                && r.Status == AssistantRunStatuses.Completed)
-                            .OrderByDescending(r => r.StartedAtUtc)
-                            .Take(8)
-                            .Select(r => new AssistantHistoryTurnDto(r.Question, r.Answer!))
-                            .ToListAsync(innerCt);
-                        history.Reverse();
+                        var history = thread.Turns.Where(r => r.Status == AssistantRunStatuses.Completed)
+                            .TakeLast(8).Select(r => new AssistantHistoryTurnDto(r.Question, r.Answer!)).ToList();
 
+                        var visibleRunIds = thread.Turns.Select(r => r.RunId).ToArray();
                         var proposalRows = await db.AssistantProposals.AsNoTracking()
                             .Where(p => p.TenantId == tenantId
                                 && p.LegalEntityId == entityId
                                 && p.ActorUserId == actorUserId
-                                && db.AssistantRuns.Any(r => r.TenantId == tenantId
-                                    && r.LegalEntityId == entityId
-                                    && r.ActorUserId == actorUserId
-                                    && r.RunId == p.RunId
-                                    && r.ThreadId == run.ThreadId))
+                                && visibleRunIds.Contains(p.RunId))
                             .OrderByDescending(p => p.CreatedAtUtc)
                             .Take(5)
                             .Select(p => new { p.Status, p.ProposedPayloadJson, p.ResultRecordNumber })
@@ -198,7 +203,7 @@ public static class AssistantEndpoints
                             .Select(p => new AssistantThreadProposalDto(p.Status, ReadPayloadString(p.ProposedPayloadJson, "draft", "customerReference"), p.ResultRecordNumber))
                             .ToList();
 
-                        return new StartTxResult(run, history, scope.EffectivePermissions.ToArray(), false, false, attachment, threadProposals);
+                        return new StartTxResult(run, history, scope.EffectivePermissions.ToArray(), false, false, attachment, threadProposals, replaced?.ThreadId);
                     },
                     ct);
 
@@ -212,8 +217,8 @@ public static class AssistantEndpoints
                 {
                     return EndpointSupport.NotFound(
                         httpContext,
-                        "assistant_thread_not_found",
-                        "The assistant thread does not exist in this legal entity.");
+                        request.ReplacesRunId.HasValue ? "assistant_edit_not_found" : "assistant_thread_not_found",
+                        "The requested assistant conversation or turn could not be found.");
                 }
                 if (start.AttachmentMissing)
                 {
@@ -255,32 +260,46 @@ public static class AssistantEndpoints
                 start.Attachment is null ? null : new AssistantAttachmentReferenceDto(start.Attachment.AttachmentId, start.Attachment.FileName),
                 start.ThreadProposals);
 
+            var streaming = httpContext.Request.Headers.Accept.ToString() == "text/event-stream";
+            using var active = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            ActiveRuns[start.Run.RunId] = active;
+            var runCt = active.Token;
             AssistantServiceCallResult serviceResult;
             var clientCancelled = false;
             try
             {
-                serviceResult = await serviceClient.RunAsync(serviceRequest, ct);
+                if (streaming)
+                {
+                    ConfigureRunStream(httpContext);
+                    await WriteRunEventAsync(httpContext, "started",
+                        new AssistantRunStartedDto(start.Run.RunId, start.Run.ThreadId, start.ParentThreadId), runCt);
+                }
+                serviceResult = await serviceClient.RunAsync(serviceRequest, runCt,
+                    streaming ? (kind, data, token) => WriteRunEventAsync(httpContext, kind, data, token) : null);
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            catch (OperationCanceledException) when (runCt.IsCancellationRequested)
             {
-                serviceResult = new AssistantServiceCallResult(AssistantServiceCallStatus.ServiceUnavailable, null);
+                serviceResult = new(AssistantServiceCallStatus.ServiceUnavailable, null);
                 clientCancelled = true;
             }
-            catch (TaskCanceledException)
+            catch (OperationCanceledException)
             {
-                serviceResult = new AssistantServiceCallResult(AssistantServiceCallStatus.ServiceTimeout, null);
+                serviceResult = new(AssistantServiceCallStatus.ServiceTimeout, null);
             }
-            catch (HttpRequestException)
+            catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException
+                or InvalidOperationException or KeyNotFoundException)
             {
-                serviceResult = new AssistantServiceCallResult(AssistantServiceCallStatus.ServiceUnavailable, null);
+                serviceResult = new(AssistantServiceCallStatus.ServiceUnavailable, null);
+                clientCancelled = runCt.IsCancellationRequested;
             }
-            catch (JsonException)
+            finally
             {
-                serviceResult = new AssistantServiceCallResult(AssistantServiceCallStatus.ServiceUnavailable, null);
+                ActiveRuns.TryRemove(start.Run.RunId, out _);
             }
 
             var completion = PrepareCompletion(serviceResult, clientCancelled);
             AssistantProposalSummaryDto? proposalSummary = null;
+            AssistantRunActivityDto? activity = null;
             var finishNow = timeProvider.GetUtcNow();
             var finishResult = await scopeExecutor.ExecuteInEntityAsync(
                 actorUserId,
@@ -290,12 +309,20 @@ public static class AssistantEndpoints
                 async (_, _) =>
                 {
                     db.ChangeTracker.Clear();
-                    var storedRun = await db.AssistantRuns.SingleAsync(r =>
-                        r.TenantId == tenantId
-                        && r.LegalEntityId == entityId
-                        && r.RunId == start.Run.RunId
-                        && r.ActorUserId == actorUserId,
-                        CancellationToken.None);
+                    var storedRun = await LockRunAsync(db, tenantId, entityId, actorUserId, start.Run.RunId, CancellationToken.None)
+                        ?? throw new InvalidOperationException("The started assistant run is missing.");
+                    var steps = await ReadStepsAsync(db, tenantId, entityId, actorUserId, [storedRun.RunId], CancellationToken.None);
+                    activity = Activity(storedRun.StartedAtUtc, storedRun.CompletedAtUtc ?? finishNow, steps[storedRun.RunId]);
+                    if (storedRun.Status != AssistantRunStatuses.Running)
+                    {
+                        return storedRun.Status;
+                    }
+                    if (clientCancelled || ct.IsCancellationRequested)
+                    {
+                        CancelRun(db, storedRun, finishNow);
+                        await db.SaveChangesAsync(CancellationToken.None);
+                        return storedRun.Status;
+                    }
 
                     if (completion.Succeeded)
                     {
@@ -364,42 +391,69 @@ public static class AssistantEndpoints
                         finishNow));
                     await db.SaveChangesAsync(CancellationToken.None);
                     db.ChangeTracker.Clear();
-                    return true;
+                    return storedRun.Status;
                 },
                 CancellationToken.None);
 
+            if (ct.IsCancellationRequested)
+            {
+                return Results.Empty;
+            }
             if (!finishResult.IsAllowed)
             {
-                return EndpointSupport.MapScopeDenial(httpContext, finishResult.DenialReason, finishResult.ErrorCode);
+                if (!streaming)
+                {
+                    return EndpointSupport.MapScopeDenial(httpContext, finishResult.DenialReason, finishResult.ErrorCode);
+                }
+                await WriteRunEventAsync(httpContext, "error", new { status = 403, errorCode = "assistant_access_denied" }, ct);
+                return Results.Empty;
             }
-
-            if (clientCancelled)
+            if (finishResult.Value == AssistantRunStatuses.Cancelled)
             {
-                throw new OperationCanceledException(ct);
+                if (!streaming)
+                {
+                    return EndpointSupport.Conflict(httpContext, "assistant_run_cancelled", "The assistant run was stopped.");
+                }
+                await WriteRunEventAsync(httpContext, "cancelled", activity, ct);
+                return Results.Empty;
             }
-
-            if (!completion.Succeeded)
+            if (finishResult.Value != AssistantRunStatuses.Completed)
             {
-                return ProblemResults.Create(
-                    httpContext,
-                    completion.ResponseStatusCode,
-                    completion.ResponseErrorCode!,
-                    completion.ResponseStatusCode == StatusCodes.Status422UnprocessableEntity ? "Assistant step limit reached" : "Assistant unavailable",
-                    completion.ResponseStatusCode == StatusCodes.Status422UnprocessableEntity
+                var status = completion.Succeeded ? StatusCodes.Status503ServiceUnavailable : completion.ResponseStatusCode;
+                var errorCode = completion.ResponseErrorCode ?? "assistant_unavailable";
+                if (streaming)
+                {
+                    await WriteRunEventAsync(httpContext, "error", new { status, errorCode }, ct);
+                    return Results.Empty;
+                }
+                return ProblemResults.Create(httpContext, status, errorCode,
+                    status == StatusCodes.Status422UnprocessableEntity ? "Assistant step limit reached" : "Assistant unavailable",
+                    status == StatusCodes.Status422UnprocessableEntity
                         ? "The assistant reached its step limit before it could answer."
                         : "The assistant service could not complete this run.");
             }
 
-            return Results.Ok(new AssistantRunResponse(
-                start.Run.RunId,
-                start.Run.ThreadId,
-                completion.Answer!,
-                completion.Citations!,
-                proposalSummary));
+            var response = new AssistantRunResponse(start.Run.RunId, start.Run.ThreadId,
+                completion.Answer!, completion.Citations!, proposalSummary, activity);
+            if (!streaming)
+            {
+                return Results.Ok(response);
+            }
+            await WriteRunEventAsync(httpContext, "completed", response, ct);
+            return Results.Empty;
         })
         .RequireAuthorization()
         .WithName("StartAssistantRun")
+        .WithDescription("Request text/event-stream to receive started, text, reset, cancelled, error and completed SSE events as JSON envelopes (type, data).")
         .Produces<AssistantRunResponse>(StatusCodes.Status200OK)
+        .AddOpenApiOperationTransformer((operation, _, _) =>
+        {
+            operation.Responses!["200"].Content!["text/event-stream"] = new Microsoft.OpenApi.OpenApiMediaType
+            {
+                Schema = new Microsoft.OpenApi.OpenApiSchema { Type = Microsoft.OpenApi.JsonSchemaType.String }
+            };
+            return Task.CompletedTask;
+        })
         .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
         .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
         .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
@@ -977,21 +1031,25 @@ public static class AssistantEndpoints
                 PermissionCodes.AssistantUse,
                 async (_, innerCt) =>
                 {
-                    var rows = await db.AssistantRuns.AsNoTracking()
-                        .Where(r => r.TenantId == tenantId
-                            && r.LegalEntityId == entityId
-                            && r.ActorUserId == actorUserId
-                            && r.ThreadId == threadId)
-                        .OrderBy(r => r.StartedAtUtc)
-                        .ToListAsync(innerCt);
-                    var runIds = rows.Select(r => r.RunId).ToArray();
+                    var owned = ActorRuns(db, tenantId, entityId, actorUserId);
+                    var conversation = await ReadConversationAsync(owned, threadId, innerCt);
+                    var runIds = conversation.Turns.Select(r => r.RunId).ToArray();
+                    var editedIds = await owned
+                        .Where(r => r.ReplacesRunId.HasValue && conversation.OwnRunIds.Contains(r.ReplacesRunId.Value))
+                        .OrderBy(r => r.StartedAtUtc).ThenBy(r => r.RunId)
+                        .Select(r => r.ThreadId).ToListAsync(innerCt);
+                    var steps = await ReadStepsAsync(db, tenantId, entityId, actorUserId, runIds, innerCt);
+                    var subjects = runIds.Select(id => id.ToString("D")).ToArray();
+                    var ratings = await RunRatings(db, tenantId, entityId, actorUserId)
+                        .Where(a => subjects.Contains(a.SubjectId))
+                        .ToDictionaryAsync(a => a.SubjectId, a => a.EventType == Helpful ? "helpful" : "unhelpful", innerCt);
                     var proposals = await db.AssistantProposals.AsNoTracking()
                         .Where(p => p.TenantId == tenantId
                             && p.LegalEntityId == entityId
                             && p.ActorUserId == actorUserId
                             && runIds.Contains(p.RunId))
                         .ToListAsync(innerCt);
-                    return (Rows: rows, Proposals: proposals);
+                    return (Conversation: conversation, Proposals: proposals, Steps: steps, Ratings: ratings, EditedIds: editedIds);
                 },
                 ct);
 
@@ -1000,7 +1058,7 @@ public static class AssistantEndpoints
                 return EndpointSupport.MapScopeDenial(httpContext, result.DenialReason, result.ErrorCode);
             }
 
-            if (result.Value!.Rows.Count == 0)
+            if (result.Value!.Conversation.Turns.Count == 0)
             {
                 return EndpointSupport.NotFound(
                     httpContext,
@@ -1009,7 +1067,7 @@ public static class AssistantEndpoints
             }
 
             var proposalsByRun = result.Value.Proposals.ToDictionary(p => p.RunId);
-            var turns = result.Value.Rows.Select(r => new AssistantThreadTurnDto(
+            var turns = result.Value.Conversation.Turns.Select(r => new AssistantThreadTurnDto(
                 r.RunId,
                 r.Status,
                 r.Question,
@@ -1018,8 +1076,11 @@ public static class AssistantEndpoints
                 r.ErrorCode,
                 r.StartedAtUtc,
                 r.CompletedAtUtc,
-                proposalsByRun.TryGetValue(r.RunId, out var proposal) ? BuildProposalSummary(proposal) : null)).ToList();
-            return Results.Ok(new AssistantThreadResponse(threadId, turns));
+                proposalsByRun.TryGetValue(r.RunId, out var proposal) ? BuildProposalSummary(proposal) : null,
+                Activity(r.StartedAtUtc, r.CompletedAtUtc, result.Value.Steps[r.RunId]),
+                result.Value.Ratings.GetValueOrDefault(r.RunId.ToString("D")))).ToList();
+            return Results.Ok(new AssistantThreadResponse(threadId, turns,
+                result.Value.Conversation.ParentThreadId, result.Value.EditedIds));
         })
         .RequireAuthorization()
         .WithName("GetAssistantThread")
@@ -1047,6 +1108,12 @@ public static class AssistantEndpoints
         if (request.Locale is not ("id-ID" or "en-US"))
         {
             return "Locale must be id-ID or en-US.";
+        }
+
+        if (request.ReplacesRunId.HasValue &&
+            (!request.ThreadId.HasValue || request.ReplacesRunId == Guid.Empty || request.AttachmentId.HasValue || string.IsNullOrWhiteSpace(request.Message)))
+        {
+            return "An edit requires a conversation, an existing message and the revised question.";
         }
 
         if (request.Context is not null)
@@ -1373,7 +1440,8 @@ public static class AssistantEndpoints
         bool ThreadMissing,
         bool AttachmentMissing,
         AssistantAttachment? Attachment,
-        IReadOnlyList<AssistantThreadProposalDto> ThreadProposals)
+        IReadOnlyList<AssistantThreadProposalDto> ThreadProposals,
+        Guid? ParentThreadId = null)
     {
         public static StartTxResult MissingThread { get; } = new(null, [], [], true, false, null, []);
         public static StartTxResult MissingAttachment { get; } = new(null, [], [], false, true, null, []);
