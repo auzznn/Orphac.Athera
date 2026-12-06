@@ -193,6 +193,38 @@ describe("API proxy", () => {
     expect(headers.has("x-athera-ingress-secret")).toBe(false);
   });
 
+  it("passes the abort signal and forwards assistant events without waiting for the stream to close", async () => {
+    let stream: ReadableStreamDefaultController<Uint8Array> | undefined;
+    const upstream = new Response(new ReadableStream<Uint8Array>({
+      start(controller) { stream = controller; },
+    }), { headers: { "Content-Type": "text/event-stream" } });
+    const fetchMock = vi.fn<(_target: URL, _init: RequestInit) => Promise<Response>>()
+      .mockResolvedValue(upstream);
+    vi.stubGlobal("fetch", fetchMock);
+    const request = new NextRequest("http://localhost/api/workspaces/tenant/entities/entity/assistant/runs", {
+      method: "POST", headers: { Accept: "text/event-stream" },
+    });
+    const response = await POST(request, params(["workspaces", "tenant", "entities", "entity", "assistant", "runs"]));
+    expect(fetchMock.mock.calls[0][1].signal).toBe(request.signal);
+    expect(response.headers.get("content-type")).toBe("text/event-stream");
+    const first = new TextEncoder().encode("data: started\n\n");
+    stream!.enqueue(first);
+    const reader = response.body!.getReader();
+    expect(await reader.read()).toEqual({ done: false, value: first });
+    stream!.close();
+  });
+
+  it("lets an ordinary business mutation finish if the browser disconnects", async () => {
+    const fetchMock = vi.fn<(_target: URL, _init: RequestInit) => Promise<Response>>()
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(new NextRequest("http://localhost/api/business/approve", {
+      method: "POST", headers: { Accept: "text/event-stream" },
+    }), params(["business", "approve"]));
+    expect(response.status).toBe(204);
+    expect(fetchMock.mock.calls[0][1].signal).toBeUndefined();
+  });
+
   it("proxies 204 with null body, forwarded set-cookie and no-store", async () => {
     const cookies = ["athera.session=fixture; HttpOnly; Path=/", "athera.csrf=fixture; HttpOnly; Path=/"];
     const headers = new Headers();

@@ -85,6 +85,11 @@ async function proxyRequest(
     }
   }
 
+  const assistantStream = request.method === "POST" && path.length === 6
+    && path[0] === "workspaces" && path[2] === "entities"
+    && path[4] === "assistant" && path[5] === "runs"
+    && headers.get("accept") === "text/event-stream";
+
   const userAgent = request.headers.get("user-agent");
   if (userAgent) {
     headers.set("user-agent", userAgent.slice(0, 256));
@@ -142,7 +147,7 @@ async function proxyRequest(
       body,
       cache: "no-store",
       redirect: "manual",
-      signal: request.signal,
+      ...(assistantStream ? { signal: request.signal } : {}),
     };
     if (body) {
       upstreamRequest.duplex = "half";
@@ -195,7 +200,7 @@ async function proxyRequest(
   responseHeaders.set("Pragma", "no-cache");
 
   const noBody = request.method === "HEAD" || [204, 205, 304].includes(upstreamResponse.status);
-  const streaming = upstreamResponse.headers.get("content-type")?.startsWith("text/event-stream");
+  const streaming = assistantStream && upstreamResponse.headers.get("content-type")?.startsWith("text/event-stream");
   const responseBody = noBody ? null : streaming ? upstreamResponse.body : await upstreamResponse.arrayBuffer();
   return new Response(responseBody, {
     status: upstreamResponse.status,
