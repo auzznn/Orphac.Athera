@@ -68,7 +68,7 @@ ASSISTANT_PID=""
 trap 'kill "$API_PID" ${ASSISTANT_PID:+"$ASSISTANT_PID"} 2>/dev/null || true' EXIT
 
 if [[ "$ASSISTANT_ENABLED" == 1 ]]; then
-  (cd "$ROOT_DIR" && uv run --project services/assistant python -m athera_assistant) &
+  (cd "$ROOT_DIR/services/assistant" && uv run python -m athera_assistant) &
   ASSISTANT_PID=$!
 fi
 
