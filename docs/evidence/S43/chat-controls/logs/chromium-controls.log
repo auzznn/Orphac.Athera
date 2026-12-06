@@ -1,0 +1,46 @@
+
+> @orphac-athera/web@0.1.0 e2e:fresh
+> ../../scripts/dev/e2e-fresh-db.sh e2e/s43-ask-athera.spec.ts -g streams Markdown
+
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261206021121_12883
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (27ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test e2e/s43-ask-athera.spec.ts -g streams Markdown
+
+[WebServer] INFO:     Started server process [13110]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:15300 (Press CTRL+C to quit)
+[WebServer] (node:13206) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:13245) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:13255) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:15200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101 "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:15320/v1/chat/completions "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:15200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/procurement/purchase-orders "HTTP/1.1 200 OK"
+[WebServer] INFO athera_assistant erp_read run_id=e3718254-bb8b-440c-845e-d5b774671847 tool=list_purchase_orders status=200 duration_ms=72.9
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:15320/v1/chat/completions "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:15200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101 "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:15320/v1/chat/completions "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:15200/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101 "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:15320/v1/chat/completions "HTTP/1.1 200 OK"
+  ✓  1 [chromium] › e2e/s43-ask-athera.spec.ts:148:1 › streams Markdown, saves feedback and switches between a stopped edit and the original (13.1s)
+
+  1 passed (34.5s)

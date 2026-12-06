@@ -1,0 +1,7 @@
+uv run ruff check . && uv run ruff format --check . && uv run pyright && uv run pytest -q
+All checks passed!
+45 files already formatted
+0 errors, 0 warnings, 0 informations
+........................................................................ [ 59%]
+..................................................                       [100%]
+122 passed in 19.24s

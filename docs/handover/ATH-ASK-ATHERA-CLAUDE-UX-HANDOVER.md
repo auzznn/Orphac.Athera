@@ -4,6 +4,8 @@ Date: 2026-12-06. Branch `devin/1796390759-ask-athera-assistant`. Follows `ATH-S
 Scope: `apps/web` presentation only. **No API, database, migration, OpenAPI/client, permission or business-logic change.** Invariant 13 holds: Ask Athera changes no record.
 Status: **CODE_COMPLETE / ENGINEERING_PASS (targeted gates) / PO_ACCEPTANCE_PENDING.** The implementer cannot sign acceptance.
 
+The D1–D6 follow-up is tracked in the [conversation controls design](../design/slices/S43-chat-ux-design.md) and [acceptance walkthrough](../evidence/S43/chat-controls/UAT.md).
+
 ## 1. What was asked and what was done
 
 | # | Owner direction (2026-12-06) | Result | Commit |
