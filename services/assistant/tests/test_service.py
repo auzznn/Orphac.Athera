@@ -522,7 +522,7 @@ def test_fractional_decimal_lexemes_reach_model_exactly(settings):
     )
     assert response.status_code == 200
     assert seen[0]["currentGrandTotalAmount"] == "1250.5000"
-    assert seen[0]["acceptedBaseQuantityTotal"] == "0.0000"
+    assert seen[0]["acceptedBaseQuantityTotal"] == "0"
     assert seen[0]["currentApprovedRevisionNumber"] == 2
     assert type(seen[0]["currentApprovedRevisionNumber"]) is int
 

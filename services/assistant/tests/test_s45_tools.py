@@ -530,3 +530,95 @@ def test_prompt_has_areas_and_posting_line():
         "Report what posted records and reports show. Do not explain or recommend an accounting or tax treatment, and do not judge whether a posting is right."
         in SYSTEM_PROMPT
     )
+
+
+class TestHumanizeEnumValues:
+    def test_simple_status(self):
+        from athera_assistant.tools.runtime import humanize_enum_values
+
+        assert humanize_enum_values({"status": "APPROVED"}, "") == {"status": "approved"}
+
+    def test_snake_and_camel_keys(self):
+        from athera_assistant.tools.runtime import humanize_enum_values
+
+        assert humanize_enum_values({"receivingProgress": "PARTIALLY_RECEIVED"}) == {
+            "receivingProgress": "partially received"
+        }
+        assert humanize_enum_values({"discrepancy_reason": "WET_OR_DEFECTIVE_GOODS"}) == {
+            "discrepancy_reason": "wet or defective goods"
+        }
+
+    def test_nested_objects_and_lists(self):
+        from athera_assistant.tools.runtime import humanize_enum_values
+
+        payload = {
+            "items": [
+                {"status": "PENDING_APPROVAL", "lines": [{"inspectionDisposition": "ON_HOLD"}]}
+            ]
+        }
+        out = humanize_enum_values(payload)
+        assert out["items"][0]["status"] == "pending approval"
+        assert out["items"][0]["lines"][0]["inspectionDisposition"] == "on hold"
+
+    def test_non_matching_keys_untouched(self):
+        from athera_assistant.tools.runtime import humanize_enum_values
+
+        payload = {
+            "baseUomCode": "PCS",
+            "itemKind": "STOCK_ITEM",
+            "number": "PO-2026-00006",
+            "statusNote": "APPROVED",
+        }
+        assert humanize_enum_values(payload) == payload
+
+    def test_document_numbers_and_ids_untouched(self):
+        from athera_assistant.tools.runtime import humanize_enum_values
+
+        payload = {
+            "poNumber": "PO-2026-00006",
+            "status": "IN_STOCK",
+            "id": "APPROVED",
+        }
+        out = humanize_enum_values(payload)
+        assert out["poNumber"] == "PO-2026-00006"
+        assert out["status"] == "in stock"
+        assert out["id"] == "APPROVED"
+
+    def test_short_values_untouched(self):
+        from athera_assistant.tools.runtime import humanize_enum_values
+
+        assert humanize_enum_values({"status": "OK"}) == {"status": "OK"}
+
+def test_humanize_trims_quantity_decimal_zeros():
+    from athera_assistant.tools.runtime import humanize_enum_values
+    assert humanize_enum_values({"orderedBaseQuantity": "20.000"}, "") == {"orderedBaseQuantity": "20"}
+    assert humanize_enum_values({"deliveredQty": "2.500"}, "") == {"deliveredQty": "2.5"}
+    assert humanize_enum_values({"rejected_quantity": "0.000"}, "") == {"rejected_quantity": "0"}
+    assert humanize_enum_values({"baseQuantity": "-3.250"}, "") == {"baseQuantity": "-3.25"}
+
+
+def test_humanize_quantity_integral_floats_become_ints():
+    from athera_assistant.tools.runtime import humanize_enum_values
+    assert humanize_enum_values({"orderedBaseQuantity": 20.0}, "") == {"orderedBaseQuantity": 20}
+    assert humanize_enum_values({"orderedBaseQuantity": 2.5}, "") == {"orderedBaseQuantity": 2.5}
+
+
+def test_humanize_quantity_recurses_nested_and_lists():
+    from athera_assistant.tools.runtime import humanize_enum_values
+    payload = {"lines": [{"qtyOrdered": "40.000", "unitPrice": "75000.000000"}]}
+    result = humanize_enum_values(payload, "")
+    assert result["lines"][0]["qtyOrdered"] == "40"
+    assert result["lines"][0]["unitPrice"] == "75000.000000"
+
+
+def test_humanize_never_touches_amounts_or_prices():
+    from athera_assistant.tools.runtime import humanize_enum_values
+    payload = {"unitPrice": "75.000", "totalAmount": "1500000.000000", "amount": "99.900"}
+    assert humanize_enum_values(payload, "") == payload
+
+
+def test_humanize_quantity_leaves_non_decimal_strings():
+    from athera_assistant.tools.runtime import humanize_enum_values
+    assert humanize_enum_values({"orderedQuantity": "20"}, "") == {"orderedQuantity": "20"}
+    assert humanize_enum_values({"orderedQuantity": "PO-2026-00006"}, "") == {"orderedQuantity": "PO-2026-00006"}
+

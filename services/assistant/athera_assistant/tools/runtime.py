@@ -1,4 +1,5 @@
 import logging
+import re
 from typing import Any
 from uuid import UUID
 
@@ -8,6 +9,51 @@ from athera_assistant.tools.deps import ToolDeps
 from athera_assistant.tools.spec import ToolSpec
 
 logger = logging.getLogger("athera_assistant")
+
+_ENUM_VALUE = re.compile(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$")
+_HUMANIZE_KEY_SUFFIXES = ("status", "state", "reason", "disposition", "progress", "stage")
+_DECIMAL_STRING = re.compile(r"^(-?\d+)\.(\d+)$")
+
+
+def _is_quantity_key(key: str) -> bool:
+    lowered = key.lower()
+    return "qty" in lowered or "quantity" in lowered
+
+
+def _trim_decimal_zeros(value: str) -> str:
+    match = _DECIMAL_STRING.match(value)
+    if not match:
+        return value
+    fraction = match.group(2).rstrip("0")
+    if not fraction:
+        return match.group(1)
+    return f"{match.group(1)}.{fraction}"
+
+
+def humanize_enum_values(value: Any, key: str = "") -> Any:
+    """Replace enum-like strings handed to the model with lowercase words.
+
+    Only applies to keys whose name ends with a state-like suffix; ids, document
+    numbers and codes never match because their keys do not end with those words.
+    Quantity keys additionally get dot-decimal strings and integral floats
+    trimmed ("20.000" -> "20") so the model does not read them as thousands;
+    amounts, prices and non-quantity keys are never touched.
+    """
+    if isinstance(value, dict):
+        return {k: humanize_enum_values(item, k) for k, item in value.items()}
+    if isinstance(value, list):
+        return [humanize_enum_values(item, key) for item in value]
+    if isinstance(value, str) and len(value) >= 3 and _ENUM_VALUE.match(value):
+        lowered = key.lower()
+        if any(lowered.endswith(suffix) for suffix in _HUMANIZE_KEY_SUFFIXES):
+            return value.replace("_", " ").lower()
+        return value
+    if _is_quantity_key(key):
+        if isinstance(value, str):
+            return _trim_decimal_zeros(value)
+        if isinstance(value, float) and value.is_integer():
+            return int(value)
+    return value
 
 
 def project(value: Any, spec: dict[str, Any]) -> Any:
@@ -107,7 +153,7 @@ async def read(
         for row in citation_rows:
             if isinstance(row, dict):
                 record_citation(spec, row, ctx, detail=True)
-        return payload
+        return humanize_enum_values(payload)
 
     if spec.list_key:
         rows = payload.get(spec.list_key, [])
@@ -127,15 +173,20 @@ async def read(
                 projected["number"] = row["number"]
             projected_rows.append(projected)
         result = {key: payload[key] for key in spec.pass_through if key in payload}
-        return result | {
-            "items": projected_rows,
-            "total": total,
-            "truncated": total > len(cut),
-        }
+        return humanize_enum_values(
+            result
+            | {
+                "items": projected_rows,
+                "total": total,
+                "truncated": total > len(cut),
+            }
+        )
 
     data = synthesize_number(spec, payload)
     record_citation(spec, data, ctx, detail=True)
     result = project(data, spec.projection)
     if isinstance(result, dict) and "number" in data:
         result["number"] = data["number"]
-    return result if isinstance(result, dict) else {"error": "unavailable"}
+    if not isinstance(result, dict):
+        return {"error": "unavailable"}
+    return humanize_enum_values(result)
