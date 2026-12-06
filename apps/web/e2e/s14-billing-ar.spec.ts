@@ -11,8 +11,8 @@ const ENTITY_NUSA_SBY_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa102";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(DEMO_PASSWORD);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(DEMO_PASSWORD);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -78,8 +78,8 @@ async function ensureBillableShipmentExists(page: Page) {
   await signInAs(page, "dewi.lestari@demo.athera.local");
 }
 
-test.describe("S14 Customer Billing, Output Tax & Accounts Receivable", () => {
-  test("S14-E2E-01 Sales drafts & submits partial invoice, Finance posts with Faktur Pajak (Dr 1200/Cr 4100/Cr 2210), verifies AR subledger, issues linked Credit Note (Nota Retur), read-only NUSA-SBY & mobile", async ({
+test.describe("S14 Customer billing, output tax & accounts receivable", () => {
+  test("S14-E2E-01 Sales drafts & submits partial invoice, Finance posts with Faktur Pajak (Dr 1200/Cr 4100/Cr 2210), verifies AR subledger, issues linked Credit note (Nota Retur), read-only NUSA-SBY & mobile", async ({
     page,
   }) => {
     const suffix = Date.now().toString().slice(-5);
@@ -106,7 +106,7 @@ test.describe("S14 Customer Billing, Output Tax & Accounts Receivable", () => {
     await expect(page.locator("#bil-invoices-table")).toBeVisible();
     await expect(page.locator("#bil-invoices-table")).toContainText("INV-2026-");
 
-    // Submit to Finance (Nadia has sales.manage, not finance.journal.post)
+    // Submit to finance (Nadia has sales.manage, not finance.journal.post)
     await page.locator('[data-testid^="submit-inv-INV-2026-"]').first().click();
     await expect(page.locator("#bil-invoices-table")).toContainText(/Diajukan|Submitted/);
 
@@ -128,7 +128,7 @@ test.describe("S14 Customer Billing, Output Tax & Accounts Receivable", () => {
     await expect(page.locator("#bil-invoices-table")).toContainText(/Terposting|Posted/);
     await expect(page.locator("#bil-invoices-table")).toContainText("JRN-2026-");
 
-    // 3. Issue linked Credit Note for 1 PCS with mandatory Nota Retur
+    // 3. Issue linked Credit note for 1 PCS with mandatory Nota Retur
     await page.locator('[data-testid^="open-credit-INV-2026-"]').first().click();
     await expect(page.locator("#bil-credit-drawer")).toBeVisible();
     await page.locator("#bil-credit-evidence").fill(notaReturRef);
@@ -141,7 +141,7 @@ test.describe("S14 Customer Billing, Output Tax & Accounts Receivable", () => {
     await assertNoLayoutClipping(page);
     await captureTopScreenshot(page, "03-invoices-and-credit-note-ledger-desktop.png");
 
-    // 4. Verify AR Subledger reflects Original, Credited, and Reduced Open Balance
+    // 4. Verify AR subledger reflects Original, Credited, and Reduced Open Balance
     await page.locator("#bil-tab-receivables").click();
     await expect(page.locator("#bil-ar-table")).toBeVisible();
     await expect(page.locator("#bil-ar-table")).toContainText("AR-2026-");

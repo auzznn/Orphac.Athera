@@ -12,8 +12,8 @@ const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -36,7 +36,7 @@ test.describe("S28 Currencies and Exchange Rates", () => {
     await section.locator("#ccy-code").fill("USD");
     await section.locator("#ccy-name").fill("US Dollar");
     await section.locator("#ccy-symbol").fill("$");
-    await section.getByRole("button", { name: /Simpan Mata Uang|Save Currency/ }).click();
+    await section.getByRole("button", { name: /Simpan mata uang|Save currency/ }).click();
     await expect(section).toContainText("US Dollar");
 
     // 2. Finance Officer (Siti) submits draft BI middle rate.
@@ -50,7 +50,7 @@ test.describe("S28 Currencies and Exchange Rates", () => {
     await section.locator("#fx-date").fill("2026-11-01");
     await section.locator("#fx-rate").fill("16000");
     await section.locator("#fx-ref").fill("BI-E2E-2026-11-01");
-    await section.getByRole("button", { name: /Ajukan Kurs|Submit Rate/ }).click();
+    await section.getByRole("button", { name: /Ajukan kurs|Submit rate/ }).click();
     await expect(section).toContainText("BI-E2E-2026-11-01");
     await expect(section).toContainText("DRAFT");
 

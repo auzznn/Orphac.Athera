@@ -76,7 +76,7 @@ const accountsPayload: GlAccountListResponse = {
     {
       accountId: "acc-1110",
       accountCode: "1110",
-      name: "Kas & Bank Utama",
+      name: "Kas & bank Utama",
       accountType: "ASSET",
       accountCategory: "CASH_BANK",
       normalBalance: "DEBIT",
@@ -91,7 +91,7 @@ const accountsPayload: GlAccountListResponse = {
     {
       accountId: "acc-5300",
       accountCode: "5300",
-      name: "Beban Operasional Umum",
+      name: "Beban operasional Umum",
       accountType: "EXPENSE",
       accountCategory: "OPERATING_EXPENSE",
       normalBalance: "DEBIT",
@@ -218,7 +218,7 @@ const journalDetailPayload: JournalDetailDto = {
       lineNumber: 1,
       accountId: "acc-1110",
       accountCode: "1110",
-      accountName: "Kas & Bank Utama",
+      accountName: "Kas & bank Utama",
       description: "Dr Cash",
       debitAmount: 100000000,
       creditAmount: 0,
@@ -231,7 +231,7 @@ const journalDetailPayload: JournalDetailDto = {
       lineNumber: 2,
       accountId: "acc-5300",
       accountCode: "5300",
-      accountName: "Beban Operasional Umum",
+      accountName: "Beban operasional Umum",
       description: "Cr Capital",
       debitAmount: 0,
       creditAmount: 100000000,
@@ -387,7 +387,7 @@ async function openFiscalBook() {
   fireEvent.click(screen.getByRole("button", { name: /Open journal workspace|Buka ruang kerja jurnal/ }));
 }
 
-describe("S04 Finance & GL UI", () => {
+describe("S04 Ledger UI", () => {
   beforeEach(() => {
     fetchAccountsMock.mockReset().mockResolvedValue(accountsPayload);
     submitJournalRequestMock.mockReset();
@@ -410,7 +410,7 @@ describe("S04 Finance & GL UI", () => {
   it("denies the Finance page to an entity member without a finance grant", async () => {
     currentPermissions = ["workspace.view"];
     render(<LocaleProvider><FinancePage /></LocaleProvider>);
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Izin Entitas Tidak Mencukupi|Insufficient Entity Permission/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Izin perusahaan tidak mencukupi|Insufficient company permission/);
     expect(fetchAccountsMock).not.toHaveBeenCalled();
     expect(fetchJournalsMock).not.toHaveBeenCalled();
   });
@@ -434,7 +434,7 @@ describe("S04 Finance & GL UI", () => {
     fetchTaxCodesMock.mockResolvedValue({ ...taxPayload, items: [predecessor, proposal, ownProposal] });
     decideTaxCodeMock.mockResolvedValue({ ...proposal, status: "ACTIVE" });
     render(<LocaleProvider><FinancePage /></LocaleProvider>);
-    fireEvent.click(await screen.findByRole("tab", { name: /Periode Fiskal & Pajak/ }));
+    fireEvent.click(await screen.findByRole("tab", { name: /Periode fiskal & pajak/ }));
     expect(await screen.findAllByText(/2027-01-31 · Faktur/)).toHaveLength(2);
     expect(screen.getByText(/Diganti mulai 2027-01-01/)).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /New tax version/ })).not.toBeInTheDocument();
@@ -453,7 +453,7 @@ describe("S04 Finance & GL UI", () => {
     taxPeriodMocks.list.mockResolvedValue({ items: [period] });
     taxPeriodMocks.decide.mockResolvedValue({ ...period, status: "LOCKED", requestedStatus: null, decisionNote: "Reviewed" });
     render(<LocaleProvider><FinancePage /></LocaleProvider>);
-    fireEvent.click(await screen.findByRole("tab", { name: /Periode Fiskal & Pajak/ }));
+    fireEvent.click(await screen.findByRole("tab", { name: /Periode fiskal & pajak/ }));
     expect(screen.queryByRole("button", { name: "Usulkan periode" })).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Tinjau periode" }));
     const approve = screen.getByRole("button", { name: "Setujui tindakan periode" });
@@ -472,7 +472,7 @@ describe("S04 Finance & GL UI", () => {
       taxCode: "SAMPLE", treatment: "STANDARD", currency: "IDR", baseAmount: "90071992547409.1234", taxAmount: "0.0001" }],
       page: 1, pageSize: 50, totalCount: 51 });
     render(<LocaleProvider><FinancePage /></LocaleProvider>);
-    fireEvent.click(await screen.findByRole("tab", { name: /Periode Fiskal & Pajak/ }));
+    fireEvent.click(await screen.findByRole("tab", { name: /Periode fiskal & pajak/ }));
     const report = within(await screen.findByRole("region", { name: "Register pajak" }));
     fireEvent.change(report.getByLabelText("Register"), { target: { value: "EVIDENCE" } });
     fireEvent.change(report.getByLabelText("Dari tanggal pajak"), { target: { value: "2026-11-01" } });
@@ -561,7 +561,7 @@ describe("S04 Finance & GL UI", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Konfigurasi Keuangan/);
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Konfigurasi keuangan/i);
     });
 
     expect(screen.getByTestId("draft-balance-badge")).toHaveTextContent(/Seimbang/);
@@ -575,14 +575,14 @@ describe("S04 Finance & GL UI", () => {
     expect(screen.getByTestId("draft-balance-badge")).toHaveTextContent(/Seimbang/);
 
     fireEvent.change(debitInput, { target: { value: "300000" } });
-    expect(screen.getByTestId("draft-balance-badge")).toHaveTextContent(/Tidak Seimbang/);
+    expect(screen.getByTestId("draft-balance-badge")).toHaveTextContent(/Tidak seimbang/);
 
-    fireEvent.click(screen.getByRole("tab", { name: /Bagan Akun/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Bagan akun|Chart of accounts/i }));
     expect(screen.getByText("Aset (Header)")).toBeInTheDocument();
     expect(screen.getAllByText(/1000/).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText("Grup Header")).toBeInTheDocument();
+    expect(screen.getByText("Grup header")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("tab", { name: /Periode Fiskal & Pajak/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Periode fiskal & pajak/ }));
     expect(screen.getAllByText(/PPN-12-DPP1112/).length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText(/PPN 12% DPP 11\/12/).length).toBeGreaterThanOrEqual(2);
   });
@@ -601,8 +601,8 @@ describe("S04 Finance & GL UI", () => {
     });
 
     expect(screen.queryByRole("button", { name: /Posting Jurnal Permanen/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Posting Jurnal Pembalik/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Lihat Baris & Sumber/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Posting jurnal pembalik/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Lihat baris & sumber/ })).toBeInTheDocument();
   });
 
 
@@ -618,7 +618,7 @@ describe("S04 Finance & GL UI", () => {
     expect(await screen.findByText("Permintaan jurnal")).toBeInTheDocument();
     await pageSubmitBalancedRequest();
     expect(await screen.findByText(/Orang lain yang memiliki izin persetujuan harus menyetujuinya/)).toBeInTheDocument();
-    expect(await screen.findByText(/Rincian permintaan jurnal/)).toBeInTheDocument();
+    expect(await screen.findByText(/Rincian permintaan jurnal|Journal request detail/)).toBeInTheDocument();
     expect(screen.getByText(/Anda menyusun permintaan ini/)).toBeInTheDocument();
     expect(screen.getAllByText(/Siti Rahayu/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/11111111/)).not.toBeInTheDocument();
@@ -635,7 +635,7 @@ describe("S04 Finance & GL UI", () => {
     );
 
     fireEvent.click(await screen.findByText("JRN-MANUAL-TEST-001"));
-    expect(await screen.findByText(/Rincian permintaan jurnal/)).toBeInTheDocument();
+    expect(await screen.findByText(/Rincian permintaan jurnal|Journal request detail/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Setujui" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Batalkan permintaan" })).toBeInTheDocument();
   });
@@ -649,7 +649,7 @@ describe("S04 Finance & GL UI", () => {
       </LocaleProvider>,
     );
 
-    await screen.findByText(/Rincian Baris & Sumber Jurnal/);
+    await screen.findByText(/Rincian baris & sumber jurnal/);
     expect(screen.queryByRole("button", { name: /Ajukan pembalikan/ })).not.toBeInTheDocument();
     expect(screen.getByText(/Jurnal subledger dibalik dari dokumen pemiliknya/)).toBeInTheDocument();
   });
@@ -686,8 +686,8 @@ describe("S04 Finance & GL UI", () => {
     );
 
     await screen.findByText("JRN-2026-11-00003");
-    expect(screen.getAllByText("Rincian & Pembalik")).toHaveLength(1);
-    expect(screen.getAllByText("Lihat Baris & Sumber")).toHaveLength(2);
+    expect(screen.getAllByText("Rincian & pembalik")).toHaveLength(1);
+    expect(screen.getAllByText("Lihat baris & sumber")).toHaveLength(2);
   });
 
   it("shows the control-account server error in the composer", async () => {
@@ -751,7 +751,7 @@ describe("S04 Finance & GL UI", () => {
 
     fireEvent.click(await screen.findByText("JRN-MANUAL-TEST-001"));
     expect(await screen.findByRole("button", { name: "Setujui" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Tolak" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tolak|Reject/ })).toBeInTheDocument();
   });
 
 
@@ -762,9 +762,9 @@ describe("S04 Finance & GL UI", () => {
         <FinancePage />
       </LocaleProvider>,
     );
-    fireEvent.click(await screen.findByRole("tab", { name: /Periode Fiskal & Pajak/ }));
+    fireEvent.click(await screen.findByRole("tab", { name: /Periode fiskal & pajak/ }));
 
-    expect(screen.getByText("Tahun Buku")).toBeInTheDocument();
+    expect(screen.getByText("Tahun buku")).toBeInTheDocument();
     expect(screen.getByText("10 / 12")).toBeInTheDocument();
     expect(screen.getByText("Periode 1–12 belum semuanya ditutup")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tutup tahun buku" })).toBeDisabled();
@@ -780,7 +780,7 @@ describe("S04 Finance & GL UI", () => {
         <FinancePage />
       </LocaleProvider>,
     );
-    fireEvent.click(await screen.findByRole("tab", { name: /Periode Fiskal & Pajak/ }));
+    fireEvent.click(await screen.findByRole("tab", { name: /Periode fiskal & pajak/ }));
     expect(screen.getByText("Siap ditutup")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Buat 13 periode" })).not.toBeInTheDocument();
 
@@ -798,7 +798,7 @@ describe("S04 Finance & GL UI", () => {
       </LocaleProvider>,
     );
     await screen.findByTestId("draft-balance-badge");
-    fireEvent.click(screen.getByLabelText("Posting ke periode penyesuaian (31 Des)"));
+    fireEvent.click(screen.getByLabelText("Posting ke periode penyesuaian (31 des)"));
     await pageSubmitBalancedRequest();
     await waitFor(() =>
       expect(submitJournalRequestMock).toHaveBeenCalledWith(TENANT_ID, ENTITY_ID, expect.objectContaining({ useAdjustmentPeriod: true })),
@@ -815,7 +815,7 @@ describe("S04 Finance & GL UI", () => {
       </LocaleProvider>,
     );
     expect(await screen.findByText(/No\. audit 7/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: /Periode Fiskal & Pajak/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Periode fiskal & pajak/ }));
     const novRow = screen.getByText("2026-11").closest("tr")!;
     expect(novRow).toHaveTextContent("Kunci A/R");
     fireEvent.click(within(novRow).getByLabelText("Kunci A/P"));

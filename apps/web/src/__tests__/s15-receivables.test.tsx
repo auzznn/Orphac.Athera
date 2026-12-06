@@ -95,7 +95,7 @@ const BASE_OVERVIEW: api.ReceivablesOverviewResponse = {
   receipts: [],
 };
 
-describe("S15 Customer Receipts, Allocation & AR Aging UI", () => {
+describe("S15 Customer receipts, allocation & AR aging UI", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });

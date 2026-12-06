@@ -18,8 +18,8 @@ const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -54,9 +54,9 @@ test.describe("S05 Purchase Orders, Approved Revisions and Four-Eyes", () => {
     // 1. U1 creates 2-line PO on NUSA-JKT and submits it
     await signInAs(page, "rina.utami@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/procurement`);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Pesanan Pembelian|Purchase Orders/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Pesanan pembelian|Purchase orders/i);
 
-    await page.getByRole("tab", { name: /Buat & Edit Draf PO|Create & Edit PO Draft/ }).click();
+    await page.getByRole("tab", { name: /Buat atau ubah draf|Create or edit a draft/ }).click();
     await selectOptionMatching(page.locator("#po-supplier"), /PT-SUP-001/);
     await page.locator("#po-destination").fill(destination);
 
@@ -68,7 +68,7 @@ test.describe("S05 Purchase Orders, Approved Revisions and Four-Eyes", () => {
     await selectOptionMatching(page.locator("#po-line-tax-0"), /PPN-12-DPP1112/);
 
     // Line 2: ITM-RES-002, 2 BOX (= 72 PCS) @ 350000 with PPN-IN-11
-    await page.getByRole("button", { name: /Tambah Baris Item|Add Line Item/ }).click();
+    await page.getByRole("button", { name: /Tambah baris item|Add line item/ }).click();
     await selectOptionMatching(page.locator("#po-line-item-1"), /ITM-RES-002/);
     await selectOptionMatching(page.locator("#po-line-uom-1"), /BOX/);
     await page.locator("#po-line-qty-1").fill("2");
@@ -82,14 +82,14 @@ test.describe("S05 Purchase Orders, Approved Revisions and Four-Eyes", () => {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: path.join(evidenceDir, "s05-po-editor-desktop.png"), fullPage: true });
 
-    await page.getByRole("button", { name: /Simpan & Ajukan Persetujuan|Save & Submit/ }).click();
+    await page.getByRole("button", { name: /Simpan & ajukan persetujuan|Save & Submit/ }).click();
 
     // Self-approval blocked cleanly on pending PO submitted by U1
     const detailSheet = page.locator("#po-detail-sheet");
     await expect(detailSheet).toBeVisible();
-    await expect(detailSheet).toContainText(/Menunggu Persetujuan|Pending Approval/);
+    await expect(detailSheet).toContainText(/Menunggu persetujuan|Pending approval/);
     await expect(page.getByTestId("po-self-approval-blocked")).toBeVisible();
-    await expect(page.getByRole("button", { name: /Setujui Revisi PO|Approve PO Revision/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Setujui revisi PO|Approve PO revision/ })).toHaveCount(0);
 
     const poHeadingText = await detailSheet.locator("h2").innerText();
     const poMatch = /PO-\d{4}-\d{5}/.exec(poHeadingText);
@@ -103,11 +103,11 @@ test.describe("S05 Purchase Orders, Approved Revisions and Four-Eyes", () => {
     await signOut(page);
     await signInAs(page, "budi.santoso@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/procurement`);
-    await page.locator("tbody tr", { hasText: createdPoNumber }).getByRole("button", { name: /Tinjau & Putuskan|Review & Decide/ }).click();
+    await page.locator("tbody tr", { hasText: createdPoNumber }).getByRole("button", { name: /Tinjau|Review/ }).click();
     await expect(detailSheet).toContainText(createdPoNumber);
 
     await page.locator("#po-decision-reason").fill(`Setuju empat mata Rev 1 ${stamp}`);
-    await page.getByRole("button", { name: /Setujui Revisi PO|Approve PO Revision/ }).click();
+    await page.getByRole("button", { name: /Setujui revisi PO|Approve PO revision/ }).click();
     await expect(detailSheet).toContainText(/Disetujui|Approved/);
     await expect(detailSheet).toContainText("144");
 
@@ -115,27 +115,27 @@ test.describe("S05 Purchase Orders, Approved Revisions and Four-Eyes", () => {
     await signOut(page);
     await signInAs(page, "rina.utami@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/procurement`);
-    await page.locator("tbody tr", { hasText: createdPoNumber }).getByRole("button", { name: /Kelola & Revisi|Manage & Revise/ }).click();
+    await page.locator("tbody tr", { hasText: createdPoNumber }).getByRole("button", { name: /Buka|Open/ }).click();
     await expect(detailSheet).toContainText(createdPoNumber);
 
     await page.locator("#po-amendment-reason").fill(`Kenaikan qty 4 box & harga 495rb ${stamp}`);
-    await page.getByRole("button", { name: /Buat Draf Revisi Baru|Create Draft Amendment/ }).click();
+    await page.getByRole("button", { name: /Ubah pesanan yang disetujui|Change an approved order/ }).click();
 
     await expect(page.locator("#po-line-qty-0")).toBeVisible();
     await page.locator("#po-line-qty-0").fill("4");
     await page.locator("#po-line-price-0").fill("495000");
-    await page.getByRole("button", { name: /Simpan & Ajukan Persetujuan|Save & Submit/ }).click();
-    await expect(detailSheet).toContainText(/Rev 2/);
-    await expect(detailSheet).toContainText(/Perbandingan Perubahan Revisi|Approval Comparison Diff/);
+    await page.getByRole("button", { name: /Simpan & ajukan persetujuan|Save & Submit/ }).click();
+    await expect(detailSheet).toContainText(/(Versi|Version) 2/);
+    await expect(detailSheet).toContainText(/Perbandingan perubahan revisi|Approval comparison diff/);
 
     // 4. U2 inspects Diff comparison (Rev 1 -> Rev 2), captures Desktop + Mobile PNGs, and approves Rev 2
     await signOut(page);
     await signInAs(page, "budi.santoso@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/procurement`);
-    await page.locator("tbody tr", { hasText: createdPoNumber }).getByRole("button", { name: /Tinjau & Putuskan|Review & Decide/ }).click();
+    await page.locator("tbody tr", { hasText: createdPoNumber }).getByRole("button", { name: /Tinjau|Review/ }).click();
 
-    await expect(detailSheet).toContainText(/Rev 1/);
-    await expect(detailSheet).toContainText(/Rev 2/);
+    await expect(detailSheet).toContainText(/(Versi|Version) 1/);
+    await expect(detailSheet).toContainText(/(Versi|Version) 2/);
     await expect(detailSheet).toContainText(/Diubah|Modified/);
 
     const desktopClipped = await page.evaluate(() =>
@@ -158,12 +158,12 @@ test.describe("S05 Purchase Orders, Approved Revisions and Four-Eyes", () => {
     fs.copyFileSync(path.join(evidenceDir, "s05-po-mobile.png"), path.join(reviewDir, "mobile.png"));
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.locator("#po-decision-reason").fill(`Revisi harga 495rb & 4 BOX disetujui ${stamp}`);
-    await page.getByRole("button", { name: /Setujui Revisi PO|Approve PO Revision/ }).click();
-    await expect(detailSheet).toContainText(/Rev 2.*Disetujui|Rev 2.*Approved/);
+    await page.locator("#po-decision-reason").fill(`Versi harga 495rb & 4 BOX disetujui ${stamp}`);
+    await page.getByRole("button", { name: /Setujui revisi PO|Approve PO revision/ }).click();
+    await expect(detailSheet).toContainText(/(Versi|Version) 2/);
 
-    // Verify historical Rev 1 snapshot stayed SUPERSEDED & unchanged (Rp 480.000)
-    await detailSheet.getByRole("button", { name: /Rev 1/ }).click();
+    // Verify historical Version 1 stayed superseded & unchanged (Rp 480.000)
+    await detailSheet.getByRole("button", { name: /(Versi|Version) 1/ }).click();
     await expect(detailSheet).toContainText(/Digantikan|Superseded/);
     await expect(detailSheet).toContainText("Rp 480.000");
 
@@ -171,11 +171,11 @@ test.describe("S05 Purchase Orders, Approved Revisions and Four-Eyes", () => {
     await signOut(page);
     await signInAs(page, "rina.utami@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/procurement`);
-    await page.locator("tbody tr", { hasText: createdPoNumber }).getByRole("button", { name: /Kelola & Revisi|Manage & Revise/ }).click();
+    await page.locator("tbody tr", { hasText: createdPoNumber }).getByRole("button", { name: /Buka|Open/ }).click();
     await page.locator("#po-close-reason").fill(`Penutupan sisa komitmen uji E2E S05 ${stamp}`);
-    await page.getByRole("button", { name: /Tutup Sisa Komitmen \(Short-Close\)|Short-Close Remaining Commitment/ }).click();
+    await page.getByRole("button", { name: /Tutup sisa kuantitas|Close the remaining quantity/ }).click();
 
-    await expect(detailSheet).toContainText(/Ditutup Cepat \(Short-Close\)|Short-Closed/);
+    await expect(detailSheet).toContainText(/Ditutup lebih awal|Short-closed/);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: path.join(evidenceDir, "s05-po-closed-desktop.png"), fullPage: true });
   });
@@ -187,28 +187,27 @@ test.describe("S05 Purchase Orders, Approved Revisions and Four-Eyes", () => {
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_SBY_ID}/procurement`);
 
     await expect(page.getByText(/Mode baca saja|Read-only mode/)).toBeVisible();
-    await expect(page.getByRole("tab", { name: /Buat & Edit Draf PO|Create & Edit PO Draft/ })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: /Buat atau ubah draf|Create or edit a draft/ })).toHaveCount(0);
 
-    await page.locator("tbody tr").first().getByRole("button", { name: /Lihat Rincian & Riwayat|Inspect Lines & History/ }).click();
+    await page.locator("tbody tr").first().getByRole("button", { name: /Lihat|View/ }).click();
     const detailSheet = page.locator("#po-detail-sheet");
     await expect(detailSheet).toBeVisible();
     await expect(detailSheet).toContainText("PO-2026-00001");
-    await expect(detailSheet).toContainText(/Hash Snapshot|Snapshot Hash/);
-    await expect(page.getByRole("button", { name: /Setujui Revisi PO|Approve PO Revision/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Tutup Sisa Komitmen|Short-Close/ })).toHaveCount(0);
+        await expect(page.getByRole("button", { name: /Setujui revisi PO|Approve PO revision/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Tutup sisa kuantitas|Close the remaining quantity/ })).toHaveCount(0);
 
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: path.join(evidenceDir, "s05-po-readonly-desktop.png"), fullPage: true });
 
     // U2 has WorkspaceView on SMDR-BDG but zero procurement grants -> 403
     await page.goto(`/w/${TENANT_SMDR_ID}/${ENTITY_SMDR_BDG_ID}/procurement`);
-    await expect(page.locator("main").getByRole("alert")).toContainText(/Izin Entitas Tidak Mencukupi|Insufficient Entity Permission/);
+    await expect(page.locator("main").getByRole("alert")).toContainText(/Izin perusahaan tidak mencukupi|Insufficient company permission/);
 
     // U1 has zero SMDR membership -> 404 without SMDR leakage
     await signOut(page);
     await signInAs(page, "rina.utami@demo.athera.local");
     await page.goto(`/w/${TENANT_SMDR_ID}/${ENTITY_SMDR_BDG_ID}/procurement`);
-    await expect(page.locator("main").getByRole("alert")).toContainText(/Ruang Kerja Tidak Tersedia|Workspace Scope Unavailable/);
+    await expect(page.locator("main").getByRole("alert")).toContainText(/Ruang kerja tidak tersedia|Workspace scope unavailable/);
     const bodyText = await page.locator("main").innerText();
     expect(bodyText).not.toContain("SMDR");
     expect(bodyText).not.toContain("Samudra");

@@ -49,11 +49,11 @@ export function BudgetVsActualPanel({
     <section className="overflow-hidden rounded-md border border-hairline bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
         <div>
-          <h2 className="text-xs font-semibold text-ink">{tr("Anggaran vs Realisasi (Budget vs Actual)", "Budget vs. Actual")}</h2>
+          <h2 className="text-xs font-semibold text-ink">{tr("Anggaran vs realisasi (budget vs actual)","Budget vs. actual")}</h2>
           <p className="text-xs text-pebble">{tr("Anggaran tidak pernah memposting ke buku besar.", "Budgets never post to the general ledger.")}</p>
         </div>
         <select
-          aria-label={tr("Versi Anggaran", "Budget Version")}
+          aria-label={tr("Versi anggaran","Budget version")}
           className="min-h-9 rounded-sm border border-control bg-surface px-2.5 text-xs text-ink"
           value={selectedId}
           onChange={(e) => setSelectedId(e.target.value)}
@@ -90,7 +90,7 @@ export function BudgetVsActualPanel({
               </tbody>
               <tfoot>
                 <tr className="border-t-2 border-hairline font-semibold">
-                  <td className="py-2">{tr("Laba Bersih", "Net Income")}</td>
+                  <td className="py-2">{tr("Laba bersih","Net income")}</td>
                   <td className="py-2 text-right font-code">{formatIdr(Number(report.budgetNetIncome))}</td>
                   <td className="py-2 text-right font-code">{formatIdr(Number(report.actualNetIncome))}</td>
                   <td className="py-2 text-right font-code">{formatIdr(Number(report.netIncomeVariance))}</td>

@@ -9,18 +9,18 @@ const password = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 
 test("S32 prepares a standard cost version and enforces an independent reviewer", async ({ page }) => {
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill("budi.santoso@demo.athera.local");
-  await page.getByLabel(/Kata Sandi|Password/).fill(password);
+  await page.getByLabel(/Email perusahaan|Work email/).fill("budi.santoso@demo.athera.local");
+  await page.getByLabel(/Kata sandi|Password/).fill(password);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 
   await page.goto(`${workspace}/catalog`);
   const code = `STD-${Date.now().toString().slice(-8)}`;
-  await page.getByLabel(/^Kode Barang$|^Item Code$/).fill(code);
-  await page.getByLabel(/^Nama Barang \/ Jasa$|^Item \/ Service Name$/).fill("S32 standard cost stock");
-  await page.getByRole("button", { name: /Simpan Item Katalog|Save Catalogue Item/ }).click();
+  await page.getByLabel(/^Kode barang$|^Item code$/).fill(code);
+  await page.getByLabel(/^Nama barang \/ jasa$|^Item \/ service name$/i).fill("S32 standard cost stock");
+  await page.getByRole("button", { name: /Simpan item katalog|Save catalogue item/ }).click();
   await expect(page.locator("h2", { hasText: code })).toBeVisible();
-  await page.getByRole("combobox", { name: /Metode penilaian persediaan|Inventory costing method/ }).selectOption("STANDARD");
+  await page.getByRole("combobox", { name: /Metode penilaian persediaan|Inventory costing method/i }).selectOption("STANDARD");
   await page.getByRole("button", { name: /Simpan metode|Save method/ }).click();
 
   const panel = page.getByRole("region", { name: /Versi biaya standar|Standard cost versions/ });
@@ -38,7 +38,7 @@ test("S32 prepares a standard cost version and enforces an independent reviewer"
     await department.selectOption({ index: 1 });
   }
   await approve.click();
-  const dialog = page.getByRole("dialog", { name: /Verifikasi Ulang Diperlukan|Re-authentication Required/ });
+  const dialog = page.getByRole("dialog", { name: /Verifikasi ulang diperlukan|Re-authentication required/ });
   await expect(dialog).toBeVisible();
   await dialog.locator("#step-up-password").fill(password);
   await dialog.getByRole("button", { name: /^Verifikasi$|^Verify$/ }).click();

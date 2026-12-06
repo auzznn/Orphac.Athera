@@ -18,14 +18,14 @@ const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
 
 async function completeStepUp(page: Page) {
-  await expect(page.getByRole("dialog")).toContainText(/Verifikasi Ulang Diperlukan|Re-authentication Required/);
+  await expect(page.getByRole("dialog")).toContainText(/Verifikasi ulang diperlukan|Re-authentication required/);
   await page.locator("#step-up-password").fill(demoPassword);
   await page.getByRole("button", { name: /^Verifikasi$|^Verify$/ }).click();
   await expect(page.getByRole("dialog")).toContainText(/Verifikasi berhasil|Verification succeeded|fresh verification/i);
@@ -50,7 +50,7 @@ test.describe("S04 Financial Configuration and Immutable Posting Kernel", () => 
     await signInAs(page, "siti.rahayu@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/finance`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      /Konfigurasi Keuangan & Jurnal Buku Besar|Financial Configuration & General Ledger/,
+      /Konfigurasi keuangan & jurnal buku besar|Financial configuration & general ledger/,
     );
 
     await page.locator("#journal-date").fill("2026-11-18");
@@ -111,18 +111,18 @@ test.describe("S04 Financial Configuration and Immutable Posting Kernel", () => 
     await page.getByRole("button", { name: /Setujui|Approve/ }).click();
     await completeStepUp(page);
     await page.getByRole("button", { name: /Setujui|Approve/ }).click();
-    await expect(page.getByRole("row", { name: new RegExp(`^${journalNumber}`) }).last()).toContainText(/Telah Dibalik|Reversed/, { timeout: 20_000 });
+    await expect(page.getByRole("row", { name: new RegExp(`^${journalNumber}`) }).last()).toContainText(/Telah dibalik|Reversed/, { timeout: 20_000 });
 
-    await page.getByRole("tab", { name: /Bagan Akun & Pemetaan|Chart of Accounts & Mappings/ }).click();
+    await page.getByRole("tab", { name: /Bagan akun & pemetaan|Chart of accounts & mappings/ }).click();
     await expect(page.locator("#panel-coa")).toContainText("1000");
-    await page.getByRole("tab", { name: /Periode Fiskal & Pajak|Periods & Tax Rules/ }).click();
+    await page.getByRole("tab", { name: /Periode fiskal & pajak|Periods & tax rules/ }).click();
     const dppOptionVal = await page
       .locator("#tax-preview-code option", { hasText: "PPN-12-DPP1112" })
       .getAttribute("value");
     expect(dppOptionVal).toBeTruthy();
     await page.locator("#tax-preview-code").selectOption(dppOptionVal!);
     await page.locator("#tax-preview-amount").fill("1000000");
-    await page.getByRole("button", { name: /Hitung Dasar & Pajak|Evaluate Tax & Base/ }).click();
+    await page.getByRole("button", { name: /Hitung dasar & pajak|Evaluate tax & base/ }).click();
     await expect(page.getByTestId("tax-preview-result")).toContainText("916.667");
     await expect(page.getByTestId("tax-preview-result")).toContainText("110.000");
   });
@@ -138,10 +138,10 @@ test.describe("S04 Financial Configuration and Immutable Posting Kernel", () => 
     await expect(page.getByRole("button", { name: /Ajukan pembalikan|Request reversal/ })).toHaveCount(0);
     const readOnlyRow = page.locator("tbody tr", { hasText: "JRN-2026-11-00001" });
     await expect(readOnlyRow).toBeVisible();
-    const viewOnlyBtn = readOnlyRow.getByRole("button", { name: /Lihat Baris & Sumber|View Lines & Source/ });
+    const viewOnlyBtn = readOnlyRow.getByRole("button", { name: /Lihat baris & sumber|View lines & source/ });
     await expect(viewOnlyBtn).toBeVisible();
     await viewOnlyBtn.click();
-    await expect(page.getByText(/Hash Payload|Payload Hash/)).toBeVisible();
+    await expect(page.getByText(/Hash payload|Payload hash/)).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: path.join(evidenceDir, "s04-finance-readonly-desktop.png"), fullPage: true });
 
@@ -149,11 +149,11 @@ test.describe("S04 Financial Configuration and Immutable Posting Kernel", () => 
 
     await signInAs(page, "rina.utami@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/finance`);
-    await expect(page.locator("main").getByRole("alert")).toContainText(/Izin Entitas Tidak Mencukupi|Insufficient/);
+    await expect(page.locator("main").getByRole("alert")).toContainText(/Izin perusahaan tidak mencukupi|Insufficient/);
 
     await page.goto(`/w/${TENANT_SMDR_ID}/${ENTITY_SMDR_BDG_ID}/finance`);
     await expect(page.locator("main").getByRole("alert")).toContainText(
-      /Ruang Kerja Tidak Tersedia|Workspace Scope Unavailable/,
+      /Ruang kerja tidak tersedia|Workspace scope unavailable/,
     );
     const body = await page.locator("main").innerText();
     expect(body).not.toContain("SMDR");

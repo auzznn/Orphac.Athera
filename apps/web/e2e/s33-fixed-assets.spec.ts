@@ -13,8 +13,8 @@ test.use({ actionTimeout: 15_000 });
 
 async function signIn(page: Page, email: string) {
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(password);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(password);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -36,7 +36,7 @@ async function api<T>(page: Page, url: string, data?: object): Promise<T> {
 async function openRegister(page: Page) {
   await page.goto(pagePath);
   await page.getByRole("tab", { name: /^Aset Tetap$|^Fixed Assets$/ }).click();
-  await expect(page.getByRole("heading", { name: /Daftar aset tetap|Fixed asset register/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Daftar aset tetap|Fixed asset record/ })).toBeVisible();
 }
 
 test("S33 posts an independently approved acquisition and monthly depreciation", async ({ page, browser }) => {

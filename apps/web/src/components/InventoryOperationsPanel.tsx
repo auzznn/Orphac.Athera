@@ -37,13 +37,13 @@ export function InventoryOperationsPanel({ tenantId, entityId }: { tenantId: str
   return (
     <section className="overflow-hidden rounded-md border border-hairline bg-surface">
       <div className="border-b border-hairline bg-hover px-4 py-2.5">
-        <h2 className="text-xs font-semibold text-ink">{tr("Penyesuaian, Stock Opname & Transfer Antar-Gudang (S25)", "Adjustments, Stock Counts & In-Transit Transfers (S25)")}</h2>
+        <h2 className="text-xs font-semibold text-ink">{tr("Penyesuaian, stock opname & transfer Antar-Gudang (S25)","Adjustments, stock counts & In-Transit transfers (S25)")}</h2>
       </div>
       <div className="space-y-3 p-4 text-xs">
         {error && <p role="alert" className="text-danger">{error}</p>}
         {adjustments.length > 0 && (
           <div>
-            <p className="mb-1 font-semibold text-pebble">{tr("Penyesuaian Persediaan", "Inventory Adjustments")}</p>
+            <p className="mb-1 font-semibold text-pebble">{tr("Penyesuaian persediaan","Inventory adjustments")}</p>
             <ul className="space-y-1">
               {adjustments.map((a) => (
                 <li key={a.adjustmentId} className="flex items-center justify-between gap-2 font-code">
@@ -64,7 +64,7 @@ export function InventoryOperationsPanel({ tenantId, entityId }: { tenantId: str
         )}
         {counts.length > 0 && (
           <div className="border-t border-hairline pt-2">
-            <p className="mb-1 font-semibold text-pebble">{tr("Stock Opname", "Stock Counts")}</p>
+            <p className="mb-1 font-semibold text-pebble">{tr("Stock opname","Stock counts")}</p>
             <ul className="space-y-1">
               {counts.map((c) => (
                 <li key={c.stockCountId} className="flex items-center justify-between gap-2 font-code">
@@ -85,7 +85,7 @@ export function InventoryOperationsPanel({ tenantId, entityId }: { tenantId: str
         )}
         {transfers.length > 0 && (
           <div className="border-t border-hairline pt-2">
-            <p className="mb-1 font-semibold text-pebble">{tr("Transfer Antar-Gudang (In-Transit)", "Inter-Warehouse Transfer Orders")}</p>
+            <p className="mb-1 font-semibold text-pebble">{tr("Transfer Antar-Gudang (In-Transit)","Inter-Warehouse transfer orders")}</p>
             <ul className="space-y-1">
               {transfers.map((t) => (
                 <li key={t.transferOrderId} className="flex items-center justify-between gap-2 font-code">

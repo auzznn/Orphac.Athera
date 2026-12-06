@@ -45,7 +45,7 @@ describe("S23 DimensionsPanel", () => {
 
     fireEvent.change(screen.getByLabelText(/Kode|Code/), { target: { value: "SALES" } });
     fireEvent.change(screen.getByLabelText(/Nama|Name/), { target: { value: "Sales" } });
-    fireEvent.click(screen.getByRole("button", { name: /Tambah Dimensi|Add Dimension/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Tambah dimensi|Add dimension/ }));
 
     await waitFor(() =>
       expect(mockApi.create).toHaveBeenCalledWith({

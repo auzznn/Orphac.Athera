@@ -14,8 +14,8 @@ function localizedOrigin(baseURL: string) {
 async function signIn(page: Page, baseURL: string) {
   const origin = localizedOrigin(baseURL);
   await page.goto(new URL("/login", origin).href);
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(EMAIL);
-  await page.getByLabel(/Kata Sandi|Password/).fill(PASSWORD);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(EMAIL);
+  await page.getByLabel(/Kata sandi|Password/).fill(PASSWORD);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await page.waitForURL((u) => !u.pathname.includes("/login"), { timeout: 60000 });
 }
@@ -65,10 +65,10 @@ test("M20: account settings tabs and passkey register via password step-up", asy
   await expect(addPasskey).toBeVisible();
   await addPasskey.click();
   const stepUp = page.getByRole("dialog", {
-    name: /Verifikasi Ulang Diperlukan|Re-authentication Required/,
+    name: /Verifikasi ulang diperlukan|Re-authentication required/,
   });
   await expect(stepUp).toBeVisible();
-  await stepUp.getByLabel(/Kata Sandi Akun|Account Password/).fill(PASSWORD);
+  await stepUp.getByLabel(/Kata sandi akun|Account password/).fill(PASSWORD);
   await stepUp.getByRole("button", { name: /^(Verifikasi|Verify)$/ }).click();
   await stepUp.getByRole("button", { name: /^(Tutup|Close)$/ }).click();
   await expect(stepUp).not.toBeVisible();
@@ -143,7 +143,7 @@ test("M20: passkey as step-up proof and revoking the current session", async ({
   const addPasskey = page.getByRole("button", { name: /Daftarkan passkey|Register a passkey/ });
   await addPasskey.click();
   const stepUp = page.getByRole("dialog", {
-    name: /Verifikasi Ulang Diperlukan|Re-authentication Required/,
+    name: /Verifikasi ulang diperlukan|Re-authentication required/,
   });
   await expect(stepUp).toBeVisible();
   await stepUp.getByRole("tab", { name: /Passkey/ }).click();

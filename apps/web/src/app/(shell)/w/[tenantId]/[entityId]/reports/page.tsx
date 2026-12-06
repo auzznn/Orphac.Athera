@@ -61,6 +61,12 @@ function humanizeCode(code: string): string {
     .join(" ");
 }
 
+function formatPeriodMonthYear(periodCode: string, locale: string): string {
+  const [year, month] = periodCode.split("-").map(Number);
+  if (!year || !month) return periodCode;
+  return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
 export default function AccountingReportsPage() {
   const params = useParams<{ tenantId: string; entityId: string }>();
   const tenantId = params?.tenantId ?? "";
@@ -475,7 +481,7 @@ export default function AccountingReportsPage() {
               onChange={(e) => setSelectedDepartmentId(e.target.value)}
               className="min-h-10 rounded-sm border border-control bg-surface px-2.5 py-1.5 text-xs font-medium text-ink"
             >
-              <option value="">{locale === "id-ID" ? "Semua Departemen" : "All Departments"}</option>
+              <option value="">{locale === "id-ID" ? "Semua departemen" : "All departments"}</option>
               {dimensions.filter((d) => d.dimensionType === "DEPARTMENT").map((d) => (
                 <option key={d.dimensionValueId} value={d.dimensionValueId}>{d.code} · {d.name}</option>
               ))}
@@ -1257,7 +1263,7 @@ export default function AccountingReportsPage() {
         >
           <div className="border-b border-hairline bg-hover px-4 py-3">
             <h2 className="text-sm font-semibold text-ink">
-              {tr.tbTitle} · {overview.trialBalance.periodCode}
+              {tr.tbTitle} · {formatPeriodMonthYear(overview.trialBalance.periodCode, locale)}
             </h2>
             <p className="mt-0.5 text-xs text-pebble">{tr.tbSubtitle}</p>
           </div>

@@ -15,8 +15,8 @@ const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -48,7 +48,7 @@ test.describe("S13 Sales Reservation, Pick and Dispatch", () => {
     fs.mkdirSync(evidenceDir, { recursive: true });
   });
 
-  test("S13-E2E-01 Reserve UNRESTRICTED stock against approved SO-2026-00001, create & confirm Pick Order, partial dispatch with atomic weighted-average COGS (Dr 5100 / Cr 1300), confirm POD delivery, read-only NUSA-SBY & mobile", async ({
+  test("S13-E2E-01 Reserve UNRESTRICTED stock against approved SO-2026-00001, create & confirm Pick order, partial dispatch with atomic weighted-average COGS (Dr 5100 / Cr 1300), confirm POD delivery, read-only NUSA-SBY & mobile", async ({
     page,
   }) => {
     const stamp = String(Date.now()).slice(-6);
@@ -64,7 +64,7 @@ test.describe("S13 Sales Reservation, Pick and Dispatch", () => {
     await expect(page.locator("#ful-orders-table")).toContainText("SO-2026-00001");
     await page.locator("#ful-policy-toggle").click();
     await expect(
-      page.getByText(/Larangan Stok Tertahan & Negatif|No Restricted or Negative Stock/),
+      page.getByText(/Larangan stok tertahan & negatif|No restricted or negative stock/i),
     ).toBeVisible();
 
     await page.getByTestId("open-reserve-SO-2026-00001-SO-L001").click();
@@ -78,7 +78,7 @@ test.describe("S13 Sales Reservation, Pick and Dispatch", () => {
     await expect(page.locator("#ful-reserve-drawer")).toHaveCount(0);
     await expect(page.locator("#ful-reservations-table")).toBeVisible();
 
-    // 2. Create & Confirm Warehouse Pick Order (PCK-2026-00001) for the 6 PCS reservation, then open Dispatch Drawer for partial 4 PCS shipment
+    // 2. Create & Confirm Warehouse Pick order (PCK-2026-00001) for the 6 PCS reservation, then open Dispatch Drawer for partial 4 PCS shipment
     const pickRsvBtn = page.locator('[data-testid^="pick-rsv-RSV-2026-"]').first();
     await expect(pickRsvBtn).toBeVisible();
     await pickRsvBtn.click();
@@ -122,9 +122,9 @@ test.describe("S13 Sales Reservation, Pick and Dispatch", () => {
     await expect(page.locator("#ful-shipments-table")).toContainText(podRef);
     await expect(page.locator("#ful-shipments-table")).toContainText("Tari Wibowo");
 
-    // Switch back to SO Fulfillment Queue to verify SO-2026-00001 shows PARTIALLY_DISPATCHED (Ordered: 10, Reserved: 2, Dispatched: 4, Unallocated: 4)
+    // Switch back to SO fulfillment queue to verify SO-2026-00001 shows PARTIALLY_DISPATCHED (Ordered: 10, Reserved: 2, Dispatched: 4, Unallocated: 4)
     await page.locator("#ful-tab-orders").click();
-    await expect(page.locator("#ful-orders-table")).toContainText(/Sebagian Dikirim|Partially Dispatched/);
+    await expect(page.locator("#ful-orders-table")).toContainText(/Sebagian dikirim|Partially dispatched/);
     await assertNoLayoutClipping(page);
     await captureTopScreenshot(page, "04-partial-fulfillment-progress-desktop.png");
 

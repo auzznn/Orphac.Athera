@@ -10,8 +10,8 @@ const ENTITY_NUSA_SBY_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa102";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(DEMO_PASSWORD);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(DEMO_PASSWORD);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -38,8 +38,8 @@ async function captureTopScreenshot(page: Page, filename: string) {
   });
 }
 
-test.describe("S15 Customer Receipts, Allocation & AR Aging", () => {
-  test("S15-E2E-01 Import inbound bank CREDIT CSV, confirm customer receipt with partial allocation & unapplied remainder, verify GL 1200 proof and AR Aging, read-only NUSA-SBY & mobile", async ({
+test.describe("S15 Customer receipts, allocation & AR aging", () => {
+  test("S15-E2E-01 Import inbound bank CREDIT CSV, confirm customer receipt with partial allocation & unapplied remainder, verify GL 1200 proof and AR aging, read-only NUSA-SBY & mobile", async ({
     page,
   }) => {
     const suffix = Date.now().toString().slice(-5);
@@ -73,7 +73,7 @@ test.describe("S15 Customer Receipts, Allocation & AR Aging", () => {
     await expect(page.locator("#ar-import-drawer")).toHaveCount(0);
     await expect(page.locator("#ar-bank-table")).toContainText(bankRef);
 
-    // 2. Open Confirm Receipt + Initial Allocation drawer, allocate 80,000 (leaving 40,000 unapplied)
+    // 2. Open Confirm receipt + Initial Allocation drawer, allocate 80,000 (leaving 40,000 unapplied)
     await page.locator(`[data-testid="confirm-bank-${bankRef}"]`).click();
     await expect(page.locator("#ar-confirm-drawer")).toBeVisible();
     const firstAllocInput = page.locator("#ar-init-alloc-0");
@@ -89,11 +89,11 @@ test.describe("S15 Customer Receipts, Allocation & AR Aging", () => {
     await expect(page.locator("#ar-receipts-table")).toBeVisible();
     await expect(page.locator("#ar-receipts-table")).toContainText("RCT-2026-");
     await expect(page.locator("#ar-receipts-table")).toContainText(bankRef);
-    await expect(page.locator("#ar-gl-reconciled-badge")).toContainText(/GL 1200 =/);
+    await expect(page.locator("#ar-gl-reconciled-badge")).toContainText(/Buku besar 1200|Ledger 1200/);
     await assertNoLayoutClipping(page);
     await captureTopScreenshot(page, "03-receipts-and-allocations-ledger-desktop.png");
 
-    // 3. Switch to AR Aging tab and inspect aging buckets + unapplied + net AR
+    // 3. Switch to AR aging tab and inspect aging buckets + unapplied + net AR
     await page.locator("#ar-tab-aging").click();
     await expect(page.locator("#ar-aging-table")).toBeVisible();
     await expect(page.locator("#ar-aging-table")).toContainText("PT-CUST-001");

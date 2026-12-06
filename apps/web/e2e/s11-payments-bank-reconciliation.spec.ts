@@ -16,8 +16,8 @@ const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -44,7 +44,7 @@ async function captureTopScreenshot(page: Page, filename: string) {
   });
 }
 
-test.describe("S11 Supplier Settlement, Outbound Clearing & Bank Reconciliation", () => {
+test.describe("S11 Supplier Settlement, Outbound Clearing & Bank reconciliation", () => {
   test.beforeAll(() => {
     fs.mkdirSync(evidenceDir, { recursive: true });
   });
@@ -61,11 +61,11 @@ test.describe("S11 Supplier Settlement, Outbound Clearing & Bank Reconciliation"
 
     await expect(page.locator("#pay-payments-table")).toBeVisible();
     await page.locator("#pay-stages-toggle").click();
-    await expect(page.getByText(/Kliring 1120 Cocok|1120 Clearing Reconciled/)).toBeVisible();
+    await expect(page.getByText(/Kliring 1120 cocok|1120 clearing reconciled/i)).toBeVisible();
     await assertNoLayoutClipping(page);
     await captureTopScreenshot(page, "01-payments-overview-desktop.png");
 
-    // Inspect pending proposal prepared by Siti -> OD-02 notice prevents self-release, simulate additional non-live file
+    // Action pending proposal prepared by Siti -> OD-02 notice prevents self-release, simulate additional non-live file
     await page.locator('[data-testid^="open-payment-PAY-DRF-"]').first().click();
     await expect(page.locator("#pay-detail-sheet")).toBeVisible();
     await expect(page.getByTestId("pay-sod-notice")).toBeVisible();
@@ -140,7 +140,7 @@ test.describe("S11 Supplier Settlement, Outbound Clearing & Bank Reconciliation"
     await page.getByRole("button", { name: /^(Close|Tutup)$/ }).click();
     await expect(page.locator("#pay-tab-accounts")).toHaveAttribute("aria-selected", "true");
     await expect(
-      page.locator("#pay-panel-accounts").getByText(/Kliring 1120 Cocok|1120 Clearing Reconciled/),
+      page.locator("#pay-panel-accounts").getByText(/Kliring 1120 cocok|1120 clearing reconciled/i),
     ).toBeVisible();
     await expect(page.locator("#pay-panel-accounts").getByText("BCA-IDR-001").first()).toBeVisible();
     await assertNoLayoutClipping(page);

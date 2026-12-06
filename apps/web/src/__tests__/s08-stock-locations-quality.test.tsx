@@ -57,7 +57,7 @@ const warehousesPayload: WarehouseListResponse = {
       warehouseCode: "WH-MAIN",
       warehouseName: "Gudang Distribusi Utama",
       locationCode: "LOC-MAIN",
-      name: "Rak Penyimpanan Utama",
+      name: "Rak penyimpanan Utama",
       zoneType: "STORAGE",
       isDefaultReceiving: true,
       status: "ACTIVE",
@@ -81,7 +81,7 @@ const warehousesPayload: WarehouseListResponse = {
       warehouseCode: "WH-MAIN",
       warehouseName: "Gudang Distribusi Utama",
       locationCode: "LOC-QC",
-      name: "Zona Karantina Mutu",
+      name: "Zona karantina mutu",
       zoneType: "QUARANTINE",
       isDefaultReceiving: false,
       status: "ACTIVE",
@@ -93,7 +93,7 @@ const warehousesPayload: WarehouseListResponse = {
       warehouseCode: "WH-MAIN",
       warehouseName: "Gudang Distribusi Utama",
       locationCode: "LOC-BLK",
-      name: "Area Barang Diblokir",
+      name: "Area barang diblokir",
       zoneType: "BLOCKED_HOLD",
       isDefaultReceiving: false,
       status: "ACTIVE",
@@ -219,7 +219,7 @@ const stockDetailPayload: ItemStockDetailResponse = {
       warehouseCode: "WH-MAIN",
       locationId: "loc-main",
       locationCode: "LOC-MAIN",
-      locationName: "Rak Penyimpanan Utama",
+      locationName: "Rak penyimpanan Utama",
       zoneType: "STORAGE",
       stockLotId: "lot-1",
       lotNumber: "LOT-JKT-2611-01",
@@ -236,7 +236,7 @@ const stockDetailPayload: ItemStockDetailResponse = {
       warehouseCode: "WH-MAIN",
       locationId: "loc-qc",
       locationCode: "LOC-QC",
-      locationName: "Zona Karantina Mutu",
+      locationName: "Zona karantina mutu",
       zoneType: "QUARANTINE",
       stockLotId: "lot-1",
       lotNumber: "LOT-JKT-2611-01",
@@ -266,7 +266,7 @@ const receiptsListPayload: GoodsReceiptListResponse = {
       supplierLegalNameSnapshot: "PT Sumber Makmur Kemasan",
       supplierDeliveryNoteNumber: "SJ-LOT-010",
       receivedDate: "2026-11-09",
-      receivingStation: "Dermaga Utama",
+      receivingStation: "Dermaga utama",
       status: "RELEASED_FOR_ACCEPTANCE",
       totalDeliveredBaseQuantity: 10,
       totalRejectedBaseQuantity: 0,
@@ -301,7 +301,7 @@ const lotReceiptDetail: GoodsReceiptDetailDto = {
   idempotencyKey: "arr-s08-lot",
   arrivalPayloadHash: "hash-arr-s08",
   receivedDate: "2026-11-09",
-  receivingStation: "Dermaga Utama",
+  receivingStation: "Dermaga utama",
   vehicleOrSealRef: null,
   documentEvidenceRef: null,
   notes: null,
@@ -562,7 +562,7 @@ describe("S08 Stock Availability, Locations, Lots & Quality Restrictions UI", ()
 
     await waitFor(() => {
       const itemRow = screen.getByRole("row", { name: /ITM-CHEM-LOT-01/ });
-      expect(within(itemRow).getByText("Lot Wajib")).toBeInTheDocument();
+      expect(within(itemRow).getByText("Lot wajib")).toBeInTheDocument();
     });
 
     const lotPolicySelect = document.getElementById("new-item-lot-policy") as HTMLSelectElement;

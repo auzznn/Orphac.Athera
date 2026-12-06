@@ -135,7 +135,7 @@ export function FixedAssetsPanel({
       <section className={assetCard} aria-labelledby="fixed-asset-heading">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <h2 id="fixed-asset-heading" className="text-lg font-semibold">{tr("Daftar aset tetap", "Fixed asset register")}</h2>
+            <h2 id="fixed-asset-heading" className="text-lg font-semibold">{tr("Daftar aset tetap","Fixed asset record")}</h2>
             <p className="text-xs text-pebble">{tr("Metode garis lurus dari bulan siap pakai. Nilai residu nol.", "Straight-line depreciation from the ready-for-use month. Zero residual value.")}</p>
           </div>
           {canPrepare && <div className="flex flex-wrap gap-2">
@@ -150,7 +150,7 @@ export function FixedAssetsPanel({
         </div>
         {problem && <p role="alert" className="mt-3 rounded-sm bg-danger-wash p-3 text-sm text-danger">{problem}</p>}
         {feedback && <p role="status" className="mt-3 text-sm text-ok">{feedback}</p>}
-        {!register && !problem && <p role="status" className="mt-4 text-sm text-pebble">{tr("Memuat daftar aset…", "Loading the asset register…")}</p>}
+        {!register && !problem && <p role="status" className="mt-4 text-sm text-pebble">{tr("Memuat daftar aset…","Loading the asset record…")}</p>}
         {register && register.classes.length === 0 && <p className="mt-4 text-sm text-pebble">
           {tr("Siapkan satu kelas aset sebelum kapitalisasi.", "Set up an asset class before preparing capitalization.")}
         </p>}
@@ -164,7 +164,7 @@ export function FixedAssetsPanel({
         {register && (register.assets.length ? (
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[620px] text-left text-sm">
-              <caption className="sr-only">{tr("Daftar aset tetap", "Fixed asset register")}</caption>
+              <caption className="sr-only">{tr("Daftar aset tetap","Fixed asset record")}</caption>
               <thead className="border-y border-hairline text-xs text-pebble"><tr>
                 <th scope="col" className="py-2 pr-2">{tr("Aset", "Asset")}</th>
                 <th scope="col" className="py-2 pr-2">{tr("Siap pakai", "Ready for use")}</th>
@@ -190,7 +190,7 @@ export function FixedAssetsPanel({
           </div>
         ) : <p className="mt-4 text-sm text-pebble">{assetQuery
           ? tr("Tidak ada aset yang cocok.", "No assets match this search.")
-          : tr("Belum ada aset tetap di entitas ini.", "No fixed assets are registered in this entity.")}</p>)}
+          : tr("Belum ada aset tetap di perusahaan ini.","No fixed assets are registered in this company.")}</p>)}
       </section>
 
       {form?.type === "asset" && <section className={assetCard} aria-labelledby="fixed-asset-capitalization">

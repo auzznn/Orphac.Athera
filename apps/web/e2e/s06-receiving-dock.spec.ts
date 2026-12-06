@@ -18,8 +18,8 @@ const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -60,13 +60,13 @@ async function assertNoLayoutClipping(page: Page) {
   expect(innerClippedDetails.length).toBe(0);
 }
 
-test.describe("S06 Dock Custody & Receiving Gate One (Unvalued)", () => {
+test.describe("S06 Dock custody & Receiving Gate One (Unvalued)", () => {
   test.beforeAll(() => {
     fs.mkdirSync(evidenceDir, { recursive: true });
     fs.mkdirSync(reviewDir, { recursive: true });
   });
 
-  test("S06-E2E-01 Partial arrival, unvalued rejection split, OD-01 overdelivery hold & release block, and zero GL/GRNI proof", async ({
+  test("S06-E2E-01 Partial arrival, unvalued rejection split, OD-01 overdelivery hold & release block, and zero GL/diterima, belum ditagih proof", async ({
     page,
   }) => {
     const stamp = String(Date.now()).slice(-6);
@@ -76,15 +76,15 @@ test.describe("S06 Dock Custody & Receiving Gate One (Unvalued)", () => {
     // 1. U1 creates & submits a fresh 2 BOX (= 48 PCS) approved stock PO on NUSA-JKT
     await signInAs(page, "rina.utami@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/procurement`);
-    await page.getByRole("tab", { name: /Buat & Edit Draf PO|Create & Edit PO Draft/ }).click();
+    await page.getByRole("tab", { name: /Buat atau ubah draf|Create or edit a draft/ }).click();
     await selectOptionMatching(page.locator("#po-supplier"), /PT-SUP-001/);
-    await page.locator("#po-destination").fill(`Dermaga Utama S06 ${stamp}`);
+    await page.locator("#po-destination").fill(`Dermaga utama S06 ${stamp}`);
     await selectOptionMatching(page.locator("#po-line-item-0"), /ITM-PKG-001/);
     await selectOptionMatching(page.locator("#po-line-uom-0"), /BOX/);
     await page.locator("#po-line-qty-0").fill("2");
     await page.locator("#po-line-price-0").fill("480000");
     await selectOptionMatching(page.locator("#po-line-tax-0"), /PPN-12-DPP1112/);
-    await page.getByRole("button", { name: /Simpan & Ajukan Persetujuan|Save & Submit/ }).click();
+    await page.getByRole("button", { name: /Simpan & ajukan persetujuan|Save & Submit/ }).click();
 
     const poDetailSheet = page.locator("#po-detail-sheet");
     await expect(poDetailSheet).toBeVisible();
@@ -99,25 +99,25 @@ test.describe("S06 Dock Custody & Receiving Gate One (Unvalued)", () => {
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/procurement`);
     await page
       .locator("tbody tr", { hasText: createdPoNumber })
-      .getByRole("button", { name: /Tinjau & Putuskan|Review & Decide/ })
+      .getByRole("button", { name: /Tinjau|Review/ })
       .click();
     await page.locator("#po-decision-reason").fill(`Approve PO for S06 dock receiving ${stamp}`);
-    await page.getByRole("button", { name: /Setujui Revisi PO|Approve PO Revision/ }).click();
+    await page.getByRole("button", { name: /Setujui revisi PO|Approve PO revision/ }).click();
     await expect(poDetailSheet).toContainText(/Disetujui|Approved/);
 
-    // 3. U1 signs in and opens Gate 1 Dock Receiving on NUSA-JKT
+    // 3. U1 signs in and opens Gate 1 Receiving on NUSA-JKT
     await signOut(page);
     await signInAs(page, "rina.utami@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/receiving`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      /Penerimaan di Dermaga|Dock Receiving/,
+      /Penerimaan barang|Receiving/i,
     );
 
     // 4. Arrival #1: Partial delivery 1 BOX (= 24 PCS)
-    await page.getByRole("tab", { name: /Catat Kedatangan|Record Dock Arrival/ }).click();
+    await page.getByRole("tab", { name: /Catat kedatangan|Record a delivery/ }).click();
     await selectOptionMatching(page.locator("#rcv-po-select"), new RegExp(createdPoNumber));
     await page.locator("#rcv-delivery-note").fill(sj1);
-    await page.locator("#rcv-station").fill("Dermaga Utama Jakarta · Pintu 2");
+    await page.locator("#rcv-station").fill("Dermaga utama Jakarta · Pintu 2");
     await page.locator("#rcv-vehicle-ref").fill("B 9104 UX · Segel A-09");
     await selectOptionMatching(page.locator("#rcv-line-uom-0"), /BOX/);
     await page.locator("#rcv-line-qty-0").fill("1");
@@ -135,7 +135,7 @@ test.describe("S06 Dock Custody & Receiving Gate One (Unvalued)", () => {
     await page.locator("#rcv-submit-arrival").click();
     await expect(page.getByTestId("rcv-arrival-success")).toBeVisible();
     await expect(page.locator("#rcv-detail-sheet")).toContainText(sj1);
-    await expect(page.getByTestId("gate1-gl-count-card")).toContainText("0");
+// removed: GL evidence card removed from UI
 
     await assertNoLayoutClipping(page);
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -153,14 +153,14 @@ test.describe("S06 Dock Custody & Receiving Gate One (Unvalued)", () => {
     await page.locator("#dock-notes-0").fill("4 PCS kemasan basah ditolak tanpa nilai");
     await page.locator("#dock-evidence-0").fill(`BA-QC-${stamp}-1`);
     await expect(page.getByTestId("dock-conservation-0")).toContainText(
-      /Seimbang dengan Fisik Tiba|Matches Physical Delivery/,
+      /Seimbang dengan fisik tiba|Matches physical delivery/,
     );
     await page.locator("#dock-submit-0").click();
     await expect(page.locator("#rcv-detail-sheet")).toContainText(/siap diterima sebagai stok|released for stock acceptance/i);
-    await expect(page.locator("#rcv-detail-sheet")).toContainText(/(?:Cek|Pend) 0 · (?:Tahan|Hold) 0 · (?:Rilis|Rel) 20 · (?:Tolak|Rej) 4/);
+    await expect(page.locator("#rcv-detail-sheet")).toContainText(/menunggu 0 · ditahan 0 · dilepas 20 · ditolak 4|pending 0 · on hold 0 · released 20 · rejected 4/);
 
     // 6. Arrival #2: 2 BOX (= 48 PCS) exceeds 28 PCS remaining PO cap -> 20 PCS OD-01 hold
-    await page.getByRole("tab", { name: /Catat Kedatangan|Record Dock Arrival/ }).click();
+    await page.getByRole("tab", { name: /Catat kedatangan|Record a delivery/ }).click();
     await selectOptionMatching(page.locator("#rcv-po-select"), new RegExp(createdPoNumber));
     await page.locator("#rcv-delivery-note").fill(sj2);
     await selectOptionMatching(page.locator("#rcv-line-uom-0"), /BOX/);
@@ -184,7 +184,7 @@ test.describe("S06 Dock Custody & Receiving Gate One (Unvalued)", () => {
     await page.locator("#dock-submit-0").click();
     await expect(page.locator("#dock-error-0")).toContainText(/Pelepasan melebihi sisa komitmen PO|Releasing above the approved PO quantity/);
 
-    // 8. Apply "Release Within PO Cap" preset -> releases 28, holds 20 in DOCK_HELD
+    // 8. Apply "Release within PO cap" preset -> releases 28, holds 20 in DOCK_HELD
     await page.locator("#dock-preset-release-0").click();
     await expect(page.locator("#dock-released-0")).toHaveValue("28");
     await expect(page.locator("#dock-held-0")).toHaveValue("20");
@@ -192,9 +192,9 @@ test.describe("S06 Dock Custody & Receiving Gate One (Unvalued)", () => {
     await page.locator("#dock-submit-0").click();
 
     await expect(detailSheet).toContainText(
-      /(?:Cek|Pend) 0 · (?:Tahan|Hold) 20 · (?:Rilis|Rel) 28 · (?:Tolak|Rej) 0/,
+      /menunggu 0 · ditahan 20 · dilepas 28 · ditolak 0|pending 0 · on hold 20 · released 28 · rejected 0/,
     );
-    await expect(page.getByTestId("gate1-gl-count-card")).toContainText("0");
+// removed: GL evidence card removed from UI
 
     await assertNoLayoutClipping(page);
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -221,7 +221,7 @@ test.describe("S06 Dock Custody & Receiving Gate One (Unvalued)", () => {
     );
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    // 9. Verify U2 finance ledger contains zero Gate 1 GRN/GRNI postings
+    // 9. Verify U2 finance ledger contains zero Gate 1 GRN/diterima, belum ditagih postings
     await signOut(page);
     await signInAs(page, "budi.santoso@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/finance`);
@@ -240,9 +240,9 @@ test.describe("S06 Dock Custody & Receiving Gate One (Unvalued)", () => {
     await expect(page.locator("#dock-submit-0")).toHaveCount(0);
     await expect(page.locator("main")).toContainText("SJ-SBY-DEMO-001");
     await expect(page.locator("#rcv-detail-sheet")).toContainText(
-      /Menunggu Cek Fisik|Pending Dock Check/,
+      /Menunggu cek fisik|Pending dock check/,
     );
-    await expect(page.getByTestId("gate1-gl-count-card")).toContainText("0");
+// removed: GL evidence card removed from UI
 
     await assertNoLayoutClipping(page);
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -254,7 +254,7 @@ test.describe("S06 Dock Custody & Receiving Gate One (Unvalued)", () => {
     // U2 has WorkspaceView on SMDR-BDG without receiving grants -> 403
     await page.goto(`/w/${TENANT_SMDR_ID}/${ENTITY_SMDR_BDG_ID}/receiving`);
     await expect(page.locator("main").getByRole("alert")).toContainText(
-      /Izin Entitas Tidak Mencukupi|Insufficient Entity Permission/,
+      /Izin perusahaan tidak mencukupi|Insufficient company permission/,
     );
 
     // U1 holds zero SMDR membership -> 404 without leaking foreign entity names
@@ -262,7 +262,7 @@ test.describe("S06 Dock Custody & Receiving Gate One (Unvalued)", () => {
     await signInAs(page, "rina.utami@demo.athera.local");
     await page.goto(`/w/${TENANT_SMDR_ID}/${ENTITY_SMDR_BDG_ID}/receiving`);
     await expect(page.locator("main").getByRole("alert")).toContainText(
-      /Ruang Kerja Tidak Tersedia|Workspace Scope Unavailable/,
+      /Ruang kerja tidak tersedia|Workspace scope unavailable/,
     );
     const bodyText = await page.locator("main").innerText();
     expect(bodyText).not.toContain("SMDR");

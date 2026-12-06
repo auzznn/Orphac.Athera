@@ -71,7 +71,7 @@ vi.mock("@/lib/api/client", async () => {
 });
 
 describe("S02 Approvals and Admin UI", () => {
-  it("renders four-eyes block notice on requester own case and distinct Setujui/Tolak on peer case", async () => {
+  it("renders four-eyes block notice on requester own case and distinct Setujui/ditolak on peer case", async () => {
     const payload: ApprovalCasesResponse = {
       requestablePermissions: ["inventory.read", "finance.read"],
       policies: [
@@ -143,7 +143,7 @@ describe("S02 Approvals and Admin UI", () => {
     expect(screen.getByRole("option", { name: "Lihat persediaan" })).toHaveValue("inventory.read");
     expect(screen.getByRole("option", { name: "Lihat keuangan" })).toHaveValue("finance.read");
     expect(screen.getByRole("button", { name: /Setujui/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Tolak/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tolak|Reject/ })).toBeInTheDocument();
     expect(screen.getByText("Wajib MFA")).toBeInTheDocument();
   });
 
@@ -186,7 +186,7 @@ describe("S02 Approvals and Admin UI", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Administrasi Entitas, Undangan & Audit");
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Administrasi perusahaan, undangan & audit");
     });
     expect(screen.getByRole("option", { name: "Petugas pengadaan" })).toHaveValue("PROCUREMENT_OFFICER");
     expect(screen.getByText("Diproses:")).toBeInTheDocument();

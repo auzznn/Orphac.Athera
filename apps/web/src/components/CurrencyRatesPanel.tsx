@@ -45,14 +45,14 @@ export function CurrencyRatesPanel({ tenantId, entityId }: { tenantId: string; e
     <section id="finance-currencies" className="overflow-hidden rounded-md border border-hairline bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
         <div>
-          <h2 className="text-xs font-semibold text-ink">{tr("Mata Uang & Kurs Pertukaran (OD-18)", "Currencies & Exchange Rates (OD-18)")}</h2>
+          <h2 className="text-xs font-semibold text-ink">{tr("Mata uang & kurs pertukaran (OD-18)","Currencies & exchange rates (OD-18)")}</h2>
           <p className="mt-0.5 text-xs text-pebble">
-            {tr("Kurs akuntansi (kurs tengah BI) dan kurs pajak (KMK) wajib persetujuan independen empat mata.", "Accounting (BI middle) and Tax (KMK) rates require independent four-eyes approval.")}
+            {tr("Kurs akuntansi (kurs tengah BI) dan kurs pajak (KMK) wajib persetujuan independen penyetuju kedua.","Accounting (BI middle) and Tax (KMK) rates require independent second-approver approval.")}
           </p>
         </div>
         {data && (
           <span className="rounded-sm border border-hairline bg-surface px-2.5 py-1 text-xs font-medium text-ink">
-            {tr("Mata Uang Fungsional", "Functional Currency")}: <strong>{data.functionalCurrencyCode}</strong>{" "}
+            {tr("Mata uang fungsional","Functional currency")}: <strong>{data.functionalCurrencyCode}</strong>{" "}
             {data.functionalCurrencyLocked
               ? tr("(Terkunci — sudah ada jurnal)", "(Locked — postings exist)")
               : tr("(Dapat diubah sebelum posting)", "(Editable before first posting)")}
@@ -82,11 +82,11 @@ export function CurrencyRatesPanel({ tenantId, entityId }: { tenantId: string; e
             }}
           >
             <div className="space-y-1">
-              <label htmlFor="ccy-code" className="block text-xs text-pebble">{tr("Kode ISO (3 huruf)", "ISO Code (3 letters)")}</label>
+              <label htmlFor="ccy-code" className="block text-xs text-pebble">{tr("Kode ISO (3 huruf)","ISO code (3 letters)")}</label>
               <input id="ccy-code" className={input} value={ccyCode} onChange={(e) => setCcyCode(e.target.value)} maxLength={3} placeholder="USD" required />
             </div>
             <div className="space-y-1">
-              <label htmlFor="ccy-name" className="block text-xs text-pebble">{tr("Nama Mata Uang", "Currency Name")}</label>
+              <label htmlFor="ccy-name" className="block text-xs text-pebble">{tr("Nama mata uang","Currency name")}</label>
               <input id="ccy-name" className={input} value={ccyName} onChange={(e) => setCcyName(e.target.value)} maxLength={120} placeholder="US Dollar" required />
             </div>
             <div className="space-y-1">
@@ -95,7 +95,7 @@ export function CurrencyRatesPanel({ tenantId, entityId }: { tenantId: string; e
             </div>
             <div className="flex items-end">
               <button type="submit" className={btn + " w-full"} disabled={busy || ccyCode.trim().length !== 3 || !ccyName.trim() || !ccySymbol.trim()}>
-                {tr("Simpan Mata Uang", "Save Currency")}
+                {tr("Simpan mata uang","Save currency")}
               </button>
             </div>
           </form>
@@ -144,31 +144,31 @@ export function CurrencyRatesPanel({ tenantId, entityId }: { tenantId: string; e
             }}
           >
             <div className="space-y-1">
-              <label htmlFor="fx-from" className="block text-xs text-pebble">{tr("Dari Mata Uang", "From Currency")}</label>
+              <label htmlFor="fx-from" className="block text-xs text-pebble">{tr("Dari mata uang","From currency")}</label>
               <input id="fx-from" className={input} value={fromCcy} onChange={(e) => setFromCcy(e.target.value)} maxLength={3} required />
             </div>
             <div className="space-y-1">
-              <label htmlFor="fx-type" className="block text-xs text-pebble">{tr("Jenis Kurs", "Rate Type")}</label>
+              <label htmlFor="fx-type" className="block text-xs text-pebble">{tr("Jenis kurs","Rate type")}</label>
               <select id="fx-type" className={input} value={rateType} onChange={(e) => setRateType(e.target.value)}>
                 <option value="ACCOUNTING">{tr("Akuntansi (BI)", "Accounting (BI)")}</option>
                 <option value="TAX">{tr("Pajak (KMK)", "Tax (KMK)")}</option>
               </select>
             </div>
             <div className="space-y-1">
-              <label htmlFor="fx-date" className="block text-xs text-pebble">{tr("Tanggal Berlaku", "Effective Date")}</label>
+              <label htmlFor="fx-date" className="block text-xs text-pebble">{tr("Tanggal berlaku","Effective date")}</label>
               <input id="fx-date" type="date" className={input} value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} required />
             </div>
             <div className="space-y-1">
-              <label htmlFor="fx-rate" className="block text-xs text-pebble">{tr("Nilai Kurs", "Rate")}</label>
+              <label htmlFor="fx-rate" className="block text-xs text-pebble">{tr("Nilai kurs","Rate")}</label>
               <input id="fx-rate" type="number" step="0.0001" min="0.0001" className={input} value={rateValue} onChange={(e) => setRateValue(e.target.value)} placeholder="16000" required />
             </div>
             <div className="space-y-1">
-              <label htmlFor="fx-ref" className="block text-xs text-pebble">{tr("Referensi Sumber", "Source Reference")}</label>
+              <label htmlFor="fx-ref" className="block text-xs text-pebble">{tr("Referensi sumber","Source reference")}</label>
               <input id="fx-ref" className={input} value={sourceRef} onChange={(e) => setSourceRef(e.target.value)} placeholder="BI-MID-2026-09" required />
             </div>
             <div className="flex items-end">
               <button type="submit" className={btn + " w-full"} disabled={busy || !rateValue || !sourceRef.trim()}>
-                {tr("Ajukan Kurs", "Submit Rate")}
+                {tr("Ajukan kurs","Submit rate")}
               </button>
             </div>
           </form>

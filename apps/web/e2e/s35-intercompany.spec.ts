@@ -10,12 +10,12 @@ const evidence = path.resolve(__dirname, "../../../docs/evidence/S35");
 
 async function signIn(page: Page, email: string) {
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(password);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(password);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto(finance);
-  await expect(page.getByRole("heading", { name: /Antar Entitas|Intercompany/, exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Antar ?perusahaan|Intercompany/i, exact: true })).toBeVisible();
 }
 
 test("S35 prepares and posts a journal pair after independent step-up", async ({ page, browser }) => {
@@ -23,10 +23,10 @@ test("S35 prepares and posts a journal pair after independent step-up", async ({
   const label = `S35 shared allocation ${Date.now()}`;
   await signIn(page, "siti.rahayu@demo.athera.local");
   await page.getByRole("button", { name: /Siapkan pasangan jurnal|Prepare journal pair/ }).click();
-  await page.getByLabel(/Entitas lawan transaksi|Counterparty entity/).selectOption(counterpart);
-  await page.getByLabel(/Posisi entitas aktif|Active entity position/).selectOption("receivable");
-  await page.getByLabel(/Akun lawan entitas aktif|Active-entity offset account/).selectOption({ label: "4100 · Pendapatan Penjualan" });
-  await page.getByLabel(/Akun lawan entitas pasangan|Counterparty offset account/).selectOption({ label: "5300 · Beban Operasional Umum" });
+  await page.getByLabel(/Perusahaan lawan transaksi|Counterparty company/).selectOption(counterpart);
+  await page.getByLabel(/Posisi perusahaan aktif|Active company position/).selectOption("receivable");
+  await page.getByLabel(/Akun lawan perusahaan aktif|Active-company offset account/).selectOption({ label: "4100 · Pendapatan Penjualan" });
+  await page.getByLabel(/Akun lawan perusahaan pasangan|Counterparty offset account/).selectOption({ label: "5300 · Beban Operasional Umum" });
   await page.getByLabel(/Jumlah|Amount/, { exact: true }).fill("125000.2301");
   await page.getByLabel(/Tanggal pembukuan|Posting date/).fill("2026-11-17");
   await page.getByLabel(/Alasan tercatat|Recorded reason/).fill(label);
@@ -41,10 +41,10 @@ test("S35 prepares and posts a journal pair after independent step-up", async ({
     const candidate = reviewer.getByRole("listitem").filter({ hasText: label });
     await candidate.getByRole("button", { name: /^Tinjau$|^Review$/ }).click();
     const post = reviewer.getByRole("button", { name: /Setujui dan bukukan|Approve and post both journals/ });
-    await expect(reviewer.getByRole("heading", { name: /Tinjau pembukuan kedua entitas|Review both sides before posting/ })).toBeVisible();
+    await expect(reviewer.getByRole("heading", { name: /Tinjau pembukuan kedua perusahaan|Review both sides before posting/ })).toBeVisible();
     await post.click();
     const verify = reviewer.getByRole("dialog");
-    await expect(verify).toContainText(/Verifikasi Ulang Diperlukan|Re-authentication Required/);
+    await expect(verify).toContainText(/Verifikasi ulang diperlukan|Re-authentication required/);
     await verify.locator("#step-up-password").fill(password);
     await verify.getByRole("button", { name: /^Verifikasi$|^Verify$/ }).click();
     await expect(verify).toContainText(/Verifikasi berhasil|Verification succeeded|fresh verification/i);

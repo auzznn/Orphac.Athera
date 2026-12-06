@@ -12,14 +12,14 @@ const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
 
 async function completeStepUp(page: Page) {
-  await expect(page.getByRole("dialog")).toContainText(/Verifikasi Ulang Diperlukan|Re-authentication Required/);
+  await expect(page.getByRole("dialog")).toContainText(/Verifikasi ulang diperlukan|Re-authentication required/);
   await page.locator("#step-up-password").fill(demoPassword);
   await page.getByRole("button", { name: /^Verifikasi$|^Verify$/ }).click();
   await expect(page.getByRole("dialog")).toContainText(/Verifikasi berhasil|Verification succeeded|fresh verification/i);
@@ -32,7 +32,7 @@ test("S22 opening cash, independent approval, tax evidence and go-live", async (
   const url = `/w/${TENANT_NUSA_ID}/${ENTITY_CUTOVER}/finance`;
   async function open(p: Page) {
     await p.goto(url);
-    await p.getByRole("tab", { name: /Saldo Awal|Opening Balances/ }).click();
+    await p.getByRole("tab", { name: /Saldo awal|Opening balances/i }).click();
     await expect(p.getByRole("heading", { name: /CUTOVER/ })).toBeVisible();
   }
   async function confirm(p: Page, name: RegExp, stepUp = false) {

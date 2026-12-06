@@ -15,8 +15,8 @@ const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -77,7 +77,7 @@ test.describe("S12 Customer Sales Orders and Commercial Commitments", () => {
     await expect(page.locator("#so-orders-table")).toBeVisible();
     await expect(page.locator("#so-orders-table")).toContainText("SO-2026-00001");
     await page.locator("#so-policy-toggle").click();
-    await expect(page.getByText(/^2\. Aturan Harga Pesanan$|^2\. Order Pricing Rules/)).toBeVisible();
+    await expect(page.getByText(/2\. Aturan harga pesanan|2\. Order pricing rules/i)).toBeVisible();
     await assertNoLayoutClipping(page);
     await captureTopScreenshot(page, "01-sales-orders-overview-desktop.png");
 
@@ -98,7 +98,7 @@ test.describe("S12 Customer Sales Orders and Commercial Commitments", () => {
     await page.locator("#so-ed-cust-ref").fill(customerRef);
 
     await selectOptionMatching(page.locator("#so-line-item-0"), /ITM-S09-VALVE-01/);
-    await expect(page.locator("#so-panel-editor")).toContainText(/Bebas:|Avail:/);
+    await expect(page.locator("#so-panel-editor")).toContainText(/tersedia|available/);
     await selectOptionMatching(page.locator("#so-line-uom-0"), /PCS/);
     await page.locator("#so-line-qty-0").fill("4");
     await page.locator("#so-line-price-0").fill("95000");
@@ -176,7 +176,7 @@ test.describe("S12 Customer Sales Orders and Commercial Commitments", () => {
 
     await page
       .locator("#so-decision-reason")
-      .fill("Revision 2 delta (+2 PCS / +Rp 210.900) verified within unrestricted warehouse stock.");
+      .fill("Version 2 delta (+2 PCS / +Rp 210.900) verified within unrestricted warehouse stock.");
     await page.locator("#so-approve-btn").click();
     await expect(page.locator("#so-approve-btn")).toHaveCount(0);
 

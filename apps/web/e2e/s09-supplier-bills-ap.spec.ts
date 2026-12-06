@@ -15,8 +15,8 @@ const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -35,7 +35,7 @@ async function assertNoLayoutClipping(page: Page) {
   expect(innerClipped).toBe(false);
 }
 
-test.describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference", () => {
+test.describe("S09 Supplier invoice Three-Way Match, AP & Price Difference", () => {
   test.beforeAll(() => {
     fs.mkdirSync(evidenceDir, { recursive: true });
   });
@@ -47,7 +47,7 @@ test.describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference", () 
     const vendorInvNo = `INV-JKT-S09-${stamp}`;
     const taxInvNo = `010.001-26.${stamp.padStart(8, "0")}`;
 
-    // 1. U4 (AP_CLERK) signs in on NUSA-JKT & verifies open GRNI on ITM-S09-VALVE-01
+    // 1. U4 (AP_CLERK) signs in on NUSA-JKT & verifies open diterima, belum ditagih on ITM-S09-VALVE-01
     await signInAs(page, "siti.rahayu@demo.athera.local");
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/payables`);
@@ -59,12 +59,12 @@ test.describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference", () 
     const valveGrniRow = page.locator("#ap-grni-table tbody tr", { hasText: "ITM-S09-VALVE-01" }).first();
     await expect(valveGrniRow).toBeVisible();
     await expect(valveGrniRow).toContainText("100");
-    await expect(valveGrniRow).toContainText(/Stok Pool:\s+40\s+PCS/);
+    await expect(valveGrniRow).toContainText(/Stok pool:\s+40\s+PCS/);
     await assertNoLayoutClipping(page);
     await page.screenshot({ path: path.join(evidenceDir, "01-payables-overview-desktop.png"), fullPage: true });
 
-    // 2. Open composer from Open GRNI Queue -> enter +10% price variance @ 55.000 + PPN-IN-11 + PPH23-SVC-2
-    await valveGrniRow.getByRole("button", { name: /Tagih Baris Ini|Bill This Receipt/ }).click();
+    // 2. Open composer from Open received, not yet billed queue -> enter +10% price variance @ 55.000 + PPN-IN-11 + PPH23-SVC-2
+    await valveGrniRow.getByRole("button", { name: /Tagih baris ini|Bill this receipt/ }).click();
     await expect(page.locator("#ap-bill-composer")).toBeVisible();
 
     await page.locator("#ap-composer-vendor-inv").fill(vendorInvNo);
@@ -85,16 +85,16 @@ test.describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference", () 
     await expect(previewBox).toContainText("200.000");
     await expect(previewBox).toContainText("300.000");
     await expect(previewBox).toContainText("5.995.000");
-    await expect(previewBox).toContainText(/Wajib Persetujuan Selisih|Approval Required/);
+    await expect(previewBox).toContainText(/Wajib persetujuan selisih|Approval required/);
     await assertNoLayoutClipping(page);
     await page.screenshot({ path: path.join(evidenceDir, "02-three-way-match-variance-preview-desktop.png"), fullPage: true });
 
-    // 3. Save Draft & Submit by U4 (verify U4 cannot approve or post)
+    // 3. Save draft & Submit by U4 (verify U4 cannot approve or post)
     await page.locator("#ap-save-draft-btn").click();
     await expect(page.locator("#ap-bill-detail-sheet")).toBeVisible();
 
     await page.locator("#ap-submit-bill-btn").click();
-    await expect(page.locator("#ap-bill-detail-sheet")).toContainText(/Menunggu Persetujuan|Pending Approval/);
+    await expect(page.locator("#ap-bill-detail-sheet")).toContainText(/Menunggu persetujuan|Pending approval/);
     await expect(page.locator("#ap-approve-bill-btn")).toHaveCount(0);
     await expect(page.locator("#ap-post-bill-btn")).toHaveCount(0);
 
@@ -107,7 +107,7 @@ test.describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference", () 
 
     const submittedRow = page.locator("#ap-bills-table tbody tr", { hasText: vendorInvNo }).first();
     await expect(submittedRow).toBeVisible();
-    await submittedRow.getByRole("button", { name: /Buka Detail|Open Detail/ }).click();
+    await submittedRow.getByRole("button", { name: /Buka detail|Open detail/ }).click();
 
     const sheet = page.locator("#ap-bill-detail-sheet");
     await expect(sheet).toBeVisible();
@@ -120,12 +120,12 @@ test.describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference", () 
     await page.screenshot({ path: path.join(evidenceDir, "06-bill-detail-four-eyes-approval-desktop.png"), fullPage: true });
     await page.locator("#ap-approve-bill-btn").click();
 
-    await expect(sheet).toContainText(/Disetujui \(Siap Post\)|Approved \(Ready to Post\)/);
+    await expect(sheet).toContainText(/Disetujui \(siap post\)|Approved \(ready to post\)/i);
 
     const postDate = page.locator("#ap-post-date-input");
     await postDate.fill("2026-11-10");
     const postReviewTrigger = page.locator("#ap-post-bill-btn");
-    const postReview = page.getByRole("region", { name: /Tinjau Posting Faktur|Review Bill Posting/ });
+    const postReview = page.getByRole("region", { name: /Tinjau posting faktur|Review bill posting/ });
     let postRequests = 0;
     page.on("request", (request) => {
       if (request.method() === "POST" && /\/payables\/bills\/[^/]+\/post$/.test(new URL(request.url()).pathname)) {
@@ -158,14 +158,14 @@ test.describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference", () 
       await postReview.screenshot({ path: testInfo.outputPath(`bill-post-review-${width}.png`) });
     }
     await page.setViewportSize({ width: 1440, height: 900 });
-    await postReview.getByRole("button", { name: /^(Posting Permanen|Post Permanently)$/ }).click();
-    await expect(sheet).toContainText(/Sudah Diposting|Posted/);
+    await postReview.getByRole("button", { name: /^(Posting permanen|Post permanently)$/ }).click();
+    await expect(sheet).toContainText(/Sudah diposting|Posted/);
     expect(postRequests).toBe(1);
-    await expect(sheet).toContainText(/Pembayaran Ditahan|Payment Blocked/);
+    await expect(sheet).toContainText(/Pembayaran ditahan|Payment blocked/);
 
     await page.locator("#ap-payment-block-reason").fill("Salinan Faktur Pajak asli terverifikasi");
     await page.locator("#ap-payment-release-btn").click();
-    await expect(sheet).toContainText(/Blokir Dirilis|Released/);
+    await expect(sheet).toContainText(/Blokir dirilis|Released/);
     await page.evaluate(() => window.scrollTo(0, 0));
     await assertNoLayoutClipping(page);
     await page.screenshot({ path: path.join(evidenceDir, "07-bill-detail-posted-desktop.png"), fullPage: true });
@@ -179,14 +179,14 @@ test.describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference", () 
     await assertNoLayoutClipping(page);
     await page.screenshot({ path: path.join(evidenceDir, "03-posted-bill-journal-and-ap-subledger-desktop.png"), fullPage: true });
 
-    // 5. Inspect Inventory ledger on ITM-S09-VALVE-01 (carrying value = Rp 2.200.000, MAC = Rp 55.000)
+    // 5. Action Inventory ledger on ITM-S09-VALVE-01 (carrying value = Rp 2.200.000, MAC = Rp 55.000)
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/inventory`);
     const invRow = page.locator("tbody tr", { hasText: "ITM-S09-VALVE-01" }).first();
     await expect(invRow).toBeVisible();
     await expect(invRow).toContainText("2.200.000");
     await expect(invRow).toContainText("55.000");
-    await invRow.getByRole("button", { name: /Buka Buku Besar|Buku Besar Dibuka|Open Ledger|Ledger Active/ }).click();
-    await expect(page.locator("body")).toContainText(/Penyesuaian Harga Faktur|Invoice Price Adjustment/);
+    await invRow.getByRole("button", { name: /Riwayat stok|Riwayat stok|Open Action|Action Active/ }).click();
+    await expect(page.locator("body")).toContainText(/Penyesuaian harga faktur|Invoice price adjustment/);
     await assertNoLayoutClipping(page);
     await page.screenshot({ path: path.join(evidenceDir, "04-inventory-revaluation-ledger-desktop.png"), fullPage: true });
 

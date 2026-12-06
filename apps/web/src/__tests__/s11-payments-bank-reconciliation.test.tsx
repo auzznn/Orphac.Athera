@@ -62,7 +62,7 @@ const overviewFixture: PaymentsOverviewResponse = {
       currencyCode: "IDR",
       glAccountId: "gl-1110",
       glAccountCode: "1110",
-      glAccountName: "Kas & Bank Operasional",
+      glAccountName: "Kas & bank Operasional",
       clearingGlAccountId: "gl-1120",
       clearingGlAccountCode: "1120",
       clearingGlAccountName: "Kliring Pembayaran Keluar",
@@ -70,7 +70,7 @@ const overviewFixture: PaymentsOverviewResponse = {
     },
   ],
   cashAndClearingAccounts: [
-    { accountId: "gl-1110", accountCode: "1110", accountName: "Kas & Bank Operasional", accountCategory: "CASH_BANK" },
+    { accountId: "gl-1110", accountCode: "1110", accountName: "Kas & bank Operasional", accountCategory: "CASH_BANK" },
     { accountId: "gl-1120", accountCode: "1120", accountName: "Kliring Keluar", accountCategory: "BANK_OUTBOUND_CLEARING" },
   ],
   openPayables: [
@@ -321,7 +321,7 @@ vi.mock("@/lib/api/client", async () => {
   };
 });
 
-describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
+describe("S11 Payments, Outbound Clearing & Bank reconciliation UI", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUser = {
@@ -347,12 +347,13 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
     loadRulesMock.mockResolvedValue({ active: { revision: 1, rules: [first, second] }, pending: null });
     proposeRulesMock.mockResolvedValue({ revision: 2, requestedByUserId: mockUser.userId, rules: [second, first] });
     render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
-    fireEvent.click(await screen.findByRole("tab", { name: "Rekening Bank & Bukti Kliring 1120" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Rekening bank & bukti kliring 1120" }));
     fireEvent.click(await screen.findByRole("button", { name: "Aturan pencocokan" }));
     fireEvent.click(await screen.findByRole("button", { name: "Edit urutan aturan" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Naik" })[1]);
     fireEvent.click(screen.getByRole("button", { name: "Usulkan revisi" }));
-    expect(await screen.findByText("Revisi menunggu 2")).toBeInTheDocument();
+    const versionQueue = await screen.findAllByText((_, el) => (el?.textContent ?? "").replace(/\s+/g, " ").trim() === "Revisi menunggu 2");
+    expect(versionQueue.length).toBeGreaterThan(0);
     expect(proposeRulesMock).toHaveBeenCalledWith([second, first]);
     expect(screen.queryByRole("button", { name: "Setujui revisi" })).not.toBeInTheDocument();
   });
@@ -361,7 +362,7 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
     activePermissions.push("finance.config.manage");
     saveCsvProfileMock.mockImplementation(async (_tenant, _entity, _bank, profile) => profile);
     render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
-    fireEvent.click(await screen.findByRole("tab", { name: "Rekening Bank & Bukti Kliring 1120" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Rekening bank & bukti kliring 1120" }));
     fireEvent.click(await screen.findByRole("button", { name: "Edit pemetaan CSV" }));
     const description = await screen.findByLabelText("Kolom deskripsi (opsional)");
     expect(description).toHaveValue("Description");
@@ -445,16 +446,16 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-        "Pembayaran Pemasok, Kliring Keluar & Rekonsiliasi Bank",
+        "Pembayaran pemasok, kliring keluar & rekonsiliasi bank",
       );
     });
 
-    expect(screen.getByText("Kliring 1120 Cocok (GL = Subledger)")).toBeInTheDocument();
+    expect(screen.getByText("Kliring 1120 cocok dengan buku pembantu")).toBeInTheDocument();
     expect(screen.getByText("PAY-DRF-2026-00001")).toBeInTheDocument();
 
     // Expand OD-06 stages drawer
-    fireEvent.click(screen.getByRole("button", { name: /Lihat Tahapan Kliring/ }));
-    expect(screen.getByText("1. Draf & Simulasi Berkas")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Lihat tahapan kliring/ }));
+    expect(screen.getByText(/1\. [Dd]raf & simulasi berkas/)).toBeInTheDocument();
 
     // Open PAY-DRF-2026-00001 prepared by Siti -> OD-02 blocks self-release even if ap.approve were held
     fireEvent.click(screen.getByTestId("open-payment-PAY-DRF-2026-00001"));
@@ -462,7 +463,7 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
       expect(screen.getByTestId("pay-sod-notice")).toBeInTheDocument();
     });
     expect(screen.getByText("SIMULASI · BUKAN TRANSFER LANGSUNG")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Rilis & Posting/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Rilis & posting|Release & post/ })).not.toBeInTheDocument();
   });
 
   it("allows independent controller to release payment and reconcile debit bank line", async () => {
@@ -526,24 +527,24 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
     // Budi releases Siti's proposal
     fireEvent.click(screen.getByTestId("open-payment-PAY-DRF-2026-00001"));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /Rilis & Posting Dr 2100 \/ Cr 1120/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Rilis & posting jurnal|Release & post journal/ })).toBeInTheDocument();
     });
     const releaseRefInput = document.getElementById("pay-release-ref") as HTMLInputElement;
     fireEvent.change(releaseRefInput, { target: { value: "BCA-PORTAL-20261119-01" } });
-    fireEvent.click(screen.getByRole("button", { name: /Rilis & Posting Dr 2100 \/ Cr 1120/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Rilis & posting jurnal|Release & post journal/ }));
 
     await waitFor(() => {
       expect(releaseMock).toHaveBeenCalledTimes(1);
     });
 
     // Switch to Bank Statements & Reconciliation tab and match TRF-BCA-20261115-01
-    fireEvent.click(screen.getByRole("tab", { name: /Mutasi Bank & Rekonsiliasi/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Mutasi bank & rekonsiliasi/i }));
     await waitFor(() => {
       expect(screen.getByTestId("reconcile-line-TRF-BCA-20261115-01")).toBeInTheDocument();
     });
     fireEvent.click(screen.getByTestId("reconcile-line-TRF-BCA-20261115-01"));
     await screen.findByRole("option", { name: /PAY-2026-00001/ });
-    fireEvent.click(screen.getByRole("button", { name: /Konfirmasi & Posting Dr 1120 \/ Cr 1110/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Konfirmasi & posting jurnal|Confirm & post journal/ }));
 
     await waitFor(() => {
       expect(reconcileMock).toHaveBeenCalledTimes(1);
@@ -568,7 +569,7 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
     expect(await screen.findByRole("option", { name: /PAY-OLD/ })).toBeInTheDocument();
     expect(eligiblePaymentsMock).toHaveBeenLastCalledWith(TENANT_ID, ENTITY_ID, "line-1",
       { amount: "2220000", paymentDate: "2026-11-15", reference: "BANK-8" });
-    fireEvent.click(screen.getByRole("button", { name: /Konfirmasi & Posting Dr 1120 \/ Cr 1110/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Konfirmasi & posting jurnal|Confirm & post journal/ }));
     await waitFor(() => expect(reconcileMock).toHaveBeenCalledWith(TENANT_ID, ENTITY_ID,
       expect.objectContaining({ supplierPaymentId: "older-payment" })));
   });
@@ -594,7 +595,7 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
     }));
     render(<LocaleProvider><PaymentsPage /></LocaleProvider>);
     fireEvent.click(await screen.findByRole("tab", { name: /rekonsiliasi/i }));
-    const reconciledKpi = within(screen.getByText("Mutasi Kas 1110 Terekonsiliasi").parentElement!);
+    const reconciledKpi = within(screen.getByText("Mutasi kas 1110 terekonsiliasi").parentElement!);
     expect(reconciledKpi.getByText("Rp 900.719.925.474.099,1001")).toBeVisible();
     expect(screen.queryByText("BMK-OLD")).not.toBeInTheDocument();
     const navigation = screen.getByRole("navigation", { name: "Halaman pencocokan bank" });
@@ -624,7 +625,7 @@ describe("S11 Payments, Outbound Clearing & Bank Reconciliation UI", () => {
     await waitFor(() => {
       expect(screen.getByText(/Mode hanya-baca/)).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: /Buat Usulan Pembayaran/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Impor Mutasi CSV/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Buat usulan pembayaran/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Impor mutasi CSV/ })).not.toBeInTheDocument();
   });
 });

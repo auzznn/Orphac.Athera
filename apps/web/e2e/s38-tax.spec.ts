@@ -6,12 +6,12 @@ const panel = (page: Page) => page.getByRole("region", { name: /Tax periods|Peri
 
 async function signIn(page: Page, email: string) {
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(password);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(password);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto(finance);
-  await page.getByRole("tab", { name: /Fiscal Periods & Tax|Periode Fiskal & Pajak/i }).click();
+  await page.getByRole("tab", { name: /Fiscal Periods & Tax|Periode fiskal & pajak/i }).click();
 }
 
 test("S38 independently publishes, locks and reopens a tax period", async ({ page, browser }) => {
@@ -32,7 +32,7 @@ test("S38 independently publishes, locks and reopens a tax period", async ({ pag
     const decision = panel(checker).getByRole("button", { name: /Approve period action|Setujui tindakan periode/ });
     async function approve(expected: RegExp, stepUp = false) {
       await checker.reload();
-      await checker.getByRole("tab", { name: /Fiscal Periods & Tax|Periode Fiskal & Pajak/i }).click();
+      await checker.getByRole("tab", { name: /Fiscal Periods & Tax|Periode fiskal & pajak/i }).click();
       await row(checker).getByRole("button", { name: /Review period|Tinjau periode/ }).click();
       await panel(checker).getByLabel(/Action reason|Alasan tindakan/).fill("Reviewed against calendar");
       await decision.click();
@@ -49,7 +49,7 @@ test("S38 independently publishes, locks and reopens a tax period", async ({ pag
     }
     async function request(button: RegExp) {
       await page.reload();
-      await page.getByRole("tab", { name: /Fiscal Periods & Tax|Periode Fiskal & Pajak/i }).click();
+      await page.getByRole("tab", { name: /Fiscal Periods & Tax|Periode fiskal & pajak/i }).click();
       await row(page).getByRole("button", { name: button }).click();
       await panel(page).getByLabel(/Action reason|Alasan tindakan/).fill("Tax period control");
       await panel(page).getByRole("button", { name: /Send request|Kirim permintaan/ }).click();

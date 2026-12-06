@@ -81,7 +81,7 @@ const overviewFixture: PayablesOverviewResponse = {
     {
       receiptAccrualLineId: "acc-line-1",
       receiptAccrualId: "acc-1",
-      accrualNumber: "GRNI-2026-00004",
+      accrualNumber: "diterima, belum ditagih-2026-00004",
       purchaseOrderId: "po-1",
       poNumber: "PO-2026-00004",
       poRevisionId: "rev-1",
@@ -120,7 +120,7 @@ const overviewFixture: PayablesOverviewResponse = {
     {
       taxCodeId: "tax-ppn-11",
       code: "PPN-IN-11",
-      name: "PPN Masukan 11%",
+      name: "PPN masukan 11%",
       taxFamily: "PPN",
       direction: "INPUT",
       treatmentClass: "STANDARD_TAXABLE",
@@ -232,10 +232,10 @@ const positiveVariancePreviewFixture: SupplierBillPreviewResponse = {
     },
   ],
   journalPreview: [
-    { side: "DEBIT", accountCode: "2110", accountName: "Hutang Belum Ditagih (GRNI)", amount: 5000000, description: "GRNI Clear" },
+    { side: "DEBIT", accountCode: "2110", accountName: "Hutang Belum Ditagih (diterima, belum ditagih)", amount: 5000000, description: "diterima, belum ditagih Clear" },
     { side: "DEBIT", accountCode: "1300", accountName: "Persediaan Barang Dagang", amount: 200000, description: "Covered Stock Inv Adj" },
     { side: "DEBIT", accountCode: "5200", accountName: "Selisih Harga Pembelian", amount: 300000, description: "Uncovered PPV" },
-    { side: "DEBIT", accountCode: "1410", accountName: "PPN Masukan", amount: 605000, description: "PPN Masukan" },
+    { side: "DEBIT", accountCode: "1410", accountName: "PPN masukan", amount: 605000, description: "PPN masukan" },
     { side: "CREDIT", accountCode: "2220", accountName: "Hutang PPh 23", amount: 110000, description: "PPh 23" },
     { side: "CREDIT", accountCode: "2100", accountName: "Hutang Usaha", amount: 5995000, description: "Net AP" },
   ],
@@ -504,7 +504,7 @@ function TestLocaleSwitcher() {
   );
 }
 
-describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference UI", () => {
+describe("S09 Supplier invoice Three-Way Match, AP & Price Difference UI", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUser = {
@@ -525,7 +525,7 @@ describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference UI", () =>
       </LocaleProvider>,
     );
 
-    const newBtn = await screen.findByRole("button", { name: /Buat Faktur Pemasok Baru/ });
+    const newBtn = await screen.findByRole("button", { name: /Buat faktur pemasok baru/ });
     expect(screen.getByTestId("ap-od03-governance-banner").textContent).toContain("pencocokan tepat");
 
     // Verify dynamic locale switch translates governance banner immediately
@@ -546,7 +546,7 @@ describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference UI", () =>
     expect(previewBox.textContent).toContain("200.000");
     expect(previewBox.textContent).toContain("300.000");
     expect(previewBox.textContent).toContain("5.995.000");
-    expect(previewBox.textContent).toContain("Wajib Persetujuan Selisih");
+    expect(previewBox.textContent).toContain("Wajib persetujuan selisih");
   });
 
   it("blocks submit on DQ/BD POSTING_BLOCKED preview and enforces OD-02 SoD & read-only gating", async () => {
@@ -574,18 +574,18 @@ describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference UI", () =>
       </LocaleProvider>,
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: /Buat Faktur Pemasok Baru/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Buat faktur pemasok baru/ }));
     fireEvent.change(document.getElementById("ap-composer-qty")!, { target: { value: "110" } });
     fireEvent.click(document.getElementById("ap-preview-match-btn")!);
 
     const blockedPreview = await screen.findByTestId("ap-live-match-preview");
-    expect(blockedPreview.textContent).toContain("Diblokir Sebelum Post");
+    expect(blockedPreview.textContent).toContain("Diblokir sebelum post");
     expect(blockedPreview.textContent).toContain("Selisih kuantitas memblokir posting");
     expect(blockedPreview.textContent).toContain("110.000000");
     expect(blockedPreview.textContent).toContain("100.000000");
 
     // 2. Self-approval SoD notice when submittedByEmail === mockUser.email
-    const openDetailBtn = await screen.findByRole("button", { name: /Buka Detail|Detail Terbuka/ });
+    const openDetailBtn = await screen.findByRole("button", { name: /Buka detail|Detail terbuka/ });
     fireEvent.click(openDetailBtn);
 
     // Since submittedByEmail === mockUser.email, four-eyes SoD notice blocks self-approval
@@ -615,7 +615,7 @@ describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference UI", () =>
       </LocaleProvider>,
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: /Buka Detail|Detail Terbuka/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Buka detail|Detail terbuka/ }));
     const checkbox = await waitFor(() => {
       const el = document.getElementById("ap-approve-variance-checkbox") as HTMLInputElement | null;
       expect(el).not.toBeNull();
@@ -629,7 +629,7 @@ describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference UI", () =>
     expect(approveBtn.disabled).toBe(false);
   });
 
-  it("displays blocking reasons and supports Edit Draft remediation via updateSupplierBill on blocked DRAFT", async () => {
+  it("displays blocking reasons and supports Edit draft remediation via updateSupplierBill on blocked DRAFT", async () => {
     const blockedDraftDetail: SupplierBillDetailResponse = {
       ...billDetailPendingFixture,
       bill: {
@@ -659,7 +659,7 @@ describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference UI", () =>
       </LocaleProvider>,
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: /Buka Detail|Detail Terbuka/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Buka detail|Detail terbuka/ }));
     const blockedAlert = await screen.findByTestId("ap-blocking-reasons-alert");
     expect(blockedAlert.textContent).toContain("Selisih kuantitas memblokir posting");
     expect(blockedAlert.textContent).toContain("ITM-S09-VALVE-01");
@@ -683,8 +683,8 @@ describe("S09 Supplier Invoice Three-Way Match, AP & Price Difference UI", () =>
     );
 
     await screen.findByText("ITM-S09-VALVE-01");
-    expect(screen.getByText(/Pengeluaran Stok Operasional/)).toBeDefined();
-    expect(screen.getByText(/Penyesuaian Harga Faktur/)).toBeDefined();
+    expect(screen.getByText(/Pengeluaran stok operasional/)).toBeDefined();
+    expect(screen.getByText(/Penyesuaian harga faktur/)).toBeDefined();
     expect(screen.getByText(/-60 @/)).toBeDefined();
     expect(screen.queryByText(/\+-60/)).toBeNull();
 

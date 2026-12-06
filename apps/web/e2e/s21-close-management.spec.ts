@@ -12,8 +12,8 @@ const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -26,7 +26,7 @@ test.describe("S21 Close management: soft locks, checklist, four-eyes reopen", (
   test("S21-E2E-01 soft-lock toggles persist and permanent lock is only offered for closed periods", async ({ page }) => {
     await signInAs(page, "budi.santoso@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/finance`);
-    await page.getByRole("tab", { name: /Periode Fiskal & Pajak|Periods & Tax Rules/ }).click();
+    await page.getByRole("tab", { name: /Periode fiskal & pajak|Periods & tax rules/ }).click();
 
     const novRow = page.getByRole("row", { name: /^2026-11\b/ });
     await expect(novRow).toBeVisible();
@@ -37,7 +37,7 @@ test.describe("S21 Close management: soft locks, checklist, four-eyes reopen", (
     const lockAll = novRow.getByLabel(/Kunci semua|Lock all/);
     await expect(lockAr).toBeVisible();
     await expect(lockAr).not.toBeChecked();
-    await expect(novRow.getByRole("button", { name: /^Tutup Periode$|^Close Period$/ })).toBeVisible();
+    await expect(novRow.getByRole("button", { name: /^Tutup periode$|^Close period$/ })).toBeVisible();
     await expect(novRow.getByRole("button", { name: /Kunci permanen|Lock permanently/ })).toHaveCount(0);
 
     await lockAr.click();
@@ -48,7 +48,7 @@ test.describe("S21 Close management: soft locks, checklist, four-eyes reopen", (
 
     // Persisted server-side: a reload keeps the locks.
     await page.reload();
-    await page.getByRole("tab", { name: /Periode Fiskal & Pajak|Periods & Tax Rules/ }).click();
+    await page.getByRole("tab", { name: /Periode fiskal & pajak|Periods & tax rules/ }).click();
     const novRowAfter = page.getByRole("row", { name: /^2026-11\b/ });
     await expect(novRowAfter.getByLabel(/Kunci A\/R|Lock A\/R/)).toBeChecked();
     await expect(novRowAfter.getByLabel(/Kunci semua|Lock all/)).toBeChecked();
@@ -73,13 +73,13 @@ test.describe("S21 Close management: soft locks, checklist, four-eyes reopen", (
   test("S21-E2E-02 close drawer shows the ordered checklist and reopen requests are visible to the controller", async ({ page }) => {
     await signInAs(page, "budi.santoso@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/reports`);
-    await expect(page.getByLabel(/Ringkasan KPI Akuntansi|Accounting KPI Summary/i)).toBeVisible({ timeout: 15_000 });
-    await page.getByRole("tab", { name: /Rekonsiliasi & Tutup Buku|Reconciliation & Close/i }).click();
+    await expect(page.getByLabel(/Ringkasan KPI akuntansi|Accounting KPI summary/i)).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("tab", { name: /Rekonsiliasi & tutup periode|Reconciliation & close/i }).click();
 
     await expect(page.getByText(/Permintaan buka kembali|Reopen requests/)).toBeVisible();
 
     const novRow = page.locator("tbody tr", { hasText: "2026-11" }).first();
-    const closeBtn = novRow.getByRole("button", { name: /Tutup Periode|Close Period/i });
+    const closeBtn = novRow.getByRole("button", { name: /Tutup periode|Close period/i });
     test.skip((await closeBtn.count()) === 0, "2026-11 already closed by an earlier spec");
     await closeBtn.click();
     await expect(page.getByText(/Daftar periksa penutupan \(berurutan\)|Close checklist \(in order\)/i)).toBeVisible({ timeout: 15_000 });

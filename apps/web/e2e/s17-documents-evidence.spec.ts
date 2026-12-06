@@ -11,8 +11,8 @@ const ENTITY_NUSA_SBY_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa102";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(DEMO_PASSWORD);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(DEMO_PASSWORD);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -27,7 +27,7 @@ async function assertNoLayoutClipping(page: Page) {
 async function waitForDocumentsLoaded(page: Page) {
   await expect(page.getByRole("button", { name: /Segarkan|Muat Ulang|Refresh/i })).toBeEnabled({ timeout: 15000 });
   await expect(
-    page.getByLabel(/Ringkasan KPI Dokumen|Documents and Operations KPI Summary/i),
+    page.getByLabel(/Ringkasan KPI Dokumen|Documents and operations KPI summary/i),
   ).toBeVisible();
 }
 
@@ -55,7 +55,7 @@ test.describe("S17 Documents, Evidence Trails & Operational UX", () => {
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/documents`);
     await waitForDocumentsLoaded(page);
 
-    // 1. Open Upload & Link Evidence drawer
+    // 1. Open Upload & link evidence drawer
     await page.getByRole("button", { name: /Unggah & Tautkan|Upload & Link/i }).click();
     await page.locator("#doc-file-input").setInputFiles({
       name: "faktur-pajak-s17.pdf",
@@ -68,15 +68,15 @@ test.describe("S17 Documents, Evidence Trails & Operational UX", () => {
     await assertNoLayoutClipping(page);
     await captureFullPageScreenshot(page, "01-upload-evidence-drawer-desktop.png");
 
-    await page.getByRole("button", { name: /Simpan & Tautkan Bukti|Upload & Link Evidence/i }).click();
+    await page.getByRole("button", { name: /Simpan & tautkan bukti|Upload & link evidence/i }).click();
     await expect(page.getByText(/faktur-pajak-s17\.pdf/i).first()).toBeVisible({ timeout: 10000 });
     await assertNoLayoutClipping(page);
     await captureFullPageScreenshot(page, "02-documents-ledger-desktop.png");
 
-    // 3. Exceptions & Outbox tab
+    // 3. Exceptions & outbox tab
     await page.getByRole("tab", { name: /Pengecualian|Exceptions/i }).click();
     await expect(
-      page.getByRole("heading", { name: /Diagnostik Outbox|Integration Outbox Diagnostics/i }),
+      page.getByRole("heading", { name: /Diagnostik Outbox|Integration outbox diagnostics/i }),
     ).toBeVisible();
     await assertNoLayoutClipping(page);
     await captureFullPageScreenshot(page, "03-exceptions-and-outbox-desktop.png");

@@ -21,8 +21,8 @@ async function post<T>(page: Page, url: string, body: object): Promise<T> {
 
 async function signIn(page: Page, email: string) {
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(password);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(password);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
   await post(page, "/api/auth/step-up", { method: "password", password });
@@ -43,7 +43,7 @@ test("S42 locks the tax calendar and independently freezes a bank statement", as
     const lock = await post<{ version: number }>(page, `${taxPeriod}/request`, { status: "LOCKED", note: "Close tax independently" });
     await post(checker, `${taxPeriod}/decision`, { approve: true, version: lock.version, note: "Reviewed lock" });
     await checker.goto(`${workspace}/finance`);
-    await checker.getByRole("tab", { name: /Fiscal Periods & Tax|Periode Fiskal & Pajak/i }).click();
+    await checker.getByRole("tab", { name: /Fiscal Periods & Tax|Periode fiskal & pajak/i }).click();
     const taxRow = checker.getByRole("region", { name: /Tax periods|Periode pajak/ }).getByRole("listitem").filter({ hasText: "S42-TAX" });
     await expect(taxRow).toContainText(/Locked|Terkunci/);
     await taxRow.scrollIntoViewIfNeeded();

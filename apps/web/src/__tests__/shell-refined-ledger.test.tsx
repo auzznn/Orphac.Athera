@@ -12,7 +12,7 @@ describe("entityInitials", () => {
     expect(entityInitials("PT. Nusantara Distribusi Jakarta")).toBe("ND");
   });
   it("skips punctuation tokens", () => {
-    expect(entityInitials("PT Nusantara · Simulasi Saldo Awal")).toBe("NS");
+    expect(entityInitials("PT Nusantara · Simulasi Saldo awal")).toBe("NS");
   });
   it("handles single-word names", () => {
     expect(entityInitials("Athera")).toBe("A");
@@ -40,16 +40,16 @@ const workspaces = {
 } as unknown as WorkspacesResponse;
 
 const navItems = [
-  { key: "overview", href: "/", label: "Session Overview", active: false },
-  { key: "procurement", href: "/w/t1/e1/procurement", label: "Procurement", active: false, permitted: true },
-  { key: "finance", href: null, label: "Finance & GL", active: false, permitted: false },
+  { key: "overview", href: "/", label: "Overview", active: false },
+  { key: "procurement", href: "/w/t1/e1/procurement", label: "Purchase orders", active: false, permitted: true },
+  { key: "finance", href: null, label: "Ledger", active: false, permitted: false },
 ];
 
 const hints = {
   label: "Search or jump to",
-  placeholder: "Search pages or entities…",
+  placeholder: "Search pages or companies…",
   groupPages: "Pages",
-  groupEntities: "Entities",
+  groupEntities: "Companies",
   empty: "No results.",
   hints: "↑↓ select · ↵ open · esc close",
 };
@@ -66,9 +66,9 @@ describe("CommandPalette", () => {
 
   it("lists permitted pages only, never locked ones", () => {
     render(<CommandPalette open onClose={() => {}} workspaces={workspaces} navItems={navItems} hints={hints} />);
-    expect(screen.getByText("Session Overview")).toBeInTheDocument();
-    expect(screen.getByText("Procurement")).toBeInTheDocument();
-    expect(screen.queryByText("Finance & GL")).not.toBeInTheDocument();
+    expect(screen.getByText("Overview")).toBeInTheDocument();
+    expect(screen.getByText("Purchase orders")).toBeInTheDocument();
+    expect(screen.queryByText("Ledger")).not.toBeInTheDocument();
   });
 
   it("lists authorized entities with tenant hints", () => {

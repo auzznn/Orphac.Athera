@@ -1260,7 +1260,6 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
     }
   }
 
-  const glCount = Number(receiptsData?.totalLinkedGlJournals ?? 0);
   const heldSummaryScaled = parseScaledBigInt(receiptsData?.sumHeldBaseQuantity ?? 0) ?? 0n;
 
   return (
@@ -1280,10 +1279,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
           </h1>
           {workspace ? (
             <p className="text-xs text-pebble">
-              <span className="font-code font-semibold tabular-nums">
-                {workspace.tenant.code} · {workspace.entity.code}
-              </span>{" "}
-              — {workspace.entity.name} ({workspace.entity.functionalCurrencyCode})
+              {workspace.entity.name} · {workspace.entity.functionalCurrencyCode}
             </p>
           ) : null}
         </div>
@@ -1376,24 +1372,6 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
           </div>
           <div className="font-code mt-1 text-lg font-semibold tabular-nums text-ink">
             {formatQuantityValue(receiptsData?.sumRejectedBaseQuantity ?? 0, locale)}
-          </div>
-        </div>
-
-        <div
-          data-testid="gate1-gl-count-card"
-          className="rounded-md border border-hairline bg-surface p-3.5"
-        >
-          <div className="text-xs font-medium text-pebble">
-            {t.receiving.stats.linkedGlJournals}
-          </div>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <span className="font-code text-lg font-semibold tabular-nums text-ink">
-              {String(glCount)}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span>{t.receiving.noGlPostingBadge}</span>
-            </span>
           </div>
         </div>
       </div>
@@ -1589,7 +1567,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                             </span>
                             <div className="sm:text-right md:text-left">
                               <div className="font-code text-xs font-semibold tabular-nums text-ink">
-                                {item.poNumberSnapshot} · Rev {String(item.poRevisionNumberSnapshot)}
+                                {item.poNumberSnapshot} · {locale === "id-ID" ? "Versi" : "Version"} {String(item.poRevisionNumberSnapshot)}
                               </div>
                               <div className="text-xs text-pebble">
                                 {item.supplierCodeSnapshot} — {item.supplierLegalNameSnapshot}
@@ -1617,16 +1595,16 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                             </span>
                             <div className="font-code text-xs tabular-nums text-ink">
                               <div>
-                                {t.receiving.splitCodes.delivered}{" "}
-                                {formatQuantityValue(item.totalDeliveredBaseQuantity, locale)} ·{" "}
-                                {t.receiving.splitCodes.released}{" "}
-                                {formatQuantityValue(item.totalReleasedBaseQuantity, locale)}
+                                {formatQuantityValue(item.totalDeliveredBaseQuantity, locale)}{" "}
+                                {t.receiving.splitCodes.delivered} ·{" "}
+                                {formatQuantityValue(item.totalReleasedBaseQuantity, locale)}{" "}
+                                {t.receiving.splitCodes.released}
                               </div>
                               <div className="text-pebble">
-                                {t.receiving.splitCodes.held}{" "}
-                                {formatQuantityValue(item.totalHeldBaseQuantity, locale)} ·{" "}
-                                {t.receiving.splitCodes.rejected}{" "}
-                                {formatQuantityValue(item.totalRejectedBaseQuantity, locale)}
+                                {formatQuantityValue(item.totalHeldBaseQuantity, locale)}{" "}
+                                {t.receiving.splitCodes.held} ·{" "}
+                                {formatQuantityValue(item.totalRejectedBaseQuantity, locale)}{" "}
+                                {t.receiving.splitCodes.rejected}
                               </div>
                             </div>
                           </td>
@@ -1701,7 +1679,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ok-wash px-2.5 py-1 text-xs font-semibold text-ok">
                       <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                       <span className="font-code font-semibold tabular-nums">
-                        GL: {String(selectedDetail.linkedGlJournalCount)}
+                        {locale === "id-ID" ? "Jurnal" : "Journals"}: {String(selectedDetail.linkedGlJournalCount)}
                       </span>
                       <span>· {t.receiving.noGlPostingBadge}</span>
                     </span>
@@ -2582,7 +2560,7 @@ function ReceivingSheet({ tenantId, entityId }: { tenantId: string; entityId: st
                     <option value="">{t.receiving.poSelectorPlaceholder}</option>
                     {eligiblePos.map((po) => (
                       <option key={po.purchaseOrderId} value={po.purchaseOrderId}>
-                        {po.poNumber} · Rev {String(po.approvedRevisionNumber)} — {po.supplierCode}{" "}
+                        {po.poNumber} · {locale === "id-ID" ? "Versi" : "Version"} {String(po.approvedRevisionNumber)} — {po.supplierCode}{" "}
                         {po.supplierName}
                       </option>
                     ))}

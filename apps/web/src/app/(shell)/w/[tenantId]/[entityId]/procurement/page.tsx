@@ -833,9 +833,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
         <div>
           <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">{pt.pageTitle}</h1>
           <p className="mt-1 text-sm text-pebble">
-            <span className="font-code font-semibold tabular-nums text-ink">
-              {detail.tenant.code} · {detail.entity.code} · {detail.entity.functionalCurrencyCode}
-            </span>
+            {detail.entity.name} · {detail.entity.functionalCurrencyCode}
           </p>
         </div>
 
@@ -844,9 +842,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
           className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-3 text-xs font-semibold text-ink hover:bg-hover"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-          <span>
-            {pt.backToOverview} · <span className="font-code tabular-nums">{detail.entity.code}</span>
-          </span>
+          <span>{pt.backToOverview}</span>
         </Link>
       </div>
 
@@ -1043,7 +1039,7 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                           <td className="block py-1 md:table-cell md:px-2.5 md:py-3">
                             <span className="block text-xs text-pebble md:hidden">{pt.colRevision}</span>
                             <div className="font-code whitespace-nowrap text-xs tabular-nums text-ink">
-                              {pt.revisionPrefix} {Number(po.currentApprovedRevisionNumber) > 0 ? po.currentApprovedRevisionNumber : po.latestRevisionNumber}/{po.latestRevisionNumber}
+                              {pt.revisionPrefix} {Number(po.currentApprovedRevisionNumber) > 0 ? po.currentApprovedRevisionNumber : po.latestRevisionNumber} {locale === "id-ID" ? "dari" : "of"} {po.latestRevisionNumber}
                             </div>
                             {po.hasOpenRevision && Number(po.currentApprovedRevisionNumber) > 0 ? (
                               <div className="whitespace-nowrap text-xs font-medium text-warn">{pt.openDraftBadge}</div>
@@ -1119,12 +1115,6 @@ function ProcurementSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                   </div>
                 </div>
                 <div className="space-y-0.5 text-left text-xs text-pebble sm:text-right">
-                  <div>
-                    <span>{pt.snapshotHashLabel} </span>
-                    <span className="font-code tabular-nums text-ink">
-                      {selectedRevision.snapshotHash.slice(0, 16)}…
-                    </span>
-                  </div>
                   <div className="font-code text-xs tabular-nums text-pebble">
                     {formatJakartaDateTime(selectedPo.updatedAtUtc, locale)} WIB
                   </div>

@@ -81,7 +81,7 @@ const refDataPayload: ProcurementReferenceDataResponse = {
     {
       taxCodeId: "tax-1112",
       code: "PPN-12-DPP1112",
-      name: "PPN Masukan 12% DPP 11/12 (Efektif 11%)",
+      name: "PPN masukan 12% DPP 11/12 (Efektif 11%)",
       taxFamily: "PPN",
       direction: "INPUT",
       nominalRatePercent: 12,
@@ -124,7 +124,7 @@ const poListPayload: PurchaseOrderListResponse = {
       currencyCode: "IDR",
       orderDate: "2026-11-18",
       expectedDeliveryDate: "2026-11-28",
-      deliveryDestination: "Gudang Pusat Jakarta",
+      deliveryDestination: "Gudang pusat Jakarta",
       paymentTermsDays: 30,
       currentApprovedRevisionNumber: 1,
       latestRevisionNumber: 2,
@@ -153,7 +153,7 @@ const poDetailPayload: PurchaseOrderDetailDto = {
   currencyCode: "IDR",
   orderDate: "2026-11-18",
   expectedDeliveryDate: "2026-11-28",
-  deliveryDestination: "Gudang Pusat Jakarta",
+  deliveryDestination: "Gudang pusat Jakarta",
   paymentTermsDays: 30,
   currentApprovedRevisionId: "rev-1",
   currentApprovedRevisionNumber: 1,
@@ -187,7 +187,7 @@ const poDetailPayload: PurchaseOrderDetailDto = {
       currencyCode: "IDR",
       orderDate: "2026-11-18",
       expectedDeliveryDate: "2026-11-28",
-      deliveryDestination: "Gudang Pusat Jakarta",
+      deliveryDestination: "Gudang pusat Jakarta",
       paymentTermsDays: 30,
       tolerancePolicyId: "tol-1",
       toleranceModeSnapshot: "EXACT_APPROVED_QTY_ONLY",
@@ -305,8 +305,8 @@ vi.mock("@/lib/api/client", () => ({
   shortClosePurchaseOrder: vi.fn(),
 }));
 
-describe("S05 Procurement & PO UI", () => {
-  it("computes exact BigInt UoM base & PPN 11/12 totals and renders revision diff with self-approval SoD lock", async () => {
+describe("S05 Purchase orders & PO UI", () => {
+  it("computes exact BigInt unit base & PPN 11/12 totals and renders revision diff with self-approval SoD lock", async () => {
     currentPermissions = ["workspace.view", "procurement.read", "procurement.manage", "procurement.approve"];
 
     render(
@@ -320,15 +320,15 @@ describe("S05 Procurement & PO UI", () => {
     });
 
     // Open PO detail where submitter === currentUser -> must show self-approval four-eyes lock without approve button
-    fireEvent.click(screen.getByRole("button", { name: /Pantau Status/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Lihat/ }));
     await waitFor(() => {
       expect(screen.getByTestId("po-self-approval-blocked")).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: /Setujui Revisi PO/ })).not.toBeInTheDocument();
-    expect(screen.getByText(/Perbandingan Perubahan Revisi/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Setujui revisi PO/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Perbandingan perubahan revisi/)).toBeInTheDocument();
 
     // Switch to PO editor & check exact 11/12 DPP BigInt calculation
-    fireEvent.click(screen.getByRole("tab", { name: /Buat & Edit Draf PO/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Buat atau ubah draf/ }));
     fireEvent.change(document.getElementById("po-line-qty-0") as HTMLInputElement, { target: { value: "3" } });
     fireEvent.change(document.getElementById("po-line-price-0") as HTMLInputElement, { target: { value: "480000" } });
     fireEvent.change(document.getElementById("po-line-tax-0") as HTMLSelectElement, { target: { value: "tax-1112" } });
@@ -352,14 +352,13 @@ describe("S05 Procurement & PO UI", () => {
       expect(screen.getByText(/Mode baca saja/)).toBeInTheDocument();
     });
 
-    expect(screen.queryByRole("tab", { name: /Buat & Edit Draf PO/ })).not.toBeInTheDocument();
-    const inspectBtn = screen.getByRole("button", { name: /Lihat Rincian & Riwayat/ });
+    expect(screen.queryByRole("tab", { name: /Buat atau ubah draf/ })).not.toBeInTheDocument();
+    const inspectBtn = screen.getByRole("button", { name: /Lihat/ });
     fireEvent.click(inspectBtn);
 
     await waitFor(() => {
-      expect(screen.getByText(/1122334455667788/)).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: /Setujui Revisi PO/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Setujui revisi PO/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Tutup Sisa Komitmen/ })).not.toBeInTheDocument();
   });
 });

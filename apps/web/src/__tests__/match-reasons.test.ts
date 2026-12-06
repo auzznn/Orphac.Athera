@@ -142,7 +142,7 @@ describe("formatMatchBlockingReason", () => {
       ["duplicate_accrual_line_in_bill", "Receipt accrual line on 'SKU-2' cannot appear more than once on the same bill."],
       ["ppn_tax_blocked", "Line #4 PPN tax code failed OD-07 validation."],
       ["pph_withholding_blocked", "Line #5 withholding tax code failed OD-07 validation."],
-      ["account_not_postable", "Account '2100' (GRNI Clearing) must be active and postable."],
+      ["account_not_postable", "Account '2100' (diterima, belum ditagih Clearing) must be active and postable."],
     ];
     for (const dict of [en, id]) {
       for (const [code, detail] of samples) {

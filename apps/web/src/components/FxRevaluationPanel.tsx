@@ -44,7 +44,7 @@ export function FxRevaluationPanel({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
         <div>
           <h2 className="text-xs font-semibold text-ink">
-            {tr("Revaluasi Kurs Akhir Periode (OD-18 / IAS 21)", "Period-End FX Revaluation (OD-18 / IAS 21)")}
+            {tr("Revaluasi kurs akhir periode (OD-18 / IAS 21)","Period-End FX revaluation (OD-18 / IAS 21)")}
           </h2>
           <p className="mt-0.5 text-xs text-pebble">
             {tr("Menilai ulang pos moneter valas terbuka (AR, AP, kas/bank valas) pada kurs penutupan dengan pembalikan otomatis hari ke-1 periode berikutnya.", "Revalues open foreign-currency monetary items (AR, AP, FX cash/bank) at closing rate with automatic Day 1 next-period reversal.")}
@@ -64,7 +64,7 @@ export function FxRevaluationPanel({
                 .finally(() => setBusy(false));
             }}
           >
-            {tr("Jalankan Revaluasi Kurs", "Run FX Revaluation")}
+            {tr("Jalankan revaluasi kurs","Run FX revaluation")}
           </button>
         )}
       </div>
@@ -88,15 +88,15 @@ export function FxRevaluationPanel({
           <>
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-sm border border-hairline bg-hover p-2.5">
-                <div className="text-pebble">{tr("Laba Belum Terealisasi", "Unrealized FX Gain")}</div>
+                <div className="text-pebble">{tr("Laba belum terealisasi","Unrealized FX gain")}</div>
                 <div className="mt-1 font-mono font-semibold tabular-nums text-ink">{formatIdr(Number(preview.totalUnrealizedGain))}</div>
               </div>
               <div className="rounded-sm border border-hairline bg-hover p-2.5">
-                <div className="text-pebble">{tr("Rugi Belum Terealisasi", "Unrealized FX Loss")}</div>
+                <div className="text-pebble">{tr("Rugi belum terealisasi","Unrealized FX loss")}</div>
                 <div className="mt-1 font-mono font-semibold tabular-nums text-ink">{formatIdr(Number(preview.totalUnrealizedLoss))}</div>
               </div>
               <div className="rounded-sm border border-hairline bg-hover p-2.5">
-                <div className="text-pebble">{tr("Selisih Neto", "Net Unrealized")}</div>
+                <div className="text-pebble">{tr("Selisih neto","Net unrealized")}</div>
                 <div className="mt-1 font-mono font-semibold tabular-nums text-ink">{formatIdr(Number(preview.netUnrealizedAmount))}</div>
               </div>
             </div>
@@ -108,8 +108,8 @@ export function FxRevaluationPanel({
                     <th className="py-1.5 pr-3">{tr("Kategori", "Category")}</th>
                     <th className="py-1.5 pr-3">{tr("Referensi", "Reference")}</th>
                     <th className="py-1.5 pr-3">{tr("Valas", "CCY")}</th>
-                    <th className="py-1.5 pr-3 text-right">{tr("Saldo Valas", "Foreign Open")}</th>
-                    <th className="py-1.5 pr-3 text-right">{tr("Kurs Tutup", "Closing Rate")}</th>
+                    <th className="py-1.5 pr-3 text-right">{tr("Saldo valas","Foreign open")}</th>
+                    <th className="py-1.5 pr-3 text-right">{tr("Kurs tutup","Closing rate")}</th>
                     <th className="py-1.5 pr-3 text-right">{tr("Historis", "Historical")}</th>
                     <th className="py-1.5 pr-3 text-right">{tr("Revaluasi", "Revalued")}</th>
                     <th className="py-1.5 text-right">{tr("Laba/(Rugi)", "Gain/(Loss)")}</th>
@@ -136,7 +136,7 @@ export function FxRevaluationPanel({
 
         {runs.length > 0 && (
           <div className="border-t border-hairline pt-3">
-            <h3 className="mb-2 text-xs font-semibold text-ink">{tr("Riwayat Revaluasi Periode", "Period Revaluation Runs")}</h3>
+            <h3 className="mb-2 text-xs font-semibold text-ink">{tr("Riwayat revaluasi periode","Period revaluation runs")}</h3>
             <ul className="space-y-1 font-mono text-xs text-pebble">
               {runs.map((r) => (
                 <li key={r.runId} className="flex flex-wrap justify-between gap-2">

@@ -17,7 +17,7 @@ test.describe("S00 Authenticated Vertical Path", () => {
       const page = await context.newPage();
       await page.goto("/login");
 
-      await expect(page.getByRole("heading", { name: "Sign In to Operations" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Sign in to operations" })).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
       await expect(page.getByRole("button", { name: "English", exact: true })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Bahasa Indonesia", exact: true })).toHaveCount(0);
@@ -52,8 +52,8 @@ test.describe("S00 Authenticated Vertical Path", () => {
     await page.screenshot({ path: path.join(evidenceDir, "s00-login-desktop.png"), fullPage: true });
 
     // 4. Invalid credentials stay on /login with accessible error alert
-    await page.getByLabel(/Email Perusahaan|Work Email/).fill("rina.utami@demo.athera.local");
-    await page.getByLabel(/Kata Sandi|Password/).fill("WrongPass!9999");
+    await page.getByLabel(/Email perusahaan|Work email/).fill("rina.utami@demo.athera.local");
+    await page.getByLabel(/Kata sandi|Password/).fill("WrongPass!9999");
     await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
 
     await expect(page.getByRole("alert")).toBeVisible();
@@ -61,13 +61,13 @@ test.describe("S00 Authenticated Vertical Path", () => {
 
     // 5. Valid credentials sign in and load PostgreSQL identity record on /
     const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
-    await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+    await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
     await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
 
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("complementary").getByText("Rina Utami (Demo Procurement)")).toBeVisible();
     await expect(page.getByRole("cell", { name: "Rina Utami (Demo Procurement)" })).toBeVisible();
-    const wsStatusRow = page.getByRole("row", { name: /Status Ruang Kerja|Workspace Status/ });
+    const wsStatusRow = page.getByRole("row", { name: /Status ruang kerja|Workspace status/ });
     await expect(wsStatusRow).toContainText(/Aktif|Active/);
 
     await page.screenshot({ path: path.join(evidenceDir, "s00-shell-desktop.png"), fullPage: true });

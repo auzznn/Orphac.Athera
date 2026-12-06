@@ -166,13 +166,13 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
 
   return <div className="space-y-4 text-ink">
     <section className={box} aria-labelledby="intercompany-title">
-      <h2 id="intercompany-title" className="text-lg font-semibold">{tr("Antar Entitas", "Intercompany")}</h2>
+      <h2 id="intercompany-title" className="text-lg font-semibold">{tr("Antar perusahaan","Intercompany")}</h2>
       <p className="mt-1 text-sm text-pebble">{tr(
         "Kedua entitas menggunakan bulan kalender yang sama. Jurnal dibukukan bersama setelah tinjauan independen.",
         "Both entities use the same calendar month. Journals post together after independent review.")}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {canPrepare && <button type="button" className={button} onClick={() => start("journal")}>{tr("Siapkan pasangan jurnal", "Prepare journal pair")}</button>}
-        {canConfigure && <button type="button" className={button} onClick={() => start("hierarchy")}>{tr("Tetapkan entitas induk", "Link parent entity")}</button>}
+        {canConfigure && <button type="button" className={button} onClick={() => start("hierarchy")}>{tr("Tetapkan perusahaan induk","Link parent company")}</button>}
         {canConfigure && current?.permissions.includes("procurement.read") && <button type="button" className={button} onClick={() => start("orders")}>
           {tr("Pasangkan PO dan SO", "Link purchase and sales orders")}</button>}
       </div>
@@ -182,13 +182,13 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
 
     {form && <form key={form.id} className={`${box} space-y-3`} onSubmit={submitForm}>
       {mode !== "correction" && <label className="block text-sm">
-        {mode === "hierarchy" ? tr("Entitas induk", "Parent entity") : tr("Entitas lawan transaksi", "Counterparty entity")}
+        {mode === "hierarchy" ? tr("Perusahaan induk","Parent company") : tr("Perusahaan lawan transaksi","Counterparty company")}
         <select className={input} required value={counterpart} onChange={(e) => {
           setCounterpart(e.target.value); setOptions(undefined); setOffsets({ here: "", there: "" }); setOrders(undefined); setSalesSearch(""); setProblem("");
-        }}><option value="">{tr("Pilih entitas", "Select entity")}</option>
+        }}><option value="">{tr("Pilih perusahaan","Select company")}</option>
           {candidates.map((e) => <option value={e.legalEntityId} key={e.legalEntityId}>{e.code} · {e.name}</option>)}
         </select>
-        {candidates.length === 0 && <span className="mt-1 block text-pebble">{tr("Tidak ada entitas dengan izin yang diperlukan.", "No other entity has the required grants.")}</span>}
+        {candidates.length === 0 && <span className="mt-1 block text-pebble">{tr("Tidak ada perusahaan dengan izin yang diperlukan.","No other company has the required grants.")}</span>}
       </label>}
       {mode === "orders" && counterpart && <label className="block text-sm">{tr("Cari pesanan penjualan", "Search sales orders")}
         <input className={input} type="search" value={salesSearch} onChange={(e) => {
@@ -204,18 +204,18 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
         })))}
       </div>}
       {mode === "journal" && options && <>
-        {select(tr("Posisi entitas aktif", "Active entity position"), "role", [
-          { id: "receivable", name: tr("Piutang antar entitas", "Due from counterparty") },
-          { id: "payable", name: tr("Utang antar entitas", "Due to counterparty") },
+        {select(tr("Posisi perusahaan aktif","Active company position"), "role", [
+          { id: "receivable", name: tr("Piutang antar perusahaan","Due from counterparty") },
+          { id: "payable", name: tr("Utang antar perusahaan","Due to counterparty") },
         ])}
         <div key={counterpart} className="grid gap-3 sm:grid-cols-2">
-          {select(tr("Akun lawan entitas aktif", "Active-entity offset account"), "here", options.here.accounts, true,
+          {select(tr("Akun lawan perusahaan aktif","Active-company offset account"), "here", options.here.accounts, true,
             (here) => setOffsets((prev) => ({ ...prev, here })))}
-          {select(tr("Akun lawan entitas pasangan", "Counterparty offset account"), "there", options.there.accounts, true,
+          {select(tr("Akun lawan perusahaan pasangan","Counterparty offset account"), "there", options.there.accounts, true,
             (there) => setOffsets((prev) => ({ ...prev, there })))}
-          {select(tr("Departemen entitas aktif", "Active-entity department"), "hereDept", options.here.departments,
+          {select(tr("Departemen perusahaan aktif","Active-company department"), "hereDept", options.here.departments,
             options.here.accounts.some((a) => a.id === offsets.here && a.requiresDepartment))}
-          {select(tr("Departemen entitas pasangan", "Counterparty department"), "thereDept", options.there.departments,
+          {select(tr("Departemen perusahaan pasangan","Counterparty department"), "thereDept", options.there.departments,
             options.there.accounts.some((a) => a.id === offsets.there && a.requiresDepartment))}
           <label className="text-sm">{tr("Mata uang transaksi", "Transaction currency")}
             <input className={input} name="currency" defaultValue={currency} required pattern="[A-Za-z]{3}" />
@@ -236,7 +236,7 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
     </form>}
 
     {review && <section className={box} aria-labelledby="intercompany-review">
-      <h3 id="intercompany-review" className="font-semibold">{tr("Tinjau pembukuan kedua entitas", "Review both sides before posting")}</h3>
+      <h3 id="intercompany-review" className="font-semibold">{tr("Tinjau pembukuan kedua perusahaan","Review both sides before posting")}</h3>
       <p className="mt-2 text-sm">{name(review.receivableEntityId)} → {name(review.payableEntityId)} · {review.transactionCurrency} {review.transactionAmount}</p>
       <p className="mt-1 text-sm">{review.postingDate} · {review.reason}</p>
       <dl className="my-2 grid gap-2 text-sm sm:grid-cols-2">
@@ -253,7 +253,7 @@ export function IntercompanyPanel({ tenantId, entityId, actor, currency }: {
     <section className={box} aria-labelledby="intercompany-journals">
       <h3 id="intercompany-journals" className="font-semibold">{tr("Pasangan jurnal", "Journal pairs")}</h3>
       {registerProblem ? <p role="alert" className="mt-2 text-sm text-danger">{registerProblem}</p> :
-        !register ? <p className="mt-2 text-sm text-pebble">{tr("Memuat register…", "Loading register…")}</p> :
+        !register ? <p className="mt-2 text-sm text-pebble">{tr("Memuat register…","Loading record…")}</p> :
         register.journals.length === 0 ? <p className="mt-2 text-sm text-pebble">{tr("Belum ada pasangan jurnal.", "No journal pairs yet.")}</p> :
         <ul className="mt-2 divide-y divide-hairline">{register.journals.map((row) => {
           const { requestId, receivableEntityId, payableEntityId } = row;

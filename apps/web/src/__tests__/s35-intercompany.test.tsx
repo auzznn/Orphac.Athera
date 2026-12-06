@@ -35,9 +35,9 @@ it("requires a department only for the selected P&L offset where policy requires
   mocks.listDimensions.mockResolvedValue({ requireDepartmentOnPnl: true, items: [] });
   render(<LocaleProvider><IntercompanyPanel tenantId="tenant" entityId="maker-entity" actor="maker" currency="IDR" /></LocaleProvider>);
   fireEvent.click(await screen.findByRole("button", { name: /Siapkan pasangan jurnal|Prepare journal pair/ }));
-  fireEvent.change(screen.getByLabelText(/Entitas lawan transaksi|Counterparty entity/), { target: { value: "other-entity" } });
-  const offset = await screen.findByLabelText(/Akun lawan entitas aktif|Active-entity offset account/);
-  const department = screen.getByLabelText(/Departemen entitas aktif|Active-entity department/);
+  fireEvent.change(screen.getByLabelText(/Perusahaan lawan transaksi|Counterparty company/), { target: { value: "other-entity" } });
+  const offset = await screen.findByLabelText(/Akun lawan perusahaan aktif|Active-company offset account/);
+  const department = screen.getByLabelText(/Departemen perusahaan aktif|Active-company department/);
   fireEvent.change(offset, { target: { value: "rev" } });
   expect(department).toBeRequired();
   fireEvent.change(offset, { target: { value: "asset" } });
@@ -51,6 +51,6 @@ it("shows the order references and pinned revisions for a linked pair", async ()
     salesOrderNumber: "SO-2026-0007", salesRevisionNumber: 3,
   }] });
   render(<LocaleProvider><IntercompanyPanel tenantId="tenant" entityId="buyer" actor="maker" currency="IDR" /></LocaleProvider>);
-  expect(await screen.findByText(/PO PO-2026-0001 · (Revisi|Revision) 2/)).toBeVisible();
-  expect(screen.getByText(/SO SO-2026-0007 · (Revisi|Revision) 3/)).toBeVisible();
+  expect(await screen.findByText(/PO-2026-0001 · (Versi|Version|Revisi|Revision) 2/)).toBeVisible();
+  expect(screen.getByText(/SO-2026-0007 · (Versi|Version|Revisi|Revision) 3/)).toBeVisible();
 });

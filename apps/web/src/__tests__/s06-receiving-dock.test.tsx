@@ -56,7 +56,7 @@ const eligiblePosPayload: EligibleReceivingPosResponse = {
       supplierName: "PT Sumber Makmur Kemasan",
       orderDate: "2026-11-18",
       expectedDeliveryDate: "2026-11-25",
-      deliveryDestination: "Gudang Pusat Jakarta",
+      deliveryDestination: "Gudang pusat Jakarta",
       lines: [
         {
           poLineId: "pol-1",
@@ -101,7 +101,7 @@ const receiptsListPayload: GoodsReceiptListResponse = {
       supplierLegalNameSnapshot: "PT Sumber Makmur Kemasan",
       supplierDeliveryNoteNumber: "SJ-JKT-001",
       receivedDate: "2026-11-18",
-      receivingStation: "Dermaga Utama",
+      receivingStation: "Dermaga utama",
       status: "IN_DOCK_INSPECTION",
       totalDeliveredBaseQuantity: 60,
       totalRejectedBaseQuantity: 0,
@@ -136,7 +136,7 @@ const receiptDetailPayload: GoodsReceiptDetailDto = {
   idempotencyKey: "arr-1",
   arrivalPayloadHash: "hash-arr-1",
   receivedDate: "2026-11-18",
-  receivingStation: "Dermaga Utama",
+  receivingStation: "Dermaga utama",
   vehicleOrSealRef: "B 9012 AA",
   documentEvidenceRef: "SCAN-SJ-001.pdf",
   status: "IN_DOCK_INSPECTION",
@@ -212,7 +212,7 @@ vi.mock("@/lib/api/client", () => ({
   listInventoryWarehouses: async () => ({ warehouses: [], locations: [] }),
 }));
 
-describe("S06 Dock Custody & Receiving Gate 1 Math + UI", () => {
+describe("S06 Dock custody & Receiving Gate 1 Math + UI", () => {
   it("computes exact BigInt base conversions, conservation checks, and OD-01 caps", () => {
     expect(parseScaledBigInt("24.5")).toBe(24_500_000n);
     expect(parseScaledBigInt(1e-6)).toBe(1n);
@@ -268,12 +268,11 @@ describe("S06 Dock Custody & Receiving Gate 1 Math + UI", () => {
       expect(screen.getByTestId("dock-check-card-0")).toBeInTheDocument();
     });
 
-    expect(screen.getByTestId("gate1-gl-count-card")).toHaveTextContent("0");
     expect(screen.getByTestId("dock-check-card-0")).toHaveTextContent("Kelebihan kirim +12 PCS");
 
-    // Apply "Release Within PO Cap" preset -> splits 60 into 48 released + 12 held
-    fireEvent.click(screen.getByRole("button", { name: /Lepas Sesuai Batas PO/ }));
-    expect(screen.getByTestId("dock-conservation-0")).toHaveTextContent("Seimbang dengan Fisik Tiba");
+    // Apply "Release within PO cap" preset -> splits 60 into 48 released + 12 held
+    fireEvent.click(screen.getByRole("button", { name: /Lepas sesuai batas PO/ }));
+    expect(screen.getByTestId("dock-conservation-0")).toHaveTextContent("Seimbang dengan fisik tiba");
 
     // Exceed PO cap manually -> triggers live OD-01 warning tag
     const releasedInput = document.getElementById("dock-released-0") as HTMLInputElement;
@@ -283,7 +282,7 @@ describe("S06 Dock Custody & Receiving Gate 1 Math + UI", () => {
     expect(screen.getByTestId("dock-conservation-0")).toHaveTextContent(/Melebihi batas PO/);
 
     // Switch to Arrival tab and test OD-01 excess preview when entering 2 BOX against 24 PCS remaining
-    fireEvent.click(screen.getByRole("tab", { name: /Catat Kedatangan/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Catat kedatangan/ }));
     const qtyInput = document.getElementById("rcv-line-qty-0") as HTMLInputElement;
     fireEvent.change(qtyInput, { target: { value: "2" } });
     expect(screen.getByTestId("arrival-od01-warning-0")).toHaveTextContent("24 PCS");

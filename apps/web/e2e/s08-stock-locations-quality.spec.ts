@@ -17,8 +17,8 @@ const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -84,16 +84,16 @@ test.describe("S08 Stock Availability, Warehouses, Lots & Quality Restrictions",
     // 1. U1 creates a REQUIRED lot-tracked stocked item on /catalog and submits PO (20 PCS @ 350k)
     await signInAs(page, "rina.utami@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/catalog`);
-    await page.getByLabel(/^Kode Barang$|^Item Code$/).fill(itemCode);
-    await page.getByLabel(/^Nama Barang \/ Jasa$|^Item \/ Service Name$/).fill(`Reagen Pelarut Uji ${stamp}`);
+    await page.getByLabel(/^Kode barang$|^Item code$/).fill(itemCode);
+    await page.getByLabel(/^Nama barang \/ jasa$|^Item \/ service name$/i).fill(`Reagen Pelarut Uji ${stamp}`);
     await page.locator("#new-item-kind").selectOption("STOCKED_GOOD");
     await page.locator("#new-item-lot-policy").selectOption("REQUIRED");
     await page.locator("#new-item-scope").selectOption("ALL_ENTITIES");
-    await page.getByRole("button", { name: /Simpan Item Katalog|Save Catalogue Item/ }).click();
+    await page.getByRole("button", { name: /Simpan item katalog|Save catalogue item/ }).click();
 
     const catRow = page.locator("tbody tr", { hasText: itemCode }).first();
     await expect(catRow).toBeVisible();
-    await expect(catRow).toContainText(/Lot Wajib|Required Lot/);
+    await expect(catRow).toContainText(/Lot wajib|Required lot/);
 
     const catBase = `/api/workspaces/${TENANT_NUSA_ID}/entities/${ENTITY_NUSA_JKT_ID}/catalog`;
     const procBase = `/api/workspaces/${TENANT_NUSA_ID}/entities/${ENTITY_NUSA_JKT_ID}/procurement`;
@@ -124,7 +124,7 @@ test.describe("S08 Stock Availability, Warehouses, Lots & Quality Restrictions",
       currencyCode: "IDR",
       orderDate: "2026-11-11",
       expectedDeliveryDate: "2026-11-22",
-      deliveryDestination: "Gudang Pusat Jakarta",
+      deliveryDestination: "Gudang pusat Jakarta",
       paymentTermsDays: 30,
       tolerancePolicyId: null,
       notes: "S08 E2E Lot PO",
@@ -163,7 +163,7 @@ test.describe("S08 Stock Availability, Warehouses, Lots & Quality Restrictions",
       supplierDeliveryNoteNumber: sjNum,
       idempotencyKey: `e2e-s08-gr-${stamp}`,
       receivedDate: "2026-11-11",
-      receivingStation: "Dermaga Utama",
+      receivingStation: "Dermaga utama",
       vehicleOrSealRef: null,
       documentEvidenceRef: null,
       notes: "S08 Lot Arrival",
@@ -194,7 +194,7 @@ test.describe("S08 Stock Availability, Warehouses, Lots & Quality Restrictions",
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/receiving`);
     const receiptRow = page.locator("tbody tr", { hasText: sjNum });
     await expect(receiptRow).toBeVisible();
-    await receiptRow.getByRole("button", { name: /Inspeksi|Inspect|Sedang Dibuka|Inspecting/ }).click();
+    await receiptRow.getByRole("button", { name: /Buka|Action|Sedang dibuka|Inspecting/ }).click();
 
     await expect(page.locator("#gate2-acceptance-panel")).toBeVisible();
     await page.locator("#gate2-acceptance-date").fill("2026-11-12");
@@ -218,7 +218,7 @@ test.describe("S08 Stock Availability, Warehouses, Lots & Quality Restrictions",
     await page.locator("#gate2-confirm-btn").click();
     await expect(page.locator("#gate2-success-banner")).toBeVisible();
 
-    // 3. Verify U1 (inventory.manage WITHOUT quality.inspect) sees Quality Inspections tab & Eye read-only guard
+    // 3. Verify U1 (inventory.manage WITHOUT quality.inspect) sees Quality checks tab & Eye read-only guard
     await signOut(page);
     await signInAs(page, "rina.utami@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/inventory`);
@@ -356,7 +356,7 @@ test.describe("S08 Stock Availability, Warehouses, Lots & Quality Restrictions",
     await expect(page.getByTestId("inv-reconciled-badge")).toContainText(/Terekonsiliasi|Reconciled/);
     await expect(page.locator("#inv-item-ledger-sheet")).toContainText("7.000.000");
 
-    // Inspect State & Movement Timeline in English
+    // Action State & movement timeline in English
     await page.locator("#inv-detail-tab-timeline").click();
     await expect(page.locator("#inv-stock-detail-sheet")).toContainText(lotNum);
     await changeProfileLanguage(page, "English");
@@ -380,12 +380,12 @@ test.describe("S08 Stock Availability, Warehouses, Lots & Quality Restrictions",
     await signInAs(page, "budi.santoso@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_SBY_ID}/inventory`);
     await expect(page.locator("main")).not.toContainText("ITM-CHEM-LOT-01");
-    await expect(page.locator("main")).toContainText(/Belum Ada Saldo Persediaan Bernilai|No Valued Inventory Balances Yet/);
+    await expect(page.locator("main")).toContainText(/Belum ada saldo persediaan bernilai|No valued inventory balances yet/);
 
     await signOut(page);
     await signInAs(page, "rina.utami@demo.athera.local");
     await page.goto(`/w/${TENANT_SMDR_ID}/${ENTITY_SMDR_BDG_ID}/inventory`);
-    await expect(page.locator("main").getByRole("alert")).toContainText(/Ruang Kerja Tidak Tersedia|Workspace Scope Unavailable/);
+    await expect(page.locator("main").getByRole("alert")).toContainText(/Ruang kerja tidak tersedia|Workspace scope unavailable/);
     const bodyText = await page.locator("main").innerText();
     expect(bodyText).not.toContain("SMDR");
     expect(bodyText).not.toContain("Samudra");

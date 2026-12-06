@@ -72,6 +72,6 @@ describe("S30 FxRevaluationPanel", () => {
     render(<LocaleProvider><FxRevaluationPanel tenantId="t-1" entityId="e-1" periodId="p-1" canRun /></LocaleProvider>);
     expect(await screen.findByText("AR-2026-00001")).toBeVisible();
     expect(screen.getByText("POSTED")).toBeVisible();
-    expect(screen.getByRole("button", { name: /Jalankan Revaluasi Kurs|Run FX Revaluation/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Jalankan revaluasi kurs|Run FX revaluation/i })).toBeEnabled();
   });
 });

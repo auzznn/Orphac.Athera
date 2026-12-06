@@ -16,8 +16,8 @@ const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -35,7 +35,7 @@ test.describe("S02 Organization Administration, Approvals, Audit and Outbox", ()
     await signInAs(page, "budi.santoso@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/admin`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      /Administrasi Entitas, Undangan & Audit|Entity Administration, Invitations & Audit/,
+      /Administrasi perusahaan, undangan & audit|Company administration, invitations & audit/,
     );
 
     const desktopClipped = await page.evaluate(() =>
@@ -45,8 +45,8 @@ test.describe("S02 Organization Administration, Approvals, Audit and Outbox", ()
     );
     expect(desktopClipped).toBe(false);
 
-    await page.getByLabel(/Email Penerima|Recipient Email/).fill("hendra.wijaya@demo.athera.local");
-    await confirmAndRetry(page, page.getByRole("button", { name: /Buat Undangan|Create Invitation/ }), demoPassword);
+    await page.getByLabel(/Email penerima|Recipient email/).fill("hendra.wijaya@demo.athera.local");
+    await confirmAndRetry(page, page.getByRole("button", { name: /Buat undangan|Create invitation/ }), demoPassword);
 
     const tokenBanner = page.getByTestId("issued-invite-token");
     await expect(tokenBanner).toBeVisible();
@@ -67,13 +67,13 @@ test.describe("S02 Organization Administration, Approvals, Audit and Outbox", ()
     // 2. Unassigned user U3 signs in and redeems invitation token
     await signInAs(page, "hendra.wijaya@demo.athera.local");
     await page.goto(`/invitations?token=${encodeURIComponent(rawToken)}`);
-    await confirmAndRetry(page, page.getByRole("button", { name: /Terima Undangan & Aktifkan Akses|Accept Invitation & Activate Scope/ }), demoPassword);
-    await expect(page.getByText(/Undangan Diterima|Invitation Accepted/)).toBeVisible();
-    await expect(page.locator('button[aria-controls="scope-switcher-panel-desktop"]')).toContainText(/Pilih Entitas \(1\)|Select Entity \(1\)/);
+    await confirmAndRetry(page, page.getByRole("button", { name: /Terima undangan & aktifkan akses|Accept invitation & activate scope/ }), demoPassword);
+    await expect(page.getByText(/Undangan diterima|Invitation accepted/)).toBeVisible();
+    await expect(page.locator('button[aria-controls="scope-switcher-panel-desktop"]')).toContainText(/Pilih perusahaan \(1\)|Select company \(1\)/);
     await expect(page.getByText(/Tanpa Ruang Kerja Aktif|No Active Workspace/)).toHaveCount(0);
     await page.screenshot({ path: path.join(evidenceDir, "s02-invitation-accept-desktop.png"), fullPage: true });
 
-    await page.getByRole("link", { name: /Masuk ke Entitas Sekarang|Open Granted Entity/ }).click();
+    await page.getByRole("link", { name: /Masuk ke perusahaan sekarang|Open granted company/ }).click();
     await expect(page).toHaveURL(new RegExp(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}$`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("PT Nusantara Distribusi Jakarta");
     await signOut(page);
@@ -81,7 +81,7 @@ test.describe("S02 Organization Administration, Approvals, Audit and Outbox", ()
     // 3. Admin U2 returns to NUSA-JKT Admin, dispatches outbox, and revokes U3 cleanly (restoring default-deny state)
     await signInAs(page, "budi.santoso@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/admin`);
-    const dispatchBtn = page.getByRole("button", { name: /Proses Antrean Outbox|Process Outbox Queue/ });
+    const dispatchBtn = page.getByRole("button", { name: /Proses antrean outbox|Process outbox queue/ });
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/outbox/dispatch") && r.request().method() === "POST"),
       dispatchBtn.click(),
@@ -91,8 +91,8 @@ test.describe("S02 Organization Administration, Approvals, Audit and Outbox", ()
 
     const hendraRow = page
       .locator("tbody tr", { hasText: "hendra.wijaya@demo.athera.local" })
-      .filter({ has: page.getByRole("button", { name: /Cabut Akses|Revoke Access/ }) });
-    await confirmAndRetry(page, hendraRow.getByRole("button", { name: /Cabut Akses|Revoke Access/ }), demoPassword);
+      .filter({ has: page.getByRole("button", { name: /Cabut akses|Revoke access/ }) });
+    await confirmAndRetry(page, hendraRow.getByRole("button", { name: /Cabut akses|Revoke access/ }), demoPassword);
     await expect(
       page.locator("tbody tr", { hasText: "hendra.wijaya@demo.athera.local" }).first(),
     ).toContainText(/Dicabut|Revoked|REVOKED/i);
@@ -108,9 +108,9 @@ test.describe("S02 Organization Administration, Approvals, Audit and Outbox", ()
 
     await signInAs(page, "rina.utami@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/approvals`);
-    await page.getByLabel(/Izin yang Diminta|Requested Permission/).selectOption("sales.read");
-    await page.getByLabel(/Justifikasi Operasional|Business Justification/).fill(justification);
-    await page.getByRole("button", { name: /Kirim Permintaan Persetujuan|Submit Approval Request/ }).click();
+    await page.getByLabel(/Izin yang diminta|Requested permission/).selectOption("sales.read");
+    await page.getByLabel(/Justifikasi operasional|Business justification/).fill(justification);
+    await page.getByRole("button", { name: /Kirim permintaan persetujuan|Submit approval request/ }).click();
 
     const ownRow = page.locator("tr", { hasText: justification });
     await expect(ownRow).toBeVisible();

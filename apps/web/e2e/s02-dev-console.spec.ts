@@ -14,8 +14,8 @@ type DevWorkspace = {
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(password);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(password);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).not.toHaveURL(/\/login$/);
 }
@@ -55,7 +55,7 @@ test.describe("S02 local development console", () => {
       await signIn(operator, "operator@demo.athera.local", operatorPassword);
       await operator.setViewportSize({ width: 1280, height: 800 });
       await operator.goto("/workspaces");
-      await operator.getByRole("link", { name: /Konsol Pengembangan|Development Console/ }).click();
+      await operator.getByRole("link", { name: /Konsol pengembangan|Development console/ }).click();
       await expect(operator).toHaveURL(/\/dev-admin$/);
       await expect(operator.getByRole("heading", { name: /Konsol pengembangan lokal|Local development console/ })).toBeVisible();
       await expect(operator.locator("#dev-workspace")).toBeVisible();
@@ -90,7 +90,7 @@ test.describe("S02 local development console", () => {
       let created: { email: string };
       if (attempted.status() === 403) {
         await expect(operator.getByRole("dialog")).toBeVisible();
-        await operator.getByLabel(/Kata Sandi Akun|Account Password/).fill(operatorPassword);
+        await operator.getByLabel(/Kata sandi akun|Account password/).fill(operatorPassword);
         await operator.getByRole("button", { name: /^(Verifikasi|Verify)$/ }).click();
         await operator.getByRole("button", { name: /^(Tutup|Close)$/ }).click();
         const retryCreate = operator.waitForResponse((response) =>

@@ -11,8 +11,8 @@ const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 
 async function signInAs(page: Page, email: string) {
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -63,7 +63,7 @@ test.describe("S43 Ask Athera", () => {
     await signInAs(page, "rina.utami@demo.athera.local");
     await page.goto(`/w/${tenantId}/${jktId}/procurement`);
 
-    // Refined Ledger: overlay with scrim below 1280, docked without scrim at 1280+
+    // Refined Action: overlay with scrim below 1280, docked without scrim at 1280+
     await page.setViewportSize({ width: 1024, height: 800 });
     await openPanel(page);
     await expect(page.locator(".bg-ink\\/24")).toBeVisible();

@@ -17,8 +17,8 @@ const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -68,12 +68,12 @@ async function apiJson<T>(
   );
 }
 
-test.describe("S07 Valued Acceptance, Moving-Average Inventory & Open GRNI", () => {
+test.describe("S07 Valued acceptance, Moving-Average Inventory & Open diterima, belum ditagih", () => {
   test.beforeAll(() => {
     fs.mkdirSync(evidenceDir, { recursive: true });
   });
 
-  test("S07-E2E-01 Gate 2 closed-period block, preview-before-confirm moving-average recalculation, GRNI & inventory ledger", async ({
+  test("S07-E2E-01 Gate 2 closed-period block, preview-before-confirm moving-average recalculation, diterima, belum ditagih & inventory ledger", async ({
     page,
   }) => {
     const stamp = String(Date.now()).slice(-6);
@@ -118,7 +118,7 @@ test.describe("S07 Valued Acceptance, Moving-Average Inventory & Open GRNI", () 
       currencyCode: "IDR",
       orderDate: "2026-11-05",
       expectedDeliveryDate: "2026-11-18",
-      deliveryDestination: "Gudang Pusat Jakarta",
+      deliveryDestination: "Gudang pusat Jakarta",
       paymentTermsDays: 30,
       tolerancePolicyId: null,
       notes: "S07 E2E Batch 1",
@@ -145,7 +145,7 @@ test.describe("S07 Valued Acceptance, Moving-Average Inventory & Open GRNI", () 
       currencyCode: "IDR",
       orderDate: "2026-11-06",
       expectedDeliveryDate: "2026-11-19",
-      deliveryDestination: "Gudang Pusat Jakarta",
+      deliveryDestination: "Gudang pusat Jakarta",
       paymentTermsDays: 30,
       tolerancePolicyId: null,
       notes: "S07 E2E Batch 2",
@@ -193,7 +193,7 @@ test.describe("S07 Valued Acceptance, Moving-Average Inventory & Open GRNI", () 
       supplierDeliveryNoteNumber: sj1,
       idempotencyKey: `e2e-s07-gr1-${stamp}`,
       receivedDate: "2026-11-05",
-      receivingStation: "Dermaga Utama",
+      receivingStation: "Dermaga utama",
       vehicleOrSealRef: null,
       documentEvidenceRef: null,
       notes: "S07 E2E Batch 1 Arrival",
@@ -238,7 +238,7 @@ test.describe("S07 Valued Acceptance, Moving-Average Inventory & Open GRNI", () 
       supplierDeliveryNoteNumber: sj2,
       idempotencyKey: `e2e-s07-gr2-${stamp}`,
       receivedDate: "2026-11-06",
-      receivingStation: "Dermaga Utama",
+      receivingStation: "Dermaga utama",
       vehicleOrSealRef: null,
       documentEvidenceRef: null,
       notes: "S07 E2E Batch 2 Arrival",
@@ -266,11 +266,11 @@ test.describe("S07 Valued Acceptance, Moving-Average Inventory & Open GRNI", () 
       },
     );
 
-    // 2. Drive Gate 2 Valued Acceptance UI on SJ-S07-{stamp}-02
+    // 2. Drive Gate 2 Valued acceptance UI on SJ-S07-{stamp}-02
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/receiving`);
     const batch2Row = page.locator("tbody tr", { hasText: sj2 });
     await expect(batch2Row).toBeVisible();
-    await batch2Row.getByRole("button", { name: /Inspeksi|Inspect|Sedang Dibuka|Inspecting/ }).click();
+    await batch2Row.getByRole("button", { name: /Buka|Action|Sedang dibuka|Inspecting/ }).click();
 
     await expect(page.locator("#gate2-acceptance-panel")).toBeVisible();
     const confirmBtn = page.locator("#gate2-confirm-btn");
@@ -311,7 +311,7 @@ test.describe("S07 Valued Acceptance, Moving-Average Inventory & Open GRNI", () 
     });
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    // Confirm Gate 2 Valued Acceptance & capture ACC/GRNI reference
+    // Confirm Gate 2 Valued acceptance & capture ACC/diterima, belum ditagih reference
     await confirmBtn.click();
     await expect(page.locator("#gate2-success-banner")).toBeVisible();
     const bannerText = await page.locator("#gate2-success-banner").innerText();
@@ -323,7 +323,7 @@ test.describe("S07 Valued Acceptance, Moving-Average Inventory & Open GRNI", () 
     const grni2Number = grniMatch![0];
 
     await expect(page.locator("#gate2-linked-acceptances")).toBeVisible();
-    await expect(page.getByTestId("gate1-gl-count-card")).toContainText("0");
+// removed: GL evidence card removed from UI
 
     // 3. Navigate via sidebar link to /inventory & inspect moving-average pool + sequential ledger
     await page.getByRole("link", { name: /^Persediaan$|^Inventory$/ }).first().click();
@@ -345,7 +345,7 @@ test.describe("S07 Valued Acceptance, Moving-Average Inventory & Open GRNI", () 
 
     // Switch to English & capture desktop ledger screenshot
     await changeProfileLanguage(page, "English");
-    await expect(page.getByRole("heading", { name: /Inventory, Moving-Average Valuation/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Persediaan|Inventory/ })).toBeVisible();
     await assertNoLayoutClipping(page);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({
@@ -353,7 +353,7 @@ test.describe("S07 Valued Acceptance, Moving-Average Inventory & Open GRNI", () 
       fullPage: true,
     });
 
-    // Clear search & inspect Open GRNI Accruals tab
+    // Clear search & inspect Received, not yet billed tab
     await searchInput.fill("");
     await searchInput.press("Enter");
     await page.locator("#inv-tab-accruals").click();
@@ -390,13 +390,13 @@ test.describe("S07 Valued Acceptance, Moving-Average Inventory & Open GRNI", () 
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_SBY_ID}/inventory`);
     await expect(page.getByTestId("inv-kpi-carrying")).toContainText("Rp");
     await expect(page.locator("main")).not.toContainText(itemCode);
-    await expect(page.locator("main")).toContainText(/Belum Ada Saldo Persediaan Bernilai|No Valued Inventory Balances Yet/);
+    await expect(page.locator("main")).toContainText(/Belum ada saldo persediaan bernilai|No valued inventory balances yet/);
 
     // 5. Hostile cross-tenant route access by U1 (rina.utami) -> unavailable alert & zero foreign leak
     await signOut(page);
     await signInAs(page, "rina.utami@demo.athera.local");
     await page.goto(`/w/${TENANT_SMDR_ID}/${ENTITY_SMDR_BDG_ID}/inventory`);
-    await expect(page.locator("main").getByRole("alert")).toContainText(/Ruang Kerja Tidak Tersedia|Workspace Scope Unavailable/);
+    await expect(page.locator("main").getByRole("alert")).toContainText(/Ruang kerja tidak tersedia|Workspace scope unavailable/);
     const bodyText = await page.locator("main").innerText();
     expect(bodyText).not.toContain("SMDR");
     expect(bodyText).not.toContain("Samudra");

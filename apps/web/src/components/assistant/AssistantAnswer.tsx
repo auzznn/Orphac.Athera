@@ -1,6 +1,21 @@
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+function textContent(node: React.ReactNode): string {
+  if (node == null || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textContent).join("");
+  if (typeof node === "object" && "props" in node) {
+    return textContent((node as { props: { children?: React.ReactNode } }).props.children);
+  }
+  return "";
+}
+
+function isNumericCell(node: React.ReactNode): boolean {
+  const text = textContent(node).trim();
+  return text.length > 0 && /^-?[\d.,]+(\s*[A-Za-z%]+)?$/.test(text);
+}
+
 export function AssistantAnswer({ answer }: { answer: string }) {
   return (
     <div className="min-w-0 space-y-2 text-[14px] leading-[1.6] text-ink [overflow-wrap:anywhere]">
@@ -25,12 +40,32 @@ export function AssistantAnswer({ answer }: { answer: string }) {
           blockquote: ({ children }) => <blockquote className="border-l border-line-strong pl-3 text-pebble">{children}</blockquote>,
           pre: ({ children }) => <pre className="overflow-x-auto rounded-sm bg-hover p-2">{children}</pre>,
           table: ({ children }) => (
-            <div className="max-w-full overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs tabular-nums">{children}</table>
+            <div
+              className="max-w-full overflow-x-auto"
+              tabIndex={0}
+              role="region"
+              aria-label="Table"
+            >
+              <table className="min-w-full border-collapse text-left text-xs tabular-nums">{children}</table>
             </div>
           ),
-          th: ({ children }) => <th scope="col" className="border border-hairline bg-hover px-2 py-1.5 font-semibold">{children}</th>,
-          td: ({ children }) => <td className="border border-hairline px-2 py-1.5">{children}</td>,
+          th: ({ children }) => (
+            <th
+              scope="col"
+              className="border border-hairline bg-hover px-2 py-1.5 font-semibold [overflow-wrap:normal] [word-break:normal] whitespace-nowrap"
+            >
+              {children}
+            </th>
+          ),
+          td: ({ children }) => (
+            <td
+              className={`border border-hairline px-2 py-1.5 [overflow-wrap:normal] [word-break:normal]${
+                isNumericCell(children) ? " whitespace-nowrap" : ""
+              }`}
+            >
+              {children}
+            </td>
+          ),
         }}
       >
         {answer}

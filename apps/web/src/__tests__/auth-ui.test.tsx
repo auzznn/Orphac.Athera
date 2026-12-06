@@ -41,7 +41,7 @@ describe("S00 Formatting and Login UI", () => {
       </LocaleProvider>,
     );
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sign In to Operations");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sign in to operations");
     expect(screen.getByRole("button", { name: "Sign in to Athera" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: /language|bahasa/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^English$/ })).not.toBeInTheDocument();
@@ -59,7 +59,7 @@ describe("S00 Formatting and Login UI", () => {
       </LocaleProvider>,
     );
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Masuk ke Sistem Operasional");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Masuk ke sistem operasional");
   });
 
   it("shows the generic invalid-credentials message", async () => {

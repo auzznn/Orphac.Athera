@@ -89,7 +89,7 @@ export function FixedAssetSetup({
           <h3 className="text-sm font-semibold">{tr("Kebijakan kapitalisasi", "Capitalization policy")}</h3>
           <p className="text-xs text-pebble">{currency === "IDR"
             ? tr("Bawaan IDR Rp5.000.000 atau lebih, dengan umur manfaat lebih dari 12 bulan.", "IDR default is Rp5,000,000 or more with a useful life over 12 months.")
-            : tr("Tetapkan ambang batas dalam mata uang fungsional entitas.", "Set a threshold in the entity’s functional currency.")}</p>
+            : tr("Tetapkan ambang batas dalam mata uang fungsional perusahaan.","Set a threshold in the company’s company currency.")}</p>
           {policies.map((policy) => <p key={policy.policyId} className="text-sm">{policy.effectiveFrom} · {money(policy.minimumCost)} · {tr("lebih dari", "over")} {policy.minimumLifeMonths} {tr("bulan", "months")}</p>)}
           <form className="space-y-3 text-xs" onSubmit={(event) => {
             event.preventDefault();

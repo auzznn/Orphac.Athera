@@ -76,8 +76,8 @@ const returnsOverviewFixture: ReturnsOverviewResponse = {
       matrixCode: "M2",
       returnCaseType: "VALUED_UNBILLED_RETURN",
       resolutionMode: "CLOSE_WITHOUT_REPLACEMENT",
-      precondition: "Accepted unbilled GRNI & open period",
-      accountingAndStockEffect: "Dr 2110 GRNI / Cr 1300 Inventory",
+      precondition: "Accepted unbilled diterima, belum ditagih & open period",
+      accountingAndStockEffect: "Dr 2110 diterima, belum ditagih / Cr 1300 Inventory",
       disposition: "SUPPORTED",
     },
     {
@@ -124,7 +124,7 @@ const returnsOverviewFixture: ReturnsOverviewResponse = {
     {
       receiptAccrualLineId: "acc-m2",
       receiptAccrualId: "acc-hdr-m2",
-      accrualNumber: "GRNI-2026-00011",
+      accrualNumber: "diterima, belum ditagih-2026-00011",
       valuedAcceptanceLineId: "val-m2",
       goodsReceiptLineId: "grl-m2",
       goodsReceiptId: "gr-m2",
@@ -409,9 +409,9 @@ const returnDetailDraftFixture: SupplierReturnDetailResponse = {
     totalPpnReversalAmount: 16500,
     totalCreditNoteAmount: 166500,
     journalPreview: [
-      { side: "DEBIT", accountCode: "2100", accountName: "Hutang Usaha (AP)", amount: 166500, description: "AP Credit" },
+      { side: "DEBIT", accountCode: "2100", accountName: "Tagihan pemasok", amount: 166500, description: "AP Credit" },
       { side: "CREDIT", accountCode: "1300", accountName: "Persediaan", amount: 150000, description: "Return Outbound" },
-      { side: "CREDIT", accountCode: "1410", accountName: "PPN Masukan", amount: 16500, description: "Nota Retur" },
+      { side: "CREDIT", accountCode: "1410", accountName: "PPN masukan", amount: 16500, description: "Nota Retur" },
     ],
   },
   wasIdempotentReplay: false,
@@ -566,7 +566,7 @@ function TestLocaleSwitcher() {
   );
 }
 
-describe("S10 Supplier Returns, Replacements & Credits UI", () => {
+describe("S10 Supplier returns, replacements & credits UI", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     activePermissions = [
@@ -601,13 +601,13 @@ describe("S10 Supplier Returns, Replacements & Credits UI", () => {
 
     await screen.findByTestId("ret-governance-banner");
     expect(screen.getByText("GRN-2026-00010")).toBeDefined();
-    expect(screen.getByText("GRNI-2026-00011")).toBeDefined();
+    expect(screen.getByText("diterima, belum ditagih-2026-00011")).toBeDefined();
     expect(screen.getByText("BILL-2026-00010")).toBeDefined();
     expect(screen.getByText(/Retur otomatis diblokir pada tagihan lunas/)).toBeDefined();
 
     // Toggle policy matrix M1-M7
     fireEvent.click(document.getElementById("ret-matrix-toggle")!);
-    expect(await screen.findByText(/Diblokir otomatis oleh kebijakan retur; wajib menggunakan Nota Kredit Pemasok/)).toBeDefined();
+    expect(await screen.findByText(/Diblokir otomatis oleh kebijakan retur; wajib menggunakan nota kredit pemasok/)).toBeDefined();
 
     // Open composer from M3 billed line, test M4 REPLACEMENT_ONLY block banner
     fireEvent.click(document.getElementById("ret-prepare-m3-sbl-1")!);
@@ -674,7 +674,7 @@ describe("S10 Supplier Returns, Replacements & Credits UI", () => {
         <InventoryPage />
       </LocaleProvider>,
     );
-    fireEvent.click(await screen.findByRole("tab", { name: /Pergerakan Stok|Stock Movements/ }));
+    fireEvent.click(await screen.findByRole("tab", { name: /Mutasi stok|Pergerakan stok|Stock movements/ }));
     expect(screen.getByText("MOV-2026-00010")).toBeDefined();
     expect(screen.getByText("-5")).toBeDefined();
     expect(screen.queryByText(/\+5/)).toBeNull();
@@ -685,7 +685,7 @@ describe("S10 Supplier Returns, Replacements & Credits UI", () => {
         <PayablesPage />
       </LocaleProvider>,
     );
-    fireEvent.click(await screen.findByRole("tab", { name: /Sub-Buku Besar AP|AP Subledger/ }));
+    fireEvent.click(await screen.findByRole("tab", { name: /Buku besar pembantu AP|Sub-?Buku besar AP|AP subledger/i }));
     expect(screen.getByText(/Dikreditkan:/)).toBeDefined();
     expect(screen.getByText(/166\.500/)).toBeDefined();
   });

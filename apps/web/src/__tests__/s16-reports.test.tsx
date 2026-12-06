@@ -31,7 +31,7 @@ const BASE_OVERVIEW: api.AccountingReportsOverviewResponse = {
       {
         accountId: "acc-1120",
         accountCode: "1120",
-        accountName: "Kas & Bank Operasional",
+        accountName: "Kas & bank Operasional",
         accountType: "ASSET",
         normalBalance: "DEBIT",
         openingDebit: 0,
@@ -44,7 +44,7 @@ const BASE_OVERVIEW: api.AccountingReportsOverviewResponse = {
       {
         accountId: "acc-4000",
         accountCode: "4000",
-        accountName: "Pendapatan Penjualan",
+        accountName: "Pendapatan penjualan",
         accountType: "REVENUE",
         normalBalance: "CREDIT",
         openingDebit: 0,
@@ -64,7 +64,7 @@ const BASE_OVERVIEW: api.AccountingReportsOverviewResponse = {
       {
         accountId: "acc-4000",
         accountCode: "4000",
-        accountName: "Pendapatan Penjualan",
+        accountName: "Pendapatan penjualan",
         accountType: "REVENUE",
         amount: 500000,
       },
@@ -83,7 +83,7 @@ const BASE_OVERVIEW: api.AccountingReportsOverviewResponse = {
       {
         accountId: "acc-1120",
         accountCode: "1120",
-        accountName: "Kas & Bank Operasional",
+        accountName: "Kas & bank Operasional",
         accountType: "ASSET",
         amount: 500000,
       },
@@ -108,9 +108,9 @@ const BASE_OVERVIEW: api.AccountingReportsOverviewResponse = {
   reconciliations: [
     {
       purposeCode: "CASH_BANK_CONTROL",
-      controlLabel: "Kas & Bank",
+      controlLabel: "Kas & bank",
       accountCode: "1120",
-      accountName: "Kas & Bank Operasional",
+      accountName: "Kas & bank Operasional",
       accountId: "acc-1120",
       glBalance: 500000,
       subledgerBalance: 500000,
@@ -213,7 +213,7 @@ describe("S16 AccountingReportsPage", () => {
     const drillSpy = vi.spyOn(api, "fetchAccountLedgerDrilldown").mockResolvedValue({
       accountId: "acc-1120",
       accountCode: "1120",
-      accountName: "Kas & Bank Operasional",
+      accountName: "Kas & bank Operasional",
       normalBalance: "DEBIT",
       entries: [
         {
@@ -239,23 +239,23 @@ describe("S16 AccountingReportsPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/Kas & Bank Operasional/i)).toBeInTheDocument();
+      expect(screen.getByText(/Kas & bank Operasional/i)).toBeInTheDocument();
     });
 
     // Click drilldown
-    fireEvent.click(screen.getByRole("button", { name: /Telusuri GL|Inspect GL/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Telusuri buku besar|Inspect ledger|Open ledger/i }));
     await waitFor(() => {
       expect(drillSpy).toHaveBeenCalled();
       expect(screen.getByText("JRN-2026-00001")).toBeInTheDocument();
     });
 
-    // Switch to Trial Balance tab
-    fireEvent.click(screen.getByRole("tab", { name: /Neraca Saldo|Trial Balance/i }));
+    // Switch to Trial balance tab
+    fireEvent.click(screen.getByRole("tab", { name: /Neraca Saldo|Trial balance/i }));
     expect(screen.getByText(/4000/)).toBeInTheDocument();
 
     // Switch to Statements tab
     fireEvent.click(screen.getByRole("tab", { name: /Laba Rugi|P&L/i }));
-    expect(screen.getByText(/Laporan Posisi Keuangan|Balance Sheet/i)).toBeInTheDocument();
+    expect(screen.getByText(/Laporan Posisi Keuangan|Balance sheet/i)).toBeInTheDocument();
   });
 
   it("hides period mutation buttons when user is read-only", async () => {
@@ -275,7 +275,7 @@ describe("S16 AccountingReportsPage", () => {
       expect(screen.getByText(/Mode baca saja|Read-only mode/i)).toBeInTheDocument();
     });
 
-    expect(screen.queryByRole("button", { name: /Tutup Periode|Close Period/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Tutup periode|Close period/i })).toBeNull();
   });
 
   it("submits close period action through inline drawer", async () => {
@@ -302,13 +302,13 @@ describe("S16 AccountingReportsPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /Tutup Periode|Close Period/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Tutup periode|Close period/i })).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /Tutup Periode|Close Period/i }));
-    await waitFor(() => expect(screen.getByRole("button", { name: /Konfirmasi Tutup Periode|Confirm Close Period/i })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: /Tutup periode|Close period/i }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Konfirmasi tutup periode|Confirm close period/i })).toBeEnabled());
     fireEvent.change(document.getElementById("period-action-note")!, { target: { value: "Bulan selesai" } });
-    fireEvent.click(screen.getByRole("button", { name: /Konfirmasi Tutup Periode|Confirm Close Period/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Konfirmasi tutup periode|Confirm close period/i }));
 
     await waitFor(() => {
       expect(closeSpy).toHaveBeenCalledWith(
@@ -328,7 +328,7 @@ describe("S16 AccountingReportsPage", () => {
       cashFlow: {
         ...BASE_OVERVIEW.cashFlow,
         operatingLines: [
-          { accountId: "acc-2100", accountCode: "2100", accountName: "Utang Usaha", accountType: "LIABILITY", amount: 75000 },
+          { accountId: "acc-2100", accountCode: "2100", accountName: "Utang usaha", accountType: "LIABILITY", amount: 75000 },
         ],
       },
     });
@@ -349,10 +349,10 @@ describe("S16 AccountingReportsPage", () => {
     );
 
     fireEvent.click(screen.getByRole("tab", { name: /Laba Rugi|P&L/i }));
-    expect(screen.getByText("Arus Kas (Metode Tidak Langsung)")).toBeInTheDocument();
+    expect(screen.getByText("Arus kas (metode tidak langsung)")).toBeInTheDocument();
     expect(screen.getByText("Arus kas cocok dengan perubahan saldo kas")).toBeInTheDocument();
-    expect(screen.getByText(/Utang Usaha/)).toBeInTheDocument();
-    expect(screen.getByText("Laba / (Rugi) tahun lalu belum ditutup")).toBeInTheDocument();
+    expect(screen.getByText(/Utang usaha/)).toBeInTheDocument();
+    expect(screen.getByText("Laba / (rugi) tahun lalu belum ditutup")).toBeInTheDocument();
   });
 
   it("S34 shows the ordered close checklist and directs finance to pending recognition", async () => {
@@ -365,13 +365,13 @@ describe("S16 AccountingReportsPage", () => {
         <AccountingReportsPage />
       </LocaleProvider>,
     );
-    fireEvent.click(await screen.findByRole("button", { name: /Tutup Periode|Close Period/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Tutup periode|Close period/i }));
 
     expect(await screen.findByText("Daftar periksa penutupan (berurutan)")).toBeInTheDocument();
     expect(screen.getByText("Masih terbuka: 2026-10")).toBeInTheDocument();
     expect(screen.getByText("SHP-2026-11-00001")).toBeInTheDocument();
     expect(screen.getByText("Selesaikan item wajib di atas sebelum menutup periode.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Konfirmasi Tutup Periode|Confirm Close Period/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Konfirmasi tutup periode|Confirm close period/i })).toBeDisabled();
 
     expect(screen.getByRole("link", { name: /Buka Pengakuan|Open Recognition/i })).toHaveAttribute(
       "href", "/w/11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222/finance?tab=recognition",

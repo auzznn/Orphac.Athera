@@ -14,7 +14,7 @@ import type {
 const mockUser: CurrentUserResponse = {
   userId: "11111111-1111-1111-1111-111111111101",
   email: "rina.utami@demo.athera.local",
-  displayName: "Rina Utami (Demo Procurement)",
+  displayName: "Rina Utami (Demo Purchase orders)",
   preferredLocale: "id-ID",
   lastSignedInAtUtc: "2026-11-18T00:00:00Z",
   workspaceAccessStatus: "ACTIVE_WORKSPACES",
@@ -83,10 +83,10 @@ describe("S01 Workspaces and Entity Sheet UI", () => {
       </LocaleProvider>,
     );
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Direktori Ruang Kerja");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Direktori ruang kerja");
     expect(screen.getByText("NUSA-JKT")).toBeInTheDocument();
     expect(screen.getByText("PT Nusantara Distribusi Jakarta")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Masuk Ruang Kerja/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Masuk ruang kerja/i })).toHaveAttribute(
       "href",
       "/w/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101",
     );
@@ -105,7 +105,7 @@ describe("S01 Workspaces and Entity Sheet UI", () => {
       </LocaleProvider>,
     );
 
-    expect(screen.getByText("Belum Ada Ruang Kerja yang Diotorisasi")).toBeInTheDocument();
+    expect(screen.getByText("Belum ada ruang kerja yang diotorisasi")).toBeInTheDocument();
     expect(screen.getByText("rina.utami@demo.athera.local")).toBeInTheDocument();
   });
 
@@ -175,7 +175,7 @@ describe("S01 Workspaces and Entity Sheet UI", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent("Ruang Kerja Tidak Tersedia");
+      expect(screen.getByRole("alert")).toHaveTextContent("Ruang kerja tidak tersedia");
     });
   });
 });

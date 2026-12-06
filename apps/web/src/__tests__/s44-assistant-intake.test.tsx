@@ -152,7 +152,7 @@ const refDataPayload = {
     {
       taxCodeId: "tax-ppn-out-11",
       code: "PPN-OUT-11",
-      name: "PPN Keluaran 11%",
+      name: "PPN keluaran 11%",
       taxFamily: "PPN",
       direction: "OUTPUT",
       treatmentClass: "STANDARD",

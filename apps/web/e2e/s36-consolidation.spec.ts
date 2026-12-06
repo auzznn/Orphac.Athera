@@ -10,8 +10,8 @@ const evidence = path.resolve(__dirname, "../../../docs/evidence/S36");
 
 async function signIn(page: Page, email: string) {
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(password);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(password);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto(finance);
@@ -22,10 +22,10 @@ async function signIn(page: Page, email: string) {
 test("S36 previews, prepares and independently publishes reconciled group statements", async ({ page, browser }) => {
   test.setTimeout(90_000);
   await signIn(page, "budi.santoso@demo.athera.local");
-  await page.getByRole("tab", { name: /Periode Fiskal & Pajak|Periods & Tax Rules/ }).click();
+  await page.getByRole("tab", { name: /Periode fiskal & pajak|Periods & tax rules/ }).click();
   const october = financialPeriodRow(page, "2026-10");
   await expect(october).toBeVisible();
-  const close = october.getByRole("button", { name: /^Tutup Periode$|^Close Period$/ });
+  const close = october.getByRole("button", { name: /^Tutup periode$|^Close period$/ });
   if (await close.isVisible()) await close.click();
   await expect(october).toContainText(/Ditutup|Closed|Terkunci|Locked/);
   await page.getByRole("tab", { name: /^Konsolidasi$|^Consolidation$/ }).click();

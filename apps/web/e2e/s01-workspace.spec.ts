@@ -17,8 +17,8 @@ const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -34,7 +34,7 @@ test.describe("S01 Secure Tenant and Legal-Entity Workspace", () => {
   }) => {
     await signInAs(page, "rina.utami@demo.athera.local");
 
-    await page.getByRole("link", { name: /Buka Direktori Ruang Kerja|Open Workspace Directory/ }).click();
+    await page.getByRole("link", { name: /Buka direktori ruang kerja|Open workspace directory/ }).click();
     await expect(page).toHaveURL(/\/workspaces$/);
 
     await expect(page.getByText("NUSA-JKT")).toBeVisible();
@@ -42,14 +42,14 @@ test.describe("S01 Secure Tenant and Legal-Entity Workspace", () => {
     await expect(page.getByText("NUSA-SBY")).toHaveCount(0);
     await expect(page.getByText("SMDR-BDG")).toHaveCount(0);
 
-    await page.getByRole("link", { name: /Masuk Ruang Kerja|Enter Workspace/ }).click();
+    await page.getByRole("link", { name: /Masuk ruang kerja|Enter workspace/ }).click();
     await expect(page).toHaveURL(new RegExp(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}$`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("PT Nusantara Distribusi Jakarta");
     await expect(page.getByRole("cell", { name: "01.234.567.8-011.000" })).toBeVisible();
 
     // Hostile direct URL to sibling entity A2 in same tenant must render unavailable without leaking A2 name/code
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_SBY_ID}`);
-    await expect(page.locator("main").getByRole("alert")).toContainText(/Ruang Kerja Tidak Tersedia|Workspace Scope Unavailable/);
+    await expect(page.locator("main").getByRole("alert")).toContainText(/Ruang kerja tidak tersedia|Workspace scope unavailable/);
     const bodyA2 = await page.locator("main").innerText();
     expect(bodyA2).not.toContain("NUSA-SBY");
     expect(bodyA2).not.toContain("Surabaya");
@@ -58,7 +58,7 @@ test.describe("S01 Secure Tenant and Legal-Entity Workspace", () => {
 
     // Hostile direct URL to foreign Tenant B entity must fail cleanly with zero foreign details
     await page.goto(`/w/${TENANT_SMDR_ID}/${ENTITY_SMDR_BDG_ID}`);
-    await expect(page.locator("main").getByRole("alert")).toContainText(/Ruang Kerja Tidak Tersedia|Workspace Scope Unavailable/);
+    await expect(page.locator("main").getByRole("alert")).toContainText(/Ruang kerja tidak tersedia|Workspace scope unavailable/);
     const bodyB1 = await page.locator("main").innerText();
     expect(bodyB1).not.toContain("SMDR");
     expect(bodyB1).not.toContain("Samudra");
@@ -70,7 +70,7 @@ test.describe("S01 Secure Tenant and Legal-Entity Workspace", () => {
   }) => {
     await signInAs(page, "budi.santoso@demo.athera.local");
 
-    await page.getByRole("link", { name: /Ruang Kerja Entitas|Entity Workspaces/ }).click();
+    await page.getByRole("link", { name: /Perusahaan|Companies/ }).click();
     await expect(page).toHaveURL(/\/workspaces$/);
     await expect(page.getByText("NUSA-JKT")).toBeVisible();
     await expect(page.getByText("NUSA-SBY")).toBeVisible();
@@ -96,14 +96,14 @@ test.describe("S01 Secure Tenant and Legal-Entity Workspace", () => {
     await expect(page.getByRole("cell", { name: "01.234.567.8-011.000" })).toBeVisible();
 
     // Switch via top-bar Scope Switcher to NUSA-SBY
-    await page.getByRole("button", { name: /Ganti ruang kerja entitas|Switch legal-entity workspace/ }).first().click();
+    await page.getByRole("button", { name: /Ganti ruang kerja perusahaan|Switch legal-company workspace/ }).first().click();
     await page.locator("#scope-switcher-panel-desktop").getByRole("link", { name: /NUSA-SBY/ }).click();
     await expect(page).toHaveURL(new RegExp(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_SBY_ID}$`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("PT Nusantara Niaga Surabaya");
     await expect(page.getByRole("cell", { name: "01.234.567.8-601.000" })).toBeVisible();
 
     // Switch across tenant to SMDR-BDG and ensure zero NUSA leakage in main ledger
-    await page.getByRole("button", { name: /Ganti ruang kerja entitas|Switch legal-entity workspace/ }).first().click();
+    await page.getByRole("button", { name: /Ganti ruang kerja perusahaan|Switch legal-company workspace/ }).first().click();
     await page.locator("#scope-switcher-panel-desktop").getByRole("link", { name: /SMDR-BDG/ }).click();
     await expect(page).toHaveURL(new RegExp(`/w/${TENANT_SMDR_ID}/${ENTITY_SMDR_BDG_ID}$`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("CV Samudra Teknik Bandung");
@@ -128,11 +128,11 @@ test.describe("S01 Secure Tenant and Legal-Entity Workspace", () => {
   }) => {
     await signInAs(page, "hendra.wijaya@demo.athera.local");
 
-    await expect(page.getByRole("cell", { name: /Belum ada ruang kerja aktif|No active entity scope/ })).toBeVisible();
-    await page.getByRole("link", { name: /Buka Direktori Ruang Kerja|Open Workspace Directory/ }).click();
+    await expect(page.getByRole("cell", { name: /Belum ada ruang kerja aktif|No active company scope/ })).toBeVisible();
+    await page.getByRole("link", { name: /Buka direktori ruang kerja|Open workspace directory/ }).click();
     await expect(page).toHaveURL(/\/workspaces$/);
     await expect(
-      page.getByRole("heading", { name: /Belum Ada Ruang Kerja yang Diotorisasi|No Authorized Workspaces Assigned/ }),
+      page.getByRole("heading", { name: /Belum ada ruang kerja yang diotorisasi|No authorized workspaces assigned/ }),
     ).toBeVisible();
     await expect(page.getByText("hendra.wijaya@demo.athera.local").last()).toBeVisible();
 

@@ -44,7 +44,7 @@ const BASE_OVERVIEW: api.DocumentsOverviewResponse = {
       category: "OUTBOX_FAILED",
       severity: "HIGH",
       referenceNumber: "gl.period.closed",
-      title: "Integration Outbox Failed (gl.period.closed)",
+      title: "Integration outbox Failed (gl.period.closed)",
       detail: "Simulated transient timeout",
       occurredAtUtc: "2026-11-19T08:05:00Z",
     },
@@ -97,12 +97,12 @@ describe("S17 DocumentsAndEvidencePage", () => {
       expect(screen.getByText("faktur-pajak-001.pdf")).toBeInTheDocument();
     });
 
-    // Switch to Exceptions & Outbox tab and click Retry
+    // Switch to Exceptions & outbox tab and click Retry
     fireEvent.click(screen.getByRole("tab", { name: /Pengecualian|Exceptions/i }));
     await waitFor(() => {
       expect(screen.getByText("gl.period.closed")).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByRole("button", { name: /Coba Ulang|Retry/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Coba ulang|Retry/i }));
     await waitFor(() => {
       expect(retrySpy).toHaveBeenCalledWith(
         "11111111-1111-1111-1111-111111111111",

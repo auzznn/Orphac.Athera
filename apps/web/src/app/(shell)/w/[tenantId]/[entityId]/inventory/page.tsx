@@ -418,10 +418,7 @@ function InventorySheet({ tenantId, entityId }: { tenantId: string; entityId: st
           </h1>
           {workspace ? (
             <p className="text-xs text-pebble">
-              <span className="font-code font-semibold tabular-nums">
-                {workspace.tenant.code} · {workspace.entity.code}
-              </span>{" "}
-              — {workspace.entity.name} ({workspace.entity.functionalCurrencyCode})
+              {workspace.entity.name} · {workspace.entity.functionalCurrencyCode}
             </p>
           ) : null}
         </div>

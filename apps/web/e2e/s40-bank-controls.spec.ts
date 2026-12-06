@@ -10,8 +10,8 @@ const evidence = path.resolve(__dirname, "../../../docs/evidence/S40");
 
 async function signIn(page: Page, email: string) {
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(password);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(password);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -67,7 +67,7 @@ test("S40 posts independently approved bank interest and freezes the reconciled 
     await account.getByRole("button", { name: /Matching rules|Aturan pencocokan/ }).click();
     await account.getByLabel(/Decision reason|Alasan keputusan/).fill("Verified rule");
     await confirmAndRetry(checker, account.getByRole("button", { name: /Approve revision|Setujui revisi/ }), password);
-    await expect(account.getByText(/Active revision 1|Revisi aktif 1/)).toBeVisible();
+    await expect(account.getByText(/Active revision 1|Versi aktif 1|Revisi aktif 1/i)).toBeVisible();
 
     await openReconciliation(page);
     await row(page).getByRole("button", { name: entry }).click();

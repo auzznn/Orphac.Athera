@@ -282,7 +282,7 @@ describe("S13 Sales Reservation, Pick and Dispatch UI", () => {
     // Expand OD-10 governance rule strip
     fireEvent.click(document.getElementById("ful-policy-toggle") as HTMLButtonElement);
     expect(
-      screen.getByText(/Larangan Stok Tertahan & Negatif|No Restricted or Negative Stock/),
+      screen.getByText(/Larangan stok tertahan & negatif|No restricted or negative stock/i),
     ).toBeInTheDocument();
 
     // Open reserve drawer for SO-2026-00001 SO-L001
@@ -322,7 +322,7 @@ describe("S13 Sales Reservation, Pick and Dispatch UI", () => {
       expect(screen.getByText("SO-2026-00001")).toBeInTheDocument();
     });
 
-    // Switch to Reservations & Warehouse Picks tab and open dispatch drawer on PCK-2026-00001
+    // Switch to Reservations & warehouse picks tab and open dispatch drawer on PCK-2026-00001
     fireEvent.click(document.getElementById("ful-tab-picks") as HTMLButtonElement);
     fireEvent.click(screen.getByTestId("open-dispatch-PCK-2026-00001"));
 

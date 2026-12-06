@@ -700,7 +700,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
           <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">{st.pageTitle}</h1>
           <p className="mt-1 max-w-3xl text-sm text-pebble">{st.lead}</p>
           <div className="mt-2 font-code text-xs tabular-nums text-pebble">
-            {workspace.tenant.code} · {workspace.entity.code} ({workspace.entity.functionalCurrencyCode}) ·{" "}
+            {workspace.entity.name} · {workspace.entity.functionalCurrencyCode} ·{" "}
             {formatJakartaDateTime(workspace.serverTimestampUtc, locale)}
           </div>
         </div>
@@ -1242,12 +1242,10 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             </select>
                             {avail ? (
                               <div className="text-xs text-pebble">
-                                <span>{st.composer.stockOnHandPrefix} </span>
                                 <span className="font-code tabular-nums">{avail.totalValuedOnHandBaseQuantity}</span>
-                                <span> · {st.composer.stockAvailablePrefix} </span>
-                                <span className="font-code font-semibold tabular-nums text-ok">
-                                  {avail.availableBaseQuantity} {itemObj?.baseUomCode}
-                                </span>
+                                <span> {st.composer.stockOnHandPrefix} · </span>
+                                <span className="font-code font-semibold tabular-nums text-ok">{avail.availableBaseQuantity}</span>
+                                <span> {st.composer.stockAvailablePrefix}</span>
                               </div>
                             ) : null}
                           </label>

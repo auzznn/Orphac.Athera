@@ -40,8 +40,8 @@ export function DimensionsPanel({ tenantId, entityId }: { tenantId: string; enti
     <section id="finance-dimensions" className="overflow-hidden rounded-md border border-hairline bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-hover px-4 py-2.5">
         <div>
-          <h2 className="text-xs font-semibold text-ink">{tr("Dimensi Akuntansi (Departemen, Cabang, Proyek)", "Accounting Dimensions (Department, Branch, Project)")}</h2>
-          <p className="mt-0.5 text-xs text-pebble">{tr("Dimensi tenant dengan kelayakan entitas dan aturan wajib departemen pada akun laba rugi (OD-17).", "Tenant dimensions with entity eligibility and mandatory department policy on P&L lines (OD-17).")}</p>
+          <h2 className="text-xs font-semibold text-ink">{tr("Dimensi akuntansi (departemen, cabang, proyek)","Accounting dimensions (department, branch, project)")}</h2>
+          <p className="mt-0.5 text-xs text-pebble">{tr("Dimensi tenant dengan kelayakan perusahaan dan aturan wajib departemen pada akun laba rugi (OD-17).","Tenant dimensions with company eligibility and mandatory department policy on P&L lines (OD-17).")}</p>
         </div>
         {data && (
           <label className="inline-flex items-center gap-2 text-xs font-medium text-ink">
@@ -51,7 +51,7 @@ export function DimensionsPanel({ tenantId, entityId }: { tenantId: string; enti
               disabled={!data.canManage || busy}
               onChange={(e) => void run(() => api.setPolicy(e.target.checked))}
             />
-            <span>{tr("Wajibkan Departemen pada Laba Rugi", "Require Department on P&L")}</span>
+            <span>{tr("Wajibkan departemen pada laba rugi","Require department on P&L")}</span>
           </label>
         )}
       </div>
@@ -88,15 +88,15 @@ export function DimensionsPanel({ tenantId, entityId }: { tenantId: string; enti
               <input id="dim-name" className={input} value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} placeholder="Sales & Marketing" />
             </div>
             <div className="space-y-1">
-              <label htmlFor="dim-scope" className="block text-xs text-pebble">{tr("Cakupan Entitas", "Entity scope")}</label>
+              <label htmlFor="dim-scope" className="block text-xs text-pebble">{tr("Cakupan perusahaan","Company scope")}</label>
               <select id="dim-scope" className={input} value={scope} onChange={(e) => setScope(e.target.value)}>
-                <option value="ALL_ENTITIES">{tr("Semua Entitas", "All Entities")}</option>
-                <option value="SELECTED_ENTITIES">{tr("Entitas Terpilih", "Selected Entities")}</option>
+                <option value="ALL_ENTITIES">{tr("Semua perusahaan","All companies")}</option>
+                <option value="SELECTED_ENTITIES">{tr("Perusahaan terpilih","Selected companies")}</option>
               </select>
             </div>
             <div className="flex items-end">
               <button type="submit" className={btn + " w-full"} disabled={busy || !code.trim() || !name.trim()}>
-                {tr("Tambah Dimensi", "Add Dimension")}
+                {tr("Tambah dimensi","Add dimension")}
               </button>
             </div>
           </form>
@@ -110,7 +110,7 @@ export function DimensionsPanel({ tenantId, entityId }: { tenantId: string; enti
                 <th className="py-2 pr-3">{tr("Kode", "Code")}</th>
                 <th className="py-2 pr-3">{tr("Nama", "Name")}</th>
                 <th className="py-2 pr-3">{tr("Status", "Status")}</th>
-                <th className="py-2 pr-3">{tr("Kelayakan Entitas Ini", "Eligible Here")}</th>
+                <th className="py-2 pr-3">{tr("Kelayakan perusahaan ini","Eligible here")}</th>
                 {data?.canManage && <th className="py-2 text-right">{tr("Aksi", "Action")}</th>}
               </tr>
             </thead>

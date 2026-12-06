@@ -79,7 +79,7 @@ const refDataPayload: SalesOrdersReferenceDataResponse = {
     {
       taxCodeId: "tax-ppn-out-11",
       code: "PPN-OUT-11",
-      name: "PPN Keluaran 11%",
+      name: "PPN keluaran 11%",
       taxFamily: "PPN",
       direction: "OUTPUT",
       treatmentClass: "STANDARD",
@@ -418,11 +418,11 @@ describe("S12 Customer Sales Orders UI", () => {
 
     // Expand OD-09 governance rule strip
     fireEvent.click(document.getElementById("so-policy-toggle") as HTMLButtonElement);
-    expect(screen.getByText(/Aturan Harga Pesanan|Order Pricing Rules/)).toBeInTheDocument();
+    expect(screen.getByText(/Aturan harga pesanan:|Order pricing rules:/)).toBeInTheDocument();
 
     // Open editor tab & inspect live stock availability + totals
     fireEvent.click(document.getElementById("so-tab-editor") as HTMLButtonElement);
-    expect(document.getElementById("so-panel-editor")).toHaveTextContent("100 PCS");
+    expect(document.getElementById("so-panel-editor")).toHaveTextContent(/100 di gudang · 100 tersedia|100 on hand · 100 available/);
 
     fireEvent.change(document.getElementById("so-ed-address") as HTMLInputElement, {
       target: { value: "Kawasan Industri Cikarang Blok F-7" },
@@ -479,11 +479,11 @@ describe("S12 Customer Sales Orders UI", () => {
       expect(screen.getByTestId("open-so-SO-2026-00001")).toBeInTheDocument();
     });
 
-    // Ledger row shows approved Rev 1 amount & base qty (Rp 421.800, Rev 1 · Basis: 4) with Rev 2 open tag
+    // Action row shows approved Rev 1 amount & base qty (Rp 421.800, Rev 1 · Basis: 4) with Rev 2 open tag
     const ordersTable = document.getElementById("so-orders-table") as HTMLElement;
     expect(ordersTable).toHaveTextContent("Rp 421.800");
     expect(ordersTable).toHaveTextContent(/Rev 1 · Basis: 4|Rev 1 · Base: 4/);
-    expect(ordersTable).toHaveTextContent(/Rev 2 · Revisi Terbuka|Rev 2 · Open Revision/);
+    expect(ordersTable).toHaveTextContent(/Rev 2 · Revisi terbuka|Rev 2 · Open revision/);
 
     // Four-eyes queue displays the pending revision amount (Rp 632.700, Rev 2)
     fireEvent.click(document.getElementById("so-tab-queue") as HTMLButtonElement);

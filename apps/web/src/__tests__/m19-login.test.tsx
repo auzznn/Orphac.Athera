@@ -20,7 +20,7 @@ it("stays on the challenge after a rejected code and navigates only after verifi
   fireEvent.change(container.querySelector("#email")!, { target: { value: "test@example.invalid" } });
   fireEvent.change(container.querySelector("#password")!, { target: { value: "test-password" } });
   fireEvent.submit(container.querySelector("form")!);
-  const code = await screen.findByLabelText(/Kode Sekali Pakai|One-time code/);
+  const code = await screen.findByLabelText(/Kode sekali pakai|One-time code/);
   expect(container.querySelector("#password")).toBeNull();
   expect(replace).not.toHaveBeenCalled();
   fireEvent.change(code, { target: { value: "123456" } });

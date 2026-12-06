@@ -65,7 +65,7 @@ const receiptsListPayload: GoodsReceiptListResponse = {
       supplierLegalNameSnapshot: "PT Sumber Makmur Kemasan",
       supplierDeliveryNoteNumber: "SJ-JKT-DEMO-S07-02",
       receivedDate: "2026-11-06",
-      receivingStation: "Dermaga Utama",
+      receivingStation: "Dermaga utama",
       status: "RELEASED_FOR_ACCEPTANCE",
       totalDeliveredBaseQuantity: 10,
       totalRejectedBaseQuantity: 0,
@@ -100,7 +100,7 @@ const detailPayload: GoodsReceiptDetailDto = {
   idempotencyKey: "arr-2",
   arrivalPayloadHash: "hash-arr-2",
   receivedDate: "2026-11-06",
-  receivingStation: "Dermaga Utama",
+  receivingStation: "Dermaga utama",
   vehicleOrSealRef: null,
   documentEvidenceRef: null,
   status: "RELEASED_FOR_ACCEPTANCE",
@@ -211,9 +211,9 @@ const previewMock = vi.fn(
         {
           side: "CREDIT",
           accountCode: "2110",
-          accountName: "Akrual GRNI",
+          accountName: "Akrual diterima, belum ditagih",
           amount: 9_500_000,
-          description: "GRNI",
+          description: "diterima, belum ditagih",
         },
       ],
       blockingReasons: blocked ? ["period_closed: Fiscal period 2026-10 is CLOSED."] : [],
@@ -242,7 +242,7 @@ const acceptMock = vi.fn(
     stockMovementId: "mov-2",
     movementNumber: "MOV-2026-00002",
     receiptAccrualId: "accrual-2",
-    accrualNumber: "GRNI-2026-00002",
+    accrualNumber: "diterima, belum ditagih-2026-00002",
     glJournalId: "jrn-2",
     glJournalNumber: "JRN-2026-11-00003",
     notes: null,
@@ -299,7 +299,7 @@ const overviewPayload: InventoryOverviewResponse = {
   openAccruals: [
     {
       receiptAccrualId: "accrual-2",
-      accrualNumber: "GRNI-2026-00002",
+      accrualNumber: "diterima, belum ditagih-2026-00002",
       valuedAcceptanceId: "va-2",
       acceptanceNumber: "ACC-2026-00002",
       goodsReceiptId: "grn-s07",
@@ -417,7 +417,7 @@ vi.mock("@/lib/api/client", () => ({
   postInventoryIssue: vi.fn(),
 }));
 
-describe("S07 Gate 2 Valued Acceptance & Inventory Valuation UI", () => {
+describe("S07 Gate 2 Valued acceptance & Inventory Valuation UI", () => {
   it("enforces Gate 2 preview-before-confirm, closed-period blocking, and invalidation on edit", async () => {
     render(
       <LocaleProvider>
@@ -467,11 +467,11 @@ describe("S07 Gate 2 Valued Acceptance & Inventory Valuation UI", () => {
     fireEvent.click(confirmBtn);
     await waitFor(() => {
       expect(document.getElementById("gate2-success-banner")).toHaveTextContent("ACC-2026-00002");
-      expect(document.getElementById("gate2-success-banner")).toHaveTextContent("GRNI-2026-00002");
+      expect(document.getElementById("gate2-success-banner")).toHaveTextContent("diterima, belum ditagih-2026-00002");
     });
   });
 
-  it("renders perpetual inventory positions, sequential moving-average ledger, GRNI accruals and movements", async () => {
+  it("renders perpetual inventory positions, sequential moving-average ledger, diterima, belum ditagih accruals and movements", async () => {
     render(
       <LocaleProvider>
         <InventoryPage />
@@ -487,7 +487,7 @@ describe("S07 Gate 2 Valued Acceptance & Inventory Valuation UI", () => {
     expect(document.getElementById("inv-item-ledger-sheet")).toHaveTextContent("ACC-2026-00002");
 
     fireEvent.click(document.getElementById("inv-tab-accruals")!);
-    expect(screen.getByText("GRNI-2026-00002")).toBeInTheDocument();
+    expect(screen.getByText("diterima, belum ditagih-2026-00002")).toBeInTheDocument();
 
     fireEvent.click(document.getElementById("inv-tab-movements")!);
     expect(screen.getByText("MOV-2026-00002")).toBeInTheDocument();

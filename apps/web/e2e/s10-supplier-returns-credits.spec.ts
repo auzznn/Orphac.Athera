@@ -15,8 +15,8 @@ const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
@@ -63,7 +63,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     // Prepare M1 return for ITM-S10-SEAL-01 (2 PCS rejected)
     const m1Row = page.locator("#ret-queue-m1-table tbody tr", { hasText: "ITM-S10-SEAL-01" }).first();
     await expect(m1Row).toBeVisible();
-    await m1Row.getByRole("button", { name: /Buat Retur|Prepare Return/ }).click();
+    await m1Row.getByRole("button", { name: /Buat retur|Prepare return/ }).click();
 
     await expect(page.locator("#ret-composer")).toBeVisible();
     await page.locator("#ret-composer-resolution").selectOption("REPLACEMENT_ONLY");
@@ -84,7 +84,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     expect(draftRef).toMatch(/DRT-\d{4}-\d+/);
 
     await page.locator("#ret-submit-btn").click();
-    await expect(sheet).toContainText(/Menunggu Persetujuan|Pending Approval/);
+    await expect(sheet).toContainText(/Menunggu persetujuan|Pending approval/);
     await expect(page.getByTestId("ret-sod-notice")).toBeVisible();
     await signOut(page);
 
@@ -93,17 +93,17 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/returns`);
     await page.locator("#ret-tab-returns").click();
     const retRow = page.locator("#ret-returns-table tbody tr", { hasText: draftRef }).first();
-    await retRow.getByRole("button", { name: /Buka Detail|Open Detail/ }).click();
+    await retRow.getByRole("button", { name: /Buka detail|Open detail/ }).click();
     await page.locator("#ret-approve-btn").click();
     await expect(sheet).toContainText(/Disetujui|Approved/);
     await signOut(page);
 
-    // U1 executes M1 -> zero GL, issues RPA-... -> Receive Replacement -> Gate 1 release -> Gate 2 accept
+    // U1 executes M1 -> zero GL, issues RPA-... -> Receive replacement -> Gate 1 release -> Gate 2 accept
     await signInAs(page, "rina.utami@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/returns`);
     await page.locator("#ret-tab-returns").click();
     const approvedRow = page.locator("#ret-returns-table tbody tr", { hasText: draftRef }).first();
-    await approvedRow.getByRole("button", { name: /Buka Detail|Open Detail/ }).click();
+    await approvedRow.getByRole("button", { name: /Buka detail|Open detail/ }).click();
     await page.locator("#ret-execute-btn").click();
     await expect(sheet).toContainText(/Dieksekusi|Executed/);
     await expect(sheet).toContainText("RPA-");
@@ -115,7 +115,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     await page.locator("#ret-tab-replacements").click();
     const rpaRow = page.locator("#ret-replacements-table tbody tr", { hasText: rpaNumber }).first();
     await expect(rpaRow).toBeVisible();
-    await rpaRow.getByRole("button", { name: /Terima Pengganti|Receive Replacement/ }).click();
+    await rpaRow.getByRole("button", { name: /Terima pengganti|Receive replacement/ }).click();
 
     await expect(page.locator("#ret-replacement-modal")).toBeVisible();
     await page.locator("#ret-rpa-qty").fill("2");
@@ -134,7 +134,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     const grnRow = page.locator("tbody tr", { hasText: rpaDeliveryNote }).first();
     await expect(grnRow).toBeVisible();
     await expect(grnRow).toContainText(rpaNumber);
-    await grnRow.getByRole("button", { name: /Inspeksi|Inspect/ }).click();
+    await grnRow.getByRole("button", { name: /Buka|Action/ }).click();
 
     await expect(page.locator("#rcv-detail-sheet")).toContainText(rpaNumber);
     await page.locator("#dock-pending-0").fill("0");
@@ -158,7 +158,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     });
   });
 
-  test("S10-E2E-02 M2 valued unbilled return posts compensating GRNI/Inventory reversal and outbound movement", async ({
+  test("S10-E2E-02 M2 valued unbilled return posts compensating diterima, belum ditagih/Inventory reversal and outbound movement", async ({
     page,
   }) => {
     const stamp = String(Date.now()).slice(-6);
@@ -169,7 +169,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
 
     const m2Row = page.locator("#ret-queue-m2-table tbody tr", { hasText: "ITM-S10-GASKET-02" }).first();
     await expect(m2Row).toBeVisible();
-    await m2Row.getByRole("button", { name: /Buat Retur|Prepare Return/ }).click();
+    await m2Row.getByRole("button", { name: /Buat retur|Prepare return/ }).click();
 
     await page.locator("#ret-composer-resolution").selectOption("CLOSE_WITHOUT_REPLACEMENT");
     await page.locator("#ret-composer-qty").fill("5");
@@ -182,7 +182,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     await expect(sheet.locator("h2")).toHaveText(/DRT-\d{4}-\d+/);
     const draftRef = (await sheet.locator("h2").textContent())?.trim() ?? "";
     await page.locator("#ret-submit-btn").click();
-    await expect(sheet).toContainText(/Menunggu Persetujuan|Pending Approval/);
+    await expect(sheet).toContainText(/Menunggu persetujuan|Pending approval/);
     await signOut(page);
 
     await signInAs(page, "budi.santoso@demo.athera.local");
@@ -191,7 +191,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     await page
       .locator("#ret-returns-table tbody tr", { hasText: draftRef })
       .first()
-      .getByRole("button", { name: /Buka Detail|Open Detail/ })
+      .getByRole("button", { name: /Buka detail|Open detail/ })
       .click();
     await page.locator("#ret-approve-btn").click();
     await expect(sheet).toContainText(/Disetujui|Approved/);
@@ -203,7 +203,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     await page
       .locator("#ret-returns-table tbody tr", { hasText: draftRef })
       .first()
-      .getByRole("button", { name: /Buka Detail|Open Detail/ })
+      .getByRole("button", { name: /Buka detail|Open detail/ })
       .click();
     await page.locator("#ret-exec-date").fill("2026-11-11");
     await page.locator("#ret-execute-btn").click();
@@ -222,7 +222,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/inventory`);
     await page.locator("#inv-tab-movements").click();
     const movTable = page.locator("main table").first();
-    await expect(movTable).toContainText(/Pengeluaran Retur ke Pemasok|Purchase Return Outbound/);
+    await expect(movTable).toContainText(/Pengeluaran retur ke pemasok|Purchase return outbound/);
     await expect(movTable).toContainText("-5");
   });
 
@@ -238,7 +238,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
 
     const m3Row = page.locator("#ret-queue-m3-table tbody tr", { hasText: "INV-JKT-S10-M3-01" }).first();
     await expect(m3Row).toBeVisible();
-    await m3Row.getByRole("button", { name: /Buat Retur|Prepare Return/ }).click();
+    await m3Row.getByRole("button", { name: /Buat retur|Prepare return/ }).click();
 
     // Verify M4 block when REPLACEMENT_ONLY is attempted on a posted supplier bill
     await page.locator("#ret-composer-resolution").selectOption("REPLACEMENT_ONLY");
@@ -276,18 +276,18 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     await expect(page.locator("#ret-composer")).toHaveCount(0);
     await expect(sheet).toContainText(notaRetur);
     await page.locator("#ret-submit-btn").click();
-    await expect(sheet).toContainText(/Menunggu Persetujuan|Pending Approval/);
+    await expect(sheet).toContainText(/Menunggu persetujuan|Pending approval/);
     await expect(page.getByTestId("ret-sod-notice")).toBeVisible();
     await signOut(page);
 
-    // U2 approves & executes M3 Credit Note (2 PCS @ 75.000 + 11% PPN = Rp 166.500)
+    // U2 approves & executes M3 Credit note (2 PCS @ 75.000 + 11% PPN = Rp 166.500)
     await signInAs(page, "budi.santoso@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/returns`);
     await page.locator("#ret-tab-returns").click();
     await page
       .locator("#ret-returns-table tbody tr", { hasText: draftRef })
       .first()
-      .getByRole("button", { name: /Buka Detail|Open Detail/ })
+      .getByRole("button", { name: /Buka detail|Open detail/ })
       .click();
     await page.locator("#ret-approve-btn").click();
     await expect(sheet).toContainText(/Disetujui|Approved/);
@@ -325,8 +325,8 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     await signInAs(page, "budi.santoso@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_SBY_ID}/returns`);
     await expect(page.getByTestId("returns-readonly-banner")).toBeVisible();
-    await expect(page.getByRole("button", { name: /Buat Retur|Prepare Return/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Terima Pengganti|Receive Replacement/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Buat retur|Prepare return/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Terima pengganti|Receive replacement/ })).toHaveCount(0);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/returns`);
@@ -334,7 +334,7 @@ test.describe("S10 Supplier Returns, Replacements & Financial Corrections", () =
     await page.locator("#ret-matrix-toggle").click();
     await expect(page.locator("#ret-matrix-panel")).toBeVisible();
     const m3MobileRow = page.locator("#ret-queue-m3-table tbody tr", { hasText: "INV-JKT-S10-M3-01" }).first();
-    await m3MobileRow.getByRole("button", { name: /Buat Retur|Prepare Return/ }).click();
+    await m3MobileRow.getByRole("button", { name: /Buat retur|Prepare return/ }).click();
     await page.locator("#ret-composer-qty").fill("1");
     await page.locator("#ret-preview-btn").click();
     await expect(page.getByTestId("ret-live-preview")).toBeVisible();

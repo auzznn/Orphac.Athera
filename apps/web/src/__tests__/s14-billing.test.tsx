@@ -25,7 +25,7 @@ const BASE_OVERVIEW: api.BillingOverviewResponse = {
     {
       taxCodeId: "tax-11",
       code: "PPN-OUT-11",
-      name: "PPN Keluaran Standar 11%",
+      name: "PPN keluaran Standar 11%",
       treatmentClass: "STANDARD_TAXABLE",
       nominalRatePercent: 11,
       taxableBaseRatioNumerator: 1,
@@ -142,7 +142,7 @@ const BASE_OVERVIEW: api.BillingOverviewResponse = {
   receivables: [],
 };
 
-describe("S14 Customer Billing, Output Tax & AR UI", () => {
+describe("S14 Customer Billing, Output tax & AR UI", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });

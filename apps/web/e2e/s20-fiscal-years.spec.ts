@@ -13,14 +13,14 @@ const demoPassword = process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026";
 async function signInAs(page: Page, email: string) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/login");
-  await page.getByLabel(/Email Perusahaan|Work Email/).fill(email);
-  await page.getByLabel(/Kata Sandi|Password/).fill(demoPassword);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(email);
+  await page.getByLabel(/Kata sandi|Password/).fill(demoPassword);
   await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
   await expect(page).toHaveURL(/\/$/);
 }
 
 async function completeStepUp(page: Page) {
-  await expect(page.getByRole("dialog")).toContainText(/Verifikasi Ulang Diperlukan|Re-authentication Required/);
+  await expect(page.getByRole("dialog")).toContainText(/Verifikasi ulang diperlukan|Re-authentication required/);
   await page.locator("#step-up-password").fill(demoPassword);
   await page.getByRole("button", { name: /^Verifikasi$|^Verify$/ }).click();
   await expect(page.getByRole("dialog")).toContainText(/Verifikasi berhasil|Verification succeeded|fresh verification/i);
@@ -36,10 +36,10 @@ test.describe("S20 Fiscal years, period balances and statements", () => {
     test.setTimeout(150_000);
     await signInAs(page, "budi.santoso@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/finance`);
-    await page.getByRole("tab", { name: /Periode Fiskal & Pajak|Periods & Tax Rules/ }).click();
+    await page.getByRole("tab", { name: /Periode fiskal & pajak|Periods & tax rules/ }).click();
 
     const panel = page.locator("#fiscal-years");
-    await expect(panel).toContainText(/Tahun Buku|Fiscal years/);
+    await expect(panel).toContainText(/Tahun buku|Fiscal years/);
     await panel.getByRole("button", { name: /Aksi 2026|Action 2026/ }).click();
     const detail = page.locator("#fiscal-year-detail");
     await expect(detail).toContainText(/Ada periode 1–13 yang belum dibuat|Some of periods 1–13 are not created/);
@@ -54,7 +54,7 @@ test.describe("S20 Fiscal years, period balances and statements", () => {
 
     for (let n = 1; n <= 12; n++) {
       const row = page.getByRole("row", { name: new RegExp(`^2025-${String(n).padStart(2, "0")}\\b`) });
-      await row.getByRole("button", { name: /^Tutup Periode$|^Close Period$/ }).click();
+      await row.getByRole("button", { name: /^Tutup periode$|^Close period$/ }).click();
       await expect(row).toContainText(/Ditutup|Closed/);
     }
 
@@ -83,7 +83,7 @@ test.describe("S20 Fiscal years, period balances and statements", () => {
     try {
       await signInAs(sitiPage, "siti.rahayu@demo.athera.local");
       await sitiPage.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/reports`);
-      await expect(sitiPage.getByLabel(/Ringkasan KPI Akuntansi|Accounting KPI Summary/i)).toBeVisible({ timeout: 15_000 });
+      await expect(sitiPage.getByLabel(/Ringkasan KPI akuntansi|Accounting KPI summary/i)).toBeVisible({ timeout: 15_000 });
       const request = sitiPage.locator('[data-reopen-request="2025-13"]').first();
       await expect(request).toBeVisible({ timeout: 15_000 });
       await expect(request).toContainText(/Tahun buku|Fiscal year/);
@@ -98,7 +98,7 @@ test.describe("S20 Fiscal years, period balances and statements", () => {
     }
 
     await page.reload();
-    await page.getByRole("tab", { name: /Periode Fiskal & Pajak|Periods & Tax Rules/ }).click();
+    await page.getByRole("tab", { name: /Periode fiskal & pajak|Periods & tax rules/ }).click();
     await panel.getByRole("button", { name: /Aksi 2025|Action 2025/ }).click();
     await expect(detail).toContainText(/Dibuka kembali|Reopened/, { timeout: 20_000 });
     await expect(panel.getByRole("row", { name: /^2025/ })).toContainText(/Terbuka|Open/);
@@ -111,14 +111,14 @@ test.describe("S20 Fiscal years, period balances and statements", () => {
     await detail.getByRole("button", { name: /Tutup tahun buku|Close fiscal year/ }).click();
     await expect(panel.getByRole("row", { name: /^2025/ })).toContainText(/Ditutup|Closed/);
     const october = financialPeriodRow(page, "2026-10");
-    await october.getByRole("button", { name: /^Tutup Periode$|^Close Period$/ }).click({ timeout: 10_000 });
+    await october.getByRole("button", { name: /^Tutup periode$|^Close period$/ }).click({ timeout: 10_000 });
     await expect(october).toContainText(/Ditutup|Closed/);
   });
 
   test("S20-E2E-02 reports run a year-to-date range with balance-sheet earnings and a reconciled cash flow", async ({ page }) => {
     await signInAs(page, "budi.santoso@demo.athera.local");
     await page.goto(`/w/${TENANT_NUSA_ID}/${ENTITY_NUSA_JKT_ID}/reports`);
-    await expect(page.getByLabel(/Ringkasan KPI Akuntansi|Accounting KPI Summary/i)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByLabel(/Ringkasan KPI akuntansi|Accounting KPI summary/i)).toBeVisible({ timeout: 15_000 });
 
     const toSelect = page.getByLabel(/^Sampai periode$|^To period$/);
     const novValue = await toSelect.locator("option", { hasText: "2026-11" }).first().getAttribute("value");
@@ -126,7 +126,7 @@ test.describe("S20 Fiscal years, period balances and statements", () => {
     await page.getByRole("button", { name: /Tahun berjalan \(YTD\)|Year to date/ }).click();
     await page.getByRole("tab", { name: /Laba Rugi|P&L/i }).click();
     await expect(page.locator("#reports-panel-statements")).toContainText("2026-10..2026-11");
-    await expect(page.locator("#reports-panel-statements")).toContainText(/Laba \/ \(Rugi\) Tahun Berjalan|Current Year Earnings/);
+    await expect(page.locator("#reports-panel-statements")).toContainText(/Laba \/ \(rugi\) tahun berjalan|Current year earnings/i);
     await expect(page.locator("#reports-cash-flow")).toContainText(/Arus kas cocok dengan perubahan saldo kas|Cash flow agrees/);
     await page.screenshot({ path: path.join(evidenceDir, "s20-reports-range-statements-desktop.png"), fullPage: true });
     await page.locator("#reports-cash-flow").screenshot({ path: path.join(evidenceDir, "s20-cash-flow-desktop.png") });

@@ -74,7 +74,7 @@ vi.mock("@/lib/api/client", async () => {
   };
 });
 
-describe("S03 Partners, Catalogue and UoM UI", () => {
+describe("S03 Partners, Catalogue and unit UI", () => {
   it("renders dual-role partner ledger with OD-07 notice and enforces read-only view cleanly", async () => {
     currentPermissions = ["workspace.view", "partners.read"];
     const payload: PagedPartnersResponse = {
@@ -110,17 +110,17 @@ describe("S03 Partners, Catalogue and UoM UI", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Mitra Bisnis (Pemasok & Pelanggan)");
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Mitra bisnis (pemasok & pelanggan)");
     });
     expect(screen.getByText(/NPWP dan status PKP dicatat sebagai metadata/)).toBeInTheDocument();
     expect(screen.getByText("PT-DUAL-001")).toBeInTheDocument();
-    expect(screen.getByText("Pemasok & Pelanggan")).toBeInTheDocument();
-    expect(screen.getByText("Tidak Layak di Entitas Ini")).toBeInTheDocument();
+    expect(screen.getByText("Pemasok & pelanggan")).toBeInTheDocument();
+    expect(screen.getByText("Tidak layak di perusahaan ini")).toBeInTheDocument();
     expect(screen.getByText(/Mode baca saja/i)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Simpan Mitra Baru/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Simpan mitra baru/ })).not.toBeInTheDocument();
   });
 
-  it("renders catalogue items, UoM dictionary, and manages button visibility by permission", async () => {
+  it("renders catalogue items, unit dictionary, and manages button visibility by permission", async () => {
     currentPermissions = ["workspace.view", "catalog.read", "catalog.manage"];
     const uoms: UomListResponse = {
       items: [
@@ -166,11 +166,11 @@ describe("S03 Partners, Catalogue and UoM UI", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Katalog Barang & Satuan UoM");
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Katalog barang & satuan satuan");
     });
     const itemRow = screen.getByRole("row", { name: /ITM-PKG-001/ });
-    expect(within(itemRow).getByText("Barang Stok")).toBeInTheDocument();
-    expect(within(itemRow).getByText("Beli Diizinkan")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Simpan Item Katalog" })).toBeInTheDocument();
+    expect(within(itemRow).getByText("Barang stok")).toBeInTheDocument();
+    expect(within(itemRow).getByText("Beli diizinkan")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Simpan item katalog" })).toBeInTheDocument();
   });
 });

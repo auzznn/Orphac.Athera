@@ -43,14 +43,14 @@ export function RecurringAllocationsPanel({
   return (
     <section className="overflow-hidden rounded-md border border-hairline bg-surface">
       <div className="border-b border-hairline bg-hover px-4 py-2.5">
-        <h2 className="text-xs font-semibold text-ink">{tr("Jurnal Berulang, Alokasi & Akun Statistik (S26)", "Recurring Journals, Allocations & Statistical Accounts (S26)")}</h2>
+        <h2 className="text-xs font-semibold text-ink">{tr("Jurnal berulang, alokasi & akun statistik (S26)","Recurring journals, allocations & statistical accounts (S26)")}</h2>
       </div>
       <div className="space-y-3 p-4 text-xs">
         {error && <p role="alert" className="text-danger">{error}</p>}
         {message && <p role="status" className="text-ok">{message}</p>}
         {templates.length > 0 && (
           <div>
-            <p className="mb-1 font-semibold text-pebble">{tr("Template Jurnal Berulang (melalui persetujuan 4 mata S19)", "Recurring Templates (routed via S19 four-eyes approval)")}</p>
+            <p className="mb-1 font-semibold text-pebble">{tr("Template jurnal berulang (melalui persetujuan 4 mata S19)","Recurring templates (routed via S19 second-approver approval)")}</p>
             <ul className="space-y-1">
               {templates.map((t) => (
                 <li key={t.templateId} className="flex items-center justify-between gap-2 font-code">
@@ -70,7 +70,7 @@ export function RecurringAllocationsPanel({
         )}
         {allocations.length > 0 && (
           <div className="border-t border-hairline pt-2">
-            <p className="mb-1 font-semibold text-pebble">{tr("Jadwal Alokasi", "Allocation Schedules")}</p>
+            <p className="mb-1 font-semibold text-pebble">{tr("Jadwal alokasi","Allocation schedules")}</p>
             <ul className="space-y-1">
               {allocations.map((a) => (
                 <li key={a.scheduleId} className="flex items-center justify-between gap-2 font-code">
@@ -90,7 +90,7 @@ export function RecurringAllocationsPanel({
         )}
         {stats.length > 0 && (
           <div className="border-t border-hairline pt-2">
-            <p className="mb-1 font-semibold text-pebble">{tr("Akun Statistik (di luar Neraca Saldo)", "Statistical Accounts (excluded from Trial Balance)")}</p>
+            <p className="mb-1 font-semibold text-pebble">{tr("Akun statistik (di luar neraca saldo)","Statistical accounts (excluded from trial balance)")}</p>
             <p className="font-code">{stats.map((s) => `${s.code} (${s.unitLabel})`).join(" · ")}</p>
           </div>
         )}

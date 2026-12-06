@@ -95,7 +95,7 @@ export function OpeningBalances({ tenantId, entityId, actor, permissions, accoun
         <div className="flex flex-wrap gap-2">{Object.keys(areaFields).map(a =>
           <button key={a} className={button} aria-pressed={area === a} disabled={busy} onClick={() => { if (canLeave()) select(a); }}>
             {a} ({runs.filter(r => r.area === a).length})</button>)}</div>
-        {(area === "INVENTORY" || area === "GRNI") && <p>{tr("Catat stok yang diterima dan belum ditagih hanya di GRNI.", "Enter received, unbilled stock only in GRNI.")}</p>}
+        {(area === "INVENTORY" || area === "GRNI") && <p>{tr("Catat stok yang diterima dan belum ditagih hanya di diterima, belum ditagih.","Enter received, unbilled stock only in received, not yet billed.")}</p>}
         <div className="flex flex-wrap items-end gap-3"><div className="space-y-1"><label htmlFor="opening-run-select" className="block text-sm">{tr("Dokumen", "Run")}</label>
           <select id="opening-run-select" className={input} value={runId} disabled={busy} onChange={e => { if (canLeave()) select(area, e.target.value); }}>
             <option value="">{tr("Pilih dokumen", "Select run")}</option>{runs.filter(r => r.area === area).map(r =>

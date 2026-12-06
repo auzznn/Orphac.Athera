@@ -35,7 +35,7 @@ export function ApCompletenessPanel({ tenantId, entityId }: { tenantId: string; 
   return (
     <section className="overflow-hidden rounded-md border border-hairline bg-surface">
       <div className="border-b border-hairline bg-hover px-4 py-2.5">
-        <h2 className="text-xs font-semibold text-ink">{tr("Uang Muka & Piutang Pengembalian Pemasok (OD-05/OD-08)", "Supplier Advances & Post-Payment Refund Receivables (OD-05/OD-08)")}</h2>
+        <h2 className="text-xs font-semibold text-ink">{tr("Uang muka & piutang pengembalian pemasok (OD-05/OD-08)","Supplier advances & Post-Payment refund receivables (OD-05/OD-08)")}</h2>
       </div>
       <div className="space-y-3 p-4 text-xs">
         {error && <p role="alert" className="text-danger">{error}</p>}
@@ -72,7 +72,7 @@ export function ApCompletenessPanel({ tenantId, entityId }: { tenantId: string; 
         )}
         {refunds.length > 0 && (
           <div className="border-t border-hairline pt-2">
-            <p className="mb-1 font-semibold text-pebble">{tr("Piutang Pengembalian Pemasok", "Supplier Refund Receivables")}</p>
+            <p className="mb-1 font-semibold text-pebble">{tr("Piutang pengembalian pemasok","Supplier refund receivables")}</p>
             <ul className="space-y-1">
               {refunds.map((r) => (
                 <li key={r.refundReceivableId} className="flex justify-between font-code">
@@ -110,7 +110,7 @@ export function ArCompletenessPanel({ tenantId, entityId }: { tenantId: string; 
   return (
     <section className="overflow-hidden rounded-md border border-hairline bg-surface">
       <div className="border-b border-hairline bg-hover px-4 py-2.5">
-        <h2 className="text-xs font-semibold text-ink">{tr("Uang Muka Pelanggan & Penghapusan Piutang (OD-09)", "Customer Advances & Receivable Write-Offs (OD-09)")}</h2>
+        <h2 className="text-xs font-semibold text-ink">{tr("Uang muka pelanggan & penghapusan piutang (OD-09)","Customer advances & receivable Write-Offs (OD-09)")}</h2>
       </div>
       <div className="space-y-3 p-4 text-xs">
         {error && <p role="alert" className="text-danger">{error}</p>}
@@ -147,7 +147,7 @@ export function ArCompletenessPanel({ tenantId, entityId }: { tenantId: string; 
         )}
         {writeOffs.length > 0 && (
           <div className="border-t border-hairline pt-2">
-            <p className="mb-1 font-semibold text-pebble">{tr("Penghapusan Piutang", "Receivable Write-Offs")}</p>
+            <p className="mb-1 font-semibold text-pebble">{tr("Penghapusan piutang","Receivable Write-Offs")}</p>
             <ul className="space-y-1">
               {writeOffs.map((w) => (
                 <li key={w.writeOffId} className="flex items-center justify-between gap-2 font-code">
