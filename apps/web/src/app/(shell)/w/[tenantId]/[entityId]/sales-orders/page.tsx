@@ -1202,7 +1202,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                     </button>
                   </div>
 
-                  <div className="space-y-2.5">
+                  <div className="space-y-2.5 @container">
                     {draftLines.map((row, idx) => {
                       const itemObj = itemMap.get(row.itemId);
                       const uomOpts = itemObj?.allowedUoms ?? [];
@@ -1210,13 +1210,14 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                       return (
                         <div
                           key={`line-${idx}`}
-                          className="grid grid-cols-1 gap-2 rounded-sm border border-hairline bg-hover p-3 md:grid-cols-12"
+                          className="grid grid-cols-1 gap-2 rounded-sm border border-hairline bg-hover p-3 @2xl:grid-cols-[8.5rem_6rem_8rem_minmax(13.5rem,1fr)] @4xl:grid-cols-[minmax(0,1fr)_8.5rem_6rem_8rem_13.5rem]"
                         >
-                          <label className="block space-y-1 md:col-span-4">
+                          <label className="block space-y-1 @2xl:col-span-full @4xl:col-span-1">
                             <span className="block text-xs font-medium text-pebble">{st.composer.colItem}</span>
                             <select
                               id={`so-line-item-${idx}`}
                               value={row.itemId}
+                              title={itemObj ? `${itemObj.itemCode} · ${itemObj.name}` : undefined}
                               onChange={(e) => {
                                 const nextItemId = e.target.value;
                                 const nextItem = itemMap.get(nextItemId);
@@ -1250,7 +1251,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             ) : null}
                           </label>
 
-                          <label className="block space-y-1 md:col-span-2">
+                          <label className="block space-y-1">
                             <span className="block text-xs font-medium text-pebble">{st.composer.colUom}</span>
                             <select
                               id={`so-line-uom-${idx}`}
@@ -1270,7 +1271,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             </select>
                           </label>
 
-                          <label className="block space-y-1 md:col-span-2">
+                          <label className="block space-y-1">
                             <span className="block text-xs font-medium text-pebble">{st.composer.colQty}</span>
                             <input
                               id={`so-line-qty-${idx}`}
@@ -1289,7 +1290,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             />
                           </label>
 
-                          <label className="block space-y-1 md:col-span-2">
+                          <label className="block space-y-1">
                             <span className="block text-xs font-medium text-pebble">{st.composer.colPrice}</span>
                             <input
                               id={`so-line-price-${idx}`}
@@ -1308,7 +1309,7 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                             />
                           </label>
 
-                          <div className="flex items-end gap-1.5 md:col-span-2">
+                          <div className="flex items-end gap-1.5 self-start">
                             <label className="block flex-1 space-y-1">
                               <span className="block text-xs font-medium text-pebble">{st.composer.colTax}</span>
                               <select
@@ -1334,14 +1335,14 @@ function SalesOrdersSheet({ tenantId, entityId }: { tenantId: string; entityId: 
                                 type="button"
                                 aria-label={st.composer.removeLineBtn}
                                 onClick={() => setDraftLines((prev) => prev.filter((_, i) => i !== idx))}
-                                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-hairline bg-surface text-danger hover:bg-danger-wash"
+                                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-hairline bg-surface text-danger hover:bg-danger-wash"
                               >
                                 <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                               </button>
                             ) : null}
                           </div>
                           {proposalReview.phase === "active" && proposalReview.lineMeta[idx] && proposalReview.lineMeta[idx].flags.length > 0 ? (
-                            <div className="space-y-1 md:col-span-12">
+                            <div className="space-y-1 @2xl:col-span-full">
                               {proposalReview.lineMeta[idx].flags.map((flag) => (
                                 <p key={flag} className="flex items-start gap-1.5 text-xs text-warn">
                                   <AlertCircle className="mt-px h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
