@@ -305,6 +305,7 @@ Orphac's warm neutrals with one cobalt accent; the semantic set stays apart from
 - **Control** (`border-control`, `#86857F`): the stroke of inputs, selects, checkboxes and radios and the toggle-off track. 3.3:1 on Stone, 3.5:1 on Card — it meets the 3:1 non-text minimum that Silt cannot.
 - **Silt** (`border-hairline`, `#DCDAD2`): hairlines, table rules, secondary-button strokes, dividers, the neutral-status rule.
 - **Card** (`bg-surface`, `#F8F7F3`): raised sheets, tables, inputs, the app sidebar, neutral badge ground.
+- **Raised** (`bg-raised`, `#FFFFFF`; Dark `#27272B`, hover `bg-raised-hover`): cards that sit on a Card sheet without nesting it — the Ask Athera composer tray, suggestion rows, evidence list and question bubble. In Dark it is one step lighter than Card so those cards read against the panel.
 - **Stone** (`bg-canvas`, `action-primary-ink`, `#F2F1EC`): the app ground, text and stars on Night.
 - **Inkline** (`night-line`, `action-primary-hover`, `#2E2E33`): hairlines and raised panels on Night; primary-button hover on light.
 - **Tangerine** (`family-tangerine`, `#FF5A1F`): orphac only — the Sillage dot in the `athera by orphac` endorsement. Never an Athera accent, never in product UI.
@@ -430,7 +431,7 @@ Quiet, neutral and flat.
 - **Ask send:** the one allowed Cobalt fill — a `32px` round button with a white up-arrow, only inside the Ask Athera composer.
 
 ### Chips / Badges & Alerts
-- **Status badge:** register wash, ink label (Label), `14px` icon, pill radius, `4px 10px` padding. Neutral badges add the `1px` Silt rule. Every badge is icon plus text.
+- **Status badge:** register wash, ink label (Label), `14px` icon, pill radius, `4px 10px` padding, one line that never wraps; the column grows instead. Neutral badges add the `1px` Silt rule. Every badge is icon plus text.
 - **Alert / callout:** the same register at `12px` radius with `12px 14px` padding, a `16px` icon and Body text. Errors use `role="alert"` and name the blocking reason and the way out.
 - **Scope chip / draft chip:** Cobalt Wash with a Cobalt Line rule and Ink text — only for Ask Athera's named scope and draft values.
 - **Filter chip / segment:** Card with a Silt stroke at rest; selected is Cobalt Wash with an Ink label.
@@ -445,7 +446,7 @@ Quiet, neutral and flat.
 - **Sheets and dialogs:** Card, `16px` corners, the one shadow, anchored to the row or control that opened them; focus returns there on close.
 
 ### Inputs / Fields
-- **Style:** `40px` (`44px` on sign-in and touch), Card fill, `1px` Control stroke, `12px` radius, `0 12px` padding, Ink text, Pebble placeholder, label above in Body 500. Selects add a `16px` chevron.
+- **Style:** `40px` (`44px` on sign-in and touch), Card fill, `1px` Control stroke, `12px` radius, `0 12px` padding, Ink text, Pebble placeholder, label above in Body 500. Selects drop the native arrow for a `16px` Pebble chevron inset `12px` from the right edge, with `36px` end padding so the label never runs under it.
 - **Focus:** the global `2px` Ink outline; the stroke itself does not change. Caret is Cobalt.
 - **Error / Disabled:** `aria-invalid` turns the stroke to Brick ink and links the message through `aria-describedby`; disabled is a Stone-tinted fill with Pebble text.
 - **Checkbox / Radio:** `16px` with a Control stroke at rest; checked is Ink with a Stone mark.
@@ -477,7 +478,7 @@ The brand's signature surface: scoped, evidentiary, confirm-first.
 - **Drafts:** a next step Athera drafted sits in Cobalt Wash with a Cobalt Line rule, "Tinjau draf" / "Abaikan". Nothing is applied until a person confirms; review opens a drawer with the draft text and a named save.
 - **Working state:** a thin Cobalt line inside the panel while Athera works — no progress narration, no confidence scores, no chat history as a home screen.
 - **Entry points:** the top-bar "Tanya Athera" button on every page, always carrying the current record as context. Never a floating chat bubble.
-- **Composer:** pinned at the panel foot, Card tray with a Control stroke, the round Cobalt send.
+- **Composer:** pinned at the panel foot, a borderless Raised tray lifted by the one shadow, the round Cobalt send. The field inside has no stroke or focus outline; the Cobalt caret marks focus.
 - **Tone:** first person ("Saya membandingkan tagihan ini dengan…"), no certainty it doesn't have, no glow, shimmer or gradient text.
 
 ### Brand Mark, Illustration & Data

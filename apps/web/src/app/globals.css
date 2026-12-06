@@ -11,6 +11,8 @@
   --color-hover: rgb(23 23 26 / 0.035);
   --color-press: rgb(23 23 26 / 0.06);
   --color-panel-hover: #f6f5f1;
+  --color-raised: #ffffff;
+  --color-raised-hover: #f6f5f1;
   --color-control: #86857f;
   --color-faint: #a8a7a1;
   --color-pebble: #62625e;
@@ -67,6 +69,8 @@
   --color-hover: rgb(236 235 230 / 0.05);
   --color-press: rgb(236 235 230 / 0.09);
   --color-panel-hover: #222225;
+  --color-raised: #27272b;
+  --color-raised-hover: #2e2e33;
   --color-control: #6e6d68;
   --color-faint: #7a7974;
   --color-pebble: #a8a7a1;
@@ -156,6 +160,23 @@ input[type="number"] {
   font-weight: 500;
 }
 
+select:not([multiple]):not([size]) {
+  appearance: none;
+  padding-inline-end: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2362625e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px;
+}
+
+[data-theme="dark"] select:not([multiple]):not([size]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8a7a1' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+#ask-athera-composer:focus-visible {
+  outline: none;
+}
+
 input[type="checkbox"],
 input[type="radio"] {
   accent-color: var(--color-ink);
@@ -183,6 +204,8 @@ html:has(.night-page) body {
   --color-hover: rgb(23 23 26 / 0.035);
   --color-press: rgb(23 23 26 / 0.06);
   --color-panel-hover: #f6f5f1;
+  --color-raised: #ffffff;
+  --color-raised-hover: #f6f5f1;
   --color-control: #86857f;
   --color-faint: #a8a7a1;
   --color-pebble: #62625e;

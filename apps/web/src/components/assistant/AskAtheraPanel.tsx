@@ -525,13 +525,13 @@ export function AskAtheraPanel() {
                 {turn.citations.length}
               </span>
             </h3>
-            <div className="mt-1.5 divide-y divide-hairline rounded-sm border border-hairline">
+            <div className="mt-1.5 divide-y divide-hairline overflow-hidden rounded-sm border border-hairline bg-raised">
               {turn.citations.map((citation, citationIndex) => (
                 <Link
                   key={`${citation.recordType}-${citation.recordId}`}
                   href={evidenceHref(base, citation)}
                   onClick={() => { if (!docked) ask.setOpen(false); }}
-                  className="flex min-h-9 items-center gap-2 px-2 py-1.5 text-[13px] text-ink hover:bg-hover"
+                  className="flex min-h-9 items-center gap-2 px-2 py-1.5 text-[13px] text-ink hover:bg-raised-hover"
                 >
                   <span className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-2xs bg-hover text-[11px] font-semibold tabular-nums text-pebble">
                     {citationIndex + 1}
@@ -594,7 +594,7 @@ export function AskAtheraPanel() {
                 void saveEdit();
               }
             }}
-            className="min-h-18 w-full resize-none rounded-lg border-2 border-accent-fill bg-surface px-4 py-3 text-[13.5px] leading-relaxed text-ink outline-none"
+            className="min-h-18 w-full resize-none rounded-lg border-2 border-accent-fill bg-raised px-4 py-3 text-[13.5px] leading-relaxed text-ink outline-none"
           />
           <div className="mt-2 flex items-center justify-end gap-2 text-[13px]">
             <span
@@ -624,7 +624,7 @@ export function AskAtheraPanel() {
     return (
       <>
         <div className="flex justify-end">
-          <p className="max-w-[85%] whitespace-pre-wrap rounded-lg bg-hover px-4 py-3 text-[13.5px] leading-relaxed text-ink">{turn.question}</p>
+          <p className="max-w-[85%] whitespace-pre-wrap rounded-lg bg-raised px-4 py-3 text-[13.5px] leading-relaxed text-ink">{turn.question}</p>
         </div>
         <div
           role="toolbar"
@@ -667,7 +667,7 @@ export function AskAtheraPanel() {
       {attachError ? (
         <p role="alert" className="mb-2 text-xs text-danger">{attachError}</p>
       ) : null}
-      <div className="rounded-lg bg-surface shadow-drawer">
+      <div className="rounded-lg bg-raised shadow-drawer">
         <div className="flex items-center gap-1 px-2 pt-1.5">
           <span className="inline-flex h-[20px] max-w-[70%] items-center rounded-full bg-hover px-2 text-[11px] font-medium tabular-nums text-pebble">
             <span className="truncate">{scopePillLabel}</span>
@@ -842,7 +842,7 @@ export function AskAtheraPanel() {
                     key={example}
                     type="button"
                     onClick={() => void submit(example)}
-                    className="flex min-h-9 w-full items-center gap-2 rounded-sm border border-hairline bg-surface px-3 py-2 text-left text-[13px] text-ink hover:border-line-strong hover:bg-hover"
+                    className="flex min-h-9 w-full items-center gap-2 rounded-sm border border-hairline bg-raised px-3 py-2 text-left text-[13px] text-ink hover:border-line-strong hover:bg-raised-hover"
                   >
                     <span className="min-w-0 flex-1">{example}</span>
                     <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-pebble" strokeWidth={1.75} aria-hidden="true" />
