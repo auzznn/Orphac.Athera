@@ -5,7 +5,7 @@ test("S31 configures FIFO for an unposted stocked item", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel(/Email perusahaan|Work email/).fill("budi.santoso@demo.athera.local");
   await page.getByLabel(/Kata sandi|Password/).fill(process.env.ATHERA_DEMO_PASSWORD ?? "AtheraDemo!2026");
-  await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
+  await page.getByRole("button", { name: /^(Masuk|Sign in)$/ }).click();
   await expect(page).toHaveURL(/\/$/);
 
   const tenant = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01";

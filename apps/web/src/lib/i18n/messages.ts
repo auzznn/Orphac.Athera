@@ -2,7 +2,6 @@ export type SupportedLocale = "id-ID" | "en-US";
 
 export interface Dictionary {
   appName: string;
-  envLabel: string;
   localeLabel: string;
   profile: {
     title: string;
@@ -33,6 +32,7 @@ export interface Dictionary {
     emailPlaceholder: string;
     passwordLabel: string;
     rememberLabel: string;
+    rememberHint: string;
     submitIdle: string;
     submitBusy: string;
     showPassword: string;
@@ -47,10 +47,6 @@ export interface Dictionary {
     mfaSubmitIdle: string;
     mfaSubmitBusy: string;
     mfaBackToPassword: string;
-    securityNoteTitle: string;
-    securityPoints: string[];
-    demoHintTitle: string;
-    demoHintBody: string;
     errors: Record<string, string>;
   };
   shell: {
@@ -2510,7 +2506,6 @@ export interface Dictionary {
 export const MESSAGES: Record<SupportedLocale, Dictionary> = {
   "id-ID": {
     appName: "Orphac Athera",
-    envLabel: "Ruang kerja bisnis",
     localeLabel: "Bahasa",
     profile: {
       title: "Profil akun",
@@ -2535,17 +2530,18 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       home: "Kembali ke halaman utama",
     },
     login: {
-      heading: "Masuk ke sistem operasional",
-      subtitle: "Masuk dengan akun organisasi Anda.",
+      heading: "Masuk",
+      subtitle: "Gunakan akun yang diberikan administrator Anda.",
       emailLabel: "Email perusahaan",
       emailPlaceholder: "nama@perusahaan.co.id",
       passwordLabel: "Kata sandi",
-      rememberLabel: "Tetap masuk setelah peramban ditutup (maks. 12 jam; keluar setelah 30 menit tanpa aktivitas)",
-      submitIdle: "Masuk ke Athera",
-      submitBusy: "Memverifikasi kredensial...",
+      rememberLabel: "Biarkan saya tetap masuk",
+      rememberHint: "Hingga 12 jam di perangkat ini. Keluar otomatis setelah 30 menit tidak aktif.",
+      submitIdle: "Masuk",
+      submitBusy: "Sedang masuk…",
       showPassword: "Tampilkan kata sandi",
       hidePassword: "Sembunyikan kata sandi",
-      mfaChallengeBody: "Masukkan kode 6 digit dari aplikasi Authenticator untuk menyelesaikan proses masuk.",
+      mfaChallengeBody: "Masukkan kode 6 digit dari aplikasi autentikator Anda untuk menyelesaikan proses masuk.",
       mfaCodeLabel: "Kode sekali pakai",
       mfaCodePlaceholder: "123456",
       mfaMethodTotp: "Kode authenticator",
@@ -2553,30 +2549,22 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       mfaRecoveryLabel: "Kode pemulihan",
       mfaRecoveryPlaceholder: "XXXXX-XXXXX",
       mfaSubmitIdle: "Verifikasi dan masuk",
-      mfaSubmitBusy: "Memverifikasi kode...",
+      mfaSubmitBusy: "Memverifikasi…",
       mfaBackToPassword: "Kembali ke kata sandi",
-      securityNoteTitle: "Akses akun",
-      securityPoints: [
-        "Gunakan akun organisasi Anda untuk masuk.",
-        "Keluar setelah Anda selesai menggunakan perangkat bersama.",
-        "Anda hanya dapat membuka ruang kerja yang telah diberikan administrator kepada Anda.",
-      ],
-      demoHintTitle: "Akun demo",
-      demoHintBody: "Gunakan email dan kata sandi demo Anda untuk menjelajahi ruang kerja contoh.",
       errors: {
         invalid_credentials: "Email atau kata sandi salah, atau proses masuk dijeda sementara setelah beberapa kali gagal. Tunggu beberapa menit lalu coba lagi.",
         login_rate_limited: "Terlalu banyak percobaan masuk. Tunggu sebentar lalu coba lagi.",
-        account_locked: "Akun dikunci sementara setelah beberapa kali gagal masuk. Tunggu beberapa menit.",
+        account_locked: "Akun dikunci sementara setelah beberapa kali gagal masuk. Tunggu beberapa menit lalu coba lagi.",
         account_inactive: "Akun Anda dinonaktifkan. Hubungi Administrator Organisasi.",
-        csrf_validation_failed: "Sesi formulir kedaluwarsa. Coba masuk lagi.",
-        validation_error: "Isi alamat email dan kata sandi terlebih dahulu.",
-        mfa_challenge_required: "Verifikasi MFA diperlukan. Masukkan kode 6 digit dari aplikasi Authenticator.",
+        csrf_validation_failed: "Halaman ini kedaluwarsa. Muat ulang lalu masuk lagi.",
+        validation_error: "Masukkan email dan kata sandi Anda.",
+        mfa_challenge_required: "Masukkan kode 6 digit dari aplikasi autentikator Anda.",
         mfa_challenge_invalid: "Kode verifikasi tidak valid atau sudah kedaluwarsa. Masuk kembali.",
-        mfa_code_required: "Masukkan kode 6 digit dari aplikasi Authenticator.",
+        mfa_code_required: "Masukkan kode 6 digit dari aplikasi autentikator Anda.",
         session_conflict: "Sesi aktif sudah ada. Keluar terlebih dahulu sebelum masuk lagi.",
-        step_up_required: "Aksi ini memerlukan verifikasi ulang identitas terbaru.",
-        upstream_unavailable: "Athera tidak tersedia. Coba lagi sebentar lagi.",
-        unknown: "Gagal memproses permintaan masuk. Coba beberapa saat lagi.",
+        step_up_required: "Konfirmasi identitas Anda sekali lagi untuk melanjutkan.",
+        upstream_unavailable: "Athera tidak dapat dihubungi saat ini. Coba lagi sebentar lagi.",
+        unknown: "Tidak dapat masuk saat ini. Coba lagi sebentar lagi.",
       },
     },
     shell: {
@@ -6205,7 +6193,6 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
   },
   "en-US": {
     appName: "Orphac Athera",
-    envLabel: "Business workspace",
     localeLabel: "Language",
     profile: {
       title: "Account profile",
@@ -6230,14 +6217,15 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       home: "Go to home page",
     },
     login: {
-      heading: "Sign in to operations",
-      subtitle: "Sign in with your organization account.",
+      heading: "Sign in",
+      subtitle: "Use the account your administrator gave you.",
       emailLabel: "Work email",
       emailPlaceholder: "name@company.co.id",
       passwordLabel: "Password",
-      rememberLabel: "Stay signed in after closing this browser (up to 12 hours; sign out after 30 minutes of inactivity)",
-      submitIdle: "Sign in to Athera",
-      submitBusy: "Verifying credentials...",
+      rememberLabel: "Keep me signed in",
+      rememberHint: "Up to 12 hours on this device. Signs out after 30 minutes idle.",
+      submitIdle: "Sign in",
+      submitBusy: "Signing in…",
       showPassword: "Show password",
       hidePassword: "Hide password",
       mfaChallengeBody: "Enter the 6-digit code from your authenticator app to finish signing in.",
@@ -6248,30 +6236,22 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       mfaRecoveryLabel: "Recovery code",
       mfaRecoveryPlaceholder: "XXXXX-XXXXX",
       mfaSubmitIdle: "Verify and sign in",
-      mfaSubmitBusy: "Verifying code...",
+      mfaSubmitBusy: "Verifying…",
       mfaBackToPassword: "Back to password",
-      securityNoteTitle: "Account access",
-      securityPoints: [
-        "Use your organization account to sign in.",
-        "Sign out when you finish on a shared device.",
-        "You can open only workspaces your administrator has assigned to you.",
-      ],
-      demoHintTitle: "Demo account",
-      demoHintBody: "Use your demo email and password to explore the sample workspace.",
       errors: {
         invalid_credentials: "The email or password is incorrect, or sign-in is temporarily paused after repeated attempts. Wait a few minutes and try again.",
         login_rate_limited: "Too many sign-in attempts. Wait a minute and try again.",
-        account_locked: "Account temporarily locked due to repeated failed attempts. Wait and retry.",
+        account_locked: "This account is temporarily locked after repeated failed sign-ins. Wait a few minutes and try again.",
         account_inactive: "This account is inactive. Contact your organization administrator.",
-        csrf_validation_failed: "This form expired for security reasons. Try signing in again.",
-        validation_error: "Enter both email and password before signing in.",
-        mfa_challenge_required: "MFA verification required. Enter the 6-digit code from your authenticator app.",
+        csrf_validation_failed: "This page expired. Reload it and sign in again.",
+        validation_error: "Enter your email and password.",
+        mfa_challenge_required: "Enter the 6-digit code from your authenticator app.",
         mfa_challenge_invalid: "That code is invalid or has expired. Sign in again.",
         mfa_code_required: "Enter the 6-digit code from your authenticator app.",
         session_conflict: "An active session already exists. Sign out before signing in again.",
-        step_up_required: "This action requires a fresh identity verification.",
-        upstream_unavailable: "Athera is unavailable. Try again shortly.",
-        unknown: "Unable to sign in right now. Please try again.",
+        step_up_required: "Confirm your identity again to continue.",
+        upstream_unavailable: "Athera can't be reached right now. Try again in a moment.",
+        unknown: "We couldn't sign you in. Try again in a moment.",
       },
     },
     shell: {

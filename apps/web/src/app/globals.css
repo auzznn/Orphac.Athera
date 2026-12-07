@@ -279,9 +279,32 @@ html:has(.night-page) body {
   opacity: 0.85;
 }
 
+.star-drift {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.star-drifter {
+  position: absolute;
+  left: -8px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, currentColor 0 30%, transparent 70%);
+  opacity: 0.8;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .star-sky {
-    animation: stars-east 140s linear infinite;
+  .star-drifter {
+    animation-name: star-drift;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+}
+
+@keyframes star-drift {
+  to {
+    transform: translateX(calc(100vw + 16px));
   }
 }
 
@@ -295,11 +318,7 @@ html:has(.night-page) body {
   }
 }
 
-@keyframes stars-east {
-  to {
-    transform: translateX(193px);
-  }
-}
+
 
 @keyframes aibreath {
   0%, 100% {

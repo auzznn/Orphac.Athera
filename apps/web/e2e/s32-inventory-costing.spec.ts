@@ -11,7 +11,7 @@ test("S32 prepares a standard cost version and enforces an independent reviewer"
   await page.goto("/login");
   await page.getByLabel(/Email perusahaan|Work email/).fill("budi.santoso@demo.athera.local");
   await page.getByLabel(/Kata sandi|Password/).fill(password);
-  await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
+  await page.getByRole("button", { name: /^(Masuk|Sign in)$/ }).click();
   await expect(page).toHaveURL(/\/$/);
 
   await page.goto(`${workspace}/catalog`);

@@ -8,7 +8,7 @@ async function signIn(page: Page) {
   await page.goto("/login");
   await page.getByLabel(/Email perusahaan|Work email/).fill(EMAIL);
   await page.getByLabel(/Kata sandi|Password/).fill(PASSWORD);
-  await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
+  await page.getByRole("button", { name: /^(Masuk|Sign in)$/ }).click();
   await page.waitForURL((u) => !u.pathname.includes("/login"), { timeout: 20000 });
 }
 

@@ -41,14 +41,14 @@ describe("S00 Formatting and Login UI", () => {
       </LocaleProvider>,
     );
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sign in to operations");
-    expect(screen.getByRole("button", { name: "Sign in to Athera" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sign in");
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: /language|bahasa/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^English$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Bahasa Indonesia$/ })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Sign in to Athera" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Enter both email and password before signing in.");
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter your email and password.");
   });
 
   it("uses a stored Indonesian locale for login copy", () => {
@@ -59,7 +59,7 @@ describe("S00 Formatting and Login UI", () => {
       </LocaleProvider>,
     );
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Masuk ke sistem operasional");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Masuk");
   });
 
   it("shows the generic invalid-credentials message", async () => {
@@ -73,7 +73,7 @@ describe("S00 Formatting and Login UI", () => {
 
     fireEvent.change(container.querySelector("#email")!, { target: { value: "user@example.invalid" } });
     fireEvent.change(container.querySelector("#password")!, { target: { value: "wrong-password" } });
-    fireEvent.click(screen.getByRole("button", { name: "Sign in to Athera" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The email or password is incorrect, or sign-in is temporarily paused after repeated attempts. Wait a few minutes and try again.",
@@ -91,7 +91,7 @@ describe("S00 Formatting and Login UI", () => {
 
     fireEvent.change(container.querySelector("#email")!, { target: { value: "user@example.invalid" } });
     fireEvent.change(container.querySelector("#password")!, { target: { value: "password" } });
-    fireEvent.click(screen.getByRole("button", { name: "Masuk ke Athera" }));
+    fireEvent.click(screen.getByRole("button", { name: "Masuk" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Terlalu banyak percobaan masuk. Tunggu sebentar lalu coba lagi.",

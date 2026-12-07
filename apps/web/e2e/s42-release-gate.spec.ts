@@ -23,7 +23,7 @@ async function signIn(page: Page, email: string) {
   await page.goto("/login");
   await page.getByLabel(/Email perusahaan|Work email/).fill(email);
   await page.getByLabel(/Kata sandi|Password/).fill(password);
-  await page.getByRole("button", { name: /Masuk ke Athera|Sign in to Athera/ }).click();
+  await page.getByRole("button", { name: /^(Masuk|Sign in)$/ }).click();
   await expect(page).toHaveURL(/\/$/);
   await post(page, "/api/auth/step-up", { method: "password", password });
 }

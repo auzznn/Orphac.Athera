@@ -22,6 +22,40 @@ export function StarSky({ className = "" }: { className?: string }) {
   );
 }
 
+let seed = 7;
+const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const DRIFTERS = Array.from({ length: 30 }, (_, i) => {
+  const near = i % 3 === 0;
+  const duration = near ? 120 + rand() * 30 : 220 + rand() * 60;
+  return {
+    top: `${(rand() * 96 + 2).toFixed(1)}%`,
+    size: near ? 6 : 4,
+    starlight: i % 7 === 0,
+    duration: `${duration.toFixed(0)}s`,
+    delay: `-${(rand() * duration).toFixed(0)}s`,
+  };
+});
+
+export function StarDrift({ className = "" }: { className?: string }) {
+  return (
+    <div className={`star-drift ${className}`} aria-hidden="true">
+      {DRIFTERS.map((star, i) => (
+        <span
+          key={i}
+          className={star.starlight ? "star-drifter text-starlight" : "star-drifter text-canvas"}
+          style={{
+            top: star.top,
+            width: star.size,
+            height: star.size,
+            animationDuration: star.duration,
+            animationDelay: star.delay,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 export function StarTrails({ className = "" }: { className?: string }) {
   return (
     <svg
