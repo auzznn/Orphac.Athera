@@ -12,11 +12,13 @@ if [[ -z "${Security__DataProtection__CertificatePath:-}" || -z "${Security__Dat
 fi
 
 unset ATHERA_DEV_CONSOLE_E2E
+unset ATHERA_OPERATOR_CONSOLE_E2E
 
 dev_console=0
+operator_console=0
 prepare_only=0
-while [[ "${1:-}" == --dev-console || "${1:-}" == --prepare-dev-console ]]; do
-  if [[ "$1" == --dev-console ]]; then dev_console=1; else dev_console=1; prepare_only=1; fi
+while [[ "${1:-}" == --dev-console || "${1:-}" == --prepare-dev-console || "${1:-}" == --operator-console ]]; do
+  if [[ "$1" == --dev-console ]]; then dev_console=1; elif [[ "$1" == --operator-console ]]; then operator_console=1; else dev_console=1; prepare_only=1; fi
   shift
 done
 
@@ -42,6 +44,7 @@ run_psql postgres <<SQL
 CREATE DATABASE "$db" OWNER athera_migrator;
 REVOKE ALL ON DATABASE "$db" FROM PUBLIC;
 GRANT CONNECT ON DATABASE "$db" TO athera_app;
+GRANT CONNECT ON DATABASE "$db" TO athera_operator;
 SQL
 run_psql "$db" -c 'REVOKE CREATE ON SCHEMA public FROM PUBLIC;'
 printf 'Fresh local database (retained for inspection): %s\n' "$db"
@@ -50,6 +53,8 @@ migrator_pw="${ATHERA_PG_MIGRATOR_PASSWORD:-athera_dev_local_migrator_pw}"
 app_pw="${ATHERA_PG_APP_PASSWORD:-athera_dev_local_app_pw}"
 migrator_connection="$base;Username=athera_migrator;Password=\"${migrator_pw//\"/\"\"}\""
 runtime_connection="$base;Username=athera_app;Password=\"${app_pw//\"/\"\"}\""
+operator_pw="${ATHERA_PG_OPERATOR_PASSWORD:-athera_dev_local_operator_pw}"
+operator_connection="$base;Username=athera_operator;Password=\"${operator_pw//\"/\"\"}\""
 export ATHERA_DEMO_PASSWORD="${ATHERA_DEMO_PASSWORD:-AtheraDemo!2026}"
 if (( dev_console )); then
   operator_pw_file="${ATHERA_DEV_OPERATOR_PASSWORD_FILE:-$HOME/.athera/dev-console-password}"
@@ -64,6 +69,19 @@ else
   ASPNETCORE_ENVIRONMENT=Development ConnectionStrings__Migrator="$migrator_connection" dotnet run --project "$ROOT_DIR/src/Orphac.Athera.Api" --no-launch-profile -- --migrate --seed-demo
 fi
 export ConnectionStrings__Runtime="$runtime_connection"
+
+if (( operator_console )); then
+  export OperatorConsole__Enabled=true
+  export ConnectionStrings__Operator="$operator_connection"
+  operator_console_pw_file="${ATHERA_OPERATOR_CONSOLE_PASSWORD_FILE:-$HOME/.athera/operator-console-password}"
+  if [[ ! -s "$operator_console_pw_file" ]]; then
+    mkdir -p "$(dirname "$operator_console_pw_file")"
+    (umask 077; set -o noclobber; printf 'Aa!%s' "$(openssl rand -hex 24)" > "$operator_console_pw_file")
+  fi
+  ASPNETCORE_ENVIRONMENT=Development ATHERA_OPERATOR_PASSWORD="$(cat "$operator_console_pw_file")" ConnectionStrings__Migrator="$migrator_connection" dotnet run --project "$ROOT_DIR/src/Orphac.Athera.Api" --no-launch-profile -- --create-operator sales.operator@demo.athera.local --name "Sales Operator"
+else
+  export OperatorConsole__Enabled=false
+fi
 
 if (( prepare_only )); then
   cat <<EOF2
@@ -80,4 +98,7 @@ export PLAYWRIGHT_BASE_URL="http://127.0.0.1:$web_port"
 if (( dev_console )); then
   export ATHERA_DEV_CONSOLE_E2E=1
 fi
-exec env -u ATHERA_DEV_OPERATOR_PASSWORD -u ConnectionStrings__Migrator -u ATHERA_PG_MIGRATOR_PASSWORD -u ATHERA_PG_ADMIN_PASSWORD -u ATHERA_PG_APP_PASSWORD npm --prefix "$ROOT_DIR/apps/web" run e2e -- "$@"
+if (( operator_console )); then
+  export ATHERA_OPERATOR_CONSOLE_E2E=1
+fi
+exec env -u ATHERA_DEV_OPERATOR_PASSWORD -u ATHERA_OPERATOR_PASSWORD -u ConnectionStrings__Migrator -u ATHERA_PG_MIGRATOR_PASSWORD -u ATHERA_PG_ADMIN_PASSWORD -u ATHERA_PG_APP_PASSWORD -u ATHERA_PG_OPERATOR_PASSWORD npm --prefix "$ROOT_DIR/apps/web" run e2e -- "$@"

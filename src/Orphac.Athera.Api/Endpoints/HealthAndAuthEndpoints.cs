@@ -307,6 +307,7 @@ public static class HealthAndAuthEndpoints
             }
 
             var (workspaceStatus, workspaceCount) = await ResolveWorkspaceAccessSummaryAsync(scopeExecutor, user.Id, ct);
+            var isOperator = await IsActiveOperatorAsync(db, user.Id, ct);
             return Results.Ok(new CurrentUserResponse(
                 user.Id,
                 user.Email ?? user.UserName ?? string.Empty,
@@ -316,6 +317,7 @@ public static class HealthAndAuthEndpoints
                 workspaceStatus,
                 workspaceCount,
                 user.TwoFactorEnabled,
+                isOperator,
                 DevConsole.CanUse(
                     httpContext.RequestServices.GetRequiredService<IHostEnvironment>(),
                     httpContext.RequestServices.GetRequiredService<IConfiguration>(),
@@ -517,6 +519,17 @@ public static class HealthAndAuthEndpoints
             clock.GetUtcNow());
     }
 
+    private static async Task<bool> IsActiveOperatorAsync(AtheraDbContext db, Guid userId, CancellationToken ct)
+    {
+        return await ActorScope.InActorScopeAsync(db, userId, async innerCt =>
+            await db.Database.SqlQuery<int>($"""
+                SELECT count(*)::int AS "Value"
+                FROM operator.operators
+                WHERE user_id = {userId} AND status = 'ACTIVE'
+                """).SingleAsync(innerCt) > 0,
+            ct);
+    }
+
     private static IResult InvalidCredentials(HttpContext httpContext)
         => ProblemResults.Create(
             httpContext,
@@ -585,6 +598,8 @@ public static class HealthAndAuthEndpoints
             .UserAccounts.AsNoTracking()
             .SingleAsync(x => x.UserId == user.Id, ct);
         var (workspaceStatus, workspaceCount) = await ResolveWorkspaceAccessSummaryAsync(scopeExecutor, user.Id, ct);
+        var isOperator = await IsActiveOperatorAsync(
+            httpContext.RequestServices.GetRequiredService<AtheraDbContext>(), user.Id, ct);
         var currentUser = new CurrentUserResponse(
             user.Id,
             user.Email ?? string.Empty,
@@ -594,6 +609,7 @@ public static class HealthAndAuthEndpoints
             workspaceStatus,
             workspaceCount,
             user.TwoFactorEnabled,
+            isOperator,
             DevConsole.CanUse(
                 httpContext.RequestServices.GetRequiredService<IHostEnvironment>(),
                 httpContext.RequestServices.GetRequiredService<IConfiguration>(),

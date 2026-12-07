@@ -22,6 +22,7 @@ const mockUser = {
   workspaceAccessStatus: "authorized",
   authorizedWorkspaceCount: 1,
   mfaEnabled: true,
+  isOperator: false,
 };
 
 const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));

@@ -128,6 +128,7 @@ const sessionUser = {
   workspaceAccessStatus: "ACTIVE_WORKSPACES",
   authorizedWorkspaceCount: 1,
   mfaEnabled: false,
+  isOperator: false,
 };
 
 const eId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101";

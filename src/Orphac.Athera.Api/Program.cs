@@ -23,10 +23,25 @@ using Orphac.Athera.Modules.Platform;
 var isMigrateMode = args.Contains("--migrate", StringComparer.OrdinalIgnoreCase);
 var isSeedDemoMode = args.Contains("--seed-demo", StringComparer.OrdinalIgnoreCase);
 var isProtectTokensMode = args.Contains("--protect-identity-tokens", StringComparer.OrdinalIgnoreCase);
+var createOperatorIndex = Array.FindIndex(args, a => string.Equals(a, "--create-operator", StringComparison.OrdinalIgnoreCase));
+var disableOperatorIndex = Array.FindIndex(args, a => string.Equals(a, "--disable-operator", StringComparison.OrdinalIgnoreCase));
+var isCreateOperatorMode = createOperatorIndex >= 0;
+var isDisableOperatorMode = disableOperatorIndex >= 0;
 var openApiIndex = Array.FindIndex(args, a => string.Equals(a, "--export-openapi", StringComparison.OrdinalIgnoreCase));
 var isOpenApiMode = openApiIndex >= 0;
 
-var mutatingModeCount = new[] { isMigrateMode, isSeedDemoMode, isProtectTokensMode }.Count(x => x);
+var mutatingModeCount = new[] { isMigrateMode, isSeedDemoMode, isProtectTokensMode, isCreateOperatorMode, isDisableOperatorMode }.Count(x => x);
+
+if (isCreateOperatorMode && isDisableOperatorMode)
+{
+    throw new InvalidOperationException("--create-operator and --disable-operator must run separately.");
+}
+
+if ((isCreateOperatorMode || isDisableOperatorMode) && (isMigrateMode || isSeedDemoMode || isProtectTokensMode))
+{
+    throw new InvalidOperationException("Operator administration must run separately from migration and maintenance modes.");
+}
+
 if (isProtectTokensMode && (isMigrateMode || isSeedDemoMode))
 {
     throw new InvalidOperationException("--protect-identity-tokens must run separately from migration and demo seeding.");
@@ -39,7 +54,7 @@ if (isOpenApiMode && mutatingModeCount > 0)
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionKey = (isMigrateMode || isSeedDemoMode || isProtectTokensMode)
+var connectionKey = (isMigrateMode || isSeedDemoMode || isProtectTokensMode || isCreateOperatorMode || isDisableOperatorMode)
     ? "ConnectionStrings:Migrator"
     : "ConnectionStrings:Runtime";
 
@@ -306,6 +321,7 @@ builder.Services.AddHttpClient<AssistantServiceClient>((sp, client) =>
     }
 });
 builder.Services.AddScoped<TenantScopeExecutor>();
+builder.Services.AddScoped<OperatorDb>();
 builder.Services.AddScoped<TenantOutboxProcessor>();
 builder.Services.AddSingleton<ITenantOutboxSignal, TenantOutboxSignal>();
 builder.Services.AddHostedService<OutboxBackgroundWorker>();
@@ -350,13 +366,24 @@ if (DevConsole.IsEnabled(app.Environment, app.Configuration) || isOpenApiMode)
     app.MapDevConsoleEndpoints();
 }
 
+var operatorConsoleEnabled = app.Configuration.GetValue<bool>("OperatorConsole:Enabled");
+if (operatorConsoleEnabled && string.IsNullOrWhiteSpace(app.Configuration["ConnectionStrings:Operator"]))
+{
+    throw new InvalidOperationException("ConnectionStrings:Operator is required when OperatorConsole:Enabled=true.");
+}
+
+if (operatorConsoleEnabled || isOpenApiMode)
+{
+    app.MapOperatorConsoleEndpoints();
+}
+
 var configuredKey = app.Configuration["Security:DocumentDownloadSigningKey"];
 byte[] downloadSigningKey;
 if (!string.IsNullOrWhiteSpace(configuredKey))
 {
     downloadSigningKey = SHA256.HashData(Encoding.UTF8.GetBytes(configuredKey));
 }
-else if (app.Environment.IsDevelopment() || isOpenApiMode || isMigrateMode || isSeedDemoMode || isProtectTokensMode)
+else if (app.Environment.IsDevelopment() || isOpenApiMode || isMigrateMode || isSeedDemoMode || isProtectTokensMode || isCreateOperatorMode || isDisableOperatorMode)
 {
     downloadSigningKey = RandomNumberGenerator.GetBytes(32);
 }
@@ -401,6 +428,112 @@ if (isProtectTokensMode)
     var sealedCount = await IdentityTokenMaintenance.ProtectLegacyTokensAsync(
         migratorConnectionString, dp, CancellationToken.None);
     Console.WriteLine($"Identity token protection complete: {sealedCount} legacy row(s) sealed; existing envelopes validated.");
+    return;
+}
+
+if (isCreateOperatorMode)
+{
+    var email = createOperatorIndex + 1 < args.Length ? args[createOperatorIndex + 1].Trim() : string.Empty;
+    var nameIndex = Array.FindIndex(args, a => string.Equals(a, "--name", StringComparison.OrdinalIgnoreCase));
+    var displayName = nameIndex >= 0 && nameIndex + 1 < args.Length ? args[nameIndex + 1].Trim() : string.Empty;
+    var password = Environment.GetEnvironmentVariable("ATHERA_OPERATOR_PASSWORD") ?? string.Empty;
+    if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(displayName) || displayName.Length > 160)
+    {
+        throw new InvalidOperationException("Usage: --create-operator <email> --name <display name>; password comes only from ATHERA_OPERATOR_PASSWORD.");
+    }
+
+    if (string.IsNullOrWhiteSpace(password))
+    {
+        throw new InvalidOperationException("ATHERA_OPERATOR_PASSWORD is required and must never be passed as an argument.");
+    }
+
+    if (string.Equals(password, Environment.GetEnvironmentVariable("ATHERA_DEMO_PASSWORD"), StringComparison.Ordinal))
+    {
+        throw new InvalidOperationException("ATHERA_OPERATOR_PASSWORD must differ from ATHERA_DEMO_PASSWORD.");
+    }
+
+    using var scope = app.Services.CreateScope();
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+    var db = scope.ServiceProvider.GetRequiredService<AtheraDbContext>();
+    var clock = scope.ServiceProvider.GetRequiredService<TimeProvider>();
+    if (await userManager.FindByEmailAsync(email) is not null)
+    {
+        throw new InvalidOperationException("An account with that email already exists; operators are always new, dedicated accounts.");
+    }
+
+    var now = clock.GetUtcNow();
+    await using var tx = await db.Database.BeginTransactionAsync();
+    var user = new ApplicationUser
+    {
+        Id = Guid.NewGuid(),
+        UserName = email,
+        Email = email,
+        EmailConfirmed = true
+    };
+    var identityResult = await userManager.CreateAsync(user, password);
+    if (!identityResult.Succeeded)
+    {
+        throw new InvalidOperationException(string.Join(" ", identityResult.Errors.Select(e => e.Description)));
+    }
+
+    db.UserAccounts.Add(UserAccount.Create(user.Id, displayName, SupportedLocales.Indonesian, now));
+    await db.SaveChangesAsync();
+    await db.Database.ExecuteSqlInterpolatedAsync($"""
+        INSERT INTO operator.operators (user_id, display_name, status, created_at_utc, created_by, disabled_at_utc, version)
+        VALUES ({user.Id}, {displayName}, 'ACTIVE', {now}, 'cli', NULL, 1)
+        """);
+    var payload = System.Text.Json.JsonSerializer.Serialize(new { email, displayName });
+    await db.Database.ExecuteSqlInterpolatedAsync($"""
+        INSERT INTO operator.audit_events
+          (event_id, operator_user_id, session_id, event_type, tenant_id, subject_type, subject_id, reason, payload_json, ip, user_agent, occurred_at_utc)
+        VALUES
+          ({Guid.NewGuid()}, NULL, NULL, 'OPERATOR_CREATED', NULL, 'Operator', {user.Id.ToString("D")}, NULL, {payload}::jsonb, NULL, NULL, {now})
+        """);
+    await tx.CommitAsync();
+    Console.WriteLine($"Operator created: {email}");
+    return;
+}
+
+if (isDisableOperatorMode)
+{
+    var email = disableOperatorIndex + 1 < args.Length ? args[disableOperatorIndex + 1].Trim() : string.Empty;
+    if (string.IsNullOrWhiteSpace(email))
+    {
+        throw new InvalidOperationException("Usage: --disable-operator <email>");
+    }
+
+    using var scope = app.Services.CreateScope();
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+    var db = scope.ServiceProvider.GetRequiredService<AtheraDbContext>();
+    var clock = scope.ServiceProvider.GetRequiredService<TimeProvider>();
+    var user = await userManager.FindByEmailAsync(email)
+        ?? throw new InvalidOperationException("No Identity account exists for that operator email.");
+    var now = clock.GetUtcNow();
+    await using var tx = await db.Database.BeginTransactionAsync();
+    var changed = await db.Database.ExecuteSqlInterpolatedAsync($"""
+        UPDATE operator.operators
+        SET status = 'DISABLED', disabled_at_utc = {now}, version = version + 1
+        WHERE user_id = {user.Id} AND status = 'ACTIVE'
+        """);
+    if (changed == 0)
+    {
+        throw new InvalidOperationException("That account is not an active operator.");
+    }
+
+    await db.Database.ExecuteSqlInterpolatedAsync($"""
+        UPDATE identity.user_sessions
+        SET revoked_at = {now}
+        WHERE user_id = {user.Id} AND revoked_at IS NULL AND retired_at IS NULL
+        """);
+    var payload = System.Text.Json.JsonSerializer.Serialize(new { email });
+    await db.Database.ExecuteSqlInterpolatedAsync($"""
+        INSERT INTO operator.audit_events
+          (event_id, operator_user_id, session_id, event_type, tenant_id, subject_type, subject_id, reason, payload_json, ip, user_agent, occurred_at_utc)
+        VALUES
+          ({Guid.NewGuid()}, NULL, NULL, 'OPERATOR_DISABLED', NULL, 'Operator', {user.Id.ToString("D")}, NULL, {payload}::jsonb, NULL, NULL, {now})
+        """);
+    await tx.CommitAsync();
+    Console.WriteLine($"Operator disabled: {email}");
     return;
 }
 

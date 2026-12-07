@@ -1,0 +1,8 @@
+paths removed: 0
+paths added: ['/api/operator/activity', '/api/operator/partners', '/api/operator/partners/{tenantId}', '/api/operator/users', '/api/operator/users/{userId}']
+operationIds removed: 0
+operationIds added: ['GetOperatorPartner', 'GetOperatorUser', 'ListOperatorActivity', 'ListOperatorPartners', 'ListOperatorUsers']
+changed common operations: []
+schemas removed: 0
+schemas added: ['OperatorActivityItem', 'OperatorActivityResponse', 'OperatorEntityItem', 'OperatorInvitationItem', 'OperatorLiveSessionItem', 'OperatorMemberItem', 'OperatorMembershipItem', 'OperatorPartnerDetailResponse', 'OperatorPartnerListItem', 'OperatorPartnerListResponse', 'OperatorUserDetailResponse', 'OperatorUserListItem', 'OperatorUserListResponse']
+changed common schemas: ['CurrentUserResponse']

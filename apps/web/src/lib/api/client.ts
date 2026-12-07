@@ -42,6 +42,12 @@ export type CreateDevUserRequest = components["schemas"]["CreateDevUserRequest"]
 export type CreateDevUserResponse = components["schemas"]["CreateDevUserResponse"];
 export type DevSubscriptionResponse = components["schemas"]["DevSubscriptionResponse"];
 
+export type OperatorPartnerListResponse = components["schemas"]["OperatorPartnerListResponse"];
+export type OperatorPartnerDetailResponse = components["schemas"]["OperatorPartnerDetailResponse"];
+export type OperatorUserListResponse = components["schemas"]["OperatorUserListResponse"];
+export type OperatorUserDetailResponse = components["schemas"]["OperatorUserDetailResponse"];
+export type OperatorActivityResponse = components["schemas"]["OperatorActivityResponse"];
+
 export type PartnerContactDto = components["schemas"]["PartnerContactDto"];
 export type PartnerEntityProfileDto = components["schemas"]["PartnerEntityProfileDto"];
 export type PartnerListItemDto = components["schemas"]["PartnerListItemDto"];
@@ -495,6 +501,67 @@ export async function fetchEntityAdminOverview(
       cache: "no-store",
     },
   );
+  if (error || !data) throw extractProblemError(error, (response as Response).status);
+  return data;
+}
+
+export interface OperatorDirectoryQuery {
+  search?: string;
+  status?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+function operatorQuery(query: OperatorDirectoryQuery | undefined, includeStatus = false) {
+  return {
+    search: query?.search || undefined,
+    status: includeStatus ? query?.status || undefined : undefined,
+    page: query?.page ?? 1,
+    pageSize: query?.pageSize ?? 25,
+  };
+}
+
+export async function fetchOperatorPartners(query?: OperatorDirectoryQuery): Promise<OperatorPartnerListResponse> {
+  const { data, error, response } = await rawClient.GET("/api/operator/partners", {
+    params: { query: operatorQuery(query, true) },
+    cache: "no-store",
+  });
+  if (error || !data) throw extractProblemError(error, (response as Response).status);
+  return data;
+}
+
+export async function fetchOperatorPartner(tenantId: string): Promise<OperatorPartnerDetailResponse> {
+  const { data, error, response } = await rawClient.GET("/api/operator/partners/{tenantId}", {
+    params: { path: { tenantId } },
+    cache: "no-store",
+  });
+  if (error || !data) throw extractProblemError(error, (response as Response).status);
+  return data;
+}
+
+export async function fetchOperatorUsers(query?: OperatorDirectoryQuery): Promise<OperatorUserListResponse> {
+  const { data, error, response } = await rawClient.GET("/api/operator/users", {
+    params: { query: operatorQuery(query) },
+    cache: "no-store",
+  });
+  if (error || !data) throw extractProblemError(error, (response as Response).status);
+  return data;
+}
+
+export async function fetchOperatorUser(userId: string): Promise<OperatorUserDetailResponse> {
+  const { data, error, response } = await rawClient.GET("/api/operator/users/{userId}", {
+    params: { path: { userId } },
+    cache: "no-store",
+  });
+  if (error || !data) throw extractProblemError(error, (response as Response).status);
+  return data;
+}
+
+export async function fetchOperatorActivity(query?: OperatorDirectoryQuery): Promise<OperatorActivityResponse> {
+  const { data, error, response } = await rawClient.GET("/api/operator/activity", {
+    params: { query: operatorQuery(query) },
+    cache: "no-store",
+  });
   if (error || !data) throw extractProblemError(error, (response as Response).status);
   return data;
 }

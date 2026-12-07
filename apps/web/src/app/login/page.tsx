@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Eye, EyeOff } from "lucide-react";
-import { ApiProblemError, completeMfaLogin, ensureCsrfToken, loginWithPassword } from "@/lib/api/client";
+import { ApiProblemError, completeMfaLogin, ensureCsrfToken, fetchCurrentUser, loginWithPassword } from "@/lib/api/client";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { StarDrift, StarSky, StarTrails } from "@/components/StarTrail";
 
@@ -30,6 +30,21 @@ export default function LoginPage() {
     });
   }, []);
 
+
+  async function routeAfterLogin() {
+    let target = "/";
+    try {
+      const current = await fetchCurrentUser();
+      if (current?.isOperator && Number(current.authorizedWorkspaceCount) === 0) {
+        target = "/operator";
+      }
+    } catch {
+      target = "/";
+    }
+    router.replace(target);
+    router.refresh();
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorCode(null);
@@ -48,8 +63,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await loginWithPassword(email.trim(), password, rememberMe);
-      router.replace("/");
-      router.refresh();
+      await routeAfterLogin();
     } catch (err) {
       const problem = err as ApiProblemError;
       const code = problem.errorCode ?? "unknown";
@@ -87,8 +101,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await completeMfaLogin(code, mfaMethod);
-      router.replace("/");
-      router.refresh();
+      await routeAfterLogin();
     } catch (err) {
       const problem = err as ApiProblemError;
       setErrorCode(problem.errorCode ?? "unknown");

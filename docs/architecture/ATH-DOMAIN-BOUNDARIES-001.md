@@ -6,6 +6,7 @@
 | Domain module | Owns | Must not directly own |
 |---|---|---|
 | Platform / Identity | Tenant, LegalEntity registry, global user, membership, entity permission | Stock, bills, journal postings |
+| Operator (S46+, `ATH-CR-019`) | Operator roster, operator audit, partner commercial metadata and subscription terms | Any tenant business source document or customer impersonation |
 | Approval / Audit | Approval policy/decision evidence, immutable audit trail | Applicant module source documents |
 | Partners / Catalogue | Partner identity, roles, item identity, UoM | AP/AR balances, stock quantities |
 | Procurement | PO, revision, commitment, supplier and terms snapshots | Stock movement or journal entries |

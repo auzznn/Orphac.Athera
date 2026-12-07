@@ -20,6 +20,7 @@ const mockUser: CurrentUserResponse = {
   workspaceAccessStatus: "ACTIVE_WORKSPACES",
   authorizedWorkspaceCount: 1,
   mfaEnabled: false,
+  isOperator: false,
 };
 
 let mockWorkspaces: WorkspacesResponse = {

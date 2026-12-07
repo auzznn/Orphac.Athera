@@ -29,6 +29,7 @@ let mockUser: CurrentUserResponse = {
   workspaceAccessStatus: "ACTIVE",
   authorizedWorkspaceCount: 1,
   mfaEnabled: false,
+  isOperator: false,
 };
 
 let activePermissions = ["workspace.view", "ap.read", "ap.manage", "procurement.read", "receiving.read", "inventory.read"];

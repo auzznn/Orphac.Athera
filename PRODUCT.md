@@ -17,6 +17,7 @@ delegated: Next.js + React + TypeScript + Tailwind CSS (`apps/web`), ASP.NET Cor
 - **Warehouse / Inventory Officer:** Records dock arrivals and physical custody (Gate 1), executes accepted stock receipt/quality disposition (Gate 2), manages locations, picks, and dispatches.
 - **Finance / Accounting Officer:** Controls Chart of Accounts, fiscal periods, GRNI/AP/AR matching, Indonesian tax treatments, payment releases, bank reconciliation, and period close.
 - **Organization Administrator:** Manages tenant/legal-entity membership, least-privilege entity grants, four-eyes approval policies, and audit trails.
+- **Orphac Sales Operator (internal):** Reviews partner workspace, account, session and subscription metadata and performs tightly audited onboarding/lifecycle actions without ever opening customer business records or impersonating users.
 - `[Inferred from ATH-UX-001.md]` Primary desktop workstation use in trading/distribution offices, with responsive tablet/mobile support for warehouse floor receiving and quick approvals.
 
 ## Product Purpose

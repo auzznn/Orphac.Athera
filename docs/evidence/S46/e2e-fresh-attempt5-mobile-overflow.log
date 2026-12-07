@@ -1,0 +1,57 @@
+
+> @orphac-athera/web@0.1.0 e2e:fresh
+> ../../scripts/dev/e2e-fresh-db.sh --dev-console --operator-console e2e/s46-operator-console.spec.ts e2e/s02-dev-console.spec.ts
+
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261207152342_89904
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (10ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+Operator created: sales.operator@demo.athera.local
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test e2e/s46-operator-console.spec.ts e2e/s02-dev-console.spec.ts
+
+[WebServer] INFO:     Started server process [90070]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:5310 (Press CTRL+C to quit)
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/s02-dev-console.spec.ts:27:3 › S02 local development console › operator provisions a real login and pause/resume controls existing access (5.3s)
+  ✘  2 [chromium] › e2e/s46-operator-console.spec.ts:78:3 › S46 operator console › operator completes MFA and reads the partner, user, and activity directories (3.8s)
+
+
+  1) [chromium] › e2e/s46-operator-console.spec.ts:78:3 › S46 operator console › operator completes MFA and reads the partner, user, and activity directories 
+
+    Error: {"scrollWidth":808,"innerWidth":390,"rows":[{"tag":"table","className":"w-full min-w-[840px] border-collapse text-left text-sm","left":17,"right":857,"width":840,"overflowX":"visible"},{"tag":"thead","className":"border-b border-hairline bg-hover text-xs uppercase tracking-[0.08em] text-pebble","left":17,"right":857,"width":840,"overflowX":"visible"},{"tag":"tr","className":"","left":17,"right":857,"width":840,"overflowX":"visible"},{"tag":"th","className":"px-4 py-3 text-right font-medium","left":375,"right":462,"width":87,"overflowX":"visible"},{"tag":"th","className":"px-4 py-3 text-right font-medium","left":462,"right":533,"width":71,"overflowX":"visible"},{"tag":"th","className":"px-4 py-3 font-medium","left":533,"right":685,"width":152,"overflowX":"visible"},{"tag":"th","className":"px-4 py-3 font-medium","left":685,"right":792,"width":107,"overflowX":"visible"},{"tag":"th","className":"px-4 py-3 font-medium","left":792,"right":857,"width":65,"overflowX":"visible"},{"tag":"span","className":"sr-only","left":807,"right":808,"width":1,"overflowX":"hidden"},{"tag":"tbody","className":"divide-y divide-hairline","left":17,"right":857,"width":840,"overflowX":"visible"},{"tag":"tr","className":"hover:bg-hover/60","left":17,"right":857,"width":840,"overflowX":"visible"},{"tag":"td","className":"px-4 py-3 text-right tabular-nums text-ink","left":375,"right":462,"width":87,"overflowX":"visible"},{"tag":"td","className":"px-4 py-3 text-right tabular-nums text-ink","left":462,"right":533,"width":71,"overflowX":"visible"},{"tag":"td","className":"px-4 py-3 text-pebble","left":533,"right":685,"width":152,"overflowX":"visible"},{"tag":"td","className":"px-4 py-3 text-pebble","left":685,"right":792,"width":107,"overflowX":"visible"},{"tag":"td","className":"px-4 py-3 text-right","left":792,"right":857,"width":65,"overflowX":"visible"},{"tag":"a","className":"font-medium text-ink underline-offset-2 hover:underline","left":808,"right":841,"width":33,"overflowX":"visible"},{"tag":"tr","className":"hover:bg-hover/60","left":17,"right":857,"width":840,"overflowX":"visible"},{"tag":"td","className":"px-4 py-3 text-right tabular-nums text-ink","left":375,"right":462,"width":87,"overflowX":"visible"},{"tag":"td","className":"px-4 py-3 text-right tabular-nums text-ink","left":462,"right":533,"width":71,"overflowX":"visible"}]}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      115 |       return { scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth, rows };
+      116 |     });
+    > 117 |     expect(widthInfo.scrollWidth > widthInfo.innerWidth, JSON.stringify(widthInfo)).toBe(false);
+          |                                                                                     ^
+      118 |     await page.screenshot({ path: path.join(evidenceDir, "operator-partners-mobile.png"), fullPage: true });
+      119 |     await page.setViewportSize({ width: 1280, height: 800 });
+      120 |
+        at /Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/e2e/s46-operator-console.spec.ts:117:85
+
+    Error Context: test-results/s46-operator-console-S46-o-2a818-er-and-activity-directories-chromium/error-context.md
+
+  1 failed
+    [chromium] › e2e/s46-operator-console.spec.ts:78:3 › S46 operator console › operator completes MFA and reads the partner, user, and activity directories 
+  1 passed (17.2s)

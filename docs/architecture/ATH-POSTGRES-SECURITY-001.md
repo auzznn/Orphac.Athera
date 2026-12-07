@@ -1,7 +1,7 @@
 # ATH-SEC-PG-001 - PostgreSQL tenancy, transaction and integrity contract
 
 ## Control and business plane
-Global identities, tenants, memberships, legal entity authorizations and configuration are accessed via a protected control-plane path. Business operations resolve current authenticated user + active tenant membership + legal-entity permission **before** entering a tenant-scoped transaction. URL/headers and client-selected tenant IDs are selectors, not trusted authorization. `platform.Tenant` is not exposed to runtime cross-tenant enumeration.
+Global identities, tenants, memberships, legal entity authorizations and configuration are accessed via a protected control-plane path. Business operations resolve current authenticated user + active tenant membership + legal-entity permission **before** entering a tenant-scoped transaction. URL/headers and client-selected tenant IDs are selectors, not trusted authorization. `platform.Tenant` is not exposed to runtime cross-tenant enumeration. The operator plane (`athera_operator`, ATH-ADR-OPERATOR-001) is the only sanctioned cross-tenant path and is restricted to tenant, account, membership, session and subscription metadata.
 
 ## PostgreSQL RLS design
 - Every tenant-owned business table has `TenantId NOT NULL`. Every entity-owned transaction also has `LegalEntityId NOT NULL`. All relevant child relationships have composite scoped FKs.

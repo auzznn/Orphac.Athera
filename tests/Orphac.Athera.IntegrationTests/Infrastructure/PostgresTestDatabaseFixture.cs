@@ -15,6 +15,7 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
 {
     public const string DefaultMigratorPassword = "athera_dev_local_migrator_pw";
     public const string DefaultAppPassword = "athera_dev_local_app_pw";
+    public const string DefaultOperatorPassword = "athera_dev_local_operator_pw";
 
     private static readonly string TemplateDatabaseName = $"athera_tpl_{Guid.NewGuid():N}";
     private static readonly SemaphoreSlim TemplateInitializationSemaphore = new(1, 1);
@@ -28,6 +29,7 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
     public string DatabaseName { get; } = $"athera_test_{Guid.NewGuid():N}";
     public string MigratorConnectionString { get; private set; } = string.Empty;
     public string RuntimeConnectionString { get; private set; } = string.Empty;
+    public string OperatorConnectionString { get; private set; } = string.Empty;
 
     public PostgresTestDatabaseFixture()
     {
@@ -45,6 +47,7 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
 
         await EnsureRoleExistsAsync(adminConn, "athera_migrator", DefaultMigratorPassword);
         await EnsureRoleExistsAsync(adminConn, "athera_app", DefaultAppPassword);
+        await EnsureRoleExistsAsync(adminConn, "athera_operator", DefaultOperatorPassword);
 
         if (targetMigration is null)
         {
@@ -56,6 +59,7 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
                 REVOKE ALL ON DATABASE "{DatabaseName}" FROM PUBLIC;
                 GRANT CONNECT, CREATE ON DATABASE "{DatabaseName}" TO athera_migrator;
                 GRANT CONNECT ON DATABASE "{DatabaseName}" TO athera_app;
+                GRANT CONNECT ON DATABASE "{DatabaseName}" TO athera_operator;
                 """;
             await createDb.ExecuteNonQueryAsync();
         }
@@ -68,6 +72,7 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
                 REVOKE ALL ON DATABASE "{DatabaseName}" FROM PUBLIC;
                 GRANT CONNECT, CREATE ON DATABASE "{DatabaseName}" TO athera_migrator;
                 GRANT CONNECT ON DATABASE "{DatabaseName}" TO athera_app;
+                GRANT CONNECT ON DATABASE "{DatabaseName}" TO athera_operator;
                 """;
             await createDb.ExecuteNonQueryAsync();
         }
@@ -90,6 +95,16 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
             MaxPoolSize = 8
         };
         RuntimeConnectionString = appBuilder.ConnectionString;
+
+        var operatorBuilder = new NpgsqlConnectionStringBuilder(_adminConnectionString)
+        {
+            Database = DatabaseName,
+            Username = "athera_operator",
+            Password = DefaultOperatorPassword,
+            Pooling = true,
+            MaxPoolSize = 8
+        };
+        OperatorConnectionString = operatorBuilder.ConnectionString;
 
         if (targetMigration is not null)
         {
@@ -148,6 +163,15 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
 
     public WebApplicationFactory<Program> CreateDevConsoleApiFactory(bool enabled = true, string environment = "Development") =>
         CreateApiFactory(environment: environment, devConsoleEnabled: enabled);
+
+    public WebApplicationFactory<Program> CreateOperatorApiFactory(bool enabled = true, string environment = "Testing") =>
+        CreateApiFactory(
+            environment: environment,
+            additionalSettings: new Dictionary<string, string?>
+            {
+                ["OperatorConsole:Enabled"] = enabled ? "true" : "false",
+                ["ConnectionStrings:Operator"] = OperatorConnectionString
+            });
 
     public async Task<(Guid UserId, string Email, string Password)> CreateTestUserAsync(
         string email,
@@ -270,6 +294,7 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
         await adminConn.OpenAsync();
         await EnsureRoleExistsAsync(adminConn, "athera_migrator", DefaultMigratorPassword);
         await EnsureRoleExistsAsync(adminConn, "athera_app", DefaultAppPassword);
+        await EnsureRoleExistsAsync(adminConn, "athera_operator", DefaultOperatorPassword);
 
         await using (var createDb = adminConn.CreateCommand())
         {
@@ -279,6 +304,7 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
                 REVOKE ALL ON DATABASE "{TemplateDatabaseName}" FROM PUBLIC;
                 GRANT CONNECT, CREATE ON DATABASE "{TemplateDatabaseName}" TO athera_migrator;
                 GRANT CONNECT ON DATABASE "{TemplateDatabaseName}" TO athera_app;
+                GRANT CONNECT ON DATABASE "{TemplateDatabaseName}" TO athera_operator;
                 """;
             await createDb.ExecuteNonQueryAsync();
         }

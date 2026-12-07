@@ -25,6 +25,7 @@ public sealed record CurrentUserResponse(
     string WorkspaceAccessStatus,
     int AuthorizedWorkspaceCount,
     bool MfaEnabled,
+    bool IsOperator,
     bool? CanUseDevConsole = null);
 
 public sealed record AuthSessionResponse(

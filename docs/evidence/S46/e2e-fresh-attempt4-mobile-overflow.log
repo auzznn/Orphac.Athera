@@ -1,0 +1,55 @@
+
+> @orphac-athera/web@0.1.0 e2e:fresh
+> ../../scripts/dev/e2e-fresh-db.sh --dev-console --operator-console e2e/s46-operator-console.spec.ts e2e/s02-dev-console.spec.ts
+
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261207151256_86408
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (10ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+Operator created: sales.operator@demo.athera.local
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test e2e/s46-operator-console.spec.ts e2e/s02-dev-console.spec.ts
+
+[WebServer] INFO:     Started server process [86651]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:5310 (Press CTRL+C to quit)
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/s02-dev-console.spec.ts:27:3 › S02 local development console › operator provisions a real login and pause/resume controls existing access (5.4s)
+  ✘  2 [chromium] › e2e/s46-operator-console.spec.ts:78:3 › S46 operator console › operator completes MFA and reads the partner, user, and activity directories (3.7s)
+
+
+  1) [chromium] › e2e/s46-operator-console.spec.ts:78:3 › S46 operator console › operator completes MFA and reads the partner, user, and activity directories 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+       97 |     await page.setViewportSize({ width: 390, height: 844 });
+       98 |     await expect(page.getByRole("heading", { name: /Direktori mitra|Partner directory/ })).toBeVisible();
+    >  99 |     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+          |                                                                                                 ^
+      100 |     await page.screenshot({ path: path.join(evidenceDir, "operator-partners-mobile.png"), fullPage: true });
+      101 |     await page.setViewportSize({ width: 1280, height: 800 });
+      102 |
+        at /Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/e2e/s46-operator-console.spec.ts:99:97
+
+    Error Context: test-results/s46-operator-console-S46-o-2a818-er-and-activity-directories-chromium/error-context.md
+
+  1 failed
+    [chromium] › e2e/s46-operator-console.spec.ts:78:3 › S46 operator console › operator completes MFA and reads the partner, user, and activity directories 
+  1 passed (17.2s)

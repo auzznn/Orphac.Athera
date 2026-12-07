@@ -1,0 +1,3 @@
+scripts/dev/bootstrap-postgres.sh ok
+scripts/dev/up.sh ok
+scripts/dev/e2e-fresh-db.sh ok

@@ -48,6 +48,8 @@ export ASPNETCORE_ENVIRONMENT=Development
 export ATHERA_DEMO_PASSWORD="${ATHERA_DEMO_PASSWORD:-AtheraDemo!2026}"
 export ConnectionStrings__Migrator="$base;Username=athera_migrator;Password=athera_dev_local_migrator_pw"
 export ConnectionStrings__Runtime="$base;Username=athera_app;Password=athera_dev_local_app_pw"
+export ConnectionStrings__Operator="$base;Username=athera_operator;Password=${ATHERA_PG_OPERATOR_PASSWORD:-athera_dev_local_operator_pw}"
+export OperatorConsole__Enabled=true
 
 if [[ "$ASSISTANT_ENABLED" == 1 ]]; then
   export ATHERA_ASSISTANT_SERVICE_KEY="$(openssl rand -hex 32)"

@@ -26,6 +26,7 @@ let mockUser: CurrentUserResponse = {
   workspaceAccessStatus: "ACTIVE",
   authorizedWorkspaceCount: 1,
   mfaEnabled: false,
+  isOperator: false,
 };
 
 let activePermissions = [
@@ -333,6 +334,7 @@ describe("S11 Payments, Outbound Clearing & Bank reconciliation UI", () => {
       workspaceAccessStatus: "ACTIVE",
       authorizedWorkspaceCount: 1,
       mfaEnabled: false,
+  isOperator: false,
     };
     activePermissions = ["workspace.view", "ap.read", "ap.manage", "finance.read"];
     overviewMock.mockResolvedValue(overviewFixture);

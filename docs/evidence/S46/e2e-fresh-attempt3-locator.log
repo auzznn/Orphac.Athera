@@ -1,0 +1,63 @@
+
+> @orphac-athera/web@0.1.0 e2e:fresh
+> ../../scripts/dev/e2e-fresh-db.sh --dev-console --operator-console e2e/s46-operator-console.spec.ts e2e/s02-dev-console.spec.ts
+
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261207150843_84945
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (12ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+Operator created: sales.operator@demo.athera.local
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test e2e/s46-operator-console.spec.ts e2e/s02-dev-console.spec.ts
+
+[WebServer] INFO:     Started server process [85152]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:5310 (Press CTRL+C to quit)
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/s02-dev-console.spec.ts:27:3 › S02 local development console › operator provisions a real login and pause/resume controls existing access (6.2s)
+  ✘  2 [chromium] › e2e/s46-operator-console.spec.ts:78:3 › S46 operator console › operator completes MFA and reads the partner, user, and activity directories (4.5s)
+
+
+  1) [chromium] › e2e/s46-operator-console.spec.ts:78:3 › S46 operator console › operator completes MFA and reads the partner, user, and activity directories 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('NUSA')
+    Expected: visible
+    Error: strict mode violation: getByText('NUSA') resolved to 2 elements:
+        1) <td class="px-4 py-3 font-code text-[13px] font-semibold text-ink">NUSA</td> aka getByRole('cell', { name: 'NUSA', exact: true })
+        2) <td class="px-4 py-3 text-ink">PT Nusantara Niaga Utama</td> aka getByRole('cell', { name: 'PT Nusantara Niaga Utama' })
+
+    Call log:
+      - Expect "toBeVisible" getByText('NUSA') with timeout 10000ms
+      - waiting for getByText('NUSA')
+
+
+      90 |     await page.goto("/operator");
+      91 |     await expect(page.getByRole("heading", { name: /Direktori mitra|Partner directory/ })).toBeVisible();
+    > 92 |     await expect(page.getByText("NUSA")).toBeVisible();
+         |                                          ^
+      93 |     await expect(page.getByText("SMDR")).toBeVisible();
+      94 |     await expect(page.locator("main")).not.toContainText(/passwordHash|securityStamp|protectedTicket|tokenHash/i);
+      95 |     await page.screenshot({ path: path.join(evidenceDir, "operator-partners-desktop.png"), fullPage: true });
+        at /Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/e2e/s46-operator-console.spec.ts:92:42
+
+    Error Context: test-results/s46-operator-console-S46-o-2a818-er-and-activity-directories-chromium/error-context.md
+
+  1 failed
+    [chromium] › e2e/s46-operator-console.spec.ts:78:3 › S46 operator console › operator completes MFA and reads the partner, user, and activity directories 
+  1 passed (19.6s)

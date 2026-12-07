@@ -23,6 +23,7 @@ const dewiUser: CurrentUserResponse = {
   workspaceAccessStatus: "ACTIVE_WORKSPACES",
   authorizedWorkspaceCount: 1,
   mfaEnabled: false,
+  isOperator: false,
 };
 
 const budiUser: CurrentUserResponse = {
@@ -34,6 +35,7 @@ const budiUser: CurrentUserResponse = {
   workspaceAccessStatus: "ACTIVE_WORKSPACES",
   authorizedWorkspaceCount: 3,
   mfaEnabled: false,
+  isOperator: false,
 };
 
 let activeUser: CurrentUserResponse = dewiUser;

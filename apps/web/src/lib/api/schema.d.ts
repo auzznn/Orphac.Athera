@@ -2533,6 +2533,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/operator/partners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListOperatorPartners"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operator/partners/{tenantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetOperatorPartner"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operator/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListOperatorUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operator/users/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetOperatorUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operator/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListOperatorActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{tenantId}/entities/{entityId}/finance/tax-periods": {
         parameters: {
             query?: never;
@@ -6509,6 +6589,7 @@ export interface components {
             /** Format: int32 */
             authorizedWorkspaceCount: number | string;
             mfaEnabled: boolean;
+            isOperator: boolean;
             canUseDevConsole?: null | boolean;
         };
         CustomerAdvance: {
@@ -9111,6 +9192,157 @@ export interface components {
             glJournalId: null | string;
             glJournalNumber: null | string;
             wasIdempotentReplay: boolean;
+        };
+        OperatorActivityItem: {
+            /** Format: uuid */
+            eventId: string;
+            eventType: string;
+            /** Format: uuid */
+            operatorUserId: null | string;
+            operatorEmail: null | string;
+            /** Format: uuid */
+            tenantId: null | string;
+            subjectType: string;
+            subjectId: string;
+            reason: null | string;
+            payloadJson: string;
+            ipAddress: null | string;
+            userAgent: null | string;
+            /** Format: date-time */
+            occurredAtUtc: string;
+        };
+        OperatorActivityResponse: {
+            events: components["schemas"]["OperatorActivityItem"][];
+            /** Format: int32 */
+            totalCount: number | string;
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+        };
+        OperatorEntityItem: {
+            /** Format: uuid */
+            entityId: string;
+            code: string;
+            name: string;
+            status: string;
+            operationalStatus: string;
+            /** Format: date-time */
+            createdAtUtc: string;
+        };
+        OperatorInvitationItem: {
+            email: string;
+            entityCode: string;
+            roleTemplate: string;
+            /** Format: date-time */
+            expiresAtUtc: string;
+        };
+        OperatorLiveSessionItem: {
+            /** Format: uuid */
+            sessionId: string;
+            /** Format: date-time */
+            createdAtUtc: string;
+            /** Format: date-time */
+            lastSeenAtUtc: string;
+            ipAddress: null | string;
+            userAgent: null | string;
+        };
+        OperatorMemberItem: {
+            /** Format: uuid */
+            userId: string;
+            email: string;
+            displayName: string;
+            accountActive: boolean;
+            membershipStatus: string;
+            roleSummaries: string[];
+            mfaEnabled: boolean;
+            /** Format: date-time */
+            lastSignInAtUtc: null | string;
+        };
+        OperatorMembershipItem: {
+            tenantCode: string;
+            tenantName: string;
+            status: string;
+        };
+        OperatorPartnerDetailResponse: {
+            /** Format: uuid */
+            tenantId: string;
+            code: string;
+            name: string;
+            status: string;
+            /** Format: int32 */
+            entityCount: number | string;
+            /** Format: int32 */
+            seatsUsed: number | string;
+            /** Format: date-time */
+            lastSignInAtUtc: null | string;
+            /** Format: date-time */
+            createdAtUtc: string;
+            entities: components["schemas"]["OperatorEntityItem"][];
+            members: components["schemas"]["OperatorMemberItem"][];
+            pendingInvitations: components["schemas"]["OperatorInvitationItem"][];
+        };
+        OperatorPartnerListItem: {
+            /** Format: uuid */
+            tenantId: string;
+            code: string;
+            name: string;
+            status: string;
+            /** Format: int32 */
+            entityCount: number | string;
+            /** Format: int32 */
+            seatsUsed: number | string;
+            /** Format: date-time */
+            lastSignInAtUtc: null | string;
+            /** Format: date-time */
+            createdAtUtc: string;
+        };
+        OperatorPartnerListResponse: {
+            partners: components["schemas"]["OperatorPartnerListItem"][];
+            /** Format: int32 */
+            totalCount: number | string;
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+        };
+        OperatorUserDetailResponse: {
+            /** Format: uuid */
+            userId: string;
+            email: string;
+            displayName: string;
+            isActive: boolean;
+            mfaEnabled: boolean;
+            /** Format: date-time */
+            lastSignInAtUtc: null | string;
+            /** Format: int32 */
+            workspaceCount: number | string;
+            isOperator: boolean;
+            lockedOut: boolean;
+            memberships: components["schemas"]["OperatorMembershipItem"][];
+            liveSessions: components["schemas"]["OperatorLiveSessionItem"][];
+        };
+        OperatorUserListItem: {
+            /** Format: uuid */
+            userId: string;
+            email: string;
+            displayName: string;
+            isActive: boolean;
+            mfaEnabled: boolean;
+            /** Format: date-time */
+            lastSignInAtUtc: null | string;
+            /** Format: int32 */
+            workspaceCount: number | string;
+            isOperator: boolean;
+        };
+        OperatorUserListResponse: {
+            users: components["schemas"]["OperatorUserListItem"][];
+            /** Format: int32 */
+            totalCount: number | string;
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
         };
         OutboxDiagnosticDto: {
             /** Format: uuid */
@@ -23140,6 +23372,239 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListOperatorPartners: {
+        parameters: {
+            query?: {
+                search?: string;
+                status?: string;
+                page?: number | string;
+                pageSize?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorPartnerListResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetOperatorPartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorPartnerDetailResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListOperatorUsers: {
+        parameters: {
+            query?: {
+                search?: string;
+                page?: number | string;
+                pageSize?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorUserListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetOperatorUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorUserDetailResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListOperatorActivity: {
+        parameters: {
+            query?: {
+                page?: number | string;
+                pageSize?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorActivityResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MESSAGES } from "@/lib/i18n/messages";
 import { DEV_CONSOLE_MESSAGES } from "@/lib/i18n/devConsoleMessages";
+import { OPERATOR_MESSAGES } from "@/lib/i18n/operatorMessages";
 import { SETTINGS_MESSAGES } from "@/lib/i18n/settingsMessages";
 
 const ENGINEERING_ID_PATTERN =
@@ -68,6 +69,7 @@ describe("product copy", () => {
     ["messages", MESSAGES["id-ID"], MESSAGES["en-US"]],
     ["settings messages", SETTINGS_MESSAGES["id-ID"], SETTINGS_MESSAGES["en-US"]],
     ["development console messages", DEV_CONSOLE_MESSAGES["id-ID"], DEV_CONSOLE_MESSAGES["en-US"]],
+    ["operator console messages", OPERATOR_MESSAGES["id-ID"], OPERATOR_MESSAGES["en-US"]],
   ] as const) {
     it(`keeps ${name} keys in locale parity at every depth`, () => {
       expect(collectLocaleKeyMismatches(idMessages, enMessages)).toEqual([]);
