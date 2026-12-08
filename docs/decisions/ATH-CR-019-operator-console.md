@@ -38,7 +38,9 @@ This adds scope outside S00-S45, adds the product's first cross-tenant read path
 | OD-32 | Whether operators may ever view business records or impersonate | No. |
 | OD-33 | Whether customers see operator actions in their own audit trail | Yes. Each operator action on a workspace also writes a tenant audit event. |
 | OD-34 | Retention of the operator audit log and subscription history | Kept without deletion. |
-| OD-35 | Who may be an operator | Named individuals created by command line; one operator role in v1. |
+| OD-35 | Who may be an operator | Named individuals. Superseded in part by the 2026-12-08 ruling (section 9): three roles, super admins may add operators from the console, the command line stays as break-glass. |
+| OD-36 | Which role may suspend/resume a workspace and add a recovery entity admin | Suspend/resume: Sales and Super admin. Recovery admin: Support and Super admin. |
+| OD-37 | Whether suspend/resume or operator disable also needs a second person | No; each is logged with a reason and reversible. |
 
 ## 5. Options
 - **Option A - Authorize S46-S49 as planned** for design, code, local tests and local commits, with the limits in section 3 and the defaults in section 4.
@@ -62,3 +64,15 @@ Engineering proceeds with S46-S49 on the session instruction, as it did for `ATH
 - **Rulings on OD-31..OD-35:** `____________________`
 - **Date:** `____________________`
 - **Signature & Binding Conditions:** `____________________`
+
+## 9. Addendum - Owner instruction of 2026-12-08 (S50, unsigned)
+In the session of 2026-12-08 the Owner agreed to:
+
+1. Operator roles: Sales, Support, Super admin.
+2. A super admin may add operators from the console. Each new operator gets a new dedicated account, a one-time setup link and must enrol MFA before any access; existing accounts are never converted.
+3. Only promotion to super admin (including re-enabling a disabled super admin) needs approval by a second super admin who is neither the requester nor the target. Adding Sales or Support operators needs no second person.
+4. Nobody may change their own role, disable themselves or approve their own request, and the last active super admin cannot be demoted or disabled.
+5. The command line remains the break-glass path for creating and disabling operators, including super admins.
+6. Super admins gain no business-record access and cannot impersonate (OD-32 unchanged).
+
+Design: `docs/design/slices/S50-design.md`. Roadmap row S50 added to `docs/product/ATH-OPERATOR-SLICES-004.md`. The signature block in section 8 covers this addendum when signed.
