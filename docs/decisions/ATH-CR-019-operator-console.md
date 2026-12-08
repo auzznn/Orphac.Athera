@@ -74,5 +74,6 @@ In the session of 2026-12-08 the Owner agreed to:
 4. Nobody may change their own role, disable themselves or approve their own request, and the last active super admin cannot be demoted or disabled.
 5. The command line remains the break-glass path for creating and disabling operators, including super admins.
 6. Super admins gain no business-record access and cannot impersonate (OD-32 unchanged).
+7. The Owner accepted the OD-36 and OD-37 defaults in the same session (instruction, not a signature).
 
 Design: `docs/design/slices/S50-design.md`. Roadmap row S50 added to `docs/product/ATH-OPERATOR-SLICES-004.md`. The signature block in section 8 covers this addendum when signed.
