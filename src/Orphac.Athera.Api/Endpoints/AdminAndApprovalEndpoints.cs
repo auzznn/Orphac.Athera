@@ -83,6 +83,9 @@ public static class AdminAndApprovalEndpoints
 
                     var outboxSummary = await BuildOutboxSummaryAsync(db, tenantId, entityId, innerCt);
 
+                    var seatTenant = await db.Tenants.AsNoTracking().SingleOrDefaultAsync(t => t.TenantId == tenantId, innerCt);
+                    var seatsUsed = await SeatOccupancy.CountOccupancyAsync(db, tenantId, DateTimeOffset.UtcNow, innerCt);
+
                     return (Error: (IResult?)null, Data: new AdminOverviewResponse(
                         members,
                         invitations,
@@ -92,7 +95,9 @@ public static class AdminAndApprovalEndpoints
                         PermissionCodes.KnownAll.Where(p => !PermissionCodes.IsSensitive(p)).ToArray(),
                         RoleTemplates.AllCodes
                             .Where(t => !RoleTemplates.GetPermissions(t).Any(PermissionCodes.IsSensitive))
-                            .ToArray()));
+                            .ToArray(),
+                        seatTenant?.SeatLimit,
+                        seatsUsed));
                 },
                 ct);
 
@@ -149,6 +154,23 @@ public static class AdminAndApprovalEndpoints
                     }
 
                     var nowUtc = DateTimeOffset.UtcNow;
+
+                    // S48 seat enforcement: invitations for non-members consume a seat.
+                    var tenantRow = await db.Tenants.AsNoTracking().SingleOrDefaultAsync(t => t.TenantId == tenantId, innerCt);
+                    if (tenantRow?.SeatLimit is { } inviteLimit
+                        && !await SeatOccupancy.IsActiveMemberEmailAsync(db, tenantId, request.Email, innerCt))
+                    {
+                        await SeatOccupancy.TakeSeatLockAsync(db, tenantId, innerCt);
+                        var occupancy = await SeatOccupancy.CountOccupancyAsync(db, tenantId, nowUtc, innerCt);
+                        if (occupancy >= inviteLimit)
+                        {
+                            return (Error: (IResult?)ProblemResults.Create(httpContext, StatusCodes.Status409Conflict,
+                                "seat_limit_reached", "Seat limit reached",
+                                "This workspace uses all its seats. Ask Orphac to raise the seat limit, or revoke a pending invitation before inviting again."),
+                                Data: (CreateInvitationResponse?)null);
+                        }
+                    }
+
                     var (invitation, rawToken) = UserInvitation.Create(
                         Guid.NewGuid(),
                         tenantId,
@@ -382,6 +404,21 @@ public static class AdminAndApprovalEndpoints
                 ct);
             if (membership is null)
             {
+                // S48 seat enforcement: a new membership consumes a seat. Pending
+                // invitations are not counted here — this one is being redeemed.
+                if (tenant.SeatLimit is { } acceptLimit)
+                {
+                    await SeatOccupancy.TakeSeatLockAsync(db, invitation.TenantId, ct);
+                    var activeMemberships = await SeatOccupancy.CountActiveMembershipsAsync(db, invitation.TenantId, ct);
+                    if (activeMemberships >= acceptLimit)
+                    {
+                        await tx.RollbackAsync(ct);
+                        return ProblemResults.Create(httpContext, StatusCodes.Status409Conflict,
+                            "seat_limit_reached", "Seat limit reached",
+                            "This workspace uses all its seats. Ask an administrator to free a seat or contact Orphac to raise the seat limit before accepting this invitation.");
+                    }
+                }
+
                 membership = TenantMembership.Create(Guid.NewGuid(), invitation.TenantId, actorUserId, nowUtc);
                 db.TenantMemberships.Add(membership);
                 await db.SaveChangesAsync(ct);

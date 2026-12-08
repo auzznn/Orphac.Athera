@@ -298,6 +298,18 @@ public static class DevConsoleEndpoints
                         return;
                     }
 
+                    // S48 seat enforcement: dev-console creation always adds a membership.
+                    if (tenant.SeatLimit is { } devSeatLimit)
+                    {
+                        await SeatOccupancy.TakeSeatLockAsync(db, tenantId, innerCt);
+                        var activeMemberships = await SeatOccupancy.CountActiveMembershipsAsync(db, tenantId, innerCt);
+                        if (activeMemberships >= devSeatLimit)
+                        {
+                            failure = EndpointSupport.Conflict(httpContext, "seat_limit_reached", "This workspace uses all its seats.");
+                            return;
+                        }
+                    }
+
                     var nowUtc = clock.GetUtcNow();
                     var userId = Guid.NewGuid();
                     var user = new ApplicationUser

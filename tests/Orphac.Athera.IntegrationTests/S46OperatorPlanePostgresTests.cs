@@ -214,7 +214,7 @@ public sealed class S46OperatorPlanePostgresTests
     }
 
     [Fact]
-    public async Task OperatorRole_GrantMatrixMatchesExactlyTheS47AllowList()
+    public async Task OperatorRole_GrantMatrixMatchesExactlyTheS48AllowList()
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
@@ -250,6 +250,8 @@ public sealed class S46OperatorPlanePostgresTests
             "operator.workspace_profiles:SELECT",
             "operator.workspace_profiles:INSERT",
             "operator.workspace_profiles:UPDATE",
+            "operator.subscription_terms:SELECT",
+            "operator.subscription_terms:INSERT",
             "identity.account_setup_tokens:INSERT",
             "audit.audit_events:INSERT",
             "approval.approval_policies:INSERT",
@@ -303,7 +305,7 @@ public sealed class S46OperatorPlanePostgresTests
 
         // platform.tenants UPDATE is column-only; the exact columns are pinned here.
         Assert.Equal(
-            new HashSet<string> { "status", "name", "updated_at_utc", "version" },
+            new HashSet<string> { "status", "name", "updated_at_utc", "version", "seat_limit" },
             await GrantedColumns(conn, "platform", "tenants", "UPDATE"));
         Assert.Equal(
             new HashSet<string> { "Id", "UserName", "NormalizedUserName", "Email", "NormalizedEmail", "EmailConfirmed", "SecurityStamp", "ConcurrencyStamp", "PhoneNumberConfirmed", "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount" },

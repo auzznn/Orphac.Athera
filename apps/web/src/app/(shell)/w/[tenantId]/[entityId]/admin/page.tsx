@@ -327,6 +327,12 @@ function EntityAdminSheet({ tenantId, entityId }: { tenantId: string; entityId: 
             <span className="font-medium">{t.admin.outboxFailed}:</span>
             <span className="font-code font-semibold tabular-nums">{overview.outboxSummary.failedCount}</span>
           </span>
+          {overview.seatLimit != null ? (
+            <span className="inline-flex items-center gap-1.5 text-ink">
+              <span className="font-medium">{t.admin.seatsLabel}:</span>
+              <span className="font-code font-semibold tabular-nums">{Number(overview.seatsUsed ?? 0)} / {overview.seatLimit}</span>
+            </span>
+          ) : null}
         </div>
         {canManage ? (
           <button

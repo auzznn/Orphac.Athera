@@ -17,6 +17,7 @@ import { Badge, OperatorErrorState, asNumber, formatDate, formatDateTime, status
 import { LifecycleControls } from "./LifecycleControls";
 import { ProfileSection } from "./ProfileSection";
 import { AddAdminControl } from "./AddAdminControl";
+import { SubscriptionSection } from "./SubscriptionSection";
 import { roleTemplateLabel } from "@/lib/i18n/accessLabels";
 
 
@@ -95,6 +96,8 @@ export default function OperatorPartnerDetailPage() {
       </section>
 
       <ProfileSection copy={copy} tenantId={tenantId} profile={data.profile ?? null} operators={operators} onSaved={() => void load()} />
+
+      <SubscriptionSection copy={copy} locale={locale} tenantId={tenantId} detail={data} onSaved={() => void load()} />
 
       <section className="overflow-hidden rounded-md border border-hairline bg-surface">
         <div className="border-b border-hairline px-4 py-3">

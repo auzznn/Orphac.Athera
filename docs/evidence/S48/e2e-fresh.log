@@ -1,0 +1,40 @@
+
+> @orphac-athera/web@0.1.0 e2e:fresh
+> ../../scripts/dev/e2e-fresh-db.sh --dev-console --operator-console s48-subscription.spec.ts s47-partner-onboarding.spec.ts s46-operator-console.spec.ts s02-admin-approvals.spec.ts s02-dev-console.spec.ts
+
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261208020748_19403
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (10ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+Operator created: sales.operator@demo.athera.local
+Setup link (shown once, expires in 72 hours): http://127.0.0.1:3210/setup-account#token=REDACTED
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test s48-subscription.spec.ts s47-partner-onboarding.spec.ts s46-operator-console.spec.ts s02-admin-approvals.spec.ts s02-dev-console.spec.ts
+
+[WebServer] INFO:     Started server process [19728]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:5310 (Press CTRL+C to quit)
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/s02-admin-approvals.spec.ts:31:3 › S02 Organization Administration, Approvals, Audit and Outbox › S02-E2E-01 U2 invites U3, U3 accepts token and gains NUSA-JKT, then U2 dispatches outbox and revokes U3 (9.3s)
+  ✓  2 [chromium] › e2e/s02-admin-approvals.spec.ts:104:3 › S02 Organization Administration, Approvals, Audit and Outbox › S02-E2E-02 U1 submits approval request, self-approval blocked in UI, and U2 approves independently (3.2s)
+  ✓  3 [chromium] › e2e/s02-dev-console.spec.ts:27:3 › S02 local development console › operator provisions a real login and pause/resume controls existing access (4.1s)
+  ✓  4 [chromium] › e2e/s46-operator-console.spec.ts:70:3 › S46 operator console › operator completes MFA and reads the partner, user, and activity directories (5.5s)
+  ✓  5 [chromium] › e2e/s47-partner-onboarding.spec.ts:33:3 › S47 partner onboarding and lifecycle › operator onboards a partner, admin redeems the setup link, suspend blocks, resume restores (4.7s)
+  ✓  6 [chromium] › e2e/s48-subscription.spec.ts:32:3 › S48 subscription records and seat limits › seat limit blocks invitation until the operator raises it (9.5s)
+
+  6 passed (45.0s)
+exit: 0

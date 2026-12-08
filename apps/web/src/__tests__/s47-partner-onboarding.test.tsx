@@ -72,6 +72,8 @@ const detail: OperatorPartnerDetailResponse = {
   ],
   members: [],
   pendingInvitations: [],
+    subscriptionHistory: [],
+    pendingInvitationSeats: 0,
   profile: {
     legalName: "PT Nusantara Distribusi",
     contactName: "Ayu Lestari",

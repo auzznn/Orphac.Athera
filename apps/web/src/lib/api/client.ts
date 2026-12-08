@@ -53,6 +53,10 @@ export type OperatorLifecycleResponse = components["schemas"]["OperatorLifecycle
 export type UpdateOperatorProfileRequest = components["schemas"]["UpdateOperatorProfileRequest"];
 export type OperatorWorkspaceProfile = components["schemas"]["OperatorWorkspaceProfile"];
 export type OperatorDirectoryResponse = components["schemas"]["OperatorDirectoryResponse"];
+export type OperatorSubscriptionItem = components["schemas"]["OperatorSubscriptionItem"];
+export type OperatorSubscriptionHistoryItem = components["schemas"]["OperatorSubscriptionHistoryItem"];
+export type RecordOperatorSubscriptionRequest = components["schemas"]["RecordOperatorSubscriptionRequest"];
+export type RecordOperatorSubscriptionResponse = components["schemas"]["RecordOperatorSubscriptionResponse"];
 export type AddOperatorEntityAdminResponse = components["schemas"]["AddOperatorEntityAdminResponse"];
 
 export type PartnerContactDto = components["schemas"]["PartnerContactDto"];
@@ -513,6 +517,7 @@ export async function fetchEntityAdminOverview(
 }
 
 export interface OperatorDirectoryQuery {
+  subscription?: string;
   search?: string;
   status?: string;
   page?: number;
@@ -523,6 +528,7 @@ function operatorQuery(query: OperatorDirectoryQuery | undefined, includeStatus 
   return {
     search: query?.search || undefined,
     status: includeStatus ? query?.status || undefined : undefined,
+    subscription: includeStatus ? query?.subscription || undefined : undefined,
     page: query?.page ?? 1,
     pageSize: query?.pageSize ?? 25,
   };
@@ -647,6 +653,25 @@ export async function addOperatorEntityAdmin(
     params: { path: { tenantId, entityId } },
     headers: { "X-CSRF-Token": csrf },
     body: { email, displayName, reason },
+    cache: "no-store",
+  });
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function recordOperatorSubscription(
+  tenantId: string,
+  request: RecordOperatorSubscriptionRequest,
+): Promise<RecordOperatorSubscriptionResponse> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST("/api/operator/partners/{tenantId}/subscription", {
+    params: { path: { tenantId } },
+    headers: { "X-CSRF-Token": csrf },
+    body: request,
     cache: "no-store",
   });
   if (error || !data) {

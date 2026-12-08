@@ -17,6 +17,7 @@ export default function OperatorPartnersPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [subscription, setSubscription] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 25;
 
@@ -24,13 +25,13 @@ export default function OperatorPartnersPage() {
     setLoading(true);
     setErrorCode(null);
     try {
-      setData(await fetchOperatorPartners({ search, status, page, pageSize }));
+      setData(await fetchOperatorPartners({ search, status, subscription, page, pageSize }));
     } catch (err) {
       setErrorCode((err as ApiProblemError).errorCode ?? "unknown");
     } finally {
       setLoading(false);
     }
-  }, [search, status, page]);
+  }, [search, status, subscription, page]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial operator directory fetch starts after mount
@@ -53,7 +54,7 @@ export default function OperatorPartnersPage() {
       </div>
 
       <form
-        className="grid gap-3 rounded-md border border-hairline bg-surface p-3 sm:grid-cols-[minmax(0,1fr)_180px_auto_auto] sm:items-end"
+        className="grid gap-3 rounded-md border border-hairline bg-surface p-3 sm:grid-cols-[minmax(0,1fr)_160px_170px_auto_auto] sm:items-end"
         onSubmit={(event) => {
           event.preventDefault();
           setPage(1);
@@ -90,6 +91,25 @@ export default function OperatorPartnersPage() {
             <option value="ARCHIVED">{copy.common.statusLabels.ARCHIVED}</option>
           </select>
         </div>
+        <div>
+          <label htmlFor="partner-subscription" className="text-sm font-medium text-ink">{copy.subscription.filterLabel}</label>
+          <select
+            id="partner-subscription"
+            value={subscription}
+            onChange={(event) => {
+              setSubscription(event.target.value);
+              setPage(1);
+            }}
+            className="mt-1 h-10 w-full rounded-sm border border-control bg-surface px-3 text-sm text-ink"
+          >
+            <option value="">{copy.subscription.filterAll}</option>
+            <option value="none">{copy.subscription.filterNone}</option>
+            <option value="trial">{copy.subscription.filterTrial}</option>
+            <option value="active">{copy.subscription.filterActive}</option>
+            <option value="overdue">{copy.subscription.filterOverdue}</option>
+            <option value="cancelled">{copy.subscription.filterCancelled}</option>
+          </select>
+        </div>
         <button type="submit" className="h-10 rounded-sm bg-ink px-4 text-sm font-semibold text-canvas hover:bg-inkline">
           {copy.common.apply}
         </button>
@@ -99,6 +119,7 @@ export default function OperatorPartnersPage() {
             setSearchInput("");
             setSearch("");
             setStatus("");
+            setSubscription("");
             setPage(1);
           }}
           className="h-10 rounded-sm border border-control px-4 text-sm font-medium text-ink hover:bg-hover"
@@ -117,6 +138,8 @@ export default function OperatorPartnersPage() {
                 <th scope="col" className="px-4 py-3 font-medium">{copy.common.status}</th>
                 <th scope="col" className="px-4 py-3 text-right font-medium">{copy.partners.entities}</th>
                 <th scope="col" className="px-4 py-3 text-right font-medium">{copy.partners.seats}</th>
+                <th scope="col" className="px-4 py-3 font-medium">{copy.subscription.plan}</th>
+                <th scope="col" className="px-4 py-3 font-medium">{copy.subscription.paidThrough}</th>
                 <th scope="col" className="px-4 py-3 font-medium">{copy.partners.lastSignIn}</th>
                 <th scope="col" className="px-4 py-3 font-medium">{copy.partners.created}</th>
                 <th scope="col" className="relative px-4 py-3 font-medium"><span className="sr-only">{copy.common.view}</span></th>
@@ -130,6 +153,15 @@ export default function OperatorPartnersPage() {
                   <td className="px-4 py-3"><Badge value={partner.status} label={statusLabel(copy, partner.status)} /></td>
                   <td className="px-4 py-3 text-right tabular-nums text-ink">{asNumber(partner.entityCount)}</td>
                   <td className="px-4 py-3 text-right tabular-nums text-ink">{asNumber(partner.seatsUsed)}</td>
+                  <td className="px-4 py-3 text-ink">
+                    {partner.subscription ? partner.subscription.planName : copy.common.notAvailable}
+                    {partner.subscription?.overdue ? (
+                      <span className="ml-2 inline-flex items-center gap-1 rounded-sm border border-danger px-1.5 py-0.5 text-xs font-semibold text-danger">
+                        <span aria-hidden="true">●</span> {copy.subscription.overdueBadge}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-3 text-pebble">{partner.subscription ? formatDate(partner.subscription.paidThrough ?? null, locale, copy.common.notAvailable) : copy.common.notAvailable}</td>
                   <td className="px-4 py-3 text-pebble">{formatDateTime(partner.lastSignInAtUtc, locale, copy.common.never)}</td>
                   <td className="px-4 py-3 text-pebble">{formatDate(partner.createdAtUtc, locale, copy.common.notAvailable)}</td>
                   <td className="px-4 py-3 text-right">

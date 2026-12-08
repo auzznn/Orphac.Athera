@@ -285,6 +285,7 @@ export interface Dictionary {
     mfaOffTag: string;
     selfLockedHint: string;
     statusLabels: Record<string, string>;
+    seatsLabel: string;
     inviteCardTitle: string;
     inviteEmailLabel: string;
     inviteEmailPlaceholder: string;
@@ -2856,6 +2857,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         ACCEPTED: "Diterima",
         EXPIRED: "Kedaluwarsa",
       },
+      seatsLabel: "Kursi",
       inviteCardTitle: "Undang pengguna ke perusahaan ini",
       inviteEmailLabel: "Email penerima",
       inviteEmailPlaceholder: "staf@demo.athera.local",
@@ -2883,6 +2885,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       emptyAudit: "Belum ada catatan audit tercatat.",
       errors: {
         invalid_permission_code: "Kode izin tidak terdaftar dalam katalog resmi.",
+        seat_limit_reached: "Workspace ini sudah memakai semua kursinya. Hapus anggota atau cabut undangan tertunda sebelum mengundang lagi, atau minta Orphac menaikkan batas kursi.",
         grant_already_exists: "Izin tersebut sudah aktif dimiliki pengguna.",
       },
     },
@@ -6543,6 +6546,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
         ACCEPTED: "Accepted",
         EXPIRED: "Expired",
       },
+      seatsLabel: "Seats",
       inviteCardTitle: "Invite user to this company",
       inviteEmailLabel: "Recipient email",
       inviteEmailPlaceholder: "staff@demo.athera.local",
@@ -6570,6 +6574,7 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
       emptyAudit: "No audit events recorded yet.",
       errors: {
         invalid_permission_code: "Permission code is not in the approved catalog.",
+        seat_limit_reached: "This workspace uses all its seats. Remove a member or revoke a pending invitation before inviting again, or ask Orphac to raise the seat limit.",
         grant_already_exists: "Member already holds this active permission.",
       },
     },

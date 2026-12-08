@@ -48,7 +48,9 @@ public sealed record AdminOverviewResponse(
     IReadOnlyList<AuditEventDto> AuditEvents,
     OutboxSummaryDto OutboxSummary,
     IReadOnlyList<string> AvailablePermissions,
-    IReadOnlyList<string> AvailableRoleTemplates);
+    IReadOnlyList<string> AvailableRoleTemplates,
+    int? SeatLimit,
+    int SeatsUsed);
 
 public sealed record CreateInvitationRequest(
     string Email,

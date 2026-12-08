@@ -469,6 +469,176 @@ public static class OperatorConsoleMutationEndpoints
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
         .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
 
+        app.MapPost("/api/operator/partners/{tenantId:guid}/subscription", async (
+            Guid tenantId,
+            RecordOperatorSubscriptionRequest request,
+            OperatorDb operatorDb,
+            TimeProvider clock,
+            HttpContext httpContext,
+            CancellationToken ct) =>
+        {
+            HealthAndAuthEndpoints.SetNoStoreHeaders(httpContext);
+            if (!StepUpRequirement.TryGetValidatedSession(httpContext, out var actorId, out var sessionId))
+            {
+                return EndpointSupport.Forbidden(httpContext, "operator_forbidden", "The signed-in account is not an active Orphac operator.");
+            }
+
+            if (request is null || !IsValidReason(request.Reason))
+            {
+                return EndpointSupport.BadRequest(httpContext, "reason_required", "A written reason of 1-500 characters is required.");
+            }
+
+            var planName = request.PlanName?.Trim() ?? string.Empty;
+            var status = request.Status?.Trim().ToUpperInvariant() ?? string.Empty;
+            var billingCycle = request.BillingCycle?.Trim().ToUpperInvariant() ?? string.Empty;
+            var currency = (request.CurrencyCode?.Trim() ?? string.Empty).ToUpperInvariant();
+            if (currency.Length == 0) currency = "IDR";
+            if (planName.Length is < 1 or > 80
+                || status is not ("TRIAL" or "ACTIVE" or "CANCELLED")
+                || billingCycle is not ("MONTHLY" or "ANNUAL")
+                || currency.Length != 3 || !currency.All(char.IsAsciiLetterUpper)
+                || request.PriceAmount < 0
+                || decimal.Round(request.PriceAmount, 2) != request.PriceAmount
+                || request.SeatLimit is < 1
+                || request.Notes is { Length: > 2000 }
+                || (request.PaidThrough is { } paid && paid < request.StartsOn))
+            {
+                return EndpointSupport.BadRequest(httpContext, "validation_failed",
+                    "Plan name (1-80), status TRIAL/ACTIVE/CANCELLED, billing cycle MONTHLY/ANNUAL, a non-negative price with at most 2 decimal places, a three-letter currency, valid dates and notes under 2000 characters are required.");
+            }
+
+            var now = clock.GetUtcNow();
+            ProvisionOutcome outcome;
+            try
+            {
+                outcome = await operatorDb.RunAsync(actorId, async (db, innerCt) =>
+                {
+                    var tenantExists = await ScalarIntAsync(db,
+                        "SELECT count(*)::int FROM platform.tenants WHERE tenant_id = @t",
+                        ("t", (object)tenantId), innerCt) > 0;
+                    if (!tenantExists)
+                    {
+                        return ProvisionOutcome.Fail("partner_not_found", StatusCodes.Status404NotFound,
+                            "The requested partner workspace does not exist.");
+                    }
+
+                    var currentVersion = 0;
+                    await using (var cmd = CreateCommand(db,
+                        "SELECT COALESCE(max(version), 0)::int FROM operator.subscription_terms WHERE tenant_id = @t"))
+                    {
+                        cmd.Parameters.AddWithValue("t", tenantId);
+                        currentVersion = Convert.ToInt32(await cmd.ExecuteScalarAsync(innerCt));
+                    }
+
+                    if (currentVersion != request.ExpectedCurrentVersion)
+                    {
+                        return ProvisionOutcome.Fail("concurrency_conflict", StatusCodes.Status409Conflict,
+                            "The subscription terms changed since you loaded them. Reload and try again.");
+                    }
+
+                    var newVersion = currentVersion + 1;
+                    var termId = Guid.NewGuid();
+                    await using (var insert = CreateCommand(db, """
+                        INSERT INTO operator.subscription_terms
+                          (term_id, tenant_id, version, plan_name, status, billing_cycle, price_amount, currency_code,
+                           seat_limit, starts_on, paid_through, notes, reason, recorded_by_user_id, recorded_at_utc)
+                        VALUES
+                          (@id, @t, @v, @plan, @status, @cycle, @price, @ccy::char(3),
+                           @seats, @starts, @paid, @notes, @reason, @actor, @now)
+                        """))
+                    {
+                        insert.Parameters.AddWithValue("id", termId);
+                        insert.Parameters.AddWithValue("t", tenantId);
+                        insert.Parameters.AddWithValue("v", newVersion);
+                        insert.Parameters.AddWithValue("plan", planName);
+                        insert.Parameters.AddWithValue("status", status);
+                        insert.Parameters.AddWithValue("cycle", billingCycle);
+                        insert.Parameters.AddWithValue("price", request.PriceAmount);
+                        insert.Parameters.AddWithValue("ccy", currency);
+                        insert.Parameters.AddWithValue("seats", (object?)request.SeatLimit ?? DBNull.Value);
+                        insert.Parameters.AddWithValue("starts", request.StartsOn);
+                        insert.Parameters.AddWithValue("paid", (object?)request.PaidThrough ?? DBNull.Value);
+                        insert.Parameters.AddWithValue("notes", (object?)request.Notes?.Trim() ?? DBNull.Value);
+                        insert.Parameters.AddWithValue("reason", request.Reason.Trim());
+                        insert.Parameters.AddWithValue("actor", actorId);
+                        insert.Parameters.AddWithValue("now", now);
+                        await insert.ExecuteNonQueryAsync(innerCt);
+                    }
+
+                    // The latest term decides the enforced tenant seat limit (NULL = unlimited).
+                    await using (var upd = CreateCommand(db, """
+                        UPDATE platform.tenants
+                        SET seat_limit = @seats
+                        WHERE tenant_id = @t
+                        """))
+                    {
+                        upd.Parameters.AddWithValue("seats", (object?)request.SeatLimit ?? DBNull.Value);
+                        upd.Parameters.AddWithValue("t", tenantId);
+                        await upd.ExecuteNonQueryAsync(innerCt);
+                    }
+
+                    var payload = JsonSerializer.Serialize(new
+                    {
+                        tenantId,
+                        version = newVersion,
+                        planName,
+                        status,
+                        billingCycle,
+                        priceAmount = request.PriceAmount,
+                        currencyCode = currency,
+                        seatLimit = request.SeatLimit,
+                        startsOn = request.StartsOn,
+                        paidThrough = request.PaidThrough
+                    });
+                    await InsertOperatorAuditAsync(db, actorId, sessionId, "SUBSCRIPTION_RECORDED", tenantId,
+                        "Tenant", tenantId.ToString("D"), request.Reason.Trim(), payload, httpContext, now, innerCt);
+
+                    Guid? lowestEntityId = null;
+                    await using (var cmd = CreateCommand(db,
+                        "SELECT legal_entity_id FROM platform.legal_entities WHERE tenant_id = @t ORDER BY code LIMIT 1"))
+                    {
+                        cmd.Parameters.AddWithValue("t", tenantId);
+                        if (await cmd.ExecuteScalarAsync(innerCt) is Guid g)
+                        {
+                            lowestEntityId = g;
+                        }
+                    }
+
+                    if (lowestEntityId is { } auditEntity)
+                    {
+                        var seatsText = request.SeatLimit is { } seats ? $"{seats} seats" : "unlimited seats";
+                        db.AuditEvents.Add(AuditEvent.Append(
+                            Guid.NewGuid(), tenantId, auditEntity, actorId, "OPERATOR_SUBSCRIPTION_RECORDED",
+                            "Tenant", tenantId.ToString("D"),
+                            $"Orphac recorded subscription terms: plan {planName} ({status}), {seatsText}.",
+                            payload, now));
+                        await db.SaveChangesAsync(innerCt);
+                    }
+
+                    return ProvisionOutcome.Success(new RecordOperatorSubscriptionResponse(termId, newVersion));
+                }, ct);
+            }
+            catch (Exception ex) when (TryMapSubscriptionConflict(ex))
+            {
+                return ProblemResults.Create(httpContext, StatusCodes.Status409Conflict,
+                    "concurrency_conflict", "Subscription recording failed",
+                    "The subscription terms changed since you loaded them. Reload and try again.");
+            }
+
+            return outcome.ErrorCode is not null
+                ? ProblemResults.Create(httpContext, outcome.Status, outcome.ErrorCode, "Subscription recording failed", outcome.Message!)
+                : Results.Created($"/api/operator/partners/{tenantId}", outcome.Response);
+        })
+        .RequireAuthorization()
+        .RequireOperator()
+        .RequireRecentAuth()
+        .WithName("RecordOperatorSubscription")
+        .Produces<RecordOperatorSubscriptionResponse>(StatusCodes.Status201Created)
+        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
+        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden)
+        .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+        .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+
         return app;
     }
 
@@ -768,6 +938,14 @@ public static class OperatorConsoleMutationEndpoints
     /// shape. Concurrent provisioning can pass the pre-check SELECTs and collide on
     /// the real unique indexes; the rolling-back transaction leaves nothing behind.
     /// </summary>
+    internal static bool TryMapSubscriptionConflict(Exception exception)
+    {
+        var postgres = exception as PostgresException
+            ?? (exception as DbUpdateException)?.InnerException as PostgresException;
+        return postgres?.SqlState == PostgresErrorCodes.UniqueViolation
+            && postgres.ConstraintName == "uq_subscription_terms_tenant_version";
+    }
+
     internal static bool TryMapUniqueViolation(Exception exception, out string? errorCode, out string? message)
     {
         errorCode = null;

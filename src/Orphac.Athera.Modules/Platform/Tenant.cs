@@ -162,6 +162,7 @@ public sealed class Tenant
     public string Name { get; private set; } = string.Empty;
     public string Status { get; private set; } = TenantStatuses.Active;
     public bool DevSubscriptionPaused { get; private set; }
+    public int? SeatLimit { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset UpdatedAtUtc { get; private set; }
     public long Version { get; private set; }

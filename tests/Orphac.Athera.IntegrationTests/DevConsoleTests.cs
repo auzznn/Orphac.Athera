@@ -298,6 +298,40 @@ public sealed class DevConsoleTests
         Assert.DoesNotContain(endpoints, endpoint => endpoint.DisplayName?.Contains("/api/dev-admin", StringComparison.Ordinal) == true);
     }
 
+    [Fact]
+    public async Task DevConsole_CreateUser_BlockedWhenSeatLimitReached()
+    {
+        await using var fx = new PostgresTestDatabaseFixture();
+        await fx.InitializeAsync();
+        using var factory = fx.CreateDevConsoleApiFactory();
+        var world = await SeedWorldAsync(factory, fx);
+        using var operatorClient = await TestAuthFlow.SignInAsync(factory, world.OperatorEmail, Password);
+        await TestAuthFlow.StepUpWithPasswordAsync(operatorClient, Password);
+
+        // Unlimited by default: creation works.
+        var unlimited = await operatorClient.PostAsJsonAsync(
+            $"/api/dev-admin/workspaces/{DemoDataSeeder.TenantNusaId}/entities/{DemoDataSeeder.EntityNusaJakartaId}/users",
+            new CreateDevUserRequest("seatfree", "Seat Free", CreatedPassword, RoleTemplates.ProcurementOfficer));
+        Assert.Equal(HttpStatusCode.Created, unlimited.StatusCode);
+
+        // Clamp the seat limit below current usage: lowering removes nobody but blocks new seats.
+        await using (var db = fx.CreateMigratorDbContext())
+        {
+            var activeCount = await db.TenantMemberships.CountAsync(m => m.TenantId == DemoDataSeeder.TenantNusaId && m.Status == "ACTIVE");
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE platform.tenants SET seat_limit = {activeCount} WHERE tenant_id = {DemoDataSeeder.TenantNusaId}");
+        }
+
+        var blocked = await operatorClient.PostAsJsonAsync(
+            $"/api/dev-admin/workspaces/{DemoDataSeeder.TenantNusaId}/entities/{DemoDataSeeder.EntityNusaJakartaId}/users",
+            new CreateDevUserRequest("seatfull", "Seat Full", CreatedPassword, RoleTemplates.ProcurementOfficer));
+        Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode);
+        Assert.Contains("seat_limit_reached", await blocked.Content.ReadAsStringAsync());
+
+        await using var verify = fx.CreateMigratorDbContext();
+        Assert.Equal(0, await verify.Users.CountAsync(u => u.Email == "qa.nusa.seatfull@demo.athera.local"));
+    }
+
     private static async Task<World> SeedWorldAsync(
         WebApplicationFactory<Program> factory,
         PostgresTestDatabaseFixture fx)

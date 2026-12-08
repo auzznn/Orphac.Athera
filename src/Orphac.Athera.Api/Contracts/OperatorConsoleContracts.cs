@@ -8,7 +8,35 @@ public sealed record OperatorPartnerListItem(
     int EntityCount,
     int SeatsUsed,
     DateTimeOffset? LastSignInAtUtc,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    OperatorSubscriptionItem? Subscription);
+
+public sealed record OperatorSubscriptionItem(
+    int Version,
+    string PlanName,
+    string Status,
+    string BillingCycle,
+    decimal PriceAmount,
+    string CurrencyCode,
+    int? SeatLimit,
+    DateOnly StartsOn,
+    DateOnly? PaidThrough,
+    bool Overdue);
+
+public sealed record OperatorSubscriptionHistoryItem(
+    int Version,
+    string PlanName,
+    string Status,
+    string BillingCycle,
+    decimal PriceAmount,
+    string CurrencyCode,
+    int? SeatLimit,
+    DateOnly StartsOn,
+    DateOnly? PaidThrough,
+    string? Notes,
+    string Reason,
+    string RecordedByDisplayName,
+    DateTimeOffset RecordedAtUtc);
 
 public sealed record OperatorPartnerListResponse(
     IReadOnlyList<OperatorPartnerListItem> Partners,
@@ -53,7 +81,11 @@ public sealed record OperatorPartnerDetailResponse(
     IReadOnlyList<OperatorEntityItem> Entities,
     IReadOnlyList<OperatorMemberItem> Members,
     IReadOnlyList<OperatorInvitationItem> PendingInvitations,
-    OperatorWorkspaceProfile? Profile);
+    OperatorWorkspaceProfile? Profile,
+    OperatorSubscriptionItem? Subscription,
+    IReadOnlyList<OperatorSubscriptionHistoryItem> SubscriptionHistory,
+    int? SeatLimit,
+    int PendingInvitationSeats);
 
 public sealed record OperatorUserListItem(
     Guid UserId,
@@ -185,3 +217,20 @@ public sealed record OperatorDirectoryItem(
 public sealed record OperatorDirectoryResponse(IReadOnlyList<OperatorDirectoryItem> Operators);
 
 public sealed record AccountSetupRequest(string Token, string NewPassword);
+
+public sealed record RecordOperatorSubscriptionRequest(
+    string PlanName,
+    string Status,
+    string BillingCycle,
+    decimal PriceAmount,
+    string? CurrencyCode,
+    int? SeatLimit,
+    DateOnly StartsOn,
+    DateOnly? PaidThrough,
+    string? Notes,
+    int ExpectedCurrentVersion,
+    string Reason);
+
+public sealed record RecordOperatorSubscriptionResponse(
+    Guid TermId,
+    int Version);

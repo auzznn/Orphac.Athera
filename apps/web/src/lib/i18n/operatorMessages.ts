@@ -196,6 +196,48 @@ export interface OperatorDict {
     copied: string;
     done: string;
   };
+  subscription: {
+    heading: string;
+    currentHeading: string;
+    noneRecorded: string;
+    plan: string;
+    status: string;
+    billingCycle: string;
+    price: string;
+    seatLimit: string;
+    unlimitedSeats: string;
+    startsOn: string;
+    paidThrough: string;
+    overdueBadge: string;
+    seatsUsage: string;
+    seatsOver: string;
+    pendingInvites: string;
+    recordHeading: string;
+    recordLead: string;
+    recordSubmit: string;
+    recording: string;
+    recorded: string;
+    reasonLabel: string;
+    notesLabel: string;
+    historyHeading: string;
+    historyEmpty: string;
+    version: string;
+    recordedBy: string;
+    recordedAt: string;
+    filterLabel: string;
+    filterAll: string;
+    filterNone: string;
+    filterTrial: string;
+    filterActive: string;
+    filterOverdue: string;
+    filterCancelled: string;
+    cycleMonthly: string;
+    cycleAnnual: string;
+    statusTrial: string;
+    statusActive: string;
+    statusCancelled: string;
+    stepUpBody: string;
+  };
   setupAccount: {
     title: string;
     lead: string;
@@ -231,6 +273,7 @@ const ERRORS_EN: Record<string, string> = {
   invalid_password: "The password does not meet the requirements.",
   session_conflict: "Sign out before using a setup link.",
   validation_failed: "Some fields need attention.",
+  seat_limit_reached: "This workspace uses all its seats.",
   unknown: "The operator console could not be loaded. Try again.",
 };
 
@@ -251,6 +294,7 @@ const ERRORS_ID: Record<string, string> = {
   invalid_password: "Kata sandi tidak memenuhi persyaratan.",
   session_conflict: "Keluar dulu sebelum memakai tautan penyiapan.",
   validation_failed: "Beberapa isian perlu diperbaiki.",
+  seat_limit_reached: "Workspace ini sudah memakai semua kursinya.",
   unknown: "Konsol operator tidak dapat dimuat. Coba lagi.",
 };
 
@@ -467,6 +511,48 @@ export const OPERATOR_MESSAGES: Record<SupportedLocale, OperatorDict> = {
       copyLink: "Copy setup link",
       copied: "Copied",
       done: "Done",
+    },
+    subscription: {
+      heading: "Subscription",
+      currentHeading: "Current terms",
+      noneRecorded: "No subscription terms recorded yet.",
+      plan: "Plan",
+      status: "Status",
+      billingCycle: "Billing cycle",
+      price: "Price",
+      seatLimit: "Seat limit",
+      unlimitedSeats: "Unlimited",
+      startsOn: "Starts",
+      paidThrough: "Paid through",
+      overdueBadge: "Overdue",
+      seatsUsage: "Seats",
+      seatsOver: "over the limit",
+      pendingInvites: "pending invitations",
+      recordHeading: "Record new terms",
+      recordLead: "Recording terms replaces the current version and sets the enforced seat limit. It never removes existing members.",
+      recordSubmit: "Record terms",
+      recording: "Recording…",
+      recorded: "Terms recorded.",
+      reasonLabel: "Reason",
+      notesLabel: "Notes (optional)",
+      historyHeading: "History",
+      historyEmpty: "No earlier versions.",
+      version: "Version",
+      recordedBy: "Recorded by",
+      recordedAt: "Recorded",
+      filterLabel: "Subscription",
+      filterAll: "All subscriptions",
+      filterNone: "No subscription",
+      filterTrial: "Trial",
+      filterActive: "Active",
+      filterOverdue: "Overdue",
+      filterCancelled: "Cancelled",
+      cycleMonthly: "Monthly",
+      cycleAnnual: "Annual",
+      statusTrial: "Trial",
+      statusActive: "Active",
+      statusCancelled: "Cancelled",
+      stepUpBody: "Confirm your password to record subscription terms.",
     },
     setupAccount: {
       title: "Set up your account",
@@ -697,6 +783,48 @@ export const OPERATOR_MESSAGES: Record<SupportedLocale, OperatorDict> = {
       copyLink: "Salin tautan penyiapan",
       copied: "Tersalin",
       done: "Selesai",
+    },
+    subscription: {
+      heading: "Langganan",
+      currentHeading: "Ketentuan saat ini",
+      noneRecorded: "Belum ada ketentuan langganan yang dicatat.",
+      plan: "Paket",
+      status: "Status",
+      billingCycle: "Siklus tagihan",
+      price: "Harga",
+      seatLimit: "Batas kursi",
+      unlimitedSeats: "Tanpa batas",
+      startsOn: "Mulai",
+      paidThrough: "Dibayar hingga",
+      overdueBadge: "Jatuh tempo",
+      seatsUsage: "Kursi",
+      seatsOver: "melebihi batas",
+      pendingInvites: "undangan tertunda",
+      recordHeading: "Catat ketentuan baru",
+      recordLead: "Mencatat ketentuan menggantikan versi saat ini dan menetapkan batas kursi yang berlaku. Tindakan ini tidak pernah menghapus anggota yang ada.",
+      recordSubmit: "Catat ketentuan",
+      recording: "Mencatat…",
+      recorded: "Ketentuan tercatat.",
+      reasonLabel: "Alasan",
+      notesLabel: "Catatan (opsional)",
+      historyHeading: "Riwayat",
+      historyEmpty: "Belum ada versi sebelumnya.",
+      version: "Versi",
+      recordedBy: "Dicatat oleh",
+      recordedAt: "Dicatat",
+      filterLabel: "Langganan",
+      filterAll: "Semua langganan",
+      filterNone: "Tanpa langganan",
+      filterTrial: "Uji coba",
+      filterActive: "Aktif",
+      filterOverdue: "Jatuh tempo",
+      filterCancelled: "Dibatalkan",
+      cycleMonthly: "Bulanan",
+      cycleAnnual: "Tahunan",
+      statusTrial: "Uji coba",
+      statusActive: "Aktif",
+      statusCancelled: "Dibatalkan",
+      stepUpBody: "Konfirmasi kata sandi Anda untuk mencatat ketentuan langganan.",
     },
     setupAccount: {
       title: "Siapkan akun Anda",

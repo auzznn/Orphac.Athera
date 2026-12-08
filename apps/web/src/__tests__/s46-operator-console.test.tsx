@@ -65,6 +65,8 @@ const partnerList: OperatorPartnerListResponse = {
 
 const partnerDetail: OperatorPartnerDetailResponse = {
   ...partnerList.partners[0],
+  subscriptionHistory: [],
+  pendingInvitationSeats: 0,
   entities: [
     {
       entityId: "entity-1",
@@ -173,7 +175,7 @@ describe("S46 operator console pages", () => {
     expect(screen.getByText("PT Nusantara Niaga Utama")).toBeInTheDocument();
     expect(screen.getAllByText("Aktif").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Lihat" })).toHaveAttribute("href", "/operator/partners/tenant-1");
-    expect(mocks.fetchOperatorPartners).toHaveBeenCalledWith({ search: "", status: "", page: 1, pageSize: 25 });
+    expect(mocks.fetchOperatorPartners).toHaveBeenCalledWith({ search: "", status: "", subscription: "", page: 1, pageSize: 25 });
   });
 
   it("renders partner entities, members, and pending invitations without secret fields", async () => {
