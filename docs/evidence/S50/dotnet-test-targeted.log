@@ -1,0 +1,14 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Orphac.Athera.Modules -> /Users/Shared/Workspace/orphac/Orphac.Athera/src/Orphac.Athera.Modules/bin/Debug/net10.0/Orphac.Athera.Modules.dll
+  Orphac.Athera.Api -> /Users/Shared/Workspace/orphac/Orphac.Athera/src/Orphac.Athera.Api/bin/Debug/net10.0/Orphac.Athera.Api.dll
+  Orphac.Athera.UnitTests -> /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.UnitTests/bin/Debug/net10.0/Orphac.Athera.UnitTests.dll
+  Orphac.Athera.IntegrationTests -> /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.IntegrationTests/bin/Debug/net10.0/Orphac.Athera.IntegrationTests.dll
+Test run for /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.UnitTests/bin/Debug/net10.0/Orphac.Athera.UnitTests.dll (.NETCoreApp,Version=v10.0)
+Test run for /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.IntegrationTests/bin/Debug/net10.0/Orphac.Athera.IntegrationTests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+No test matches the given testcase filter `FullyQualifiedName~S50|FullyQualifiedName~S46|FullyQualifiedName~S49` in /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.UnitTests/bin/Debug/net10.0/Orphac.Athera.UnitTests.dll
+
+
+Passed!  - Failed:     0, Passed:    32, Skipped:     0, Total:    32, Duration: 4 m 16 s - Orphac.Athera.IntegrationTests.dll (net10.0)

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import {
   ApiProblemError,
   updateOperatorPartnerProfile,
-  type OperatorDirectoryResponse,
+  type OperatorRosterResponse,
   type OperatorWorkspaceProfile,
 } from "@/lib/api/client";
 import type { OperatorDict } from "@/lib/i18n/operatorMessages";
@@ -22,7 +22,7 @@ export function ProfileSection({
   copy: OperatorDict;
   tenantId: string;
   profile: OperatorWorkspaceProfile | null;
-  operators: OperatorDirectoryResponse | null;
+  operators: OperatorRosterResponse | null;
   onSaved: () => void;
 }) {
   const ps = copy.profileSection;
@@ -113,7 +113,7 @@ export function ProfileSection({
             <label htmlFor="pf-owner" className={labelClass}>{ps.accountOwner}</label>
             <select id="pf-owner" value={accountOwnerUserId} onChange={(e) => setAccountOwnerUserId(e.target.value)} className={`mt-1 ${inputClass}`}>
               <option value="">{copy.onboarding.accountOwnerNone}</option>
-              {(operators?.operators ?? []).map((op) => (
+              {(operators?.operators ?? []).filter((op) => op.status === "ACTIVE").map((op) => (
                 <option key={op.userId} value={op.userId}>{op.displayName} ({op.email})</option>
               ))}
             </select>

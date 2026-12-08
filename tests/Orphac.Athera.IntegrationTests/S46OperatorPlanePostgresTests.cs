@@ -214,7 +214,7 @@ public sealed class S46OperatorPlanePostgresTests
     }
 
     [Fact]
-    public async Task OperatorRole_GrantMatrixMatchesExactlyTheS49AllowList()
+    public async Task OperatorRole_GrantMatrixMatchesExactlyTheS50AllowList()
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
@@ -245,6 +245,9 @@ public sealed class S46OperatorPlanePostgresTests
             "identity.entity_access_grants:SELECT",
             "identity.entity_access_grants:INSERT",
             "operator.operators:SELECT",
+            "operator.operators:INSERT",
+            "operator.super_admin_requests:SELECT",
+            "operator.super_admin_requests:INSERT",
             "operator.audit_events:SELECT",
             "operator.audit_events:INSERT",
             "operator.workspace_profiles:SELECT",
@@ -304,6 +307,8 @@ public sealed class S46OperatorPlanePostgresTests
         actual.Remove("platform.tenants:UPDATE");
         actual.Remove("identity.user_accounts:UPDATE");
         actual.Remove("identity.user_sessions:UPDATE");
+        actual.Remove("operator.operators:UPDATE");
+        actual.Remove("operator.super_admin_requests:UPDATE");
         Assert.Equal(fullTableAllowList, actual);
 
         // platform.tenants UPDATE is column-only; the exact columns are pinned here.
@@ -325,6 +330,12 @@ public sealed class S46OperatorPlanePostgresTests
         Assert.Equal(
             new HashSet<string> { "revoked_at" },
             await GrantedColumns(conn, "identity", "user_sessions", "UPDATE"));
+        Assert.Equal(
+            new HashSet<string> { "role", "status", "disabled_at_utc", "version" },
+            await GrantedColumns(conn, "operator", "operators", "UPDATE"));
+        Assert.Equal(
+            new HashSet<string> { "status", "decided_by_user_id", "decided_at_utc", "decision_reason", "version" },
+            await GrantedColumns(conn, "operator", "super_admin_requests", "UPDATE"));
 
         Assert.Equal(
             new HashSet<string> { "Id", "Email", "NormalizedEmail", "UserName", "TwoFactorEnabled", "LockoutEnd", "EmailConfirmed" },
@@ -758,8 +769,8 @@ public sealed class S46OperatorPlanePostgresTests
         await db.SaveChangesAsync();
 
         await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO operator.operators (user_id, display_name, status, created_at_utc, created_by, disabled_at_utc, version)
-            VALUES ({operatorId}, 'Sales Operator', 'ACTIVE', {now}, 'test', NULL, 1)
+            INSERT INTO operator.operators (user_id, display_name, role, status, created_at_utc, created_by, disabled_at_utc, version)
+            VALUES ({operatorId}, 'Sales Operator', 'SUPER_ADMIN', 'ACTIVE', {now}, 'test', NULL, 1)
             """);
         return new World(operatorId, operatorEmail, adminId, adminEmail, memberId, memberEmail, inviteeId, nusa, smdr);
     }

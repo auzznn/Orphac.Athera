@@ -144,6 +144,7 @@ public static class OperatorConsoleMutationEndpoints
         })
         .RequireAuthorization()
         .RequireOperator()
+        .RequireOperatorRole(OperatorRoles.PartnerManagement)
         .RequireRecentAuth()
         .WithName("CreateOperatorPartner")
         .Produces<CreateOperatorPartnerResponse>(StatusCodes.Status201Created)
@@ -162,6 +163,7 @@ public static class OperatorConsoleMutationEndpoints
             await TransitionPartnerAsync(tenantId, request, TenantStatuses.Suspended, operatorDb, clock, httpContext, ct))
         .RequireAuthorization()
         .RequireOperator()
+        .RequireOperatorRole(OperatorRoles.WorkspaceLifecycle)
         .RequireRecentAuth()
         .WithName("SuspendOperatorPartner")
         .Produces<OperatorLifecycleResponse>(StatusCodes.Status200OK)
@@ -180,6 +182,7 @@ public static class OperatorConsoleMutationEndpoints
             await TransitionPartnerAsync(tenantId, request, TenantStatuses.Active, operatorDb, clock, httpContext, ct))
         .RequireAuthorization()
         .RequireOperator()
+        .RequireOperatorRole(OperatorRoles.WorkspaceLifecycle)
         .RequireRecentAuth()
         .WithName("ResumeOperatorPartner")
         .Produces<OperatorLifecycleResponse>(StatusCodes.Status200OK)
@@ -306,6 +309,7 @@ public static class OperatorConsoleMutationEndpoints
         })
         .RequireAuthorization()
         .RequireOperator()
+        .RequireOperatorRole(OperatorRoles.PartnerManagement)
         .RequireRecentAuth()
         .WithName("UpdateOperatorPartnerProfile")
         .Produces(StatusCodes.Status204NoContent)
@@ -314,44 +318,6 @@ public static class OperatorConsoleMutationEndpoints
         .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
         .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
 
-        app.MapGet("/api/operator/operators", async (
-            OperatorDb operatorDb,
-            HttpContext httpContext,
-            CancellationToken ct) =>
-        {
-            HealthAndAuthEndpoints.SetNoStoreHeaders(httpContext);
-            if (!StepUpRequirement.TryGetValidatedSession(httpContext, out var actorId, out _))
-            {
-                return EndpointSupport.Forbidden(httpContext, "operator_forbidden", "The signed-in account is not an active Orphac operator.");
-            }
-
-            var result = await operatorDb.RunAsync(actorId, async (db, innerCt) =>
-            {
-                var items = new List<OperatorDirectoryItem>();
-                await using var cmd = CreateCommand(db, """
-                    SELECT o.user_id, o.display_name, COALESCE(u."Email", '')
-                    FROM operator.operators o
-                    JOIN identity.asp_net_users u ON u."Id" = o.user_id
-                    WHERE o.status = 'ACTIVE'
-                    ORDER BY o.display_name
-                    """);
-                await using var reader = await cmd.ExecuteReaderAsync(innerCt);
-                while (await reader.ReadAsync(innerCt))
-                {
-                    items.Add(new OperatorDirectoryItem(reader.GetGuid(0), reader.GetString(1), reader.GetString(2)));
-                }
-
-                return new OperatorDirectoryResponse(items);
-            }, ct);
-
-            return Results.Ok(result);
-        })
-        .RequireAuthorization()
-        .RequireOperator()
-        .WithName("ListOperatorOperators")
-        .Produces<OperatorDirectoryResponse>(StatusCodes.Status200OK)
-        .Produces<ProblemDetails>(StatusCodes.Status401Unauthorized)
-        .Produces<ProblemDetails>(StatusCodes.Status403Forbidden);
 
         app.MapPost("/api/operator/partners/{tenantId:guid}/entities/{entityId:guid}/admins", async (
             Guid tenantId,
@@ -461,6 +427,7 @@ public static class OperatorConsoleMutationEndpoints
         })
         .RequireAuthorization()
         .RequireOperator()
+        .RequireOperatorRole(OperatorRoles.RecoveryAdmin)
         .RequireRecentAuth()
         .WithName("AddOperatorEntityAdmin")
         .Produces<AddOperatorEntityAdminResponse>(StatusCodes.Status201Created)
@@ -631,6 +598,7 @@ public static class OperatorConsoleMutationEndpoints
         })
         .RequireAuthorization()
         .RequireOperator()
+        .RequireOperatorRole(OperatorRoles.PartnerManagement)
         .RequireRecentAuth()
         .WithName("RecordOperatorSubscription")
         .Produces<RecordOperatorSubscriptionResponse>(StatusCodes.Status201Created)

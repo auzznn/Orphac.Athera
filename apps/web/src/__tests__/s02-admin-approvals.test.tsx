@@ -174,6 +174,8 @@ describe("S02 Approvals and Admin UI", () => {
           occurredAtUtc: "2026-11-18T00:00:00Z",
         },
       ],
+      seatLimit: null,
+      seatsUsed: 0,
       outboxSummary: { pendingCount: 0, processedCount: 3, failedCount: 0 },
       availablePermissions: ["workspace.view", "procurement.read"],
       availableRoleTemplates: ["PROCUREMENT_OFFICER"],

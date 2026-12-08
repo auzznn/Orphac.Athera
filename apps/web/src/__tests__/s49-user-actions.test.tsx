@@ -8,6 +8,7 @@ import type { OperatorUserDetailResponse } from "@/lib/api/client";
 const USER_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb01";
 
 const mocks = vi.hoisted(() => ({
+  fetchCurrentUser: vi.fn(),
   fetchOperatorUser: vi.fn(),
   operatorUserAction: vi.fn(),
   revokeOperatorUserSessions: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock("@/lib/api/client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api/client")>("@/lib/api/client");
   return {
     ...actual,
+    fetchCurrentUser: (...args: unknown[]) => mocks.fetchCurrentUser(...args),
     fetchOperatorUser: (...args: unknown[]) => mocks.fetchOperatorUser(...args),
     operatorUserAction: (...args: unknown[]) => mocks.operatorUserAction(...args),
     revokeOperatorUserSessions: (...args: unknown[]) => mocks.revokeOperatorUserSessions(...args),
@@ -48,6 +50,7 @@ beforeAll(() => {
 beforeEach(() => {
   window.localStorage.setItem("athera.locale", "en-US");
   vi.clearAllMocks();
+  mocks.fetchCurrentUser.mockResolvedValue({ operatorRole: "SUPER_ADMIN" });
 });
 
 function detail(overrides: Partial<OperatorUserDetailResponse> = {}): OperatorUserDetailResponse {
@@ -147,12 +150,30 @@ describe("S49 operator user actions", () => {
     expect((await screen.findByRole("status")).textContent).toContain("3");
   });
 
+  it("hides the action buttons for SALES and shows them for SUPPORT", async () => {
+    mocks.fetchCurrentUser.mockResolvedValue({ operatorRole: "SALES" });
+    mocks.fetchOperatorUser.mockResolvedValue(detail());
+    const { unmount } = renderPage();
+    expect(await screen.findByRole("heading", { name: "Account actions" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Deactivate account" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sign out everywhere" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Send reset link" })).toBeNull();
+    unmount();
+
+    mocks.fetchCurrentUser.mockResolvedValue({ operatorRole: "SUPPORT" });
+    mocks.fetchOperatorUser.mockResolvedValue(detail());
+    renderPage();
+    expect(await screen.findByRole("button", { name: "Deactivate account" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sign out everywhere" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send reset link" })).toBeTruthy();
+  });
+
   it("renders Indonesian copy in id-ID", async () => {
     window.localStorage.setItem("athera.locale", "id-ID");
     mocks.fetchOperatorUser.mockResolvedValue(detail());
     renderPage();
     expect(await screen.findByRole("heading", { name: "Tindakan akun" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Nonaktifkan akun" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Nonaktifkan akun" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Keluarkan dari semua sesi" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Kirim tautan pengaturan ulang" }));
     expect(screen.getByText(/tidak dihapus/)).toBeTruthy();

@@ -9,6 +9,7 @@ import {
   revokeOperatorUserSessions,
 } from "@/lib/api/client";
 import type { OperatorDict } from "@/lib/i18n/operatorMessages";
+import { useOperatorRole } from "@/components/operator/useOperatorRole";
 
 type Action = "deactivate" | "reactivate" | "revoke" | "reset";
 
@@ -42,6 +43,7 @@ export function UserActions({
   const [copied, setCopied] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
+  const operatorRole = useOperatorRole();
 
   useLayoutEffect(() => {
     const dialog = ref.current;
@@ -142,12 +144,14 @@ export function UserActions({
   }
 
   const danger = action === "deactivate" || action === "revoke";
+  const mayAct = operatorRole === "SUPPORT" || operatorRole === "SUPER_ADMIN";
 
   return (
     <section className="rounded-md border border-hairline bg-surface p-4 sm:p-5" aria-label={ua.heading}>
       <h2 className="text-base font-semibold text-ink">{ua.heading}</h2>
       <p className="mt-1 text-sm leading-relaxed text-pebble">{ua.lead}</p>
       {notice ? <p role="status" className="mt-2 text-sm font-medium text-ink">{notice}</p> : null}
+      {mayAct ? (
       <div className="mt-3 flex flex-wrap gap-2">
         {isActive ? (
           <button
@@ -181,6 +185,7 @@ export function UserActions({
           {ua.resetLink}
         </button>
       </div>
+      ) : null}
 
       <dialog
         ref={ref}

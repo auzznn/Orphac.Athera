@@ -8,13 +8,14 @@ import {
   ApiProblemError,
   fetchOperatorOperators,
   fetchOperatorPartner,
-  type OperatorDirectoryResponse,
+  type OperatorRosterResponse,
   type OperatorPartnerDetailResponse,
 } from "@/lib/api/client";
 import { OPERATOR_MESSAGES } from "@/lib/i18n/operatorMessages";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { Badge, OperatorErrorState, asNumber, formatDate, formatDateTime, statusLabel } from "@/components/operator/operatorUi";
 import { LifecycleControls } from "./LifecycleControls";
+import { useOperatorRole } from "@/components/operator/useOperatorRole";
 import { ProfileSection } from "./ProfileSection";
 import { AddAdminControl } from "./AddAdminControl";
 import { SubscriptionSection } from "./SubscriptionSection";
@@ -26,6 +27,9 @@ function localizedRoleSummary(summary: string, locale: string): string {
 }
 
 export default function OperatorPartnerDetailPage() {
+  const operatorRole = useOperatorRole();
+  const mayManagePartners = operatorRole === "SALES" || operatorRole === "SUPER_ADMIN";
+  const mayRecoverAdmin = operatorRole === "SUPPORT" || operatorRole === "SUPER_ADMIN";
   const params = useParams<{ tenantId: string }>();
   const tenantId = params.tenantId;
   const { locale } = useLocale();
@@ -51,7 +55,7 @@ export default function OperatorPartnerDetailPage() {
     void load();
   }, [load]);
 
-  const [operators, setOperators] = useState<OperatorDirectoryResponse | null>(null);
+  const [operators, setOperators] = useState<OperatorRosterResponse | null>(null);
   useEffect(() => {
     fetchOperatorOperators().then(setOperators).catch(() => {});
   }, []);
@@ -76,7 +80,7 @@ export default function OperatorPartnerDetailPage() {
           </div>
           <div className="flex items-center gap-2">
             <Badge value={data.status} label={statusLabel(copy, data.status)} />
-            <LifecycleControls copy={copy} tenantId={tenantId} status={data.status} onDone={() => void load()} />
+            {mayManagePartners ? <LifecycleControls copy={copy} tenantId={tenantId} status={data.status} onDone={() => void load()} /> : null}
           </div>
         </div>
       </div>
@@ -95,9 +99,9 @@ export default function OperatorPartnerDetailPage() {
         ))}
       </section>
 
-      <ProfileSection copy={copy} tenantId={tenantId} profile={data.profile ?? null} operators={operators} onSaved={() => void load()} />
+      {mayManagePartners ? <ProfileSection copy={copy} tenantId={tenantId} profile={data.profile ?? null} operators={operators} onSaved={() => void load()} /> : null}
 
-      <SubscriptionSection copy={copy} locale={locale} tenantId={tenantId} detail={data} onSaved={() => void load()} />
+      {mayManagePartners ? <SubscriptionSection copy={copy} locale={locale} tenantId={tenantId} detail={data} onSaved={() => void load()} /> : null}
 
       <section className="overflow-hidden rounded-md border border-hairline bg-surface">
         <div className="border-b border-hairline px-4 py-3">
@@ -122,7 +126,7 @@ export default function OperatorPartnerDetailPage() {
                   <td className="px-4 py-3"><Badge value={entity.operationalStatus} label={statusLabel(copy, entity.operationalStatus)} /></td>
                   <td className="px-4 py-3 text-pebble">{formatDate(entity.createdAtUtc, locale, copy.common.notAvailable)}</td>
                   <td className="px-4 py-3 text-right">
-                    {entity.hasActiveAdmin ? null : (
+                    {entity.hasActiveAdmin || !mayRecoverAdmin ? null : (
                       <AddAdminControl copy={copy} tenantId={tenantId} entityId={entity.entityId} onDone={() => void load()} />
                     )}
                   </td>

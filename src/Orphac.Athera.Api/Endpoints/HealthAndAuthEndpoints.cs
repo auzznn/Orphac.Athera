@@ -307,7 +307,7 @@ public static class HealthAndAuthEndpoints
             }
 
             var (workspaceStatus, workspaceCount) = await ResolveWorkspaceAccessSummaryAsync(scopeExecutor, user.Id, ct);
-            var isOperator = await IsActiveOperatorAsync(db, user.Id, ct);
+            var operatorRole = await ActiveOperatorRoleAsync(db, user.Id, ct);
             return Results.Ok(new CurrentUserResponse(
                 user.Id,
                 user.Email ?? user.UserName ?? string.Empty,
@@ -317,11 +317,12 @@ public static class HealthAndAuthEndpoints
                 workspaceStatus,
                 workspaceCount,
                 user.TwoFactorEnabled,
-                isOperator,
+                operatorRole is not null,
                 DevConsole.CanUse(
                     httpContext.RequestServices.GetRequiredService<IHostEnvironment>(),
                     httpContext.RequestServices.GetRequiredService<IConfiguration>(),
-                    user.Id)));
+                    user.Id),
+                operatorRole));
         })
         .RequireAuthorization()
         .WithName("GetCurrentUser")
@@ -527,6 +528,17 @@ public static class HealthAndAuthEndpoints
                 FROM operator.operators
                 WHERE user_id = {userId} AND status = 'ACTIVE'
                 """).SingleAsync(innerCt) > 0,
+            ct);
+    }
+
+    private static async Task<string?> ActiveOperatorRoleAsync(AtheraDbContext db, Guid userId, CancellationToken ct)
+    {
+        return await ActorScope.InActorScopeAsync(db, userId, async innerCt =>
+            await db.Database.SqlQuery<string?>($"""
+                SELECT role AS "Value"
+                FROM operator.operators
+                WHERE user_id = {userId} AND status = 'ACTIVE'
+                """).SingleOrDefaultAsync(innerCt),
             ct);
     }
 

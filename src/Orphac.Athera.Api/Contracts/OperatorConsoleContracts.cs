@@ -226,6 +226,50 @@ public sealed record OperatorRevokeSessionsResponse(Guid UserId, int RevokedCoun
 
 public sealed record OperatorUserSetupLinkResponse(Guid UserId, string SetupLink);
 
+public sealed record OperatorRosterItem(
+    Guid UserId,
+    string DisplayName,
+    string Email,
+    string Role,
+    string Status,
+    bool MfaEnrolled,
+    DateTimeOffset? LastSignedInAtUtc,
+    DateTimeOffset CreatedAtUtc,
+    string CreatedBy,
+    long Version);
+
+public sealed record SuperAdminRequestItem(
+    Guid RequestId,
+    Guid TargetUserId,
+    string TargetDisplayName,
+    Guid RequestedByUserId,
+    string RequestedByDisplayName,
+    string Reason,
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset ExpiresAtUtc);
+
+public sealed record OperatorRosterResponse(
+    IReadOnlyList<OperatorRosterItem> Operators,
+    IReadOnlyList<SuperAdminRequestItem> PendingRequests);
+
+public sealed record CreateOperatorRequest(string Email, string DisplayName, string Role, string Reason);
+
+public sealed record CreateOperatorResponse(Guid UserId, string SetupLink, DateTimeOffset ExpiresAtUtc);
+
+public sealed record ChangeOperatorRoleRequest(string Role, long ExpectedVersion, string Reason);
+
+public sealed record OperatorStateChangeRequest(long ExpectedVersion, string Reason);
+
+public sealed record OperatorActionDoneResponse(Guid UserId, bool Changed);
+
+public sealed record OperatorSetupLinkResponse(Guid UserId, string SetupLink, DateTimeOffset ExpiresAtUtc);
+
+public sealed record CreateSuperAdminRequestRequest(string Reason);
+
+public sealed record CreateSuperAdminRequestResponse(Guid RequestId);
+
+public sealed record DecideSuperAdminRequestRequest(string Reason);
+
 public sealed record RecordOperatorSubscriptionRequest(
     string PlanName,
     string Status,

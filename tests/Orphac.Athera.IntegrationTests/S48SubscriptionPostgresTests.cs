@@ -33,8 +33,8 @@ public sealed class S48SubscriptionPostgresTests
         var (operatorId, _, _) = await fx.CreateTestUserAsync(email, "Sales Operator", Password);
         await using var db = fx.CreateMigratorDbContext();
         await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO operator.operators (user_id, display_name, status, created_at_utc, created_by, disabled_at_utc, version)
-            VALUES ({operatorId}, 'Sales Operator', 'ACTIVE', {DateTimeOffset.UtcNow}, 'test', NULL, 1)
+            INSERT INTO operator.operators (user_id, display_name, role, status, created_at_utc, created_by, disabled_at_utc, version)
+            VALUES ({operatorId}, 'Sales Operator', 'SUPER_ADMIN', 'ACTIVE', {DateTimeOffset.UtcNow}, 'test', NULL, 1)
             """);
         return (operatorId, email);
     }

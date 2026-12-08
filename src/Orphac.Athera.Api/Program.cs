@@ -384,6 +384,7 @@ if (operatorConsoleEnabled || isOpenApiMode)
     app.MapOperatorConsoleEndpoints();
     app.MapOperatorConsoleMutationEndpoints();
     app.MapOperatorConsoleUserActionEndpoints();
+    app.MapOperatorTeamEndpoints();
 }
 
 var configuredKey = app.Configuration["Security:DocumentDownloadSigningKey"];
@@ -445,9 +446,16 @@ if (isCreateOperatorMode)
     var email = createOperatorIndex + 1 < args.Length ? args[createOperatorIndex + 1].Trim() : string.Empty;
     var nameIndex = Array.FindIndex(args, a => string.Equals(a, "--name", StringComparison.OrdinalIgnoreCase));
     var displayName = nameIndex >= 0 && nameIndex + 1 < args.Length ? args[nameIndex + 1].Trim() : string.Empty;
+    var roleIndex = Array.FindIndex(args, a => string.Equals(a, "--role", StringComparison.OrdinalIgnoreCase));
+    var operatorRole = roleIndex >= 0 && roleIndex + 1 < args.Length ? args[roleIndex + 1].Trim().ToUpperInvariant() : "SUPER_ADMIN";
     if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(displayName) || displayName.Length > 160)
     {
-        throw new InvalidOperationException("Usage: --create-operator <email> --name <display name>; the account is password-less and a one-time setup link is printed once.");
+        throw new InvalidOperationException("Usage: --create-operator <email> --name <display name> [--role SALES|SUPPORT|SUPER_ADMIN]; the account is password-less and a one-time setup link is printed once.");
+    }
+
+    if (operatorRole is not ("SALES" or "SUPPORT" or "SUPER_ADMIN"))
+    {
+        throw new InvalidOperationException("--role must be SALES, SUPPORT or SUPER_ADMIN (default SUPER_ADMIN: the CLI is the deployment-authority break-glass path).");
     }
 
     using var scope = app.Services.CreateScope();
@@ -477,8 +485,8 @@ if (isCreateOperatorMode)
     db.UserAccounts.Add(UserAccount.Create(user.Id, displayName, SupportedLocales.Indonesian, now));
     await db.SaveChangesAsync();
     await db.Database.ExecuteSqlInterpolatedAsync($"""
-        INSERT INTO operator.operators (user_id, display_name, status, created_at_utc, created_by, disabled_at_utc, version)
-        VALUES ({user.Id}, {displayName}, 'ACTIVE', {now}, 'cli', NULL, 1)
+        INSERT INTO operator.operators (user_id, display_name, role, status, created_at_utc, created_by, disabled_at_utc, version)
+        VALUES ({user.Id}, {displayName}, {operatorRole}, 'ACTIVE', {now}, 'cli', NULL, 1)
         """);
     var payload = System.Text.Json.JsonSerializer.Serialize(new { email, displayName });
     await db.Database.ExecuteSqlInterpolatedAsync($"""

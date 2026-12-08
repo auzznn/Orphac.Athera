@@ -32,7 +32,7 @@ Migration numbers continue from M57.
 | S47 | ENGINEERING_PASS; Owner acceptance PENDING |
 | S48 | ENGINEERING_PASS; Owner acceptance PENDING |
 | S49 | ENGINEERING_PASS; Owner acceptance PENDING |
-| S50 | DESIGN; build awaits the Owner's go-ahead |
+| S50 | ENGINEERING_PASS; Owner acceptance PENDING |
 
 ## Stage exit rule
 Each slice is CODE_COMPLETE only with engineering PASS and evidence under `docs/evidence/Sxx/`; `dotnet test`, web checks and browser evidence pass on fresh PostgreSQL. Owner acceptance remains PENDING until signed.

@@ -1,6 +1,6 @@
 # S50 — Operator roles and team management
 
-**Status: DESIGN — awaiting the Owner's go-ahead to build.** Roadmap: `docs/product/ATH-OPERATOR-SLICES-004.md`; ADR: `docs/architecture/ATH-ADR-OPERATOR-001.md`; rulings: `ATH-CR-019` §9 (Owner instruction of 2026-12-08, unsigned). Depends on S46–S49.
+**Status: CODE_COMPLETE; ENGINEERING_PASS; Owner acceptance PENDING.** Owner approved OD-36/OD-37 defaults on 2026-12-08. Roadmap: `docs/product/ATH-OPERATOR-SLICES-004.md`; ADR: `docs/architecture/ATH-ADR-OPERATOR-001.md`; rulings: `ATH-CR-019` §9 (Owner instruction of 2026-12-08, unsigned). Depends on S46–S49.
 
 ## Why
 Today every operator can do everything, and operators are created only from the command line. The Owner ruled on 2026-12-08:

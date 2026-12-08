@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   params: { tenantId: "tenant-1" } as Record<string, string>,
   createOperatorPartner: vi.fn(),
   fetchOperatorOperators: vi.fn(),
+  fetchCurrentUser: vi.fn(),
   fetchOperatorPartner: vi.fn(),
   transitionOperatorPartner: vi.fn(),
   updateOperatorPartnerProfile: vi.fn(),
@@ -37,6 +38,7 @@ vi.mock("@/lib/api/client", async () => {
     ...actual,
     createOperatorPartner: (...args: unknown[]) => mocks.createOperatorPartner(...args),
     fetchOperatorOperators: (...args: unknown[]) => mocks.fetchOperatorOperators(...args),
+    fetchCurrentUser: (...args: unknown[]) => mocks.fetchCurrentUser(...args),
     fetchOperatorPartner: (...args: unknown[]) => mocks.fetchOperatorPartner(...args),
     transitionOperatorPartner: (...args: unknown[]) => mocks.transitionOperatorPartner(...args),
     updateOperatorPartnerProfile: (...args: unknown[]) => mocks.updateOperatorPartnerProfile(...args),
@@ -56,6 +58,7 @@ const detail: OperatorPartnerDetailResponse = {
   name: "PT Nusantara Niaga Utama",
   status: "ACTIVE",
   entityCount: 1,
+  subscription: null,
   seatsUsed: 1,
   lastSignInAtUtc: null,
   createdAtUtc: "2026-12-07T00:00:00Z",
@@ -74,6 +77,7 @@ const detail: OperatorPartnerDetailResponse = {
   pendingInvitations: [],
     subscriptionHistory: [],
     pendingInvitationSeats: 0,
+    seatLimit: null,
   profile: {
     legalName: "PT Nusantara Distribusi",
     contactName: "Ayu Lestari",
@@ -98,6 +102,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.fetchCurrentUser.mockResolvedValue({ operatorRole: "SUPER_ADMIN" });
   window.localStorage.clear();
   mocks.fetchOperatorOperators.mockResolvedValue({ operators: [{ userId: "op-1", displayName: "Sales One", email: "sales@orphac.test" }] });
   mocks.fetchOperatorPartner.mockResolvedValue(detail);

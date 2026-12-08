@@ -16,6 +16,7 @@ const TENANT_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01";
 const ENTITY_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101";
 
 const mocks = vi.hoisted(() => ({
+  fetchCurrentUser: vi.fn(),
   fetchOperatorPartner: vi.fn(),
   fetchOperatorOperators: vi.fn(),
   recordOperatorSubscription: vi.fn(),
@@ -56,6 +57,7 @@ vi.mock("@/lib/api/client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api/client")>("@/lib/api/client");
   return {
     ...actual,
+    fetchCurrentUser: (...args: unknown[]) => mocks.fetchCurrentUser(...args),
     fetchOperatorPartner: (...args: unknown[]) => mocks.fetchOperatorPartner(...args),
     fetchOperatorOperators: (...args: unknown[]) => mocks.fetchOperatorOperators(...args),
     recordOperatorSubscription: (...args: unknown[]) => mocks.recordOperatorSubscription(...args),
@@ -77,6 +79,7 @@ beforeAll(() => {
 beforeEach(() => {
   window.localStorage.setItem("athera.locale", "en-US");
   vi.clearAllMocks();
+  mocks.fetchCurrentUser.mockResolvedValue({ operatorRole: "SUPER_ADMIN" });
   mocks.fetchOperatorOperators.mockResolvedValue({ operators: [] });
 });
 
@@ -209,6 +212,23 @@ function overviewFixture(seatLimit: number | null): AdminOverviewResponse {
     seatsUsed: 2,
   } as AdminOverviewResponse;
 }
+
+  it("hides partner mutation controls for SUPPORT and shows them for SALES", async () => {
+    // SUPPORT: lifecycle, profile and subscription controls are not rendered; recovery path remains visible.
+    mocks.fetchCurrentUser.mockResolvedValue({ operatorRole: "SUPPORT" });
+    mocks.fetchOperatorPartner.mockResolvedValue(detailFixture());
+    const { unmount } = renderWithLocale(<OperatorPartnerDetailPage />);
+    await screen.findByRole("heading", { name: /PT Nusantara/ });
+    expect(screen.queryByText("Record new terms")).toBeNull();
+    expect(screen.queryByRole("button", { name: /suspend/i })).toBeNull();
+    unmount();
+
+    // SALES: the mutation controls are rendered.
+    mocks.fetchCurrentUser.mockResolvedValue({ operatorRole: "SALES" });
+    mocks.fetchOperatorPartner.mockResolvedValue(detailFixture());
+    renderWithLocale(<OperatorPartnerDetailPage />);
+    await waitFor(() => expect(screen.getByText("Record new terms")).toBeInTheDocument());
+  });
 
 describe("S48 customer admin seat display", () => {
   it("shows Seats X / Y when limited", async () => {

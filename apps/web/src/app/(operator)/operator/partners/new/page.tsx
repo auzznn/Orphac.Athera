@@ -8,7 +8,7 @@ import {
   createOperatorPartner,
   fetchOperatorOperators,
   type CreateOperatorPartnerResponse,
-  type OperatorDirectoryResponse,
+  type OperatorRosterResponse,
 } from "@/lib/api/client";
 import { OPERATOR_MESSAGES } from "@/lib/i18n/operatorMessages";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
@@ -22,7 +22,7 @@ export default function OperatorNewPartnerPage() {
   const copy = OPERATOR_MESSAGES[locale];
   const onb = copy.onboarding;
 
-  const [operators, setOperators] = useState<OperatorDirectoryResponse | null>(null);
+  const [operators, setOperators] = useState<OperatorRosterResponse | null>(null);
   const [tenantCode, setTenantCode] = useState("");
   const [tenantName, setTenantName] = useState("");
   const [entityCode, setEntityCode] = useState("");
@@ -191,7 +191,7 @@ export default function OperatorNewPartnerPage() {
               <label htmlFor="np-account-owner" className={labelClass}>{onb.accountOwner}</label>
               <select id="np-account-owner" value={accountOwnerUserId} onChange={(e) => setAccountOwnerUserId(e.target.value)} className={`mt-1 ${inputClass}`}>
                 <option value="">{onb.accountOwnerNone}</option>
-                {(operators?.operators ?? []).map((op) => (
+                {(operators?.operators ?? []).filter((op) => op.status === "ACTIVE").map((op) => (
                   <option key={op.userId} value={op.userId}>{op.displayName} ({op.email})</option>
                 ))}
               </select>

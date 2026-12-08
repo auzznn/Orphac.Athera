@@ -1,0 +1,27 @@
+
+ RUN  v5.1.0 /Users/Shared/Workspace/orphac/Orphac.Athera/apps/web
+
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:80:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:80:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+ Test Files  46 passed (46)
+      Tests  243 passed (243)
+   Start at  19:49:49
+   Duration  7.49s (tests 38%, environment 32%, import 16%, setup 11%, transform 3%, worker 1%)
+
+Environment  jsdom was created 46 times · 14.54s total, 32% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

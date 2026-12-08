@@ -73,6 +73,46 @@ public static class OperatorGate
         return await next(context);
     }
 
+    /// <summary>
+    /// S50 role enforcement for operator mutations. Runs after RequireOperator and
+    /// reads the actor's roster role; a missing or unlisted role fails closed with
+    /// 403 operator_role_forbidden. The database enforces the escalation-critical
+    /// surface (roster and promotion); this filter covers the application-level
+    /// Sales/Support split recorded in the ADR.
+    /// </summary>
+    public static RouteHandlerBuilder RequireOperatorRole(this RouteHandlerBuilder builder, params string[] roles)
+        => builder.AddEndpointFilter(async (context, next) =>
+        {
+            var httpContext = context.HttpContext;
+            if (!StepUpRequirement.TryGetValidatedSession(httpContext, out var userId, out _))
+            {
+                return Forbidden(httpContext);
+            }
+
+            var db = httpContext.RequestServices.GetRequiredService<AtheraDbContext>();
+            var role = await ActorScope.InActorScopeAsync<string?>(db, userId, async ct =>
+                await db.Database
+                    .SqlQuery<string?>($"""
+                        SELECT role AS "Value"
+                        FROM operator.operators
+                        WHERE user_id = {userId} AND status = 'ACTIVE'
+                        """)
+                    .SingleOrDefaultAsync(ct),
+                CancellationToken.None);
+
+            if (role is null || !roles.Contains(role, StringComparer.Ordinal))
+            {
+                return ProblemResults.Create(
+                    httpContext,
+                    StatusCodes.Status403Forbidden,
+                    "operator_role_forbidden",
+                    "Operator role required",
+                    "Your operator role does not allow this action.");
+            }
+
+            return await next(context);
+        });
+
     private static IResult Forbidden(HttpContext httpContext) =>
         EndpointSupport.Forbidden(
             httpContext,

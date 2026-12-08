@@ -8,6 +8,7 @@ export interface OperatorDict {
     partners: string;
     users: string;
     activity: string;
+    team: string;
     account: string;
     profile: string;
     signOut: string;
@@ -288,6 +289,53 @@ export interface OperatorDict {
     invalidTitle: string;
     invalidBody: string;
   };
+  team: {
+    heading: string;
+    lead: string;
+    name: string;
+    email: string;
+    role: string;
+    status: string;
+    mfa: string;
+    lastSignIn: string;
+    actions: string;
+    addOperator: string;
+    addHeading: string;
+    addLead: string;
+    displayName: string;
+    roleLabels: Record<string, string>;
+    reasonLabel: string;
+    submitAdd: string;
+    changeRole: string;
+    disable: string;
+    enable: string;
+    sendSetupLink: string;
+    requestPromotion: string;
+    pendingRequests: string;
+    approve: string;
+    reject: string;
+    cancel: string;
+    expiresAt: string;
+    requestedBy: string;
+    confirmDisableTitle: string;
+    confirmDisableBody: string;
+    confirmEnableTitle: string;
+    confirmEnableBody: string;
+    confirmRoleTitle: string;
+    confirmRoleBody: string;
+    confirmSetupLinkTitle: string;
+    confirmSetupLinkBody: string;
+    confirmPromotionTitle: string;
+    confirmPromotionBody: string;
+    receiptTitle: string;
+    receiptBody: string;
+    copyLink: string;
+    copied: string;
+    superAdminNote: string;
+    selfNote: string;
+    emptyRequests: string;
+    done: string;
+  };
   errors: Record<string, string>;
 }
 
@@ -311,6 +359,15 @@ const ERRORS_EN: Record<string, string> = {
   session_conflict: "Sign out before using a setup link.",
   validation_failed: "Some fields need attention.",
   seat_limit_reached: "This workspace uses all its seats.",
+  operator_role_forbidden: "Your operator role does not allow this action.",
+  operator_self_action_forbidden: "You cannot do this to your own account.",
+  account_exists: "That email already has an account. Operators are always new, dedicated accounts.",
+  last_super_admin: "The last active super admin cannot be demoted or disabled.",
+  super_admin_approval_required: "A disabled super admin can only return through an approved super admin request.",
+  operator_not_found: "That operator was not found.",
+  request_not_pending: "That request is no longer pending or has expired.",
+  request_already_pending: "A pending super admin request already exists for this operator.",
+  request_not_found: "That request was not found.",
   unknown: "The operator console could not be loaded. Try again.",
 };
 
@@ -334,6 +391,15 @@ const ERRORS_ID: Record<string, string> = {
   session_conflict: "Keluar dulu sebelum memakai tautan penyiapan.",
   validation_failed: "Beberapa isian perlu diperbaiki.",
   seat_limit_reached: "Workspace ini sudah memakai semua kursinya.",
+  operator_role_forbidden: "Peran operator Anda tidak mengizinkan tindakan ini.",
+  operator_self_action_forbidden: "Anda tidak bisa melakukan ini pada akun sendiri.",
+  account_exists: "Email itu sudah memiliki akun. Operator selalu akun baru khusus.",
+  last_super_admin: "Super admin aktif terakhir tidak bisa diturunkan atau dinonaktifkan.",
+  super_admin_approval_required: "Super admin yang dinonaktifkan hanya bisa kembali melalui pengajuan super admin yang disetujui.",
+  operator_not_found: "Operator tersebut tidak ditemukan.",
+  request_not_pending: "Pengajuan itu tidak lagi tertunda atau sudah kedaluwarsa.",
+  request_already_pending: "Sudah ada pengajuan super admin tertunda untuk operator ini.",
+  request_not_found: "Pengajuan tersebut tidak ditemukan.",
   unknown: "Konsol operator tidak dapat dimuat. Coba lagi.",
 };
 
@@ -346,6 +412,7 @@ export const OPERATOR_MESSAGES: Record<SupportedLocale, OperatorDict> = {
       partners: "Partners",
       users: "Users",
       activity: "Activity",
+      team: "Team",
       account: "Account",
       profile: "Security profile",
       signOut: "Sign out",
@@ -643,6 +710,53 @@ export const OPERATOR_MESSAGES: Record<SupportedLocale, OperatorDict> = {
       invalidTitle: "Link not valid",
       invalidBody: "This setup link is invalid, expired, or already used. Ask your administrator for a new one.",
     },
+    team: {
+      heading: "Team",
+      lead: "Orphac operators, their roles, and super admin approvals. Every change is recorded.",
+      name: "Name",
+      email: "Email",
+      role: "Role",
+      status: "Status",
+      mfa: "MFA",
+      lastSignIn: "Last sign-in",
+      actions: "Actions",
+      addOperator: "Add operator",
+      addHeading: "Add an operator",
+      addLead: "Operators are always new, dedicated accounts. Super admin is never granted here; it needs an approved promotion.",
+      displayName: "Display name",
+      roleLabels: { SALES: "Sales", SUPPORT: "Support", SUPER_ADMIN: "Super admin" },
+      reasonLabel: "Reason (recorded)",
+      submitAdd: "Create operator",
+      changeRole: "Change role",
+      disable: "Disable",
+      enable: "Enable",
+      sendSetupLink: "Send setup link",
+      requestPromotion: "Request super admin",
+      pendingRequests: "Pending super admin requests",
+      approve: "Approve",
+      reject: "Reject",
+      cancel: "Cancel",
+      expiresAt: "Expires",
+      requestedBy: "Requested by",
+      confirmDisableTitle: "Disable this operator?",
+      confirmDisableBody: "They are signed out everywhere immediately and cannot sign in again. Their account and audit history are kept.",
+      confirmEnableTitle: "Enable this operator?",
+      confirmEnableBody: "They can sign in again. A disabled super admin can only return through an approved super admin request.",
+      confirmRoleTitle: "Change this operator's role?",
+      confirmRoleBody: "The new role applies immediately. The last active super admin can never be demoted.",
+      confirmSetupLinkTitle: "Send a new setup link?",
+      confirmSetupLinkBody: "Any earlier unused link stops working. The new link is shown once, valid for 72 hours.",
+      confirmPromotionTitle: "Request super admin for this operator?",
+      confirmPromotionBody: "A second super admin must approve within 7 days. The requester and the target cannot approve.",
+      receiptTitle: "Setup link created",
+      receiptBody: "Copy it now and send it through a secure channel. It is shown only once and valid for 72 hours.",
+      copyLink: "Copy link",
+      copied: "Copied",
+      superAdminNote: "Super admin is granted only through an approved promotion request.",
+      selfNote: "You cannot change your own account here.",
+      emptyRequests: "No pending requests.",
+      done: "Done",
+    },
     errors: ERRORS_EN,
   },
   "id-ID": {
@@ -653,6 +767,7 @@ export const OPERATOR_MESSAGES: Record<SupportedLocale, OperatorDict> = {
       partners: "Mitra",
       users: "Pengguna",
       activity: "Aktivitas",
+      team: "Tim",
       account: "Akun",
       profile: "Profil keamanan",
       signOut: "Keluar",
@@ -949,6 +1064,53 @@ export const OPERATOR_MESSAGES: Record<SupportedLocale, OperatorDict> = {
       missingToken: "Halaman ini memerlukan tautan penyiapan persis seperti yang dikirimkan kepada Anda.",
       invalidTitle: "Tautan tidak valid",
       invalidBody: "Tautan penyiapan ini tidak valid, kedaluwarsa, atau sudah dipakai. Minta tautan baru kepada administrator Anda.",
+    },
+    team: {
+      heading: "Tim",
+      lead: "Operator Orphac, peran mereka, dan persetujuan super admin. Setiap perubahan tercatat.",
+      name: "Nama",
+      email: "Email",
+      role: "Peran",
+      status: "Status",
+      mfa: "MFA",
+      lastSignIn: "Masuk terakhir",
+      actions: "Tindakan",
+      addOperator: "Tambah operator",
+      addHeading: "Tambah operator",
+      addLead: "Operator selalu akun baru khusus. Super admin tidak pernah diberikan di sini; perlu promosi yang disetujui.",
+      displayName: "Nama tampilan",
+      roleLabels: { SALES: "Sales", SUPPORT: "Support", SUPER_ADMIN: "Super admin" },
+      reasonLabel: "Alasan (tercatat)",
+      submitAdd: "Buat operator",
+      changeRole: "Ubah peran",
+      disable: "Nonaktifkan",
+      enable: "Aktifkan",
+      sendSetupLink: "Kirim tautan aktivasi",
+      requestPromotion: "Ajukan super admin",
+      pendingRequests: "Pengajuan super admin tertunda",
+      approve: "Setujui",
+      reject: "Tolak",
+      cancel: "Batalkan",
+      expiresAt: "Kedaluwarsa",
+      requestedBy: "Diajukan oleh",
+      confirmDisableTitle: "Nonaktifkan operator ini?",
+      confirmDisableBody: "Mereka langsung keluar dari semua sesi dan tidak bisa masuk lagi. Akun dan riwayat audit tetap tersimpan.",
+      confirmEnableTitle: "Aktifkan operator ini?",
+      confirmEnableBody: "Mereka bisa masuk lagi. Super admin yang dinonaktifkan hanya bisa kembali melalui pengajuan super admin yang disetujui.",
+      confirmRoleTitle: "Ubah peran operator ini?",
+      confirmRoleBody: "Peran baru berlaku segera. Super admin aktif terakhir tidak pernah bisa diturunkan.",
+      confirmSetupLinkTitle: "Kirim tautan aktivasi baru?",
+      confirmSetupLinkBody: "Tautan lama yang belum dipakai berhenti berfungsi. Tautan baru ditampilkan sekali, berlaku 72 jam.",
+      confirmPromotionTitle: "Ajukan super admin untuk operator ini?",
+      confirmPromotionBody: "Super admin kedua harus menyetujui dalam 7 hari. Pengaju dan target tidak bisa menyetujui.",
+      receiptTitle: "Tautan aktivasi dibuat",
+      receiptBody: "Salin sekarang dan kirim lewat saluran aman. Hanya ditampilkan sekali dan berlaku 72 jam.",
+      copyLink: "Salin tautan",
+      copied: "Tersalin",
+      superAdminNote: "Super admin hanya diberikan melalui pengajuan promosi yang disetujui.",
+      selfNote: "Anda tidak bisa mengubah akun sendiri di sini.",
+      emptyRequests: "Tidak ada pengajuan tertunda.",
+      done: "Selesai",
     },
     errors: ERRORS_ID,
   },

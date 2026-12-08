@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import OperatorPartnersPage from "@/app/(operator)/operator/page";
 import OperatorPartnerDetailPage from "@/app/(operator)/operator/partners/[tenantId]/page";
 import OperatorUsersPage from "@/app/(operator)/operator/users/page";
@@ -16,6 +16,7 @@ import type {
 } from "@/lib/api/client";
 
 const mocks = vi.hoisted(() => ({
+  fetchCurrentUser: vi.fn(),
   params: { tenantId: "tenant-1", userId: "user-1" } as Record<string, string>,
   fetchOperatorPartners: vi.fn(),
   fetchOperatorPartner: vi.fn(),
@@ -33,12 +34,17 @@ vi.mock("@/lib/api/client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api/client")>("@/lib/api/client");
   return {
     ...actual,
+    fetchCurrentUser: (...args: unknown[]) => mocks.fetchCurrentUser(...args),
     fetchOperatorPartners: (...args: unknown[]) => mocks.fetchOperatorPartners(...args),
     fetchOperatorPartner: (...args: unknown[]) => mocks.fetchOperatorPartner(...args),
     fetchOperatorUsers: (...args: unknown[]) => mocks.fetchOperatorUsers(...args),
     fetchOperatorUser: (...args: unknown[]) => mocks.fetchOperatorUser(...args),
     fetchOperatorActivity: (...args: unknown[]) => mocks.fetchOperatorActivity(...args),
   };
+});
+
+beforeEach(() => {
+  mocks.fetchCurrentUser.mockResolvedValue({ operatorRole: "SUPER_ADMIN" });
 });
 
 function renderPage(page: React.ReactElement) {
@@ -59,6 +65,7 @@ const partnerList: OperatorPartnerListResponse = {
       seatsUsed: 3,
       lastSignInAtUtc: "2026-12-07T01:00:00Z",
       createdAtUtc: "2026-11-01T00:00:00Z",
+      subscription: null,
     },
   ],
 };
@@ -67,6 +74,7 @@ const partnerDetail: OperatorPartnerDetailResponse = {
   ...partnerList.partners[0],
   subscriptionHistory: [],
   pendingInvitationSeats: 0,
+  seatLimit: null,
   entities: [
     {
       entityId: "entity-1",

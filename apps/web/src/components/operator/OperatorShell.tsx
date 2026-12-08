@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, Building2, Lock, LogOut, Users } from "lucide-react";
+import { Activity, Building2, Lock, LogOut, UserCog, Users } from "lucide-react";
 import { ApiProblemError, CurrentUserResponse, fetchCurrentUser, logoutSession } from "@/lib/api/client";
 import { OPERATOR_MESSAGES } from "@/lib/i18n/operatorMessages";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
@@ -87,6 +87,7 @@ export function OperatorShell({ children }: { children: React.ReactNode }) {
   const navItems = [
     { href: "/operator", label: copy.shell.partners, icon: Building2 },
     { href: "/operator/users", label: copy.shell.users, icon: Users },
+    { href: "/operator/team", label: copy.shell.team, icon: UserCog },
     { href: "/operator/activity", label: copy.shell.activity, icon: Activity },
   ];
 

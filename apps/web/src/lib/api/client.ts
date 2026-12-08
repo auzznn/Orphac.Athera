@@ -55,12 +55,18 @@ export type OperatorUserActionResponse = components["schemas"]["OperatorUserActi
 export type OperatorRevokeSessionsResponse = components["schemas"]["OperatorRevokeSessionsResponse"];
 export type OperatorUserSetupLinkResponse = components["schemas"]["OperatorUserSetupLinkResponse"];
 export type OperatorWorkspaceProfile = components["schemas"]["OperatorWorkspaceProfile"];
-export type OperatorDirectoryResponse = components["schemas"]["OperatorDirectoryResponse"];
 export type OperatorSubscriptionItem = components["schemas"]["OperatorSubscriptionItem"];
 export type OperatorSubscriptionHistoryItem = components["schemas"]["OperatorSubscriptionHistoryItem"];
 export type RecordOperatorSubscriptionRequest = components["schemas"]["RecordOperatorSubscriptionRequest"];
 export type RecordOperatorSubscriptionResponse = components["schemas"]["RecordOperatorSubscriptionResponse"];
 export type AddOperatorEntityAdminResponse = components["schemas"]["AddOperatorEntityAdminResponse"];
+export type OperatorRosterResponse = components["schemas"]["OperatorRosterResponse"];
+export type OperatorRosterItem = components["schemas"]["OperatorRosterItem"];
+export type SuperAdminRequestItem = components["schemas"]["SuperAdminRequestItem"];
+export type CreateOperatorResponse = components["schemas"]["CreateOperatorResponse"];
+export type OperatorActionDoneResponse = components["schemas"]["OperatorActionDoneResponse"];
+export type OperatorSetupLinkResponse = components["schemas"]["OperatorSetupLinkResponse"];
+export type CreateSuperAdminRequestResponse = components["schemas"]["CreateSuperAdminRequestResponse"];
 
 export type PartnerContactDto = components["schemas"]["PartnerContactDto"];
 export type PartnerEntityProfileDto = components["schemas"]["PartnerEntityProfileDto"];
@@ -699,9 +705,156 @@ export async function updateOperatorPartnerProfile(
   }
 }
 
-export async function fetchOperatorOperators(): Promise<OperatorDirectoryResponse> {
+export async function fetchOperatorOperators(): Promise<OperatorRosterResponse> {
   const { data, error, response } = await rawClient.GET("/api/operator/operators", { cache: "no-store" });
   if (error || !data) throw extractProblemError(error, (response as Response).status);
+  return data;
+}
+
+export async function createOperator(
+  email: string,
+  displayName: string,
+  role: string,
+  reason: string,
+): Promise<CreateOperatorResponse> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST("/api/operator/operators", {
+    headers: { "X-CSRF-Token": csrf },
+    body: { email, displayName, role, reason },
+    cache: "no-store",
+  });
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function changeOperatorRole(
+  userId: string,
+  role: string,
+  expectedVersion: number,
+  reason: string,
+): Promise<OperatorActionDoneResponse> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST("/api/operator/operators/{userId}/role", {
+    params: { path: { userId } },
+    headers: { "X-CSRF-Token": csrf },
+    body: { role, expectedVersion, reason },
+    cache: "no-store",
+  });
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function setOperatorState(
+  userId: string,
+  action: "disable" | "enable",
+  expectedVersion: number,
+  reason: string,
+): Promise<OperatorActionDoneResponse> {
+  const csrf = await ensureCsrfToken();
+  const headers = { "X-CSRF-Token": csrf };
+  const body = { expectedVersion, reason };
+  const result = action === "disable"
+    ? await rawClient.POST("/api/operator/operators/{userId}/disable", {
+        params: { path: { userId } },
+        headers,
+        body,
+        cache: "no-store",
+      })
+    : await rawClient.POST("/api/operator/operators/{userId}/enable", {
+        params: { path: { userId } },
+        headers,
+        body,
+        cache: "no-store",
+      });
+  const { data, error, response } = result;
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function issueOperatorSetupLink(
+  userId: string,
+  reason: string,
+): Promise<OperatorSetupLinkResponse> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST("/api/operator/operators/{userId}/setup-link", {
+    params: { path: { userId } },
+    headers: { "X-CSRF-Token": csrf },
+    body: { reason },
+    cache: "no-store",
+  });
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function requestSuperAdmin(
+  userId: string,
+  reason: string,
+): Promise<CreateSuperAdminRequestResponse> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST("/api/operator/operators/{userId}/super-admin-requests", {
+    params: { path: { userId } },
+    headers: { "X-CSRF-Token": csrf },
+    body: { reason },
+    cache: "no-store",
+  });
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function decideSuperAdminRequest(
+  requestId: string,
+  decision: "approve" | "reject" | "cancel",
+  reason: string,
+): Promise<OperatorActionDoneResponse> {
+  const csrf = await ensureCsrfToken();
+  const headers = { "X-CSRF-Token": csrf };
+  const body = { reason };
+  const result = decision === "approve"
+    ? await rawClient.POST("/api/operator/super-admin-requests/{requestId}/approve", {
+        params: { path: { requestId } },
+        headers,
+        body,
+        cache: "no-store",
+      })
+    : decision === "reject"
+      ? await rawClient.POST("/api/operator/super-admin-requests/{requestId}/reject", {
+          params: { path: { requestId } },
+          headers,
+          body,
+          cache: "no-store",
+        })
+      : await rawClient.POST("/api/operator/super-admin-requests/{requestId}/cancel", {
+          params: { path: { requestId } },
+          headers,
+          body,
+          cache: "no-store",
+        });
+  const { data, error, response } = result;
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
   return data;
 }
 

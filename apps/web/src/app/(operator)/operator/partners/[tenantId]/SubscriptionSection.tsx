@@ -50,7 +50,7 @@ export function SubscriptionSection({
   const [formOpen, setFormOpen] = useState(false);
 
   const seatsUsed = Number(detail.seatsUsed ?? 0);
-  const limit = detail.seatLimit ?? null;
+  const limit = detail.seatLimit != null ? Number(detail.seatLimit) : null;
   const over = limit != null && seatsUsed > limit;
 
   async function submit(event: React.FormEvent) {
