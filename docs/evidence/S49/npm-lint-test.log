@@ -1,0 +1,8 @@
+
+✖ 1 problem (0 errors, 1 warning)
+
+---
+Environment  jsdom was created 45 times · 25.02s total, 34% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

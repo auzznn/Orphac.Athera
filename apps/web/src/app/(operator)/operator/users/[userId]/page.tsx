@@ -8,6 +8,7 @@ import { ApiProblemError, fetchOperatorUser, type OperatorUserDetailResponse } f
 import { OPERATOR_MESSAGES } from "@/lib/i18n/operatorMessages";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { Badge, OperatorErrorState, asNumber, formatDateTime, statusLabel } from "@/components/operator/operatorUi";
+import { UserActions } from "./UserActions";
 
 export default function OperatorUserDetailPage() {
   const params = useParams<{ userId: string }>();
@@ -72,6 +73,14 @@ export default function OperatorUserDetailPage() {
           </div>
         ))}
       </section>
+
+      <UserActions
+        copy={copy}
+        userId={userId}
+        isActive={data.isActive}
+        isOperator={data.isOperator}
+        onDone={() => void load()}
+      />
 
       <section className="overflow-hidden rounded-md border border-hairline bg-surface">
         <div className="border-b border-hairline px-4 py-3">

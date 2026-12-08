@@ -196,6 +196,41 @@ export interface OperatorDict {
     copied: string;
     done: string;
   };
+  userActions: {
+    heading: string;
+    lead: string;
+    deactivate: string;
+    reactivate: string;
+    revokeSessions: string;
+    resetLink: string;
+    deactivateTitle: string;
+    deactivateBody: string;
+    reactivateTitle: string;
+    reactivateBody: string;
+    revokeTitle: string;
+    revokeBody: string;
+    resetTitle: string;
+    resetBody: string;
+    mfaNote: string;
+    reasonLabel: string;
+    cancel: string;
+    working: string;
+    confirmDeactivate: string;
+    confirmReactivate: string;
+    confirmRevoke: string;
+    confirmReset: string;
+    deactivated: string;
+    alreadyInactive: string;
+    reactivated: string;
+    alreadyActive: string;
+    sessionsRevoked: string;
+    receiptTitle: string;
+    receiptBody: string;
+    copyLink: string;
+    copied: string;
+    done: string;
+    operatorAccountNote: string;
+  };
   subscription: {
     heading: string;
     currentHeading: string;
@@ -261,6 +296,8 @@ const ERRORS_EN: Record<string, string> = {
   operator_mfa_required: "Add multi-factor authentication to this account before using the operator console.",
   partner_not_found: "That partner workspace was not found.",
   user_not_found: "That user was not found.",
+  account_inactive: "This account is deactivated. Reactivate it before issuing a reset link.",
+  operator_target_forbidden: "Operator accounts are managed only by the deployment command line.",
   validation_error: "The request is incomplete. Check the filters and try again.",
   invalid_status: "Status must be Active, Suspended, or Archived.",
   partner_code_taken: "That workspace code is already in use. Choose another code.",
@@ -282,6 +319,8 @@ const ERRORS_ID: Record<string, string> = {
   operator_mfa_required: "Tambahkan autentikasi multi-faktor ke akun ini sebelum memakai konsol operator.",
   partner_not_found: "Workspace mitra tersebut tidak ditemukan.",
   user_not_found: "Pengguna tersebut tidak ditemukan.",
+  account_inactive: "Akun ini dinonaktifkan. Aktifkan kembali sebelum menerbitkan tautan pengaturan ulang.",
+  operator_target_forbidden: "Akun operator hanya dikelola melalui baris perintah deployment.",
   validation_error: "Permintaan belum lengkap. Periksa filter lalu coba lagi.",
   invalid_status: "Status harus Aktif, Ditangguhkan, atau Diarsipkan.",
   partner_code_taken: "Kode workspace itu sudah dipakai. Pilih kode lain.",
@@ -511,6 +550,41 @@ export const OPERATOR_MESSAGES: Record<SupportedLocale, OperatorDict> = {
       copyLink: "Copy setup link",
       copied: "Copied",
       done: "Done",
+    },
+    userActions: {
+      heading: "Account actions",
+      lead: "Support actions on this account. Each one is recorded with your reason.",
+      deactivate: "Deactivate account",
+      reactivate: "Reactivate account",
+      revokeSessions: "Sign out everywhere",
+      resetLink: "Send reset link",
+      deactivateTitle: "Deactivate this account?",
+      deactivateBody: "The person is signed out of every session immediately and cannot sign in again. Their memberships and permissions stay in place but unusable until you reactivate the account. Any unused setup or reset links stop working.",
+      reactivateTitle: "Reactivate this account?",
+      reactivateBody: "The person can sign in again with their existing password. Previous sessions stay signed out; nothing else changes.",
+      revokeTitle: "Sign this account out everywhere?",
+      revokeBody: "Every active session ends immediately, on every device. The account itself stays active and the person can sign in again.",
+      resetTitle: "Issue a password reset link?",
+      resetBody: "You get a link to pass to the person, shown once. It expires in 24 hours and replaces any earlier unused links. Their multi-factor authenticator is not cleared.",
+      mfaNote: "Resetting the password does not remove the person's authenticator app.",
+      reasonLabel: "Reason",
+      cancel: "Cancel",
+      working: "Working…",
+      confirmDeactivate: "Deactivate account",
+      confirmReactivate: "Reactivate account",
+      confirmRevoke: "Sign out everywhere",
+      confirmReset: "Issue reset link",
+      deactivated: "Account deactivated.",
+      alreadyInactive: "The account was already deactivated; nothing changed.",
+      reactivated: "Account reactivated.",
+      alreadyActive: "The account was already active; nothing changed.",
+      sessionsRevoked: "Sessions signed out",
+      receiptTitle: "Reset link issued",
+      receiptBody: "Pass this link to the account holder. It is shown only once and expires in 24 hours.",
+      copyLink: "Copy reset link",
+      copied: "Copied",
+      done: "Done",
+      operatorAccountNote: "This is an operator account. Operator accounts are managed only through the deployment command line, so no actions are available here.",
     },
     subscription: {
       heading: "Subscription",
@@ -783,6 +857,41 @@ export const OPERATOR_MESSAGES: Record<SupportedLocale, OperatorDict> = {
       copyLink: "Salin tautan penyiapan",
       copied: "Tersalin",
       done: "Selesai",
+    },
+    userActions: {
+      heading: "Tindakan akun",
+      lead: "Tindakan dukungan pada akun ini. Setiap tindakan dicatat beserta alasannya.",
+      deactivate: "Nonaktifkan akun",
+      reactivate: "Aktifkan kembali akun",
+      revokeSessions: "Keluarkan dari semua sesi",
+      resetLink: "Kirim tautan pengaturan ulang",
+      deactivateTitle: "Nonaktifkan akun ini?",
+      deactivateBody: "Pengguna langsung dikeluarkan dari semua sesi dan tidak bisa masuk lagi. Keanggotaan dan izinnya tetap ada tetapi tidak dapat dipakai sampai akun diaktifkan kembali. Tautan penyiapan atau pengaturan ulang yang belum dipakai berhenti berlaku.",
+      reactivateTitle: "Aktifkan kembali akun ini?",
+      reactivateBody: "Pengguna dapat masuk lagi dengan kata sandi yang sama. Sesi sebelumnya tetap berakhir; tidak ada perubahan lain.",
+      revokeTitle: "Keluarkan akun ini dari semua sesi?",
+      revokeBody: "Semua sesi aktif berakhir seketika, di semua perangkat. Akun itu sendiri tetap aktif dan pengguna dapat masuk lagi.",
+      resetTitle: "Terbitkan tautan pengaturan ulang kata sandi?",
+      resetBody: "Anda menerima tautan untuk diteruskan kepada pengguna, hanya tampil sekali. Kedaluwarsa dalam 24 jam dan menggantikan tautan sebelumnya yang belum dipakai. Authenticator multi-faktornya tidak dihapus.",
+      mfaNote: "Mengatur ulang kata sandi tidak menghapus aplikasi authenticator pengguna.",
+      reasonLabel: "Alasan",
+      cancel: "Batal",
+      working: "Memproses…",
+      confirmDeactivate: "Nonaktifkan akun",
+      confirmReactivate: "Aktifkan kembali akun",
+      confirmRevoke: "Keluarkan dari semua sesi",
+      confirmReset: "Terbitkan tautan pengaturan ulang",
+      deactivated: "Akun dinonaktifkan.",
+      alreadyInactive: "Akun sudah nonaktif; tidak ada perubahan.",
+      reactivated: "Akun diaktifkan kembali.",
+      alreadyActive: "Akun sudah aktif; tidak ada perubahan.",
+      sessionsRevoked: "Sesi dikeluarkan",
+      receiptTitle: "Tautan pengaturan ulang diterbitkan",
+      receiptBody: "Teruskan tautan ini kepada pemilik akun. Tautan hanya tampil sekali dan kedaluwarsa dalam 24 jam.",
+      copyLink: "Salin tautan pengaturan ulang",
+      copied: "Tersalin",
+      done: "Selesai",
+      operatorAccountNote: "Ini akun operator. Akun operator hanya dikelola melalui baris perintah deployment, sehingga tidak ada tindakan yang tersedia di sini.",
     },
     subscription: {
       heading: "Langganan",

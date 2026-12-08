@@ -23,5 +23,14 @@ Migration numbers continue from M57.
 5. Operators never impersonate a customer and never read ledgers, stock, orders, invoices, documents or other business records.
 6. Real partner data and production deployment stay outside this roadmap.
 
+## Slice status (2026-12-08)
+
+| Slice | Status |
+|---|---|
+| S46 | ENGINEERING_PASS; Owner acceptance PENDING |
+| S47 | ENGINEERING_PASS; Owner acceptance PENDING |
+| S48 | ENGINEERING_PASS; Owner acceptance PENDING |
+| S49 | ENGINEERING_PASS; Owner acceptance PENDING |
+
 ## Stage exit rule
 Each slice is CODE_COMPLETE only with engineering PASS and evidence under `docs/evidence/Sxx/`; `dotnet test`, web checks and browser evidence pass on fresh PostgreSQL. Owner acceptance remains PENDING until signed.

@@ -1,0 +1,69 @@
+
+> @orphac-athera/web@0.1.0 e2e:fresh
+> ../../scripts/dev/e2e-fresh-db.sh --operator-console s49-user-actions s48-subscription s47-partner-onboarding s46-operator-console s02-admin-approvals s02-dev-console
+
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261208023214_35260
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (11ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+Operator created: sales.operator@demo.athera.local
+Setup link (shown once, expires in 72 hours): http://127.0.0.1:3210/setup-account#token=ujUtVq5v4PcmiZT7QT9DO8CRHLdUZAeuDBwWJxXA_LU
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test s49-user-actions s48-subscription s47-partner-onboarding s46-operator-console s02-admin-approvals s02-dev-console
+
+[WebServer] INFO:     Started server process [35406]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:5310 (Press CTRL+C to quit)
+
+Running 7 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/s02-admin-approvals.spec.ts:31:3 › S02 Organization Administration, Approvals, Audit and Outbox › S02-E2E-01 U2 invites U3, U3 accepts token and gains NUSA-JKT, then U2 dispatches outbox and revokes U3 (11.8s)
+  ✓  2 [chromium] › e2e/s02-admin-approvals.spec.ts:104:3 › S02 Organization Administration, Approvals, Audit and Outbox › S02-E2E-02 U1 submits approval request, self-approval blocked in UI, and U2 approves independently (4.1s)
+  -  3 [chromium] › e2e/s02-dev-console.spec.ts:27:3 › S02 local development console › operator provisions a real login and pause/resume controls existing access
+  ✓  4 [chromium] › e2e/s46-operator-console.spec.ts:70:3 › S46 operator console › operator completes MFA and reads the partner, user, and activity directories (6.8s)
+  ✓  5 [chromium] › e2e/s47-partner-onboarding.spec.ts:33:3 › S47 partner onboarding and lifecycle › operator onboards a partner, admin redeems the setup link, suspend blocks, resume restores (5.9s)
+  ✓  6 [chromium] › e2e/s48-subscription.spec.ts:32:3 › S48 subscription records and seat limits › seat limit blocks invitation until the operator raises it (11.6s)
+  ✘  7 [chromium] › e2e/s49-user-actions.spec.ts:32:3 › S49 user account actions › deactivate signs the user out, reactivate and reset link restore access (20.8s)
+
+
+  1) [chromium] › e2e/s49-user-actions.spec.ts:32:3 › S49 user account actions › deactivate signs the user out, reactivate and reset link restore access 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: /Akun Anda siap|Your account is ready/ })
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: /Akun Anda siap|Your account is ready/ }) with timeout 15000ms
+      - waiting for getByRole('heading', { name: /Akun Anda siap|Your account is ready/ })
+
+
+      180 |     await admin.locator("#setup-confirm").fill(newPassword);
+      181 |     await admin.getByRole("button", { name: /Atur kata sandi|Set password/ }).click();
+    > 182 |     await expect(admin.getByRole("heading", { name: /Akun Anda siap|Your account is ready/ })).toBeVisible({ timeout: 15_000 });
+          |                                                                                                ^
+      183 |     await signInAdmin(newPassword);
+      184 |
+      185 |     // The user's own activity shows the Orphac actions.
+        at /Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/e2e/s49-user-actions.spec.ts:182:96
+
+    Error Context: test-results/s49-user-actions-S49-user--445f6-d-reset-link-restore-access-chromium/error-context.md
+
+  1 failed
+    [chromium] › e2e/s49-user-actions.spec.ts:32:3 › S49 user account actions › deactivate signs the user out, reactivate and reset link restore access 
+  1 skipped
+  5 passed (1.2m)

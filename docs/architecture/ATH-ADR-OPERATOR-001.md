@@ -14,6 +14,16 @@ Athera has a separate operator plane for internal Orphac staff. It uses:
 
 ASP.NET Core Identity remains the only credential authority. Operators are ordinary Identity users plus an operator roster row, but they cannot hold tenant memberships. A trigger on `identity.tenant_memberships` rejects operator membership in every plane.
 
+## Final write allow-list (S46-S49, enforced by the exact-match sweep test)
+Beyond the S46 read directory, `athera_operator` holds exactly these write privileges, each behind a policy that requires an active operator actor:
+
+- INSERT: `platform.tenants`, `platform.legal_entities`, `identity.user_accounts`, `identity.tenant_memberships`, `identity.entity_access_grants`, `audit.audit_events`, `audit.account_security_events`, `operator.audit_events`, `operator.subscription_terms` (append-only), `identity.account_setup_tokens` and the entity-baseline tables (approval policies, delivery tolerance, invoice match policies, warehouses, locations).
+- INSERT column-only on `identity.asp_net_users` (never `PasswordHash`).
+- UPDATE column-only on `platform.tenants` (`status`, `name`, `updated_at_utc`, `version`, `seat_limit`), on `identity.user_accounts` (`is_active`, `updated_at_utc`, `version`), on `identity.user_sessions` (`revoked_at`) and on `identity.account_setup_tokens` (`revoked_at_utc`).
+- `operator.workspace_profiles` full access.
+
+No UPDATE or DELETE grant exists anywhere else, so every mutation surface is one of the reviewed operator actions. Operator account actions (S49) never target operator accounts; operators are managed only by the deployment CLI. The operator add-admin path stays exempt from seat enforcement because it is the recovery path under OD-31.
+
 ## Database boundary
 `athera_operator` has no privilege on any business schema. Its S46 privileges are the fixed read directory allow-list implemented by M57; later slices add exactly the write privileges they need. Every directory policy for the operator role also calls `operator.current_operator_is_active()`, so possession of the role credential alone reads nothing unless the transaction names an active operator actor. The one exception is the self-row policy on `operator.operators`: calling that function there would recurse through the same policy, so it directly requires `user_id = platform.current_actor_user_id()` and `status = ACTIVE`, the same gate in stricter form.
 

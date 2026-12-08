@@ -59,6 +59,10 @@ Binding per the orphac Sillage family identity (2026-11-23), which supersedes th
 - **Neutral buttons:** primary actions are Ink with Stone text; Cobalt fills only Athera's own actions.
 - **Assistant persona:** Ask Athera (Bahasa UI: "Tanya Athera"), a scoped assistant that answers from business records, shows its evidence, and drafts next steps that a person confirms.
 
+## Internal Operator Console
+
+Athera includes an internal Orphac operator console (S46-S49, `docs/product/ATH-OPERATOR-SLICES-004.md`): named Orphac operators sign in with MFA to onboard partner workspaces, record subscription terms and seat limits, and perform audited customer account support actions (deactivate/reactivate, sign-out-everywhere, reset links). It is built and engineering-verified, awaits Owner acceptance per slice, and `docs/decisions/ATH-CR-019-operator-console.md` records the session instruction unsigned. The console never opens customer business records, and its database role reaches only tenant, account, membership, session and subscription metadata.
+
 ## Evidence on Hand
 
 - Authoritative specifications in `reference/ATH-PRD-001-v0.2.md`, `reference/ATH-BRS-P2P-001-v0.3.md`, `docs/architecture/*`, `docs/design/ATH-UX-001.md`, `docs/testing/ATH-TESTING-001.md`, and `docs/implementation/slices/S00_*.md`..`S18_*.md`.

@@ -1,0 +1,76 @@
+
+> @orphac-athera/web@0.1.0 e2e:fresh
+> ../../scripts/dev/e2e-fresh-db.sh s44-assistant-intake
+
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261208024644_39904
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (10ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test s44-assistant-intake
+
+[WebServer] Using CPython 3.13[WebServer] .18
+[WebServer] Creating virtual environment at: [WebServer] .venv
+[WebServer] Installed 44 packages in 358ms
+[WebServer] INFO:     Started server process [40176]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:5310 (Press CTRL+C to quit)
+
+Running 2 tests using 1 worker
+
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5210/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101 "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5210/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/assistant/attachments/a84e9d26-7283-4fd0-9134-c79d29297717/content "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5330/v1/chat/completions "HTTP/1.1 200 OK"
+[WebServer] INFO httpx2 HTTP Request: GET http://127.0.0.1:5210/api/workspaces/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01/entities/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101/sales-orders/reference-data "HTTP/1.1 200 OK"
+[WebServer] INFO athera_assistant assistant_intake run_id=4bb2b87f-6fa0-4e7f-ab24-8546d8888d9f outcome=proposed reason=ok pages=1 methods=text duration_ms=193.0
+[WebServer] INFO httpx2 HTTP Request: POST http://127.0.0.1:5330/v1/chat/completions "HTTP/1.1 200 OK"
+  ✘  1 [chromium] › e2e/s44-assistant-intake.spec.ts:33:3 › S44 assistant intake › attach, review, confirm journey (45.3s)
+  ✓  2 [chromium] › e2e/s44-assistant-intake.spec.ts:132:3 › S44 assistant intake › prohibited user has no attach control and confirm is forbidden (1.9s)
+
+
+  1) [chromium] › e2e/s44-assistant-intake.spec.ts:33:3 › S44 assistant intake › attach, review, confirm journey 
+
+    Test timeout of 45000ms exceeded.
+
+    Error: locator.scrollIntoViewIfNeeded: Test timeout of 45000ms exceeded.
+    Call log:
+      - waiting for locator('#so-line-item-1').locator('xpath=ancestor::div[contains(@class,\'md:grid-cols-12\')][1]')
+
+
+      57 |
+      58 |     const sealLine = page.locator("#so-line-item-1").locator("xpath=ancestor::div[contains(@class,'md:grid-cols-12')][1]");
+    > 59 |     await sealLine.scrollIntoViewIfNeeded();
+         |                    ^
+      60 |     await page.screenshot({ path: path.join(evidenceDir, "s44-review-flagged-line-1440.png"), fullPage: false });
+      61 |
+      62 |     // mobile view of the review form
+        at /private/tmp/athera-preop/apps/web/e2e/s44-assistant-intake.spec.ts:59:20
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/s44-assistant-intake-S44-a-552dd-tach-review-confirm-journey-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/s44-assistant-intake-S44-a-552dd-tach-review-confirm-journey-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/s44-assistant-intake-S44-a-552dd-tach-review-confirm-journey-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/s44-assistant-intake-S44-a-552dd-tach-review-confirm-journey-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/s44-assistant-intake.spec.ts:33:3 › S44 assistant intake › attach, review, confirm journey 
+  1 passed (59.2s)

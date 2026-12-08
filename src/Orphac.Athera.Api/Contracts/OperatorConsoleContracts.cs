@@ -218,6 +218,14 @@ public sealed record OperatorDirectoryResponse(IReadOnlyList<OperatorDirectoryIt
 
 public sealed record AccountSetupRequest(string Token, string NewPassword);
 
+public sealed record OperatorUserActionRequest(string Reason);
+
+public sealed record OperatorUserActionResponse(Guid UserId, bool Changed);
+
+public sealed record OperatorRevokeSessionsResponse(Guid UserId, int RevokedCount);
+
+public sealed record OperatorUserSetupLinkResponse(Guid UserId, string SetupLink);
+
 public sealed record RecordOperatorSubscriptionRequest(
     string PlanName,
     string Status,

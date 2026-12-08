@@ -76,6 +76,10 @@ public static class AccountSecurityEvents
     public const string RecoveryCodesGenerated = "RECOVERY_CODES_GENERATED";
     public const string AccountSetupCompleted = "ACCOUNT_SETUP_COMPLETED";
     public const string PasswordResetCompleted = "PASSWORD_RESET_COMPLETED";
+    public const string DeactivatedByOrphac = "DEACTIVATED_BY_ORPHAC";
+    public const string ReactivatedByOrphac = "REACTIVATED_BY_ORPHAC";
+    public const string SessionsRevokedByOrphac = "SESSIONS_REVOKED_BY_ORPHAC";
+    public const string ResetLinkIssuedByOrphac = "RESET_LINK_ISSUED_BY_ORPHAC";
 
     /// <summary>
     /// Appends an account security event bound to the scoped actor/session and

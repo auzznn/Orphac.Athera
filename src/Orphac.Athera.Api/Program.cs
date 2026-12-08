@@ -383,6 +383,7 @@ if (operatorConsoleEnabled || isOpenApiMode)
 {
     app.MapOperatorConsoleEndpoints();
     app.MapOperatorConsoleMutationEndpoints();
+    app.MapOperatorConsoleUserActionEndpoints();
 }
 
 var configuredKey = app.Configuration["Security:DocumentDownloadSigningKey"];

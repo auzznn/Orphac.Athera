@@ -124,6 +124,12 @@ const EVENTS_ID: Record<string, string> = {
   EMAIL_CHANGED: "Email masuk diubah",
   EMAIL_CHANGE_REVOKED: "Perubahan email dibatalkan",
   RECOVERY_CODES_GENERATED: "Kode pemulihan baru dibuat",
+  ACCOUNT_SETUP_COMPLETED: "Penyiapan akun selesai",
+  PASSWORD_RESET_COMPLETED: "Kata sandi diatur ulang",
+  DEACTIVATED_BY_ORPHAC: "Akun dinonaktifkan oleh Orphac",
+  REACTIVATED_BY_ORPHAC: "Akun diaktifkan kembali oleh Orphac",
+  SESSIONS_REVOKED_BY_ORPHAC: "Semua sesi diakhiri oleh Orphac",
+  RESET_LINK_ISSUED_BY_ORPHAC: "Tautan pengaturan ulang diterbitkan oleh Orphac",
 };
 
 const EVENTS_EN: Record<string, string> = {
@@ -145,6 +151,12 @@ const EVENTS_EN: Record<string, string> = {
   EMAIL_CHANGED: "Sign-in email changed",
   EMAIL_CHANGE_REVOKED: "Email change revoked",
   RECOVERY_CODES_GENERATED: "New recovery codes issued",
+  ACCOUNT_SETUP_COMPLETED: "Account setup completed",
+  PASSWORD_RESET_COMPLETED: "Password reset completed",
+  DEACTIVATED_BY_ORPHAC: "Account deactivated by Orphac",
+  REACTIVATED_BY_ORPHAC: "Account reactivated by Orphac",
+  SESSIONS_REVOKED_BY_ORPHAC: "All sessions signed out by Orphac",
+  RESET_LINK_ISSUED_BY_ORPHAC: "Reset link issued by Orphac",
 };
 
 const ERRORS_ID: Record<string, string> = {

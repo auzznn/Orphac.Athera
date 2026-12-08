@@ -214,7 +214,7 @@ public sealed class S46OperatorPlanePostgresTests
     }
 
     [Fact]
-    public async Task OperatorRole_GrantMatrixMatchesExactlyTheS48AllowList()
+    public async Task OperatorRole_GrantMatrixMatchesExactlyTheS49AllowList()
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
@@ -254,6 +254,7 @@ public sealed class S46OperatorPlanePostgresTests
             "operator.subscription_terms:INSERT",
             "identity.account_setup_tokens:INSERT",
             "audit.audit_events:INSERT",
+            "audit.account_security_events:INSERT",
             "approval.approval_policies:INSERT",
             "procurement.delivery_tolerance_policies:INSERT",
             "ap.invoice_match_policies:INSERT",
@@ -301,6 +302,8 @@ public sealed class S46OperatorPlanePostgresTests
         actual.Remove("identity.account_setup_tokens:SELECT");
         actual.Remove("identity.account_setup_tokens:UPDATE");
         actual.Remove("platform.tenants:UPDATE");
+        actual.Remove("identity.user_accounts:UPDATE");
+        actual.Remove("identity.user_sessions:UPDATE");
         Assert.Equal(fullTableAllowList, actual);
 
         // platform.tenants UPDATE is column-only; the exact columns are pinned here.
@@ -316,6 +319,12 @@ public sealed class S46OperatorPlanePostgresTests
         Assert.Equal(
             new HashSet<string> { "revoked_at_utc" },
             await GrantedColumns(conn, "identity", "account_setup_tokens", "UPDATE"));
+        Assert.Equal(
+            new HashSet<string> { "is_active", "updated_at_utc", "version" },
+            await GrantedColumns(conn, "identity", "user_accounts", "UPDATE"));
+        Assert.Equal(
+            new HashSet<string> { "revoked_at" },
+            await GrantedColumns(conn, "identity", "user_sessions", "UPDATE"));
 
         Assert.Equal(
             new HashSet<string> { "Id", "Email", "NormalizedEmail", "UserName", "TwoFactorEnabled", "LockoutEnd", "EmailConfirmed" },

@@ -1,0 +1,4 @@
+
+Passed!  - Failed:     0, Passed:    12, Skipped:     0, Total:    12, Duration: 37 ms - Orphac.Athera.UnitTests.dll (net10.0)
+
+Passed!  - Failed:     0, Passed:    81, Skipped:     0, Total:    81, Duration: 2 m 5 s - Orphac.Athera.IntegrationTests.dll (net10.0)

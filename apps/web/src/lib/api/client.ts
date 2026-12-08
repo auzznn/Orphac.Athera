@@ -51,6 +51,9 @@ export type CreateOperatorPartnerRequest = components["schemas"]["CreateOperator
 export type CreateOperatorPartnerResponse = components["schemas"]["CreateOperatorPartnerResponse"];
 export type OperatorLifecycleResponse = components["schemas"]["OperatorLifecycleResponse"];
 export type UpdateOperatorProfileRequest = components["schemas"]["UpdateOperatorProfileRequest"];
+export type OperatorUserActionResponse = components["schemas"]["OperatorUserActionResponse"];
+export type OperatorRevokeSessionsResponse = components["schemas"]["OperatorRevokeSessionsResponse"];
+export type OperatorUserSetupLinkResponse = components["schemas"]["OperatorUserSetupLinkResponse"];
 export type OperatorWorkspaceProfile = components["schemas"]["OperatorWorkspaceProfile"];
 export type OperatorDirectoryResponse = components["schemas"]["OperatorDirectoryResponse"];
 export type OperatorSubscriptionItem = components["schemas"]["OperatorSubscriptionItem"];
@@ -605,6 +608,67 @@ export async function transitionOperatorPartner(
     : "/api/operator/partners/{tenantId}/resume";
   const { data, error, response } = await rawClient.POST(path, {
     params: { path: { tenantId } },
+    headers: { "X-CSRF-Token": csrf },
+    body: { reason },
+    cache: "no-store",
+  });
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function operatorUserAction(
+  userId: string,
+  action: "deactivate" | "reactivate",
+  reason: string,
+): Promise<OperatorUserActionResponse> {
+  const csrf = await ensureCsrfToken();
+  const path = action === "deactivate"
+    ? "/api/operator/users/{userId}/deactivate"
+    : "/api/operator/users/{userId}/reactivate";
+  const { data, error, response } = await rawClient.POST(path, {
+    params: { path: { userId } },
+    headers: { "X-CSRF-Token": csrf },
+    body: { reason },
+    cache: "no-store",
+  });
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function revokeOperatorUserSessions(
+  userId: string,
+  reason: string,
+): Promise<OperatorRevokeSessionsResponse> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST("/api/operator/users/{userId}/revoke-sessions", {
+    params: { path: { userId } },
+    headers: { "X-CSRF-Token": csrf },
+    body: { reason },
+    cache: "no-store",
+  });
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function issueOperatorUserSetupLink(
+  userId: string,
+  reason: string,
+): Promise<OperatorUserSetupLinkResponse> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST("/api/operator/users/{userId}/setup-link", {
+    params: { path: { userId } },
     headers: { "X-CSRF-Token": csrf },
     body: { reason },
     cache: "no-store",
