@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
-import { computeTotp, ensureOperatorPassword, saveOperatorTotpKey, signInOperatorAccount } from "./operator-account";
+import { expect, test } from "./test-base";
+import { computeTotp, ensureOperatorPassword, saveOperatorTotpKey, signInOperatorAccount, opsUrl } from "./operator-account";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S47");
@@ -43,7 +43,7 @@ test.describe("S47 partner onboarding and lifecycle", () => {
     // MFA enrolment is required before the console opens.
     const mfaRequired = page.getByText(/Autentikasi multi-faktor wajib|Multi-factor authentication required/);
     if (await mfaRequired.isVisible().catch(() => false)) {
-      await page.goto("/profile");
+      await page.goto(opsUrl("/profile"));
       await expect(page.getByRole("heading", { name: /Profil akun|Account profile/ })).toBeVisible();
       await page.getByRole("tab", { name: /Autentikasi|Authentication/ }).click();
       const setupResponse = page.waitForResponse((response) =>
@@ -69,7 +69,7 @@ test.describe("S47 partner onboarding and lifecycle", () => {
     }
 
     // Create the partner workspace.
-    await page.goto("/operator/partners/new");
+    await page.goto(opsUrl("/operator/partners/new"));
     await expect(page.getByRole("heading", { name: /Daftarkan mitra|Onboard a partner/ })).toBeVisible();
     const suffix = crypto.randomBytes(3).toString("hex").toUpperCase();
     const tenantCode = `E2E${suffix}`;
@@ -109,8 +109,7 @@ test.describe("S47 partner onboarding and lifecycle", () => {
     const adminContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const admin = await adminContext.newPage();
     const adminPassword = `Adm!${crypto.randomBytes(10).toString("hex")}`;
-    const url = new URL(setupLink);
-    await admin.goto(`/setup-account${url.hash}`);
+    await admin.goto(setupLink);
     await expect(admin.getByRole("heading", { name: /Siapkan akun Anda|Set up your account/ })).toBeVisible();
     await expect(admin).toHaveURL((u) => !u.hash.includes("token="));
     await admin.locator("#setup-password").fill(adminPassword);
@@ -118,7 +117,7 @@ test.describe("S47 partner onboarding and lifecycle", () => {
     await admin.getByRole("button", { name: /Atur kata sandi|Set password/ }).click();
     await expect(admin.getByRole("heading", { name: /Akun Anda siap|Your account is ready/ })).toBeVisible({ timeout: 15_000 });
 
-    await admin.goto("/login");
+    await admin.goto(`${new URL(setupLink).origin}/login`);
     await admin.getByLabel(/Email perusahaan|Work email/).fill(adminEmail);
     await admin.getByLabel(/Kata sandi|Password/).fill(adminPassword);
     await admin.getByRole("button", { name: /^(Masuk|Sign in)$/ }).click();
@@ -134,7 +133,7 @@ test.describe("S47 partner onboarding and lifecycle", () => {
     expect(beforeSuspend.status()).toBe(200);
 
     // Operator suspends the workspace; the admin's next business request is blocked.
-    await page.goto("/operator");
+    await page.goto(opsUrl("/operator"));
     await page.getByRole("row", { name: new RegExp(tenantCode) }).getByRole("link", { name: /^(Lihat|View)$/ }).click();
     await expect(page.getByRole("heading", { name: new RegExp(`${tenantCode} —`) })).toBeVisible();
     await page.getByRole("button", { name: /^(Tangguhkan|Suspend)$/ }).click();

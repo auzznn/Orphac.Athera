@@ -60,7 +60,45 @@ public static class AccountSetupEndpoints
                 $"SELECT set_config('app.actor_user_id', '', true), set_config('app.tenant_id', '', true), set_config('app.setup_token_hash', {tokenHash}, true)",
                 ct);
 
-            // Claim the token first: exactly one concurrent redemption can win this
+            // Resolve the subject read-only first: the plane rule (S51) must reject a
+            // wrong-plane redemption WITHOUT consuming the token.
+            Guid? resolvedUserId = null;
+            await using (var probe = OperatorConsoleMutationEndpoints.CreateCommand(db, """
+                SELECT user_id FROM identity.account_setup_tokens
+                WHERE token_hash = @hash AND used_at_utc IS NULL AND revoked_at_utc IS NULL AND expires_at_utc > @now
+                """))
+            {
+                probe.Parameters.AddWithValue("hash", tokenHash);
+                probe.Parameters.AddWithValue("now", now);
+                var result = await probe.ExecuteScalarAsync(ct);
+                if (result is Guid g)
+                {
+                    resolvedUserId = g;
+                }
+            }
+
+            if (resolvedUserId is null)
+            {
+                await tx.RollbackAsync(ct);
+                return InvalidSetupLink(httpContext);
+            }
+
+            // Token resolved: switch the transaction-local actor to the token subject.
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT set_config('app.actor_user_id', {resolvedUserId.Value.ToString("D")}, true)",
+                ct);
+
+            // S51: an operator's token redeems only on the operator plane, any other
+            // token only on the customer plane; the token is not consumed either way.
+            var plane = httpContext.RequestServices.GetRequiredService<AtheraPlaneKind>();
+            var operatorSubject = await PlaneSignInRules.IsOperatorSubjectAsync(db, resolvedUserId.Value, ct);
+            if (operatorSubject != plane.IsOperator())
+            {
+                await tx.RollbackAsync(ct);
+                return InvalidSetupLink(httpContext);
+            }
+
+            // Claim the token: exactly one concurrent redemption can win this
             // atomic update; the transaction rolls back if anything later fails, so a
             // rejected password leaves the token unused.
             Guid? tokenUserId = null;
@@ -87,11 +125,6 @@ public static class AccountSetupEndpoints
                 await tx.RollbackAsync(ct);
                 return InvalidSetupLink(httpContext);
             }
-
-            // Token resolved: switch the transaction-local actor to the token subject.
-            await db.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT set_config('app.actor_user_id', {tokenUserId.Value.ToString("D")}, true)",
-                ct);
 
             var accountActive = await db.UserAccounts.AsNoTracking()
                 .AnyAsync(u => u.UserId == tokenUserId.Value && u.IsActive, ct);

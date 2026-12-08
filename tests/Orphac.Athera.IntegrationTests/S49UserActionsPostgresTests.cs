@@ -106,6 +106,7 @@ public sealed class S49UserActionsPostgresTests
     {
         public required PostgresTestDatabaseFixture Fx { get; init; }
         public required WebApplicationFactory<Program> Factory { get; init; }
+        public required WebApplicationFactory<Program> CustomerFactory { get; init; }
         public required HttpClient Operator { get; init; }
         public required Guid OperatorUserId { get; init; }
         public required CreateOperatorPartnerResponse Partner { get; init; }
@@ -118,17 +119,19 @@ public sealed class S49UserActionsPostgresTests
     {
         var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        var factory = fx.CreateOperatorApiFactory();
+        var factory = fx.CreateOperatorPlaneFactory();
+        var customerFactory = fx.CreateApiFactory();
         var op = await SeedOperatorAsync(fx);
         var opClient = await SignInOperatorWithMfaAsync(factory, op.Email);
         var adminEmail = $"admin.{Guid.NewGuid():N}@test.local";
         var partner = await CreatePartnerAsync(opClient, FreshCode(), adminEmail);
-        var admin = await RedeemAdminAndSignInAsync(factory, partner, adminEmail);
+        var admin = await RedeemAdminAndSignInAsync(customerFactory, partner, adminEmail);
         var me = await admin.GetFromJsonAsync<CurrentUserResponse>("/api/auth/me", JsonOptions);
         return new Fixture
         {
             Fx = fx,
             Factory = factory,
+            CustomerFactory = customerFactory,
             Operator = opClient,
             OperatorUserId = op.OperatorId,
             Partner = partner,
@@ -166,7 +169,7 @@ public sealed class S49UserActionsPostgresTests
         }
 
         // Sign-in is blocked.
-        Assert.Equal(HttpStatusCode.Unauthorized, await TryLoginAsync(factory, w.AdminEmail, Password));
+        Assert.Equal(HttpStatusCode.Unauthorized, await TryLoginAsync(w.CustomerFactory, w.AdminEmail, Password));
 
         // Idempotent no-op: changed=false and no additional audit rows.
         var auditBefore = await CountOperatorAuditAsync(fx, "USER_DEACTIVATED", w.AdminUserId);
@@ -185,7 +188,7 @@ public sealed class S49UserActionsPostgresTests
         var (reStatus, reBody) = await PostActionAsync(w.Operator, w.AdminUserId, "reactivate", new OperatorUserActionRequest("Cleared."));
         Assert.Equal(HttpStatusCode.OK, reStatus);
         Assert.Contains("\"changed\":true", reBody);
-        Assert.Equal(HttpStatusCode.OK, await TryLoginAsync(factory, w.AdminEmail, Password));
+        Assert.Equal(HttpStatusCode.OK, await TryLoginAsync(w.CustomerFactory, w.AdminEmail, Password));
 
         var (reNoopStatus, reNoopBody) = await PostActionAsync(w.Operator, w.AdminUserId, "reactivate", new OperatorUserActionRequest("Repeat."));
         Assert.Equal(HttpStatusCode.OK, reNoopStatus);
@@ -211,7 +214,7 @@ public sealed class S49UserActionsPostgresTests
         Assert.Contains("\"revokedCount\":0", body2);
 
         // Account stays active: sign-in still works.
-        Assert.Equal(HttpStatusCode.OK, await TryLoginAsync(factory, w.AdminEmail, Password));
+        Assert.Equal(HttpStatusCode.OK, await TryLoginAsync(w.CustomerFactory, w.AdminEmail, Password));
     }
 
     [Fact]
@@ -226,10 +229,10 @@ public sealed class S49UserActionsPostgresTests
         var response = JsonSerializer.Deserialize<OperatorUserSetupLinkResponse>(body, JsonOptions)!;
         var rawToken = response.SetupLink[(response.SetupLink.IndexOf("#token=", StringComparison.Ordinal) + 7)..];
 
-        await TestAuthFlow.RedeemAccountSetupAsync(factory, rawToken, NewPassword);
+        await TestAuthFlow.RedeemAccountSetupAsync(w.CustomerFactory, rawToken, NewPassword);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, await TryLoginAsync(factory, w.AdminEmail, Password));
-        Assert.Equal(HttpStatusCode.OK, await TryLoginAsync(factory, w.AdminEmail, NewPassword));
+        Assert.Equal(HttpStatusCode.Unauthorized, await TryLoginAsync(w.CustomerFactory, w.AdminEmail, Password));
+        Assert.Equal(HttpStatusCode.OK, await TryLoginAsync(w.CustomerFactory, w.AdminEmail, NewPassword));
     }
 
     [Fact]
@@ -258,8 +261,8 @@ public sealed class S49UserActionsPostgresTests
         req.Headers.Add(csrf!.HeaderName, csrf.RequestToken);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.SendAsync(req)).StatusCode);
 
-        await TestAuthFlow.RedeemAccountSetupAsync(factory, raw2, NewPassword);
-        Assert.Equal(HttpStatusCode.OK, await TryLoginAsync(factory, w.AdminEmail, NewPassword));
+        await TestAuthFlow.RedeemAccountSetupAsync(w.CustomerFactory, raw2, NewPassword);
+        Assert.Equal(HttpStatusCode.OK, await TryLoginAsync(w.CustomerFactory, w.AdminEmail, NewPassword));
     }
 
     [Fact]
@@ -320,8 +323,9 @@ public sealed class S49UserActionsPostgresTests
 
         var body = new OperatorUserActionRequest("Should not land.");
 
-        // Non-operator (the customer admin).
-        Assert.Equal(HttpStatusCode.Forbidden,
+        // S51: the customer admin's session lives on the customer plane — where operator
+        // routes are never mapped, so the probe is a bare 404.
+        Assert.Equal(HttpStatusCode.NotFound,
             (await w.Admin.PostAsJsonAsync($"/api/operator/users/{w.AdminUserId}/deactivate", body)).StatusCode);
 
         // Operator signed in without step-up or MFA.
@@ -363,7 +367,7 @@ public sealed class S49UserActionsPostgresTests
         Assert.Equal(HttpStatusCode.OK, vstatus);
 
         // The target sees all four event types in their own activity feed.
-        using var target = await TestAuthFlow.SignInAsync(factory, w.AdminEmail, Password);
+        using var target = await TestAuthFlow.SignInAsync(w.CustomerFactory, w.AdminEmail, Password);
         var events = await target.GetFromJsonAsync<SecurityEventListResponse>("/api/auth/security-events", JsonOptions);
         var types = events!.Events.Select(e => e.EventType).ToHashSet();
         Assert.Contains("DEACTIVATED_BY_ORPHAC", types);

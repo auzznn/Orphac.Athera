@@ -81,7 +81,7 @@ public sealed class S47PartnerOnboardingPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var op = await SeedOperatorAsync(fx);
         using var client = await SignInOperatorWithMfaAsync(factory, op.Email);
 
@@ -127,16 +127,18 @@ public sealed class S47PartnerOnboardingPostgresTests
         }
 
         // The new admin redeems the link once, signs in, and sees exactly one workspace.
+        // S51: the admin is a customer subject — redemption and sign-in happen on the customer plane.
+        using var customerFactory = fx.CreateApiFactory();
         var rawToken = ExtractRawToken(created.SetupLink);
-        await TestAuthFlow.RedeemAccountSetupAsync(factory, rawToken, Password);
-        using var admin = await TestAuthFlow.SignInAsync(factory, adminEmail, Password);
+        await TestAuthFlow.RedeemAccountSetupAsync(customerFactory, rawToken, Password);
+        using var admin = await TestAuthFlow.SignInAsync(customerFactory, adminEmail, Password);
         var me = await admin.GetFromJsonAsync<CurrentUserResponse>("/api/auth/me", JsonOptions);
         Assert.NotNull(me);
         var workspaces = await admin.GetFromJsonAsync<JsonElement>("/api/workspaces", JsonOptions);
         Assert.Equal(1, workspaces.GetProperty("tenants").GetArrayLength());
 
         // Second redemption is uniformly invalid.
-        using var anonymous = factory.CreateClient();
+        using var anonymous = customerFactory.CreateClient();
         anonymous.DefaultRequestHeaders.Add("Origin", "http://127.0.0.1:3200");
         var csrf = await (await anonymous.GetAsync("/api/auth/csrf")).Content.ReadFromJsonAsync<CsrfTokenResponse>(JsonOptions);
         using var secondReq = new HttpRequestMessage(HttpMethod.Post, "/api/auth/account-setup")
@@ -154,7 +156,7 @@ public sealed class S47PartnerOnboardingPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var op = await SeedOperatorAsync(fx);
         using var client = await SignInOperatorWithMfaAsync(factory, op.Email);
 
@@ -193,7 +195,7 @@ public sealed class S47PartnerOnboardingPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var op = await SeedOperatorAsync(fx);
 
         long baseline;
@@ -202,13 +204,22 @@ public sealed class S47PartnerOnboardingPostgresTests
             baseline = await db.Tenants.LongCountAsync();
         }
 
-        // Non-operator signed-in user.
+        // S51: a non-operator cannot authenticate on the operator plane at all —
+        // the wrong-plane failure is indistinguishable from a wrong password.
         var memberEmail = $"member.{Guid.NewGuid():N}@test.local";
         await fx.CreateTestUserAsync(memberEmail, "Member", Password);
-        using var member = await TestAuthFlow.SignInAsync(factory, memberEmail, Password);
-        await TestAuthFlow.StepUpWithPasswordAsync(member, Password);
+        using var memberProbe = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+        memberProbe.DefaultRequestHeaders.Add("Origin", "http://127.0.0.1:3200");
+        var memberCsrf = await (await memberProbe.GetAsync("/api/auth/csrf")).Content.ReadFromJsonAsync<CsrfTokenResponse>(JsonOptions);
+        using var memberLoginReq = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        {
+            Content = JsonContent.Create(new LoginRequest(memberEmail, Password, false))
+        };
+        memberLoginReq.Headers.Add(memberCsrf!.HeaderName, memberCsrf.RequestToken);
+        var memberLogin = await memberProbe.SendAsync(memberLoginReq);
+        Assert.Equal(HttpStatusCode.Unauthorized, memberLogin.StatusCode);
+        Assert.Contains("invalid_credentials", await memberLogin.Content.ReadAsStringAsync());
         var req = ValidRequest($"PT{Guid.NewGuid():N}"[..8].ToUpperInvariant(), $"a.{Guid.NewGuid():N}@test.local");
-        Assert.Equal(HttpStatusCode.Forbidden, (await member.PostAsJsonAsync("/api/operator/partners", req)).StatusCode);
 
         // Operator without MFA.
         using var passwordOnly = await TestAuthFlow.SignInAsync(factory, op.Email, Password);
@@ -250,17 +261,18 @@ public sealed class S47PartnerOnboardingPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var op = await SeedOperatorAsync(fx);
         using var client = await SignInOperatorWithMfaAsync(factory, op.Email);
 
         var adminEmail = $"admin.{Guid.NewGuid():N}@test.local";
         var created = (await PostCreateAsync(client, ValidRequest($"PT{Guid.NewGuid():N}"[..8].ToUpperInvariant(), adminEmail))).Response!;
         var rawToken = ExtractRawToken(created.SetupLink);
+        using var customerFactory = fx.CreateApiFactory();
 
         async Task<HttpStatusCode> RedeemRaw(string token, string password, HttpClient? existing = null)
         {
-            var anon = existing ?? factory.CreateClient();
+            var anon = existing ?? customerFactory.CreateClient();
             anon.DefaultRequestHeaders.Remove("Origin");
             anon.DefaultRequestHeaders.Add("Origin", "http://127.0.0.1:3200");
             var csrf = await (await anon.GetAsync("/api/auth/csrf")).Content.ReadFromJsonAsync<CsrfTokenResponse>(JsonOptions);
@@ -297,7 +309,7 @@ public sealed class S47PartnerOnboardingPostgresTests
 
         var plainEmail = $"plain.{Guid.NewGuid():N}@test.local";
         await fx.CreateTestUserAsync(plainEmail, "Plain User", Password);
-        using var signedIn = await TestAuthFlow.SignInAsync(factory, plainEmail, Password);
+        using var signedIn = await TestAuthFlow.SignInAsync(customerFactory, plainEmail, Password);
         Assert.Equal(HttpStatusCode.Conflict, await RedeemRaw(rawToken, Password, signedIn));
 
         Assert.Equal(HttpStatusCode.NoContent, await RedeemRaw(rawToken, Password));
@@ -319,14 +331,15 @@ public sealed class S47PartnerOnboardingPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var op = await SeedOperatorAsync(fx);
         using var client = await SignInOperatorWithMfaAsync(factory, op.Email);
 
         var adminEmail = $"admin.{Guid.NewGuid():N}@test.local";
         var created = (await PostCreateAsync(client, ValidRequest($"PT{Guid.NewGuid():N}"[..8].ToUpperInvariant(), adminEmail))).Response!;
-        await TestAuthFlow.RedeemAccountSetupAsync(factory, ExtractRawToken(created.SetupLink), Password);
-        using var admin = await TestAuthFlow.SignInAsync(factory, adminEmail, Password);
+        using var customerFactory = fx.CreateApiFactory();
+        await TestAuthFlow.RedeemAccountSetupAsync(customerFactory, ExtractRawToken(created.SetupLink), Password);
+        using var admin = await TestAuthFlow.SignInAsync(customerFactory, adminEmail, Password);
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/auth/me")).StatusCode);
 
         // Suspend: member blocked, audit rows written.
@@ -342,8 +355,8 @@ public sealed class S47PartnerOnboardingPostgresTests
         // Another tenant is unaffected.
         var otherEmail = $"other.{Guid.NewGuid():N}@test.local";
         var other = (await PostCreateAsync(client, ValidRequest($"PT{Guid.NewGuid():N}"[..8].ToUpperInvariant(), otherEmail))).Response!;
-        await TestAuthFlow.RedeemAccountSetupAsync(factory, ExtractRawToken(other.SetupLink), Password);
-        using var otherAdmin = await TestAuthFlow.SignInAsync(factory, otherEmail, Password);
+        await TestAuthFlow.RedeemAccountSetupAsync(customerFactory, ExtractRawToken(other.SetupLink), Password);
+        using var otherAdmin = await TestAuthFlow.SignInAsync(customerFactory, otherEmail, Password);
         Assert.Equal(HttpStatusCode.OK, (await otherAdmin.GetAsync($"/api/workspaces/{other.TenantId}/entities/{other.EntityId}/admin/overview")).StatusCode);
 
         // Idempotent no-op writes nothing.
@@ -395,7 +408,7 @@ public sealed class S47PartnerOnboardingPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var op = await SeedOperatorAsync(fx);
         using var client = await SignInOperatorWithMfaAsync(factory, op.Email);
 
@@ -450,7 +463,7 @@ public sealed class S47PartnerOnboardingPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var op = await SeedOperatorAsync(fx);
         using var client = await SignInOperatorWithMfaAsync(factory, op.Email);
         var created = (await PostCreateAsync(client, ValidRequest($"PT{Guid.NewGuid():N}"[..8].ToUpperInvariant(), $"admin.{Guid.NewGuid():N}@test.local"))).Response!;
@@ -491,13 +504,16 @@ public sealed class S47PartnerOnboardingPostgresTests
         await fx.InitializeAsync();
         // The production limiter deliberately serializes same-source redemptions; the
         // race under test is the database claim, so this factory relaxes only that.
-        using var factory = fx.CreateOperatorApiFactory(configureServices: services =>
+        void RelaxLimiter(IServiceCollection services)
         {
             services.RemoveAll<Orphac.Athera.Api.Security.LoginAttemptLimiter>();
             services.AddSingleton(new Orphac.Athera.Api.Security.LoginAttemptLimiter(
                 accountConcurrencyLimit: 8, sourcePermitLimit: 60, concurrencyPermitLimit: 8,
                 concurrencyQueueLimit: 64, window: TimeSpan.FromMinutes(1)));
-        });
+        }
+
+        using var factory = fx.CreateOperatorPlaneFactory(configureServices: RelaxLimiter);
+        using var customerFactory = fx.CreateApiFactory(configureServices: RelaxLimiter);
         var op = await SeedOperatorAsync(fx);
         using var client = await SignInOperatorWithMfaAsync(factory, op.Email);
 
@@ -511,7 +527,7 @@ public sealed class S47PartnerOnboardingPostgresTests
         var tasks = new List<Task<(string Password, HttpStatusCode Status, string Body)>>();
         for (var i = 0; i < attempts; i++)
         {
-            var anon = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+            var anon = customerFactory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
             anon.DefaultRequestHeaders.Add("Origin", "http://127.0.0.1:3200");
             clients.Add(anon);
         }
@@ -550,7 +566,7 @@ public sealed class S47PartnerOnboardingPostgresTests
         }
 
         // The winning password signs in; a losing password does not.
-        using var winner = await TestAuthFlow.SignInAsync(factory, adminEmail, winners[0].Password);
+        using var winner = await TestAuthFlow.SignInAsync(customerFactory, adminEmail, winners[0].Password);
         Assert.Equal(HttpStatusCode.OK, (await winner.GetAsync("/api/auth/me")).StatusCode);
     }
 
@@ -559,7 +575,7 @@ public sealed class S47PartnerOnboardingPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var op = await SeedOperatorAsync(fx);
         using var client = await SignInOperatorWithMfaAsync(factory, op.Email);
 
@@ -582,7 +598,7 @@ public sealed class S47PartnerOnboardingPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var op = await SeedOperatorAsync(fx);
         using var client = await SignInOperatorWithMfaAsync(factory, op.Email);
 

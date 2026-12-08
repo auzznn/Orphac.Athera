@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
-import { computeTotp, ensureOperatorPassword, saveOperatorTotpKey, signInOperatorAccount } from "./operator-account";
+import { expect, test } from "./test-base";
+import type { Page } from "@playwright/test";
+import { computeTotp, ensureOperatorPassword, saveOperatorTotpKey, signInOperatorAccount, opsUrl, opsBaseUrl } from "./operator-account";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S49");
@@ -42,7 +43,7 @@ test.describe("S49 user account actions", () => {
     // MFA enrolment if required (same flow as S47/S48).
     const mfaRequired = page.getByText(/Autentikasi multi-faktor wajib|Multi-factor authentication required/);
     if (await mfaRequired.isVisible().catch(() => false)) {
-      await page.goto("/profile");
+      await page.goto(opsUrl("/profile"));
       await page.getByRole("tab", { name: /Autentikasi|Authentication/ }).click();
       const setupResponse = page.waitForResponse((response) =>
         response.url().includes("/api/auth/mfa/setup") && response.request().method() === "POST");
@@ -66,7 +67,7 @@ test.describe("S49 user account actions", () => {
     }
 
     // Create the partner workspace.
-    await page.goto("/operator/partners/new");
+    await page.goto(opsUrl("/operator/partners/new"));
     const suffix = crypto.randomBytes(3).toString("hex").toUpperCase();
     const tenantCode = `S49${suffix}`;
     const adminEmail = `s49.admin.${suffix.toLowerCase()}@example.test`;
@@ -115,13 +116,13 @@ test.describe("S49 user account actions", () => {
     }
 
     // Operator opens the user detail.
-    await page.goto("/operator/users");
-    const usersResponse = await page.request.get(`/api/operator/users?search=${encodeURIComponent(adminEmail)}`);
+    await page.goto(opsUrl("/operator/users"));
+    const usersResponse = await page.request.get(`${opsBaseUrl()}/api/operator/users?search=${encodeURIComponent(adminEmail)}`);
     expect(usersResponse.status()).toBe(200);
     const users = await usersResponse.json() as { users: Array<{ userId: string }> };
     expect(users.users.length).toBeGreaterThan(0);
     const targetUserId = users.users[0].userId;
-    await page.goto(`/operator/users/${targetUserId}`);
+    await page.goto(opsUrl(`/operator/users/${targetUserId}`));
     await expect(page.getByRole("heading", { name: "S49 Admin" })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("heading", { name: /Tindakan akun|Account actions/ })).toBeVisible();
 
@@ -154,7 +155,7 @@ test.describe("S49 user account actions", () => {
     // Issue a reset link; capture the real link from the API response.
     const linkResponsePromise = page.waitForResponse((response) =>
       response.url().includes("/setup-link") && response.request().method() === "POST" && response.status() === 200);
-    await page.goto(`/operator/users/${targetUserId}`);
+    await page.goto(opsUrl(`/operator/users/${targetUserId}`));
     await expect(page.getByRole("heading", { name: "S49 Admin" })).toBeVisible({ timeout: 15_000 });
     await page.getByRole("button", { name: /Kirim tautan pengaturan ulang|Send reset link/ }).first().click();
     const resetDialog = page.getByRole("dialog");

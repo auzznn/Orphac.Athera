@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test, Page } from "@playwright/test";
+import { expect, test } from "./test-base";
+import type { Page } from "@playwright/test";
 import { confirmAndRetry } from "./step-up";
 import { signOut } from "./account-actions";
 

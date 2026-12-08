@@ -708,10 +708,12 @@ public static class OperatorConsoleMutationEndpoints
             : Results.Ok(outcome.Response);
     }
 
-    internal static string BuildSetupLink(IConfiguration configuration, string rawToken)
+    internal static string BuildSetupLink(IConfiguration configuration, string rawToken, bool forOperator = false)
     {
-        var baseUrl = configuration["OperatorConsole:CustomerAppBaseUrl"]?.TrimEnd('/')
-            ?? throw new InvalidOperationException("OperatorConsole:CustomerAppBaseUrl is required.");
+        // S51: operator subjects redeem on the operator plane, customer subjects on the customer plane.
+        var key = forOperator ? "OperatorConsole:BaseUrl" : "OperatorConsole:CustomerAppBaseUrl";
+        var baseUrl = configuration[key]?.TrimEnd('/')
+            ?? throw new InvalidOperationException($"{key} is required.");
         return $"{baseUrl}/setup-account#token={rawToken}";
     }
 

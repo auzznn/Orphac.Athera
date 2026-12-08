@@ -149,7 +149,7 @@ public static class OperatorTeamEndpoints
                     await OperatorConsoleMutationEndpoints.InsertOperatorAuditAsync(db, actorId, sessionId, "OPERATOR_CREATED", null,
                         "Operator", userId.ToString("D"), request.Reason.Trim(), payload, httpContext, now, innerCt);
 
-                    return Outcome.Ok(new CreateOperatorResponse(userId, OperatorConsoleMutationEndpoints.BuildSetupLink(configuration, rawToken), expiresAt));
+                    return Outcome.Ok(new CreateOperatorResponse(userId, OperatorConsoleMutationEndpoints.BuildSetupLink(configuration, rawToken, forOperator: true), expiresAt));
                 }, ct);
 
                 return outcome.ErrorCode is not null
@@ -388,7 +388,7 @@ public static class OperatorTeamEndpoints
                 await OperatorConsoleMutationEndpoints.InsertOperatorAuditAsync(db, actorId, sessionId, "OPERATOR_SETUP_LINK_ISSUED", null,
                     "Operator", userId.ToString("D"), request.Reason.Trim(), payload, httpContext, now, innerCt);
 
-                return Outcome.Ok(new OperatorSetupLinkResponse(userId, OperatorConsoleMutationEndpoints.BuildSetupLink(configuration, rawToken), expiresAt));
+                return Outcome.Ok(new OperatorSetupLinkResponse(userId, OperatorConsoleMutationEndpoints.BuildSetupLink(configuration, rawToken, forOperator: true), expiresAt));
             }, ct);
 
             return outcome.ErrorCode is not null

@@ -71,15 +71,16 @@ fi
 export ConnectionStrings__Runtime="$runtime_connection"
 
 if (( operator_console )); then
-  export OperatorConsole__Enabled=true
   export ConnectionStrings__Operator="$operator_connection"
+  ops_web_port="${ATHERA_OPS_WEB_PORT:-3300}"
   operator_console_pw_file="${ATHERA_OPERATOR_CONSOLE_PASSWORD_FILE:-$HOME/.athera/operator-console-password}"
   if [[ ! -s "$operator_console_pw_file" ]]; then
     mkdir -p "$(dirname "$operator_console_pw_file")"
     (umask 077; set -o noclobber; printf 'Aa!%s' "$(openssl rand -hex 24)" > "$operator_console_pw_file")
   fi
   operator_cli_output="$(mktemp)"
-  ASPNETCORE_ENVIRONMENT=Development OperatorConsole__CustomerAppBaseUrl="http://127.0.0.1:${ATHERA_WEB_PORT:-3200}" ConnectionStrings__Migrator="$migrator_connection" dotnet run --project "$ROOT_DIR/src/Orphac.Athera.Api" --no-launch-profile -- --create-operator sales.operator@demo.athera.local --name "Sales Operator" | tee "$operator_cli_output"
+  ASPNETCORE_ENVIRONMENT=Development OperatorConsole__BaseUrl="http://127.0.0.1:${ops_web_port}" OperatorConsole__CustomerAppBaseUrl="http://127.0.0.1:${ATHERA_WEB_PORT:-3200}" ConnectionStrings__Migrator="$migrator_connection" dotnet run --project "$ROOT_DIR/src/Orphac.Athera.Api" --no-launch-profile -- --create-operator sales.operator@demo.athera.local --name "Sales Operator" > "$operator_cli_output" 2>&1
+  cat "$operator_cli_output" | sed 's/#token=.*/#token=REDACTED/'
   setup_token="$(sed -n 's/.*#token=\([^[:space:]]*\).*/\1/p' "$operator_cli_output" | head -1)"
   rm -f "$operator_cli_output"
   if [[ -z "$setup_token" ]]; then
@@ -97,7 +98,7 @@ if (( operator_console )); then
     local email="$1" display="$2" role="$3" suffix="$4"
     local out token_file token
     out="$(mktemp)"
-    ASPNETCORE_ENVIRONMENT=Development OperatorConsole__CustomerAppBaseUrl="http://127.0.0.1:${ATHERA_WEB_PORT:-3200}" ConnectionStrings__Migrator="$migrator_connection" dotnet run --project "$ROOT_DIR/src/Orphac.Athera.Api" --no-launch-profile -- --create-operator "$email" --name "$display" --role "$role" > "$out" 2>&1
+    ASPNETCORE_ENVIRONMENT=Development OperatorConsole__BaseUrl="http://127.0.0.1:${ops_web_port}" OperatorConsole__CustomerAppBaseUrl="http://127.0.0.1:${ATHERA_WEB_PORT:-3200}" ConnectionStrings__Migrator="$migrator_connection" dotnet run --project "$ROOT_DIR/src/Orphac.Athera.Api" --no-launch-profile -- --create-operator "$email" --name "$display" --role "$role" > "$out" 2>&1
     token="$(sed -n 's/.*#token=\([^[:space:]]*\).*/\1/p' "$out" | head -1)"
     rm -f "$out"
     if [[ -z "$token" ]]; then
@@ -110,8 +111,6 @@ if (( operator_console )); then
   }
   create_extra_operator boss.operator@demo.athera.local "Boss Operator" SUPER_ADMIN "-b"
   create_extra_operator reader.operator@demo.athera.local "Reader Operator" SALES "-c"
-else
-  export OperatorConsole__Enabled=false
 fi
 
 if (( prepare_only )); then

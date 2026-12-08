@@ -54,6 +54,7 @@ if (isOpenApiMode && mutatingModeCount > 0)
 
 var builder = WebApplication.CreateBuilder(args);
 
+
 var connectionKey = (isMigrateMode || isSeedDemoMode || isProtectTokensMode || isCreateOperatorMode || isDisableOperatorMode)
     ? "ConnectionStrings:Migrator"
     : "ConnectionStrings:Runtime";
@@ -136,7 +137,7 @@ var useLoopbackHttpCookies = builder.Environment.IsDevelopment() || builder.Envi
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
-    options.Cookie.Name = "athera.session";
+    options.Cookie.Name = AtheraPlane.Read(builder.Configuration).SessionCookie();
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
     options.Cookie.SecurePolicy = useLoopbackHttpCookies
@@ -209,7 +210,7 @@ builder.Services.AddOptions<CookieAuthenticationOptions>(SessionRotation.Scheme)
 builder.Services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme)
     .Configure(options =>
     {
-        options.Cookie.Name = "athera.mfa-pending";
+        options.Cookie.Name = AtheraPlane.Read(builder.Configuration).MfaPendingCookie();
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Strict;
         options.Cookie.SecurePolicy = useLoopbackHttpCookies
@@ -282,7 +283,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 
 builder.Services.AddAntiforgery(options =>
 {
-    options.Cookie.Name = "athera.csrf";
+    options.Cookie.Name = AtheraPlane.Read(builder.Configuration).CsrfCookie();
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
     options.Cookie.SecurePolicy = useLoopbackHttpCookies
@@ -321,6 +322,11 @@ builder.Services.AddHttpClient<AssistantServiceClient>((sp, client) =>
     }
 });
 builder.Services.AddScoped<TenantScopeExecutor>();
+builder.Services.AddSingleton(typeof(AtheraPlaneKind), _ => AtheraPlane.Read(builder.Configuration));
+builder.Services.AddOptions<OperatorAccessOptions>()
+    .Bind(builder.Configuration.GetSection(OperatorAccessOptions.SectionName));
+builder.Services.AddHttpClient();
+builder.Services.AddSingleton<JwksCache>();
 builder.Services.AddScoped<OperatorDb>();
 builder.Services.AddScoped<TenantOutboxProcessor>();
 builder.Services.AddSingleton<ITenantOutboxSignal, TenantOutboxSignal>();
@@ -329,9 +335,20 @@ builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi("v1");
 
 var app = builder.Build();
+var plane = AtheraPlane.Read(app.Configuration);
 
 app.UseExceptionHandler();
-app.UseForwardedHeaders();
+if (plane.IsOperator())
+{
+    // First middleware on the operator plane: it must see the raw connection
+    // remote address, so it runs before UseForwardedHeaders — which is therefore
+    // customer-plane only (the access connector is a local peer by design).
+    app.UseMiddleware<OperatorAccessGate>();
+}
+else
+{
+    app.UseForwardedHeaders();
+}
 app.UseAuthentication();
 app.UseMiddleware<AssistantRunMiddleware>();
 app.UseMiddleware<CsrfProtectionMiddleware>();
@@ -342,44 +359,93 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi("/openapi/{documentName}.json").AllowAnonymous();
 }
 
+// S51 plane separation: one codebase, two deployments. The customer plane never
+// maps operator routes and never holds the operator database credential; the
+// operator plane maps only health, the auth family and the operator routes.
+var servingMode = !isMigrateMode && !isSeedDemoMode && !isProtectTokensMode
+    && !isCreateOperatorMode && !isDisableOperatorMode && !isOpenApiMode;
+var operatorConnectionPresent = !string.IsNullOrWhiteSpace(app.Configuration["ConnectionStrings:Operator"]);
+if (servingMode)
+{
+    if (!plane.IsOperator() && operatorConnectionPresent)
+    {
+        throw new InvalidOperationException("The customer plane must not hold ConnectionStrings:Operator; remove it or set Athera:Plane=Operator.");
+    }
+
+    if (plane.IsOperator() && !operatorConnectionPresent)
+    {
+        throw new InvalidOperationException("ConnectionStrings:Operator is required when Athera:Plane=Operator.");
+    }
+
+    if (plane.IsOperator())
+    {
+        var access = app.Configuration.GetSection(OperatorAccessOptions.SectionName).Get<OperatorAccessOptions>() ?? new OperatorAccessOptions();
+        var devOrTest = app.Environment.IsDevelopment() || string.Equals(app.Environment.EnvironmentName, "Testing", StringComparison.OrdinalIgnoreCase);
+        var assertion = access.ProxyAssertion;
+        if (!devOrTest)
+        {
+            if (!assertion.IsComplete || access.AllowedNetworks.Length == 0)
+            {
+                throw new InvalidOperationException(
+                    "The operator plane refuses to start outside Development/Testing without a complete OperatorConsole:Access:ProxyAssertion (Header, JwksUrl, Issuer, Audience, Algorithms, EmailClaim) and a non-empty AllowedNetworks.");
+            }
+        }
+
+        if (assertion is { IsEmpty: false, IsComplete: false })
+        {
+            throw new InvalidOperationException("OperatorConsole:Access:ProxyAssertion is partially configured; Header, JwksUrl, Issuer, Audience, Algorithms and EmailClaim are all required.");
+        }
+
+        foreach (var cidr in access.AllowedNetworks)
+        {
+            try
+            {
+                System.Net.IPNetwork.Parse(cidr.Trim());
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"OperatorConsole:Access:AllowedNetworks entry '{cidr}' is not a valid CIDR.", ex);
+            }
+        }
+    }
+}
+
+if (plane.IsOperator())
+{
+    ValidateCustomerAppBaseUrl(app.Configuration, app.Environment);
+    ValidateOperatorConsoleBaseUrl(app.Configuration, app.Environment);
+}
+
 app.MapHealthAndAuthEndpoints();
 app.MapSecurityAuthEndpoints();
 app.MapAccountCredentialEndpoints();
-app.MapWorkspaceEndpoints();
-app.MapAssistantEndpoints();
-app.MapAdminAndApprovalEndpoints();
-app.MapMasterDataEndpoints();
-app.MapFinanceEndpoints();
-app.MapProcurementEndpoints();
-app.MapReceivingEndpoints();
-app.MapReturnsEndpoints();
-app.MapInventoryEndpoints();
-app.MapPayablesEndpoints();
-app.MapPaymentsAndBankingEndpoints();
-app.MapSalesOrdersEndpoints();
-app.MapFulfillmentEndpoints();
-app.MapBillingEndpoints();
-app.MapReceivablesEndpoints();
-app.MapReportsEndpoints();
-if (DevConsole.IsEnabled(app.Environment, app.Configuration) || isOpenApiMode)
-{
-    app.MapDevConsoleEndpoints();
-}
-
 app.MapAccountSetupEndpoints();
 
-var operatorConsoleEnabled = app.Configuration.GetValue<bool>("OperatorConsole:Enabled");
-if (operatorConsoleEnabled && string.IsNullOrWhiteSpace(app.Configuration["ConnectionStrings:Operator"]))
+if (!plane.IsOperator() || isOpenApiMode)
 {
-    throw new InvalidOperationException("ConnectionStrings:Operator is required when OperatorConsole:Enabled=true.");
+    app.MapWorkspaceEndpoints();
+    app.MapAssistantEndpoints();
+    app.MapAdminAndApprovalEndpoints();
+    app.MapMasterDataEndpoints();
+    app.MapFinanceEndpoints();
+    app.MapProcurementEndpoints();
+    app.MapReceivingEndpoints();
+    app.MapReturnsEndpoints();
+    app.MapInventoryEndpoints();
+    app.MapPayablesEndpoints();
+    app.MapPaymentsAndBankingEndpoints();
+    app.MapSalesOrdersEndpoints();
+    app.MapFulfillmentEndpoints();
+    app.MapBillingEndpoints();
+    app.MapReceivablesEndpoints();
+    app.MapReportsEndpoints();
+    if (DevConsole.IsEnabled(app.Environment, app.Configuration) || isOpenApiMode)
+    {
+        app.MapDevConsoleEndpoints();
+    }
 }
 
-if (operatorConsoleEnabled)
-{
-    ValidateCustomerAppBaseUrl(app.Configuration, app.Environment);
-}
-
-if (operatorConsoleEnabled || isOpenApiMode)
+if (plane.IsOperator() || isOpenApiMode)
 {
     app.MapOperatorConsoleEndpoints();
     app.MapOperatorConsoleMutationEndpoints();
@@ -458,6 +524,13 @@ if (isCreateOperatorMode)
         throw new InvalidOperationException("--role must be SALES, SUPPORT or SUPER_ADMIN (default SUPER_ADMIN: the CLI is the deployment-authority break-glass path).");
     }
 
+    if (!Uri.TryCreate(app.Configuration["OperatorConsole:BaseUrl"], UriKind.Absolute, out _))
+    {
+        Console.Error.WriteLine("OperatorConsole:BaseUrl must be an absolute URL; it is the operator plane address the one-time setup link points at.");
+        Environment.ExitCode = 1;
+        return;
+    }
+
     using var scope = app.Services.CreateScope();
     var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
     var db = scope.ServiceProvider.GetRequiredService<AtheraDbContext>();
@@ -499,7 +572,7 @@ if (isCreateOperatorMode)
         db, user.Id, null, "SETUP", now, CancellationToken.None);
     await tx.CommitAsync();
     Console.WriteLine($"Operator created: {email}");
-    Console.WriteLine($"Setup link (shown once, expires in 72 hours): {Orphac.Athera.Api.Endpoints.OperatorConsoleMutationEndpoints.BuildSetupLink(app.Configuration, rawSetupToken)}");
+    Console.WriteLine($"Setup link (shown once, expires in 72 hours): {Orphac.Athera.Api.Endpoints.OperatorConsoleMutationEndpoints.BuildSetupLink(app.Configuration, rawSetupToken, forOperator: true)}");
     return;
 }
 
@@ -605,6 +678,22 @@ static void ValidateCustomerAppBaseUrl(IConfiguration configuration, IHostEnviro
     if (uri.Scheme != Uri.UriSchemeHttps && !(uri.Scheme == Uri.UriSchemeHttp && loopback && devOrTest))
     {
         throw new InvalidOperationException("OperatorConsole:CustomerAppBaseUrl must be https; http is allowed only for loopback in Development or Testing.");
+    }
+}
+
+static void ValidateOperatorConsoleBaseUrl(IConfiguration configuration, IHostEnvironment environment)
+{
+    var raw = configuration["OperatorConsole:BaseUrl"];
+    if (string.IsNullOrWhiteSpace(raw) || !Uri.TryCreate(raw, UriKind.Absolute, out var uri))
+    {
+        throw new InvalidOperationException("OperatorConsole:BaseUrl must be an absolute URL when Athera:Plane=Operator.");
+    }
+
+    var loopback = uri.Host is "localhost" or "127.0.0.1" or "::1";
+    var devOrTest = environment.IsDevelopment() || string.Equals(environment.EnvironmentName, "Testing", StringComparison.OrdinalIgnoreCase);
+    if (uri.Scheme != Uri.UriSchemeHttps && !(uri.Scheme == Uri.UriSchemeHttp && loopback && devOrTest))
+    {
+        throw new InvalidOperationException("OperatorConsole:BaseUrl must be https; http is allowed only for loopback in Development or Testing.");
     }
 }
 

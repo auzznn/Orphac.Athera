@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, Page, test } from "@playwright/test";
+import { expect, test } from "./test-base";
+import type { Page } from "@playwright/test";
 import { financialPeriodRow } from "./financial-period";
 
 const repoRoot = path.resolve(__dirname, "../../..");

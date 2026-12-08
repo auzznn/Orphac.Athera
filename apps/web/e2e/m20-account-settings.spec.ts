@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "./test-base";
+import type { Page } from "@playwright/test";
 
 test.use({ trace: "off", screenshot: "off" });
 

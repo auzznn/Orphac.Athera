@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "./test-base";
+import type { Page } from "@playwright/test";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S02/dev-console");

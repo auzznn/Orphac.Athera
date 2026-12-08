@@ -164,16 +164,32 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
     public WebApplicationFactory<Program> CreateDevConsoleApiFactory(bool enabled = true, string environment = "Development") =>
         CreateApiFactory(environment: environment, devConsoleEnabled: enabled);
 
-    public WebApplicationFactory<Program> CreateOperatorApiFactory(bool enabled = true, string environment = "Testing", Action<IServiceCollection>? configureServices = null) =>
-        CreateApiFactory(
-            configureServices: configureServices,
-            environment: environment,
-            additionalSettings: new Dictionary<string, string?>
+    public WebApplicationFactory<Program> CreateOperatorPlaneFactory(string environment = "Testing", Action<IServiceCollection>? configureServices = null, IReadOnlyDictionary<string, string?>? additionalSettings = null)
+    {
+        var settings = new Dictionary<string, string?>
+        {
+            ["Athera:Plane"] = "Operator",
+            ["ConnectionStrings:Operator"] = OperatorConnectionString,
+            ["OperatorConsole:BaseUrl"] = "http://127.0.0.1:3300",
+            ["OperatorConsole:CustomerAppBaseUrl"] = "http://127.0.0.1:3200"
+        };
+        if (additionalSettings is not null)
+        {
+            foreach (var (key, value) in additionalSettings)
             {
-                ["OperatorConsole:Enabled"] = enabled ? "true" : "false",
-                ["ConnectionStrings:Operator"] = OperatorConnectionString,
-                ["OperatorConsole:CustomerAppBaseUrl"] = "http://127.0.0.1:3200"
-            });
+                settings[key] = value;
+            }
+        }
+
+        return CreateApiFactory(
+            configureServices: services =>
+            {
+                services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter, LoopbackRemoteIpStartupFilter>();
+                configureServices?.Invoke(services);
+            },
+            environment: environment,
+            additionalSettings: settings);
+    }
 
     public async Task<(Guid UserId, string Email, string Password)> CreateTestUserAsync(
         string email,
@@ -366,4 +382,23 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
         using var connection = new NpgsqlConnection(connectionString);
         NpgsqlConnection.ClearPool(connection);
     }
+}
+
+/// <summary>
+/// Test-only transport shim: the in-memory TestServer has no socket peer, so
+/// RemoteIpAddress is null and the S51 operator access gate would deny every
+/// request with a bare 404. Real Kestrel TCP transports always set the address;
+/// this filter emulates that loopback peer before any middleware runs.
+/// </summary>
+internal sealed class LoopbackRemoteIpStartupFilter : Microsoft.AspNetCore.Hosting.IStartupFilter
+{
+    public Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> Configure(Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> next) => app =>
+    {
+        app.Use(following => async context =>
+        {
+            context.Connection.RemoteIpAddress ??= System.Net.IPAddress.Loopback;
+            await following(context);
+        });
+        next(app);
+    };
 }

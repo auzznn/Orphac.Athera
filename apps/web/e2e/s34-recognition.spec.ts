@@ -1,5 +1,6 @@
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "./test-base";
+import type { Page } from "@playwright/test";
 import type { components } from "../src/lib/api/schema";
 
 const tenant = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01";

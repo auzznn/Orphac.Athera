@@ -27,6 +27,7 @@ public sealed class UserSession
     public DateTimeOffset? RetiredAt { get; private set; }
     public Guid? ReplacedBySessionId { get; private set; }
     public byte[] ProtectedTicket { get; private set; } = [];
+    public string Plane { get; private set; } = "CUSTOMER";
     public string? PasskeyState { get; private set; }
     public string? PasskeyOperation { get; private set; }
     public DateTimeOffset? PasskeyExpiresAt { get; private set; }

@@ -94,7 +94,7 @@ public sealed class S48SubscriptionPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var op = await SeedOperatorAsync(fx);
         using var client = await SignInOperatorWithMfaAsync(factory, op.Email);
         var created = await CreatePartnerAsync(client, FreshCode(), $"admin.{Guid.NewGuid():N}@test.local");
@@ -151,7 +151,7 @@ public sealed class S48SubscriptionPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var op = await SeedOperatorAsync(fx);
         using var client = await SignInOperatorWithMfaAsync(factory, op.Email);
         var created = await CreatePartnerAsync(client, FreshCode(), $"admin.{Guid.NewGuid():N}@test.local");
@@ -185,7 +185,7 @@ public sealed class S48SubscriptionPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var op = await SeedOperatorAsync(fx);
         using var client = await SignInOperatorWithMfaAsync(factory, op.Email);
         var gateAdminEmail = $"admin.{Guid.NewGuid():N}@test.local";
@@ -217,10 +217,13 @@ public sealed class S48SubscriptionPostgresTests
         var denied = await unelevated.PostAsJsonAsync($"/api/operator/partners/{created.TenantId}/subscription", TermsRequest(0, 3));
         Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
 
-        // Non-operator (the customer admin) is forbidden.
-        using var adminClient = await RedeemAdminAndSignInAsync(factory, created, gateAdminEmail);
+        // S51: the customer admin authenticates on the customer plane — where operator
+        // routes are never mapped, so the probe is a bare 404. The forged-cookie
+        // cross-plane probe lives in S51PlaneSeparationPostgresTests.
+        using var customerFactory = fx.CreateApiFactory();
+        using var adminClient = await RedeemAdminAndSignInAsync(customerFactory, created, gateAdminEmail);
         var adminDenied = await adminClient.PostAsJsonAsync($"/api/operator/partners/{created.TenantId}/subscription", TermsRequest(0, 3));
-        Assert.Equal(HttpStatusCode.Forbidden, adminDenied.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, adminDenied.StatusCode);
 
         await using var db = fx.CreateMigratorDbContext();
         var termCount = await db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM operator.subscription_terms WHERE tenant_id = {created.TenantId}").SingleAsync();
@@ -232,7 +235,7 @@ public sealed class S48SubscriptionPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var op = await SeedOperatorAsync(fx);
         using var client = await SignInOperatorWithMfaAsync(factory, op.Email);
         var created = await CreatePartnerAsync(client, FreshCode(), $"admin.{Guid.NewGuid():N}@test.local");
@@ -277,7 +280,7 @@ public sealed class S48SubscriptionPostgresTests
         // Freeze the clock at 2026-06-01 17:30 UTC = 2026-06-02 00:30 Jakarta.
         // UTC date is still June 1; Jakarta date is already June 2.
         var frozen = new DateTimeOffset(2026, 6, 1, 17, 30, 0, TimeSpan.Zero);
-        using var factory = fx.CreateOperatorApiFactory(configureServices: services =>
+        using var factory = fx.CreateOperatorPlaneFactory(configureServices: services =>
             services.Replace(ServiceDescriptor.Singleton<TimeProvider>(new FakeTimeProvider(frozen))));
         var op = await SeedOperatorAsync(fx);
         using var client = await SignInOperatorWithMfaAsync(factory, op.Email);
@@ -299,7 +302,7 @@ public sealed class S48SubscriptionPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var op = await SeedOperatorAsync(fx);
         using var client = await SignInOperatorWithMfaAsync(factory, op.Email);
 
@@ -332,12 +335,13 @@ public sealed class S48SubscriptionPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var op = await SeedOperatorAsync(fx);
         using var opClient = await SignInOperatorWithMfaAsync(factory, op.Email);
         var adminEmail = $"admin.{Guid.NewGuid():N}@test.local";
         var created = await CreatePartnerAsync(opClient, FreshCode(), adminEmail);
-        using var admin = await RedeemAdminAndSignInAsync(factory, created, adminEmail);
+        using var customerFactory = fx.CreateApiFactory();
+        using var admin = await RedeemAdminAndSignInAsync(customerFactory, created, adminEmail);
         await TestAuthFlow.StepUpWithPasswordAsync(admin, Password);
 
         // NULL limit = unlimited: invite works.
@@ -380,7 +384,7 @@ public sealed class S48SubscriptionPostgresTests
 
         // Accept invite1: it creates a new membership; active memberships (1) < limit (2) -> allowed.
         var inv1Body = await invite1.Content.ReadFromJsonAsync<CreateInvitationResponse>(JsonOptions);
-        using var invitee1Client = await TestAuthFlow.SignInAsync(factory, invitee1, Password);
+        using var invitee1Client = await TestAuthFlow.SignInAsync(customerFactory, invitee1, Password);
         await TestAuthFlow.StepUpWithPasswordAsync(invitee1Client, Password);
         var accept1 = await invitee1Client.PostAsJsonAsync("/api/invitations/accept", new AcceptInvitationRequest(inv1Body!.InviteToken));
         Assert.Equal(HttpStatusCode.OK, accept1.StatusCode);
@@ -404,7 +408,7 @@ public sealed class S48SubscriptionPostgresTests
             invite3Token = token;
         }
 
-        using var invitee3Client = await TestAuthFlow.SignInAsync(factory, invitee3, Password);
+        using var invitee3Client = await TestAuthFlow.SignInAsync(customerFactory, invitee3, Password);
         await TestAuthFlow.StepUpWithPasswordAsync(invitee3Client, Password);
         var accept3 = await invitee3Client.PostAsJsonAsync("/api/invitations/accept", new AcceptInvitationRequest(invite3Token));
         Assert.Equal(HttpStatusCode.Conflict, accept3.StatusCode);
@@ -458,7 +462,7 @@ public sealed class S48SubscriptionPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var op = await SeedOperatorAsync(fx);
         using var opClient = await SignInOperatorWithMfaAsync(factory, op.Email);
         var created = await CreatePartnerAsync(opClient, FreshCode(), $"admin.{Guid.NewGuid():N}@test.local");
@@ -482,9 +486,10 @@ public sealed class S48SubscriptionPostgresTests
             emails.Add(email);
         }
 
-        using var racer1 = await TestAuthFlow.SignInAsync(factory, emails[0], Password);
+        using var customerFactory = fx.CreateApiFactory();
+        using var racer1 = await TestAuthFlow.SignInAsync(customerFactory, emails[0], Password);
         await TestAuthFlow.StepUpWithPasswordAsync(racer1, Password);
-        using var racer2 = await TestAuthFlow.SignInAsync(factory, emails[1], Password);
+        using var racer2 = await TestAuthFlow.SignInAsync(customerFactory, emails[1], Password);
         await TestAuthFlow.StepUpWithPasswordAsync(racer2, Password);
 
         var results = await Task.WhenAll(

@@ -1,0 +1,28 @@
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261208194855_71476
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (13ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test s02-dev-console
+
+[WebServer] INFO:     Started server process [71855]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:5310 (Press CTRL+C to quit)
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/s02-dev-console.spec.ts:28:3 › S02 local development console › operator provisions a real login and pause/resume controls existing access (5.9s)
+
+  1 passed (15.9s)

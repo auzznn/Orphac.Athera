@@ -1,11 +1,14 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Orphac.Athera.Api.Contracts;
@@ -22,26 +25,47 @@ public sealed class S46OperatorPlanePostgresTests
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [Fact]
-    public async Task OperatorConsole_RoutesAbsentWhenDisabledAndStartupFailsClosedWithoutConnection()
+    public async Task OperatorConsole_RoutesAbsentOnCustomerPlaneAndStartupGuardsThrow()
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
 
-        using var enabled = fx.CreateOperatorApiFactory();
-        var endpoints = enabled.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>();
+        using var operatorHost = fx.CreateOperatorPlaneFactory();
+        var endpoints = operatorHost.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>();
         Assert.Contains(endpoints, e => e.RoutePattern.RawText == "/api/operator/partners");
 
-        using var disabled = fx.CreateOperatorApiFactory(enabled: false);
+        using var customerHost = fx.CreateApiFactory();
         Assert.DoesNotContain(
-            disabled.Services.GetRequiredService<EndpointDataSource>().Endpoints,
+            customerHost.Services.GetRequiredService<EndpointDataSource>().Endpoints,
             e => e.DisplayName?.Contains("/api/operator", StringComparison.Ordinal) == true);
+        Assert.DoesNotContain(
+            customerHost.Services.GetRequiredService<EndpointDataSource>().Endpoints,
+            e => (e as RouteEndpoint)?.RoutePattern.RawText == "/api/operator/partners");
 
-        var ex = Assert.ThrowsAny<Exception>(() => fx.CreateApiFactory(additionalSettings: new Dictionary<string, string?>
+        var missingConnection = Assert.ThrowsAny<Exception>(() => new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            ["OperatorConsole:Enabled"] = "true",
-            ["ConnectionStrings:Operator"] = null
+            builder.UseEnvironment("Testing");
+            builder.ConfigureAppConfiguration((_, config) =>
+            {
+                var settings = new Dictionary<string, string?>
+                {
+                    ["Athera:Plane"] = "Operator",
+                    ["ConnectionStrings:Runtime"] = fx.RuntimeConnectionString,
+                    ["ConnectionStrings:Migrator"] = fx.MigratorConnectionString,
+                    ["Security:AllowedBrowserOrigins:0"] = "http://127.0.0.1:3200",
+                    ["Security:DocumentDownloadSigningKey"] = Convert.ToHexString(RandomNumberGenerator.GetBytes(32))
+                };
+                TestDataProtection.Shared.Value.AddTo(settings);
+                config.AddInMemoryCollection(settings);
+            });
         }).CreateClient());
-        Assert.Contains("ConnectionStrings:Operator", ex.ToString());
+        Assert.Contains("ConnectionStrings:Operator", missingConnection.ToString());
+
+        var customerWithOperatorConnection = Assert.ThrowsAny<Exception>(() => fx.CreateApiFactory(additionalSettings: new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:Operator"] = fx.OperatorConnectionString
+        }).CreateClient());
+        Assert.Contains("ConnectionStrings:Operator", customerWithOperatorConnection.ToString());
     }
 
     [Fact]
@@ -49,17 +73,25 @@ public sealed class S46OperatorPlanePostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var world = await SeedWorldAsync(fx, factory);
 
         using var anonymous = factory.CreateClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/operator/partners")).StatusCode);
 
-        using var admin = await TestAuthFlow.SignInAsync(factory, world.AdminEmail, Password);
-        await TestAuthFlow.StepUpWithPasswordAsync(admin, Password);
-        var adminDenied = await admin.GetAsync("/api/operator/partners");
-        Assert.Equal(HttpStatusCode.Forbidden, adminDenied.StatusCode);
-        Assert.Contains("operator_forbidden", await adminDenied.Content.ReadAsStringAsync());
+        // S51: a customer account cannot even authenticate on the operator plane —
+        // the wrong-plane failure is indistinguishable from a wrong password.
+        using var adminProbe = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+        adminProbe.DefaultRequestHeaders.Add("Origin", "http://127.0.0.1:3200");
+        var csrf = await (await adminProbe.GetAsync("/api/auth/csrf")).Content.ReadFromJsonAsync<CsrfTokenResponse>(JsonOptions);
+        using var loginReq = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        {
+            Content = JsonContent.Create(new LoginRequest(world.AdminEmail, Password, false))
+        };
+        loginReq.Headers.Add(csrf!.HeaderName, csrf.RequestToken);
+        var wrongPlaneLogin = await adminProbe.SendAsync(loginReq);
+        Assert.Equal(HttpStatusCode.Unauthorized, wrongPlaneLogin.StatusCode);
+        Assert.Contains("invalid_credentials", await wrongPlaneLogin.Content.ReadAsStringAsync());
 
         using var passwordOnly = await TestAuthFlow.SignInAsync(factory, world.OperatorEmail, Password);
         var mfaDenied = await passwordOnly.GetAsync("/api/operator/partners");
@@ -88,7 +120,7 @@ public sealed class S46OperatorPlanePostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var world = await SeedWorldAsync(fx, factory);
         using var client = await SignInOperatorWithMfaAsync(factory, world.OperatorEmail);
 
@@ -149,7 +181,7 @@ public sealed class S46OperatorPlanePostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var world = await SeedWorldAsync(fx, factory);
 
         await using var conn = new NpgsqlConnection(fx.OperatorConnectionString);
@@ -358,7 +390,7 @@ public sealed class S46OperatorPlanePostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var world = await SeedWorldAsync(fx, factory);
 
         await using (var db = fx.CreateMigratorDbContext())
@@ -484,7 +516,7 @@ public sealed class S46OperatorPlanePostgresTests
             Assert.Equal(1, events);
         }
 
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         await TestAuthFlow.RedeemAccountSetupAsync(factory, setupToken, OperatorCliPassword);
         using var signedIn = await TestAuthFlow.SignInAsync(factory, email, OperatorCliPassword);
         var disable = await RunApiCliAsync(fx, ["--disable-operator", email], new Dictionary<string, string?>());
@@ -519,7 +551,9 @@ public sealed class S46OperatorPlanePostgresTests
             Assert.Equal(1, createdEvents);
         }
 
-        using var oldPasswordSignIn = await TestAuthFlow.SignInAsync(factory, existingEmail, oldPassword);
+        // The refused account is not an operator; as a customer subject it signs in on the customer plane.
+        using var customerFactory = fx.CreateApiFactory();
+        using var oldPasswordSignIn = await TestAuthFlow.SignInAsync(customerFactory, existingEmail, oldPassword);
     }
 
 
@@ -578,7 +612,7 @@ public sealed class S46OperatorPlanePostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var world = await SeedWorldAsync(fx, factory);
 
         await using var conn = new NpgsqlConnection(fx.RuntimeConnectionString);
@@ -827,6 +861,7 @@ public sealed class S46OperatorPlanePostgresTests
         start.Environment["ConnectionStrings__Migrator"] = fx.MigratorConnectionString;
         start.Environment["ATHERA_DEMO_PASSWORD"] = "Different!Pass123";
         start.Environment["OperatorConsole__CustomerAppBaseUrl"] = "http://127.0.0.1:3200";
+        start.Environment["OperatorConsole__BaseUrl"] = "http://127.0.0.1:3300";
         foreach (var (key, value) in extraEnvironment)
         {
             if (value is not null)

@@ -85,6 +85,7 @@ public static class SecurityAuthEndpoints
                         c => c.ChallengeId == nonce && c.UserId == userId, innerCt);
                     var account = await db.UserAccounts.SingleOrDefaultAsync(x => x.UserId == userId, innerCt);
 
+                    var plane = httpContext.RequestServices.GetRequiredService<AtheraPlaneKind>();
                     var stale = user is null
                         || !user.TwoFactorEnabled
                         || challenge is null
@@ -94,7 +95,8 @@ public static class SecurityAuthEndpoints
                             await userManager.GetSecurityStampAsync(user!),
                             StringComparison.Ordinal)
                         || await userManager.IsLockedOutAsync(user)
-                        || account is not { IsActive: true };
+                        || account is not { IsActive: true }
+                        || await PlaneSignInRules.IsWrongPlaneAsync(db, userId, plane, innerCt);
                     if (stale)
                     {
                         if (challenge is not null)

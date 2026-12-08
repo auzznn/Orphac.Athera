@@ -1,5 +1,5 @@
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test-base";
 
 const tenant = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01";
 const entity = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaa101";

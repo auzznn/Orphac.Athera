@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
-import { ensureOperatorPassword, saveOperatorTotpKey, signInOperatorAccount } from "./operator-account";
+import { expect, test } from "./test-base";
+import type { Page } from "@playwright/test";
+import { ensureOperatorPassword, saveOperatorTotpKey, signInOperatorAccount, opsUrl, opsBaseUrl} from "./operator-account";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S46");
@@ -38,7 +39,7 @@ function totp(base32Secret: string, atMs = Date.now()): string {
 }
 
 async function enrollTotp(page: Page, password: string) {
-  await page.goto("/profile");
+  await page.goto(opsUrl("/profile"));
   await expect(page.getByRole("heading", { name: /Profil akun|Account profile/ })).toBeVisible();
   await page.getByRole("tab", { name: /Autentikasi|Authentication/ }).click();
   const setupResponse = page.waitForResponse((response) =>
@@ -77,7 +78,7 @@ test.describe("S46 operator console", () => {
     await expect(page.getByText(/Autentikasi multi-faktor wajib|Multi-factor authentication required/)).toBeVisible();
     await enrollTotp(page, password);
 
-    await page.goto("/operator");
+    await page.goto(opsUrl("/operator"));
     await expect(page.getByRole("heading", { name: /Direktori mitra|Partner directory/ })).toBeVisible();
     await expect(page.getByRole("cell", { name: "NUSA", exact: true })).toBeVisible();
     await expect(page.getByRole("cell", { name: "SMDR", exact: true })).toBeVisible();
@@ -91,32 +92,32 @@ test.describe("S46 operator console", () => {
     await page.screenshot({ path: path.join(evidenceDir, "operator-partners-mobile.png"), fullPage: true });
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    const partnersResponse = await page.request.get("/api/operator/partners");
+    const partnersResponse = await page.request.get(`${opsBaseUrl()}/api/operator/partners`);
     expect(partnersResponse.status()).toBe(200);
     const partners = await partnersResponse.json() as { partners: Array<{ tenantId: string; code: string }> };
     const nusa = partners.partners.find((partner) => partner.code === "NUSA") ?? partners.partners[0];
-    await page.goto(`/operator/partners/${nusa.tenantId}`);
+    await page.goto(opsUrl(`/operator/partners/${nusa.tenantId}`));
     await expect(page.getByRole("heading", { name: new RegExp(`${nusa.code} —`) })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Entitas hukum|Legal entities/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Anggota|Members/ })).toBeVisible();
     await expect(page.locator("main")).not.toContainText(/passwordHash|securityStamp|protectedTicket|tokenHash/i);
     await page.screenshot({ path: path.join(evidenceDir, "operator-partner-detail-desktop.png"), fullPage: true });
 
-    await page.goto("/operator/users");
+    await page.goto(opsUrl("/operator/users"));
     await expect(page.getByRole("heading", { name: /Direktori pengguna|User directory/ })).toBeVisible();
     await expect(page.getByText("rina.utami@demo.athera.local")).toBeVisible();
     await page.screenshot({ path: path.join(evidenceDir, "operator-users-desktop.png"), fullPage: true });
 
-    const usersResponse = await page.request.get("/api/operator/users?search=rina.utami");
+    const usersResponse = await page.request.get(`${opsBaseUrl()}/api/operator/users?search=rina.utami`);
     expect(usersResponse.status()).toBe(200);
     const users = await usersResponse.json() as { users: Array<{ userId: string }> };
     expect(users.users.length).toBeGreaterThan(0);
-    await page.goto(`/operator/users/${users.users[0].userId}`);
+    await page.goto(opsUrl(`/operator/users/${users.users[0].userId}`));
     await expect(page.getByRole("heading", { name: /Rina Utami/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Sesi aktif|Live sessions/ })).toBeVisible();
     await expect(page.locator("main")).not.toContainText(/passwordHash|securityStamp|protectedTicket|tokenHash/i);
 
-    await page.goto("/operator/activity");
+    await page.goto(opsUrl("/operator/activity"));
     await expect(page.getByRole("heading", { name: /Aktivitas operator|Operator activity/ })).toBeVisible();
     await expect(page.getByText(/Operator created|Operator dibuat/).first()).toBeVisible();
     await page.screenshot({ path: path.join(evidenceDir, "operator-activity-desktop.png"), fullPage: true });

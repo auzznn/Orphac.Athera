@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
-import { computeTotp, ensureOperatorPassword, saveOperatorTotpKey, signInOperatorAccount } from "./operator-account";
+import { expect, test } from "./test-base";
+import { computeTotp, ensureOperatorPassword, saveOperatorTotpKey, signInOperatorAccount, opsUrl } from "./operator-account";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S48");
@@ -42,7 +42,7 @@ test.describe("S48 subscription records and seat limits", () => {
     // MFA enrolment if required (same flow as S47).
     const mfaRequired = page.getByText(/Autentikasi multi-faktor wajib|Multi-factor authentication required/);
     if (await mfaRequired.isVisible().catch(() => false)) {
-      await page.goto("/profile");
+      await page.goto(opsUrl("/profile"));
       await page.getByRole("tab", { name: /Autentikasi|Authentication/ }).click();
       const setupResponse = page.waitForResponse((response) =>
         response.url().includes("/api/auth/mfa/setup") && response.request().method() === "POST");
@@ -66,7 +66,7 @@ test.describe("S48 subscription records and seat limits", () => {
     }
 
     // Create the partner workspace.
-    await page.goto("/operator/partners/new");
+    await page.goto(opsUrl("/operator/partners/new"));
     const suffix = crypto.randomBytes(3).toString("hex").toUpperCase();
     const tenantCode = `S48${suffix}`;
     const adminEmail = `s48.admin.${suffix.toLowerCase()}@example.test`;
@@ -114,7 +114,7 @@ test.describe("S48 subscription records and seat limits", () => {
     const adminPath = `/w/${ownTenant.tenantId}/${entityId}/admin`;
 
     // Operator records terms with seat limit 1 — exactly the current usage (the admin).
-    await page.goto("/operator");
+    await page.goto(opsUrl("/operator"));
     await page.getByRole("row", { name: new RegExp(tenantCode) }).getByRole("link", { name: /^(Lihat|View)$/ }).click();
     await expect(page.getByRole("heading", { name: new RegExp(`${tenantCode} —`) })).toBeVisible();
     await page.getByRole("button", { name: /Catat ketentuan baru|Record new terms/ }).click();

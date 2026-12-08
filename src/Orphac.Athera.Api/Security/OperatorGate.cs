@@ -60,6 +60,27 @@ public static class OperatorGate
             return Forbidden(httpContext);
         }
 
+        // S51 access-proxy binding: when the assertion is configured the gate middleware
+        // always leaves a non-empty email item; a missing item here is itself a mismatch.
+        var accessOptions = httpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Options.IOptions<OperatorAccessOptions>>().Value;
+        if (accessOptions.ProxyAssertion.IsComplete)
+        {
+            var accountEmail = await ActorScope.InActorScopeAsync<string?>(db, userId, async ct =>
+                await db.Database
+                    .SqlQuery<string?>($"""
+                        SELECT u."Email" AS "Value"
+                        FROM identity.asp_net_users u
+                        WHERE u."Id" = {userId}
+                        """)
+                    .SingleOrDefaultAsync(ct),
+                CancellationToken.None);
+            if (httpContext.Items[OperatorAccessGate.AssertedEmailItemKey] is not string assertedEmail
+                || !string.Equals(assertedEmail, accountEmail, StringComparison.OrdinalIgnoreCase))
+            {
+                return Forbidden(httpContext);
+            }
+        }
+
         if (!gate.HasMfa)
         {
             return ProblemResults.Create(

@@ -64,7 +64,7 @@ public sealed class S50OperatorRolesPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
 
         var sales = await SeedOperatorAsync(fx, "SALES");
         var support = await SeedOperatorAsync(fx, "SUPPORT");
@@ -127,7 +127,7 @@ public sealed class S50OperatorRolesPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var super = await SeedOperatorAsync(fx, "SUPER_ADMIN");
         using var client = await SignInOperatorWithMfaAsync(factory, super.Email);
 
@@ -172,7 +172,7 @@ public sealed class S50OperatorRolesPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
         var super = await SeedOperatorAsync(fx, "SUPER_ADMIN");
         using var client = await SignInOperatorWithMfaAsync(factory, super.Email);
 
@@ -194,7 +194,7 @@ public sealed class S50OperatorRolesPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
 
         var actor = await SeedOperatorAsync(fx, "SUPER_ADMIN");
         var targetB = await SeedOperatorAsync(fx, "SUPER_ADMIN");
@@ -222,7 +222,7 @@ public sealed class S50OperatorRolesPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
 
         var actor = await SeedOperatorAsync(fx, "SUPER_ADMIN");
         var approver = await SeedOperatorAsync(fx, "SUPER_ADMIN");
@@ -270,7 +270,7 @@ public sealed class S50OperatorRolesPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
 
         var actor = await SeedOperatorAsync(fx, "SUPER_ADMIN");
         var approver1 = await SeedOperatorAsync(fx, "SUPER_ADMIN");
@@ -301,7 +301,7 @@ public sealed class S50OperatorRolesPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
 
         var actor = await SeedOperatorAsync(fx, "SUPER_ADMIN");
         var approver = await SeedOperatorAsync(fx, "SUPER_ADMIN");
@@ -335,7 +335,7 @@ public sealed class S50OperatorRolesPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
 
         var actor = await SeedOperatorAsync(fx, "SUPER_ADMIN");
         var target = await SeedOperatorAsync(fx, "SUPER_ADMIN");
@@ -373,7 +373,7 @@ public sealed class S50OperatorRolesPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
 
         var actor = await SeedOperatorAsync(fx, "SUPER_ADMIN");
         var sales = await SeedOperatorAsync(fx, "SALES");
@@ -606,7 +606,7 @@ public sealed class S50OperatorRolesPostgresTests
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
-        using var factory = fx.CreateOperatorApiFactory();
+        using var factory = fx.CreateOperatorPlaneFactory();
 
         var actor = await SeedOperatorAsync(fx, "SUPER_ADMIN");
         var target = await SeedOperatorAsync(fx, "SALES");

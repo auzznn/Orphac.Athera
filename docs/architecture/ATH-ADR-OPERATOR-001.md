@@ -7,12 +7,24 @@
 Athera has a separate operator plane for internal Orphac staff. It uses:
 
 - a PostgreSQL login role `athera_operator` (`NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`, fixed `search_path`) and `ConnectionStrings:Operator`;
-- `/api/operator/*` routes that exist only when `OperatorConsole:Enabled=true` (or during offline OpenAPI export);
+- `/api/operator/*` routes that exist only when the deployment runs as the operator plane (`Athera:Plane=Operator`), plus during offline OpenAPI export;
 - `operator.operators` as the server-side roster of active operators and `operator.audit_events` as the append-only operator evidence log;
 - `OperatorDb`, which opens a context on the operator connection and runs each request in one transaction with transaction-local `app.actor_user_id`;
 - `OperatorGate`, which requires a validated server-side session, an active account, an active operator row and MFA evidence in the session row.
 
 ASP.NET Core Identity remains the only credential authority. Operators are ordinary Identity users plus an operator roster row, but they cannot hold tenant memberships. A trigger on `identity.tenant_memberships` rejects operator membership in every plane.
+
+## Plane separation (S51)
+
+Since S51 the console is a physically separate deployment of the same binary and the same web build, not a feature flag. `Athera:Plane` (`Customer` default | `Operator`) is read once at startup and decides everything:
+
+- The customer plane never maps `/api/operator/*` and refuses to start while `ConnectionStrings:Operator` is set; the operator plane maps only health, the auth family and the operator routes, and refuses to start without the operator connection. Outside Development/Testing the operator plane additionally refuses to start without a complete `OperatorConsole:Access:ProxyAssertion` block and a non-empty `AllowedNetworks` list.
+- Sessions are plane-bound: `identity.user_sessions.plane` (M62) is written at issuance, copied on rotation, and a mismatch validates as unauthenticated. Cookie names differ per plane (`athera.ops.session`, `athera.ops.csrf`, `athera.ops.mfa-pending`), so a session cookie from one plane is not even read on the other.
+- Sign-in is plane-bound: operators (any roster row) cannot authenticate on the customer plane, and only ACTIVE operators authenticate on the operator plane; every wrong-plane failure is the uniform `invalid_credentials`, indistinguishable from a wrong password. Wrong-plane setup tokens are `setup_link_invalid` without being consumed.
+- The operator access gate is the first middleware on the operator plane: a CIDR allowlist over the raw connection peer (`X-Forwarded-For` is never trusted) plus, when configured, the proxy's signed-JWT assertion (generic: Cloudflare Access, Google IAP). Failures are a bare 404 with no body. The asserted email is bound both at sign-in and in `RequireOperator`. See `docs/operations/ATH-OPS-OPERATOR-ACCESS-001.md`.
+- The web deployment reads `ATHERA_PLANE` at runtime: one build serves both planes. The customer plane answers `/operator/*` with 404; the operator plane serves only the console surface, the auth pages and framework assets, redirects `/` to `/operator`, and adds `Cache-Control: no-store` and `X-Robots-Tag: noindex` on top of the CSP nonce headers both planes send.
+
+The write allow-list below is unchanged by the plane split: the separation decides who can reach the surface at all; the role grants and policies decide what the surface may do.
 
 ## Final write allow-list (S46-S50, enforced by the exact-match sweep test)
 Beyond the S46 read directory, `athera_operator` holds exactly these write privileges, each behind a policy that requires an active operator actor:

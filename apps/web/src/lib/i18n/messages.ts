@@ -28,6 +28,8 @@ export interface Dictionary {
   login: {
     heading: string;
     subtitle: string;
+    operatorHeading?: string;
+    operatorSubtitle?: string;
     emailLabel: string;
     emailPlaceholder: string;
     passwordLabel: string;
@@ -2532,6 +2534,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     },
     login: {
       heading: "Masuk",
+    operatorHeading: "Konsol operator Orphac",
+    operatorSubtitle: "Masuk dengan akun operator Anda. Konsol ini tidak publik.",
       subtitle: "Gunakan akun yang diberikan administrator Anda.",
       emailLabel: "Email perusahaan",
       emailPlaceholder: "nama@perusahaan.co.id",
@@ -6221,6 +6225,8 @@ export const MESSAGES: Record<SupportedLocale, Dictionary> = {
     },
     login: {
       heading: "Sign in",
+    operatorHeading: "Orphac operator console",
+    operatorSubtitle: "Sign in with your operator account. This console is not public.",
       subtitle: "Use the account your administrator gave you.",
       emailLabel: "Work email",
       emailPlaceholder: "name@company.co.id",

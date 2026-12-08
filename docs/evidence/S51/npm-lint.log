@@ -1,0 +1,10 @@
+
+> @orphac-athera/web@0.1.0 lint
+> eslint .
+
+
+/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/e2e/s21-close-management.spec.ts
+  37:11  warning  'lockAp' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+✖ 1 problem (0 errors, 1 warning)
+

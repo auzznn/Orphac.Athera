@@ -1,0 +1,8 @@
+Test run for /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.UnitTests/bin/Debug/net10.0/Orphac.Athera.UnitTests.dll (.NETCoreApp,Version=v10.0)
+Test run for /Users/Shared/Workspace/orphac/Orphac.Athera/tests/Orphac.Athera.IntegrationTests/bin/Debug/net10.0/Orphac.Athera.IntegrationTests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   188, Skipped:     0, Total:   188, Duration: 1 s - Orphac.Athera.UnitTests.dll (net10.0)
+
+Passed!  - Failed:     0, Passed:   343, Skipped:     0, Total:   343, Duration: 20 m 32 s - Orphac.Athera.IntegrationTests.dll (net10.0)

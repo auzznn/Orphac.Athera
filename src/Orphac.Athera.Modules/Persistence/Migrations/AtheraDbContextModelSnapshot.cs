@@ -9815,6 +9815,13 @@ namespace Orphac.Athera.Modules.Persistence.Migrations
                         .HasColumnType("character varying(4000)")
                         .HasColumnName("passkey_state");
 
+                    b.Property<string>("Plane")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("plane")
+                        .HasDefaultValue("CUSTOMER");
+
                     b.Property<byte[]>("ProtectedTicket")
                         .IsRequired()
                         .HasColumnType("bytea")

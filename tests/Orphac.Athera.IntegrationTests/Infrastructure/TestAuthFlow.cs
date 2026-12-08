@@ -68,8 +68,10 @@ public static class TestAuthFlow
         };
         loginReq.Headers.Add(csrfPayload!.HeaderName, csrfPayload.RequestToken);
         var loginRes = await client.SendAsync(loginReq);
-        Assert.Equal(HttpStatusCode.OK, loginRes.StatusCode);
-        var session = await loginRes.Content.ReadFromJsonAsync<AuthSessionResponse>(JsonOptions);
+        var loginBody = await loginRes.Content.ReadAsStringAsync();
+        Assert.True(loginRes.StatusCode == HttpStatusCode.OK,
+            $"login status {(int)loginRes.StatusCode}; body: [{loginBody}]");
+        var session = JsonSerializer.Deserialize<AuthSessionResponse>(loginBody, JsonOptions);
         if (session is not null)
         {
             client.DefaultRequestHeaders.Add("X-CSRF-Token", session.CsrfToken);

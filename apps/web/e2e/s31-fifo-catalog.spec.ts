@@ -1,5 +1,5 @@
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test-base";
 
 test("S31 configures FIFO for an unposted stocked item", async ({ page }) => {
   await page.goto("/login");

@@ -105,6 +105,16 @@ function resolveActiveScope(
 }
 
 
+// Operators can never hold tenant memberships (enforced by a database trigger), so their
+// workspace list is empty by invariant. The operator plane does not map /api/workspaces;
+// skip the fetch instead of failing the shell on the MFA/passkey setup pages.
+async function fetchWorkspacesFor(current: CurrentUserResponse): Promise<WorkspacesResponse> {
+  if (current.isOperator) {
+    return { tenants: [], totalAuthorizedEntities: 0, evaluatedAtUtc: new Date().toISOString() };
+  }
+  return fetchWorkspaces();
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const routerRef = useRef(router);
@@ -200,7 +210,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const ws = await fetchWorkspaces();
+    const ws = await fetchWorkspacesFor(current);
     setUser(current);
     setWorkspaces(ws);
     setLoadError(null);
@@ -217,7 +227,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        const ws = await fetchWorkspaces();
+        const ws = await fetchWorkspacesFor(current);
         if (!active) return;
 
         setUser(current);

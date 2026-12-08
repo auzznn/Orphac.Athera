@@ -1,9 +1,9 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
-import {
-  computeTotp,
+import { expect, test } from "./test-base";
+import type { Page } from "@playwright/test";
+import { computeTotp,
   ensureOperatorPassword,
   ensureOperatorPasswordFor,
   salesReaderKeys,
@@ -12,20 +12,25 @@ import {
   secondSuperAdminKeys,
   signInOperatorAccount,
   signInOperatorAccountFor,
-  type OperatorAccountKeys,
-} from "./operator-account";
+  type OperatorAccountKeys, opsUrl } from "./operator-account";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S50");
 
 async function enrolMfaIfRequired(page: Page, password: string, keys?: OperatorAccountKeys): Promise<void> {
   const mfaRequired = page.getByText(/Autentikasi multi-faktor wajib|Multi-factor authentication required/);
-  if (!(await mfaRequired.isVisible().catch(() => false))) return;
+  // Wait briefly: the console page renders the MFA notice asynchronously after navigation,
+  // so a bare isVisible() check races the render and randomly skips enrolment.
+  try {
+    await mfaRequired.waitFor({ state: "visible", timeout: 8_000 });
+  } catch {
+    return;
+  }
   await enrolMfa(page, password, keys);
 }
 
 async function enrolMfa(page: Page, password: string, keys?: OperatorAccountKeys): Promise<void> {
-  await page.goto("/profile");
+  await page.goto(opsUrl("/profile"));
   await page.getByRole("tab", { name: /Autentikasi|Authentication/ }).click();
   const setupResponse = page.waitForResponse((response) =>
     response.url().includes("/api/auth/mfa/setup") && response.request().method() === "POST");
@@ -50,7 +55,7 @@ async function enrolMfa(page: Page, password: string, keys?: OperatorAccountKeys
 }
 
 async function completeStepUpIfAsked(page: Page, password: string): Promise<boolean> {
-  const dialog = page.getByRole("dialog").filter({ hasText: /Verifikasi ulang|re-verification|Re-verification/i });
+  const dialog = page.getByRole("dialog").filter({ hasText: /Verifikasi ulang|Re-authentication|re-verification/i });
   try {
     await dialog.waitFor({ state: "visible", timeout: 6_000 });
   } catch {
@@ -83,7 +88,7 @@ test.describe("S50 operator team management", () => {
     await enrolMfaIfRequired(page, password);
 
     // Open the team page from the nav.
-    await page.goto("/operator");
+    await page.goto(opsUrl("/operator"));
     await page.getByRole("link", { name: /^(Tim|Team)$/ }).first().click();
     await expect(page).toHaveURL(/\/operator\/team/);
     await expect(page.getByRole("heading", { name: /^(Tim|Team)$/ })).toBeVisible();
@@ -127,17 +132,17 @@ test.describe("S50 operator team management", () => {
     if (await completeStepUpIfAsked(page, password)) {
       await disableDialog.getByRole("button", { name: /^(Ya|Yes)$/ }).click();
     }
-    await expect(row.getByText(/Nonaktif|Disabled/)).toBeVisible({ timeout: 10_000 });
+    await expect(row.getByText(/Nonaktif|Disabled|^Off$/)).toBeVisible({ timeout: 10_000 });
 
     // Mobile: no horizontal overflow at 390px.
     const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const mobilePage = await mobileContext.newPage();
     await signInOperatorAccount(mobilePage, password);
-    await mobilePage.goto("/operator/team");
+    await mobilePage.goto(opsUrl("/operator/team"));
     await expect(mobilePage.getByRole("heading", { name: /^(Tim|Team)$/ })).toBeVisible();
     // Mobile cards: role, status and the row actions are reachable without horizontal scrolling.
     await expect(mobilePage.locator("li").getByText(/^(Sales|Support|Super admin)$/).first()).toBeVisible({ timeout: 15_000 });
-    await expect(mobilePage.locator("li").getByText(/^(Aktif|Active|Nonaktif|Disabled)$/).first()).toBeVisible();
+    await expect(mobilePage.locator("li").getByText(/^(Aktif|Active|Nonaktif|Disabled|Off)$/).first()).toBeVisible();
     await expect(mobilePage.getByRole("button", { name: /Nonaktifkan|Disable|Aktifkan|Enable/ }).first()).toBeVisible();
     const overflow = await mobilePage.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
@@ -157,7 +162,7 @@ test.describe("S50 operator team management", () => {
     const passwordA = await ensureOperatorPassword(pageA);
     await signInOperatorAccount(pageA, passwordA);
     await enrolMfaIfRequired(pageA, passwordA);
-    await pageA.goto("/operator/team");
+    await pageA.goto(opsUrl("/operator/team"));
     await pageA.waitForSelector("tbody tr", { timeout: 15_000 });
 
     const suffix = crypto.randomBytes(3).toString("hex").toLowerCase();
@@ -201,7 +206,7 @@ test.describe("S50 operator team management", () => {
     const passwordB = await ensureOperatorPasswordFor(pageB, keysB);
     await signInOperatorAccountFor(pageB, keysB, passwordB);
     await enrolMfaIfRequired(pageB, passwordB, keysB);
-    await pageB.goto("/operator/team");
+    await pageB.goto(opsUrl("/operator/team"));
     const pendingB = pageB.getByRole("region", { name: /Pengajuan super admin tertunda|Pending super admin requests/ });
     await expect(pendingB.getByText(xName)).toBeVisible({ timeout: 15_000 });
     await pendingB.getByRole("button", { name: /^(Setujui|Approve)$/ }).click();
@@ -226,7 +231,7 @@ test.describe("S50 operator team management", () => {
     const passwordC = await ensureOperatorPasswordFor(pageC, keysC);
     await signInOperatorAccountFor(pageC, keysC, passwordC);
     await enrolMfaIfRequired(pageC, passwordC, keysC);
-    await pageC.goto("/operator/team");
+    await pageC.goto(opsUrl("/operator/team"));
     await pageC.waitForSelector("tbody tr", { timeout: 15_000 });
     expect(await pageC.getByRole("button", { name: /Tambah operator|Add operator/ }).count()).toBe(0);
     expect(await pageC.getByRole("button", { name: /Nonaktifkan|Disable/ }).count()).toBe(0);

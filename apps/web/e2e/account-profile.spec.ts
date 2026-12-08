@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "./test-base";
+import type { Page } from "@playwright/test";
 import { changeProfileLanguage, signOut } from "./account-actions";
 
 const EMAIL = "rina.utami@demo.athera.local";

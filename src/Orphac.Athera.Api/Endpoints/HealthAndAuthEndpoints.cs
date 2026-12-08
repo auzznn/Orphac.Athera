@@ -70,6 +70,7 @@ public static class HealthAndAuthEndpoints
             TenantScopeExecutor scopeExecutor,
             IAntiforgery antiforgery,
             TimeProvider clock,
+            [Microsoft.AspNetCore.Mvc.FromServices] AtheraPlaneKind plane,
             HttpContext httpContext,
             CancellationToken ct) =>
         {
@@ -131,6 +132,29 @@ public static class HealthAndAuthEndpoints
                         innerCt);
                     var account = await db.UserAccounts.SingleOrDefaultAsync(x => x.UserId == user.Id, innerCt);
                     if (account is not { IsActive: true })
+                    {
+                        VerifyDummyPassword(passwordHasher, request.Password);
+                        AuditKnownAccountLoginFailure(db, user.Id, httpContext, clock);
+                        await db.SaveChangesAsync(innerCt);
+                        return (State: "failed", Nonce: Guid.Empty);
+                    }
+
+                    // S51: operators sign in only on the operator plane, customers only here.
+                    // The failure is indistinguishable from a wrong password.
+                    if (await PlaneSignInRules.IsWrongPlaneAsync(db, user.Id, plane, innerCt))
+                    {
+                        VerifyDummyPassword(passwordHasher, request.Password);
+                        AuditKnownAccountLoginFailure(db, user.Id, httpContext, clock);
+                        await db.SaveChangesAsync(innerCt);
+                        return (State: "failed", Nonce: Guid.Empty);
+                    }
+
+                    // S51 access-proxy binding: when the assertion is configured the asserted
+                    // identity must own the login email; a missing item is a mismatch.
+                    var accessOptions = httpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Options.IOptions<OperatorAccessOptions>>().Value;
+                    if (accessOptions.ProxyAssertion.IsComplete
+                        && (httpContext.Items[OperatorAccessGate.AssertedEmailItemKey] is not string assertedLoginEmail
+                            || !string.Equals(assertedLoginEmail, user.Email, StringComparison.OrdinalIgnoreCase)))
                     {
                         VerifyDummyPassword(passwordHasher, request.Password);
                         AuditKnownAccountLoginFailure(db, user.Id, httpContext, clock);
@@ -307,7 +331,8 @@ public static class HealthAndAuthEndpoints
             }
 
             var (workspaceStatus, workspaceCount) = await ResolveWorkspaceAccessSummaryAsync(scopeExecutor, user.Id, ct);
-            var operatorRole = await ActiveOperatorRoleAsync(db, user.Id, ct);
+            var plane = httpContext.RequestServices.GetRequiredService<AtheraPlaneKind>();
+            var operatorRole = plane.IsOperator() ? await ActiveOperatorRoleAsync(db, user.Id, ct) : null;
             return Results.Ok(new CurrentUserResponse(
                 user.Id,
                 user.Email ?? user.UserName ?? string.Empty,
@@ -610,8 +635,12 @@ public static class HealthAndAuthEndpoints
             .UserAccounts.AsNoTracking()
             .SingleAsync(x => x.UserId == user.Id, ct);
         var (workspaceStatus, workspaceCount) = await ResolveWorkspaceAccessSummaryAsync(scopeExecutor, user.Id, ct);
-        var isOperator = await IsActiveOperatorAsync(
-            httpContext.RequestServices.GetRequiredService<AtheraDbContext>(), user.Id, ct);
+        var loginDb = httpContext.RequestServices.GetRequiredService<AtheraDbContext>();
+        var isOperator = await IsActiveOperatorAsync(loginDb, user.Id, ct);
+        var loginPlane = httpContext.RequestServices.GetRequiredService<AtheraPlaneKind>();
+        var operatorRole = isOperator && loginPlane.IsOperator()
+            ? await ActiveOperatorRoleAsync(loginDb, user.Id, ct)
+            : null;
         var currentUser = new CurrentUserResponse(
             user.Id,
             user.Email ?? string.Empty,
@@ -625,7 +654,8 @@ public static class HealthAndAuthEndpoints
             DevConsole.CanUse(
                 httpContext.RequestServices.GetRequiredService<IHostEnvironment>(),
                 httpContext.RequestServices.GetRequiredService<IConfiguration>(),
-                user.Id));
+                user.Id),
+            operatorRole);
         return Results.Ok(new AuthSessionResponse(currentUser, rotatedTokens.RequestToken ?? string.Empty));
     }
 

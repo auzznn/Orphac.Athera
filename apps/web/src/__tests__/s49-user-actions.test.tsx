@@ -82,8 +82,7 @@ describe("S49 operator user actions", () => {
   it("renders the actions area with deactivate, sign-out and reset actions for an active customer account", async () => {
     mocks.fetchOperatorUser.mockResolvedValue(detail());
     renderPage();
-    expect(await screen.findByRole("heading", { name: "Account actions" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Deactivate account" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Deactivate account" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Sign out everywhere" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Send reset link" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Reactivate account" })).toBeNull();

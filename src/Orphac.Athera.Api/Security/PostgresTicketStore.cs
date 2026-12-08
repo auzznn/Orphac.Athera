@@ -27,6 +27,7 @@ public sealed class PostgresTicketStore(
     IDataProtectionProvider dataProtection,
     IHttpContextAccessor httpContextAccessor,
     TimeProvider clock,
+    AtheraPlaneKind plane,
     ILogger<PostgresTicketStore> logger) : ITicketStore
 {
     private const string TicketPurpose = "athera.session-ticket";
@@ -41,6 +42,7 @@ public sealed class PostgresTicketStore(
     private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
     private readonly TimeProvider _clock = clock;
     private readonly ILogger<PostgresTicketStore> _logger = logger;
+    private readonly string _plane = plane.SessionPlaneValue();
 
     public async Task<string> StoreAsync(AuthenticationTicket ticket)
     {
@@ -80,9 +82,9 @@ public sealed class PostgresTicketStore(
             cmd.CommandText = """
                 INSERT INTO identity.user_sessions
                   (session_id, user_id, created_at, last_seen_at, absolute_expiry,
-                   idle_expiry, auth_time, amr, sudo_until, ip, user_agent, protected_ticket)
+                   idle_expiry, auth_time, amr, sudo_until, ip, user_agent, protected_ticket, plane)
                 VALUES
-                  (@sid, @uid, @now, @now, @absolute, @idle, @now, @amr, NULL, @ip, @ua, @ticket)
+                  (@sid, @uid, @now, @now, @absolute, @idle, @now, @amr, NULL, @ip, @ua, @ticket, @plane)
                 """;
             cmd.Parameters.AddWithValue("sid", sid);
             cmd.Parameters.AddWithValue("uid", userId);
@@ -93,6 +95,7 @@ public sealed class PostgresTicketStore(
             cmd.Parameters.AddWithValue("ip", ip is null ? DBNull.Value : ip);
             cmd.Parameters.AddWithValue("ua", userAgent is null ? DBNull.Value : userAgent);
             cmd.Parameters.AddWithValue("ticket", protectedTicket);
+            cmd.Parameters.AddWithValue("plane", _plane);
             await cmd.ExecuteNonQueryAsync(ct);
 
             AccountSecurityEvents.Append(
@@ -147,13 +150,13 @@ public sealed class PostgresTicketStore(
                   AND retired_at IS NULL
                   AND idle_expiry > {now}
                   AND absolute_expiry > {now}
-                RETURNING user_id, created_at, absolute_expiry, auth_time, amr, sudo_until, ip, user_agent)
+                RETURNING user_id, created_at, absolute_expiry, auth_time, amr, sudo_until, ip, user_agent, plane)
             INSERT INTO identity.user_sessions
               (session_id, user_id, created_at, last_seen_at, absolute_expiry,
-               idle_expiry, auth_time, amr, sudo_until, ip, user_agent, protected_ticket)
+               idle_expiry, auth_time, amr, sudo_until, ip, user_agent, protected_ticket, plane)
             SELECT {newSid}, user_id, created_at, {now}, absolute_expiry,
                    LEAST(absolute_expiry, {now} + {IdleLifetime}), auth_time, amr,
-                   sudo_until, ip, user_agent, {protectedTicket}
+                   sudo_until, ip, user_agent, {protectedTicket}, plane
             FROM old
             """, CancellationToken.None);
         if (replaced != 1)
@@ -192,6 +195,7 @@ public sealed class PostgresTicketStore(
                         idle_expiry = LEAST(@now + @idleWindow, s.absolute_expiry)
                     WHERE s.session_id = @sid
                       AND s.user_id = @uid
+                      AND s.plane = @plane
                       AND s.revoked_at IS NULL
                       AND s.retired_at IS NULL
                       AND s.absolute_expiry > @now
@@ -213,6 +217,7 @@ public sealed class PostgresTicketStore(
                 FROM identity.user_sessions tomb
                 WHERE tomb.session_id = @sid
                   AND tomb.user_id = @uid
+                  AND tomb.plane = @plane
                   AND tomb.retired_at IS NOT NULL
                   AND tomb.revoked_at IS NULL
                   AND tomb.absolute_expiry > @now
@@ -221,6 +226,7 @@ public sealed class PostgresTicketStore(
             cmd.Parameters.AddWithValue("uid", userId);
             cmd.Parameters.AddWithValue("now", now);
             cmd.Parameters.AddWithValue("idleWindow", IdleLifetime);
+            cmd.Parameters.AddWithValue("plane", _plane);
 
             var replay = false;
             await using var reader = await cmd.ExecuteReaderAsync(ct);
@@ -334,6 +340,7 @@ public sealed class PostgresTicketStore(
             cmd.Parameters.AddWithValue("now", now);
             cmd.Parameters.AddWithValue("stamp", stamp);
             cmd.Parameters.AddWithValue("ticket", protectedTicket);
+            cmd.Parameters.AddWithValue("plane", _plane);
             await cmd.ExecuteNonQueryAsync(ct);
         });
     }

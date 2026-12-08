@@ -4,6 +4,19 @@ import os from "node:os";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
 
+/**
+ * S51: the operator console is a separate deployment. Console browser flows
+ * navigate this origin; customer flows stay on the default baseURL. Only set
+ * when the sandbox was prepared with --operator-console.
+ */
+export function opsBaseUrl(): string {
+  return process.env.ATHERA_OPS_BASE_URL ?? "http://127.0.0.1:3300";
+}
+
+export function opsUrl(path: string): string {
+  return `${opsBaseUrl()}${path}`;
+}
+
 export const OPERATOR_EMAIL = "sales.operator@demo.athera.local";
 export const OPERATOR_B_EMAIL = "boss.operator@demo.athera.local";
 export const OPERATOR_C_EMAIL = "reader.operator@demo.athera.local";
@@ -58,7 +71,7 @@ export async function ensureOperatorPasswordFor(page: Page, keys: OperatorAccoun
   }
   const token = fs.readFileSync(keys.tokenFile, "utf8").trim();
   const password = `Op!${crypto.randomBytes(12).toString("hex")}`;
-  await page.goto(`/setup-account#token=${token}`);
+  await page.goto(opsUrl(`/setup-account#token=${token}`));
   await expect(page.getByRole("heading", { name: /Siapkan akun Anda|Set up your account/ })).toBeVisible();
   await page.locator("#setup-password").fill(password);
   await page.locator("#setup-confirm").fill(password);
@@ -125,7 +138,7 @@ export async function signInOperatorAccount(page: Page, password: string): Promi
 }
 
 export async function signInOperatorAccountFor(page: Page, keys: OperatorAccountKeys, password: string): Promise<void> {
-  await page.goto("/login");
+  await page.goto(opsUrl("/login"));
   await page.getByLabel(/Email perusahaan|Work email/).fill(keys.email);
   await page.getByLabel(/Kata sandi|Password/).fill(password);
   await page.getByRole("button", { name: /^(Masuk|Sign in)$/ }).click();

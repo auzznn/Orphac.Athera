@@ -1,6 +1,6 @@
 # S51 — Separate, hidden operator console
 
-**Status: DESIGN — awaiting the Owner's go-ahead.** Instruction: session of 2026-12-08 ("go with industry leader ways, specifically hide from the internet"; Google Workspace later; hosting undecided). Recorded in `ATH-CR-019` §10 (unsigned). Depends on S46–S50.
+**Status: CODE_COMPLETE; ENGINEERING_PASS; Owner acceptance PENDING.** Instruction: session of 2026-12-08 ("go with industry leader ways, specifically hide from the internet"; Google Workspace later; hosting undecided). Recorded in `ATH-CR-019` §10 (unsigned). Depends on S46–S50.
 
 ## Why
 Today the customer app and the operator console share one web origin, one API process, one cookie and one session store. The operator gate holds, but four exposures remain:
