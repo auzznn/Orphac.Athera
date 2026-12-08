@@ -1,0 +1,35 @@
+
+> @orphac-athera/web@0.1.0 e2e:fresh
+> ../../scripts/dev/e2e-fresh-db.sh --operator-console e2e/s50-operator-team.spec.ts
+
+Certificate already exists at /Users/macbook/.athera/dp/athera-dataprotection.pfx — leaving untouched.
+CREATE DATABASE
+REVOKE
+GRANT
+GRANT
+REVOKE
+Fresh local database (retained for inspection): athera_e2e_20261208132940_8249
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (11ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM identity.__ef_migrations_history
+      ORDER BY "MigrationId";
+PostgreSQL migrations applied successfully.
+Disposable demo identities seeded successfully.
+Operator created: sales.operator@demo.athera.local
+Setup link (shown once, expires in 72 hours): http://127.0.0.1:3210/setup-account#token=REDACTED
+
+> @orphac-athera/web@0.1.0 e2e
+> playwright test e2e/s50-operator-team.spec.ts
+
+[WebServer] INFO:     Started server process [8569]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:5310 (Press CTRL+C to quit)
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/s50-operator-team.spec.ts:74:3 › S50 operator team management › super admin manages the team roster end to end (31.5s)
+  ✓  2 [chromium] › e2e/s50-operator-team.spec.ts:150:3 › S50 operator team management › two super admins complete the promotion approval; a sales operator reads only (39.7s)
+
+  2 passed (1.4m)

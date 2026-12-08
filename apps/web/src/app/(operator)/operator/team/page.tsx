@@ -107,11 +107,9 @@ export default function OperatorTeamPage() {
     if (isSelf) return <span className="text-xs text-pebble">{t.selfNote}</span>;
     return (
       <div className="flex flex-wrap gap-2">
-        {op.role !== "SUPER_ADMIN" ? (
-          <button type="button" onClick={() => open({ kind: "role", target: op })} className="text-sm font-medium text-ink underline-offset-2 hover:underline">
-            {t.changeRole}
-          </button>
-        ) : null}
+        <button type="button" onClick={() => open({ kind: "role", target: op })} className="text-sm font-medium text-ink underline-offset-2 hover:underline">
+          {t.changeRole}
+        </button>
         {op.status === "ACTIVE" ? (
           <button type="button" onClick={() => open({ kind: "disable", target: op })} className="text-sm font-medium text-danger underline-offset-2 hover:underline">
             {t.disable}

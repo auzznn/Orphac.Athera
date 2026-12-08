@@ -2,14 +2,29 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { computeTotp, ensureOperatorPassword, saveOperatorTotpKey, signInOperatorAccount } from "./operator-account";
+import {
+  computeTotp,
+  ensureOperatorPassword,
+  ensureOperatorPasswordFor,
+  salesReaderKeys,
+  saveOperatorTotpKey,
+  saveOperatorTotpKeyFor,
+  secondSuperAdminKeys,
+  signInOperatorAccount,
+  signInOperatorAccountFor,
+  type OperatorAccountKeys,
+} from "./operator-account";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S50");
 
-async function enrolMfaIfRequired(page: Page, password: string): Promise<void> {
+async function enrolMfaIfRequired(page: Page, password: string, keys?: OperatorAccountKeys): Promise<void> {
   const mfaRequired = page.getByText(/Autentikasi multi-faktor wajib|Multi-factor authentication required/);
   if (!(await mfaRequired.isVisible().catch(() => false))) return;
+  await enrolMfa(page, password, keys);
+}
+
+async function enrolMfa(page: Page, password: string, keys?: OperatorAccountKeys): Promise<void> {
   await page.goto("/profile");
   await page.getByRole("tab", { name: /Autentikasi|Authentication/ }).click();
   const setupResponse = page.waitForResponse((response) =>
@@ -27,7 +42,8 @@ async function enrolMfaIfRequired(page: Page, password: string): Promise<void> {
   }
   expect(setup.status()).toBe(200);
   const body = await setup.json() as { sharedKey: string };
-  saveOperatorTotpKey(body.sharedKey);
+  if (keys) saveOperatorTotpKeyFor(keys, body.sharedKey);
+  else saveOperatorTotpKey(body.sharedKey);
   await page.locator("#totp-verify").fill(computeTotp(body.sharedKey));
   await page.getByRole("button", { name: /Verifikasi & aktifkan|Verify & enable/ }).click();
   await expect(page.getByText(/Authenticator diaktifkan|Authenticator enabled/)).toBeVisible();
@@ -129,5 +145,98 @@ test.describe("S50 operator team management", () => {
 
     await mobileContext.close();
     await context.close();
+  });
+
+  test("two super admins complete the promotion approval; a sales operator reads only", async ({ browser, baseURL }) => {
+    test.setTimeout(360_000);
+    expect(new URL(baseURL ?? "http://127.0.0.1:3200").hostname).toBe("127.0.0.1");
+
+    // Super admin A signs in and creates a Sales operator X through the UI.
+    const contextA = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const pageA = await contextA.newPage();
+    const passwordA = await ensureOperatorPassword(pageA);
+    await signInOperatorAccount(pageA, passwordA);
+    await enrolMfaIfRequired(pageA, passwordA);
+    await pageA.goto("/operator/team");
+    await pageA.waitForSelector("tbody tr", { timeout: 15_000 });
+
+    const suffix = crypto.randomBytes(3).toString("hex").toLowerCase();
+    const xName = `S50 Promote ${suffix}`;
+    await pageA.getByRole("button", { name: /Tambah operator|Add operator/ }).click();
+    await completeStepUpIfAsked(pageA, passwordA);
+    const addDialog = pageA.getByRole("dialog");
+    await addDialog.getByLabel(/^(Email)$/i).fill(`s50.promote.${suffix}@example.test`);
+    await addDialog.getByLabel(/Nama tampilan|Display name/).fill(xName);
+    await addDialog.getByLabel(/Alasan|Reason/).fill("E2E promotion flow target");
+    await addDialog.getByRole("button", { name: /Buat operator|Create operator/ }).click();
+    if (await completeStepUpIfAsked(pageA, passwordA)) {
+      await addDialog.getByRole("button", { name: /Buat operator|Create operator/ }).click();
+    }
+    await expect(pageA.getByTestId("setup-link-receipt")).toBeVisible({ timeout: 15_000 });
+    await pageA.getByRole("button", { name: /^(Selesai|Done)$/ }).click();
+    await expect(pageA.getByText(xName).first()).toBeVisible({ timeout: 10_000 });
+
+    // A requests super admin for X.
+    const rowX = pageA.getByRole("row", { name: new RegExp(xName) }).first();
+    await rowX.getByRole("button", { name: /Ajukan super admin|Request super admin/ }).click();
+    await completeStepUpIfAsked(pageA, passwordA);
+    const promoteDialog = pageA.getByRole("dialog");
+    await promoteDialog.getByLabel(/Alasan|Reason/).fill("E2E promotion approval flow");
+    await promoteDialog.getByRole("button", { name: /^(Ya|Yes)$/ }).click();
+    if (await completeStepUpIfAsked(pageA, passwordA)) {
+      await promoteDialog.getByRole("button", { name: /^(Ya|Yes)$/ }).click();
+    }
+
+    // A sees the pending request but NOT an Approve button on their own request (Cancel only).
+    const pendingRegion = pageA.getByRole("region", { name: /Pengajuan super admin tertunda|Pending super admin requests/ });
+    await expect(pendingRegion.getByText(xName)).toBeVisible({ timeout: 10_000 });
+    expect(await pendingRegion.getByRole("button", { name: /^(Setujui|Approve)$/ }).count()).toBe(0);
+    await expect(pendingRegion.getByRole("button", { name: /^(Batalkan|Cancel)$/ })).toBeVisible();
+    await pageA.screenshot({ path: path.join(evidenceDir, "team-pending-request-desktop.png"), fullPage: false });
+
+    // Second super admin B (CLI-provisioned) redeems setup, enrolls MFA, signs in and approves.
+    const keysB = secondSuperAdminKeys();
+    const contextB = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const pageB = await contextB.newPage();
+    const passwordB = await ensureOperatorPasswordFor(pageB, keysB);
+    await signInOperatorAccountFor(pageB, keysB, passwordB);
+    await enrolMfaIfRequired(pageB, passwordB, keysB);
+    await pageB.goto("/operator/team");
+    const pendingB = pageB.getByRole("region", { name: /Pengajuan super admin tertunda|Pending super admin requests/ });
+    await expect(pendingB.getByText(xName)).toBeVisible({ timeout: 15_000 });
+    await pendingB.getByRole("button", { name: /^(Setujui|Approve)$/ }).click();
+    await completeStepUpIfAsked(pageB, passwordB);
+    const approveDialog = pageB.getByRole("dialog");
+    await approveDialog.getByLabel(/Alasan|Reason/).fill("E2E second super admin approval");
+    await approveDialog.getByRole("button", { name: /^(Ya|Yes)$/ }).click();
+    if (await completeStepUpIfAsked(pageB, passwordB)) {
+      await approveDialog.getByRole("button", { name: /^(Ya|Yes)$/ }).click();
+    }
+
+    // X is now a Super admin in the roster.
+    const rowXAfter = pageB.getByRole("row", { name: new RegExp(xName) }).first();
+    await expect(rowXAfter.getByText(/^(Super admin)$/)).toBeVisible({ timeout: 15_000 });
+    await expect(pendingB.getByText(xName)).toHaveCount(0);
+    await pageB.screenshot({ path: path.join(evidenceDir, "team-promotion-approved-desktop.png"), fullPage: false });
+
+    // A sales operator (CLI-provisioned) sees the team page read-only.
+    const keysC = salesReaderKeys();
+    const contextC = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const pageC = await contextC.newPage();
+    const passwordC = await ensureOperatorPasswordFor(pageC, keysC);
+    await signInOperatorAccountFor(pageC, keysC, passwordC);
+    await enrolMfaIfRequired(pageC, passwordC, keysC);
+    await pageC.goto("/operator/team");
+    await pageC.waitForSelector("tbody tr", { timeout: 15_000 });
+    expect(await pageC.getByRole("button", { name: /Tambah operator|Add operator/ }).count()).toBe(0);
+    expect(await pageC.getByRole("button", { name: /Nonaktifkan|Disable/ }).count()).toBe(0);
+    expect(await pageC.getByRole("button", { name: /^(Setujui|Approve)$/ }).count()).toBe(0);
+    // Roster content itself is visible to every operator role.
+    await expect(pageC.getByText(/^(Super admin)$/).first()).toBeVisible();
+    await pageC.screenshot({ path: path.join(evidenceDir, "team-sales-readonly-desktop.png"), fullPage: false });
+
+    await contextC.close();
+    await contextB.close();
+    await contextA.close();
   });
 });

@@ -5,13 +5,41 @@ import path from "node:path";
 import { expect, type Page } from "@playwright/test";
 
 export const OPERATOR_EMAIL = "sales.operator@demo.athera.local";
+export const OPERATOR_B_EMAIL = "boss.operator@demo.athera.local";
+export const OPERATOR_C_EMAIL = "reader.operator@demo.athera.local";
 
-function passwordFile(): string {
-  return process.env.ATHERA_OPERATOR_E2E_PASSWORD_FILE ?? path.join(os.homedir(), ".athera/operator-e2e-password");
+export interface OperatorAccountKeys {
+  email: string;
+  passwordFile: string;
+  tokenFile: string;
+  totpFile: string;
 }
 
-function tokenFile(): string {
-  return process.env.ATHERA_OPERATOR_SETUP_TOKEN_FILE ?? path.join(os.homedir(), ".athera/operator-setup-token");
+function keysFor(suffix: string, email: string): OperatorAccountKeys {
+  const home = os.homedir();
+  return {
+    email,
+    passwordFile: path.join(home, `.athera/operator${suffix}-e2e-password`),
+    tokenFile: path.join(home, `.athera/operator${suffix}-setup-token`),
+    totpFile: path.join(home, `.athera/operator${suffix}-e2e-totp-key`),
+  };
+}
+
+export function defaultOperatorKeys(): OperatorAccountKeys {
+  return {
+    email: OPERATOR_EMAIL,
+    passwordFile: process.env.ATHERA_OPERATOR_E2E_PASSWORD_FILE ?? path.join(os.homedir(), ".athera/operator-e2e-password"),
+    tokenFile: process.env.ATHERA_OPERATOR_SETUP_TOKEN_FILE ?? path.join(os.homedir(), ".athera/operator-setup-token"),
+    totpFile: process.env.ATHERA_OPERATOR_E2E_TOTP_FILE ?? path.join(os.homedir(), ".athera/operator-e2e-totp-key"),
+  };
+}
+
+export function secondSuperAdminKeys(): OperatorAccountKeys {
+  return keysFor("-b", OPERATOR_B_EMAIL);
+}
+
+export function salesReaderKeys(): OperatorAccountKeys {
+  return keysFor("-c", OPERATOR_C_EMAIL);
 }
 
 /**
@@ -20,11 +48,15 @@ function tokenFile(): string {
  * cached locally so later specs in the same sandbox can sign in directly.
  */
 export async function ensureOperatorPassword(page: Page): Promise<string> {
-  const pwFile = passwordFile();
+  return ensureOperatorPasswordFor(page, defaultOperatorKeys());
+}
+
+export async function ensureOperatorPasswordFor(page: Page, keys: OperatorAccountKeys): Promise<string> {
+  const pwFile = keys.passwordFile;
   if (fs.existsSync(pwFile) && fs.readFileSync(pwFile, "utf8").trim()) {
     return fs.readFileSync(pwFile, "utf8").trim();
   }
-  const token = fs.readFileSync(tokenFile(), "utf8").trim();
+  const token = fs.readFileSync(keys.tokenFile, "utf8").trim();
   const password = `Op!${crypto.randomBytes(12).toString("hex")}`;
   await page.goto(`/setup-account#token=${token}`);
   await expect(page.getByRole("heading", { name: /Siapkan akun Anda|Set up your account/ })).toBeVisible();
@@ -35,10 +67,6 @@ export async function ensureOperatorPassword(page: Page): Promise<string> {
   fs.mkdirSync(path.dirname(pwFile), { recursive: true });
   fs.writeFileSync(pwFile, password, { mode: 0o600 });
   return password;
-}
-
-function totpFile(): string {
-  return process.env.ATHERA_OPERATOR_E2E_TOTP_FILE ?? path.join(os.homedir(), ".athera/operator-e2e-totp-key");
 }
 
 export function base32Decode(value: string): Buffer {
@@ -72,14 +100,20 @@ export function computeTotp(base32Secret: string, atMs = Date.now()): string {
 }
 
 export function saveOperatorTotpKey(sharedKey: string): void {
-  const file = totpFile();
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, sharedKey, { mode: 0o600 });
+  saveOperatorTotpKeyFor(defaultOperatorKeys(), sharedKey);
+}
+
+export function saveOperatorTotpKeyFor(keys: OperatorAccountKeys, sharedKey: string): void {
+  fs.mkdirSync(path.dirname(keys.totpFile), { recursive: true });
+  fs.writeFileSync(keys.totpFile, sharedKey, { mode: 0o600 });
 }
 
 export function readOperatorTotpKey(): string | null {
-  const file = totpFile();
-  return fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim() : null;
+  return readOperatorTotpKeyFor(defaultOperatorKeys());
+}
+
+export function readOperatorTotpKeyFor(keys: OperatorAccountKeys): string | null {
+  return fs.existsSync(keys.totpFile) ? fs.readFileSync(keys.totpFile, "utf8").trim() : null;
 }
 
 /**
@@ -87,11 +121,15 @@ export function readOperatorTotpKey(): string | null {
  * has an authenticator enrolled (the secret is cached locally per sandbox).
  */
 export async function signInOperatorAccount(page: Page, password: string): Promise<void> {
+  return signInOperatorAccountFor(page, defaultOperatorKeys(), password);
+}
+
+export async function signInOperatorAccountFor(page: Page, keys: OperatorAccountKeys, password: string): Promise<void> {
   await page.goto("/login");
-  await page.getByLabel(/Email perusahaan|Work email/).fill(OPERATOR_EMAIL);
+  await page.getByLabel(/Email perusahaan|Work email/).fill(keys.email);
   await page.getByLabel(/Kata sandi|Password/).fill(password);
   await page.getByRole("button", { name: /^(Masuk|Sign in)$/ }).click();
-  const key = readOperatorTotpKey();
+  const key = readOperatorTotpKeyFor(keys);
   if (key) {
     const challengeField = page.locator("#mfaCode");
     try {

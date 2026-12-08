@@ -90,6 +90,26 @@ if (( operator_console )); then
   (umask 077; printf '%s' "$setup_token" > "$operator_token_file")
   # This sandbox's operator is passwordless again; drop any credentials cached for a previous sandbox.
   rm -f "${ATHERA_OPERATOR_E2E_PASSWORD_FILE:-$HOME/.athera/operator-e2e-password}" "${ATHERA_OPERATOR_E2E_TOTP_FILE:-$HOME/.athera/operator-e2e-totp-key}"
+
+  # Additional operators for the S50 team flows: a second super admin (approval flow)
+  # and a Sales reader (read-only assertions). Each gets its own token/credential cache suffix.
+  create_extra_operator() {
+    local email="$1" display="$2" role="$3" suffix="$4"
+    local out token_file token
+    out="$(mktemp)"
+    ASPNETCORE_ENVIRONMENT=Development OperatorConsole__CustomerAppBaseUrl="http://127.0.0.1:${ATHERA_WEB_PORT:-3200}" ConnectionStrings__Migrator="$migrator_connection" dotnet run --project "$ROOT_DIR/src/Orphac.Athera.Api" --no-launch-profile -- --create-operator "$email" --name "$display" --role "$role" > "$out" 2>&1
+    token="$(sed -n 's/.*#token=\([^[:space:]]*\).*/\1/p' "$out" | head -1)"
+    rm -f "$out"
+    if [[ -z "$token" ]]; then
+      echo "Operator CLI did not print a setup link for $email." >&2
+      exit 1
+    fi
+    token_file="$HOME/.athera/operator${suffix}-setup-token"
+    (umask 077; printf '%s' "$token" > "$token_file")
+    rm -f "$HOME/.athera/operator${suffix}-e2e-password" "$HOME/.athera/operator${suffix}-e2e-totp-key"
+  }
+  create_extra_operator boss.operator@demo.athera.local "Boss Operator" SUPER_ADMIN "-b"
+  create_extra_operator reader.operator@demo.athera.local "Reader Operator" SALES "-c"
 else
   export OperatorConsole__Enabled=false
 fi

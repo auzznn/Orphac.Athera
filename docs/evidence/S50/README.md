@@ -14,6 +14,9 @@ Verification of `docs/design/slices/S50-design.md` (committed dda653c), Owner-ap
 | Vitest | **243/243 in 46 files** (8 team + 2 new role-hiding tests) | `npm-test.log` |
 | Web production build | exit 0 | `npm-build.log` |
 | Fresh-DB Chromium E2E s50 spec (screenshots retaken) | **1 passed** (39.9s run) | `e2e-fresh-s50-final.log` |
+| Fresh-DB Chromium E2E s50 spec with the browser promotion flow | **2 passed** (1.4m) | `e2e-s50-promotion.log` |
+| Fresh-DB Chromium E2E full run, ALL specs | **67 passed, 1 failed (pre-existing s44), 1 skipped (s02-dev-console)** (8.2m) | `e2e-fresh-full.log` |
+| Fresh-DB Chromium E2E `s02-dev-console` standalone (exclusive dev-console flag) | **1 passed** (13.8s) | `e2e-s02-dev-console.log` |
 
 ## Rework-round findings (lead review) and resolutions
 
@@ -40,9 +43,26 @@ Verification of `docs/design/slices/S50-design.md` (committed dda653c), Owner-ap
 4. First-round targeted matrix run: 86 passed, 7 failed — 6 with `NpgsqlException: The operation has timed out` under parallel database-creation load plus one downstream 500, all in pre-existing tests; rerun of exactly those 7 passed 7/7. Load flakes, not regressions.
 5. E2E first run: the s50 spec's step-up helper matched the mutation dialog instead of the global re-verification dialog. Fixed; rerun passed.
 
+## Browser promotion flow (third round, closing the first-round deviation)
+
+The s50 spec now covers the full two-super-admin approval in real browsers:
+
+- Super admin A (the CLI-provisioned sandbox operator) creates Sales operator X through the UI and requests super admin with a reason.
+- A sees the pending request with only Cancel — the Approve button count on the requester’s own request is asserted as zero (`team-pending-request-desktop.png`).
+- Second super admin B — created by the extended `scripts/dev/e2e-fresh-db.sh` through the deployment CLI with `--role SUPER_ADMIN` (setup link redeemed in a separate browser context, password + TOTP enrolment with per-account cached keys in `apps/web/e2e/operator-account.ts`) — signs in, sees the pending request and approves with step-up and a reason. X’s roster role becomes Super admin and the request leaves the pending list (`team-promotion-approved-desktop.png`).
+- Sales reader C (`--role SALES`, same provisioning) sees the roster read-only: no Add operator, no row actions, no Approve (`team-sales-readonly-desktop.png`).
+
+## Full-run classification (Part B)
+
+| Outcome | Count | Detail |
+|---|---|---|
+| Passed | 67 | includes all s46–s50 operator specs and the new promotion test |
+| Failed | 1 | `s44-assistant-intake` — pre-existing, unrelated to S46–S50: identical signature (`#so-line-item-1` never renders, `scrollIntoViewIfNeeded` timeout) to the failure already proven at pre-operator commit `443dc7e` in the S49 gate (`docs/evidence/S49/e2e-s44-preoperator-worktree-proof.log`); not fixed per instructions |
+| Skipped | 1 | `s02-dev-console` — mutually exclusive dev-console flag in the full run; passes standalone (1 passed, `e2e-s02-dev-console.log`) |
+
 ## Deviations from the spec
 
-- The approval-flow E2E uses the integration tests as its evidence (two super admins signing in concurrently is covered there); the browser spec covers roster rendering, create-operator receipt masking, the disable flow, and mobile card layout with overflow assertions.
+- None remaining for the approval flow: the two-super-admin promotion is covered end to end in the browser (see above). The concurrency races (parallel demotions, double-approve) remain integration-level evidence only, since they cannot be driven deterministically through a browser.
 - Append-only enforcement and role constants live in `OperatorRoles` (single source used by every endpoint filter).
 
 ## Notes
@@ -55,3 +75,6 @@ Verification of `docs/design/slices/S50-design.md` (committed dda653c), Owner-ap
 - `team-desktop.png` — roster rows fully rendered with roles/statuses/actions (retaken after row render)
 - `team-add-receipt-desktop.png` — once-only masked setup-link receipt
 - `team-mobile.png` — 390px stacked cards: role, status, MFA, last sign-in and row actions reachable without horizontal scroll
+- `team-pending-request-desktop.png` — requester A sees their own pending request with Cancel only, no Approve
+- `team-promotion-approved-desktop.png` — second super admin B's roster after approval: X is Super admin, no pending requests
+- `team-sales-readonly-desktop.png` — Sales operator C: read-only roster, no Add operator, no action column
