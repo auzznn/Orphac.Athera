@@ -50,6 +50,7 @@ export ConnectionStrings__Migrator="$base;Username=athera_migrator;Password=athe
 export ConnectionStrings__Runtime="$base;Username=athera_app;Password=athera_dev_local_app_pw"
 export ConnectionStrings__Operator="$base;Username=athera_operator;Password=${ATHERA_PG_OPERATOR_PASSWORD:-athera_dev_local_operator_pw}"
 export OperatorConsole__Enabled=true
+export OperatorConsole__CustomerAppBaseUrl="${OperatorConsole__CustomerAppBaseUrl:-http://127.0.0.1:3200}"
 
 if [[ "$ASSISTANT_ENABLED" == 1 ]]; then
   export ATHERA_ASSISTANT_SERVICE_KEY="$(openssl rand -hex 32)"

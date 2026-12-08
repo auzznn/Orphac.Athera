@@ -22,7 +22,8 @@ public sealed record OperatorEntityItem(
     string Name,
     string Status,
     string OperationalStatus,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    bool HasActiveAdmin);
 
 public sealed record OperatorMemberItem(
     Guid UserId,
@@ -51,7 +52,8 @@ public sealed record OperatorPartnerDetailResponse(
     DateTimeOffset CreatedAtUtc,
     IReadOnlyList<OperatorEntityItem> Entities,
     IReadOnlyList<OperatorMemberItem> Members,
-    IReadOnlyList<OperatorInvitationItem> PendingInvitations);
+    IReadOnlyList<OperatorInvitationItem> PendingInvitations,
+    OperatorWorkspaceProfile? Profile);
 
 public sealed record OperatorUserListItem(
     Guid UserId,
@@ -113,3 +115,73 @@ public sealed record OperatorActivityResponse(
     int TotalCount,
     int Page,
     int PageSize);
+
+public sealed record OperatorProfilePayload(
+    string LegalName,
+    string ContactName,
+    string ContactEmail,
+    string? ContactPhone,
+    Guid? AccountOwnerUserId,
+    string? Notes);
+
+public sealed record CreateOperatorPartnerRequest(
+    string TenantCode,
+    string TenantName,
+    string EntityCode,
+    string EntityName,
+    string? Npwp,
+    OperatorProfilePayload Profile,
+    CreateOperatorPartnerAdmin Admin,
+    string Reason);
+
+public sealed record CreateOperatorPartnerAdmin(
+    string Email,
+    string DisplayName);
+
+public sealed record CreateOperatorPartnerResponse(
+    Guid TenantId,
+    Guid EntityId,
+    Guid AdminUserId,
+    string SetupLink);
+
+public sealed record OperatorLifecycleRequest(string Reason);
+
+public sealed record OperatorLifecycleResponse(Guid TenantId, string Status, bool Changed);
+
+public sealed record UpdateOperatorProfileRequest(
+    string LegalName,
+    string ContactName,
+    string ContactEmail,
+    string? ContactPhone,
+    Guid? AccountOwnerUserId,
+    string? Notes,
+    long ExpectedVersion,
+    string Reason);
+
+public sealed record OperatorWorkspaceProfile(
+    string LegalName,
+    string ContactName,
+    string ContactEmail,
+    string? ContactPhone,
+    Guid? AccountOwnerUserId,
+    string? AccountOwnerDisplayName,
+    string? Notes,
+    long Version);
+
+public sealed record AddOperatorEntityAdminRequest(
+    string Email,
+    string DisplayName,
+    string Reason);
+
+public sealed record AddOperatorEntityAdminResponse(
+    Guid UserId,
+    string SetupLink);
+
+public sealed record OperatorDirectoryItem(
+    Guid UserId,
+    string DisplayName,
+    string Email);
+
+public sealed record OperatorDirectoryResponse(IReadOnlyList<OperatorDirectoryItem> Operators);
+
+public sealed record AccountSetupRequest(string Token, string NewPassword);

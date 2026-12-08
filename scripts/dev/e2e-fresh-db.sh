@@ -78,7 +78,18 @@ if (( operator_console )); then
     mkdir -p "$(dirname "$operator_console_pw_file")"
     (umask 077; set -o noclobber; printf 'Aa!%s' "$(openssl rand -hex 24)" > "$operator_console_pw_file")
   fi
-  ASPNETCORE_ENVIRONMENT=Development ATHERA_OPERATOR_PASSWORD="$(cat "$operator_console_pw_file")" ConnectionStrings__Migrator="$migrator_connection" dotnet run --project "$ROOT_DIR/src/Orphac.Athera.Api" --no-launch-profile -- --create-operator sales.operator@demo.athera.local --name "Sales Operator"
+  operator_cli_output="$(mktemp)"
+  ASPNETCORE_ENVIRONMENT=Development OperatorConsole__CustomerAppBaseUrl="http://127.0.0.1:${ATHERA_WEB_PORT:-3200}" ConnectionStrings__Migrator="$migrator_connection" dotnet run --project "$ROOT_DIR/src/Orphac.Athera.Api" --no-launch-profile -- --create-operator sales.operator@demo.athera.local --name "Sales Operator" | tee "$operator_cli_output"
+  setup_token="$(sed -n 's/.*#token=\([^[:space:]]*\).*/\1/p' "$operator_cli_output" | head -1)"
+  rm -f "$operator_cli_output"
+  if [[ -z "$setup_token" ]]; then
+    echo "Operator CLI did not print a setup link." >&2
+    exit 1
+  fi
+  operator_token_file="${ATHERA_OPERATOR_SETUP_TOKEN_FILE:-$HOME/.athera/operator-setup-token}"
+  (umask 077; printf '%s' "$setup_token" > "$operator_token_file")
+  # This sandbox's operator is passwordless again; drop any credentials cached for a previous sandbox.
+  rm -f "${ATHERA_OPERATOR_E2E_PASSWORD_FILE:-$HOME/.athera/operator-e2e-password}" "${ATHERA_OPERATOR_E2E_TOTP_FILE:-$HOME/.athera/operator-e2e-totp-key}"
 else
   export OperatorConsole__Enabled=false
 fi
@@ -101,4 +112,4 @@ fi
 if (( operator_console )); then
   export ATHERA_OPERATOR_CONSOLE_E2E=1
 fi
-exec env -u ATHERA_DEV_OPERATOR_PASSWORD -u ATHERA_OPERATOR_PASSWORD -u ConnectionStrings__Migrator -u ATHERA_PG_MIGRATOR_PASSWORD -u ATHERA_PG_ADMIN_PASSWORD -u ATHERA_PG_APP_PASSWORD -u ATHERA_PG_OPERATOR_PASSWORD npm --prefix "$ROOT_DIR/apps/web" run e2e -- "$@"
+exec env -u ATHERA_DEV_OPERATOR_PASSWORD -u ConnectionStrings__Migrator -u ATHERA_PG_MIGRATOR_PASSWORD -u ATHERA_PG_ADMIN_PASSWORD -u ATHERA_PG_APP_PASSWORD -u ATHERA_PG_OPERATOR_PASSWORD npm --prefix "$ROOT_DIR/apps/web" run e2e -- "$@"

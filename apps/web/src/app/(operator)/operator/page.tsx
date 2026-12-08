@@ -42,9 +42,14 @@ export default function OperatorPartnersPage() {
   const partners = data?.partners ?? [];
   return (
     <div className="space-y-5">
-      <div className="border-b border-hairline pb-4">
-        <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">{copy.partners.heading}</h1>
-        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-pebble">{copy.partners.lead}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline pb-4">
+        <div>
+          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-ink">{copy.partners.heading}</h1>
+          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-pebble">{copy.partners.lead}</p>
+        </div>
+        <Link href="/operator/partners/new" className="inline-flex min-h-11 items-center rounded-sm bg-ink px-4 text-sm font-semibold text-canvas hover:bg-inkline">
+          {copy.onboarding.newPartner}
+        </Link>
       </div>
 
       <form

@@ -4,10 +4,19 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { ApiProblemError, fetchOperatorPartner, type OperatorPartnerDetailResponse } from "@/lib/api/client";
+import {
+  ApiProblemError,
+  fetchOperatorOperators,
+  fetchOperatorPartner,
+  type OperatorDirectoryResponse,
+  type OperatorPartnerDetailResponse,
+} from "@/lib/api/client";
 import { OPERATOR_MESSAGES } from "@/lib/i18n/operatorMessages";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { Badge, OperatorErrorState, asNumber, formatDate, formatDateTime, statusLabel } from "@/components/operator/operatorUi";
+import { LifecycleControls } from "./LifecycleControls";
+import { ProfileSection } from "./ProfileSection";
+import { AddAdminControl } from "./AddAdminControl";
 import { roleTemplateLabel } from "@/lib/i18n/accessLabels";
 
 
@@ -41,6 +50,11 @@ export default function OperatorPartnerDetailPage() {
     void load();
   }, [load]);
 
+  const [operators, setOperators] = useState<OperatorDirectoryResponse | null>(null);
+  useEffect(() => {
+    fetchOperatorOperators().then(setOperators).catch(() => {});
+  }, []);
+
   if (errorCode && !data) return <OperatorErrorState copy={copy} code={errorCode} onRetry={() => void load()} />;
   if (loading && !data) return <p className="text-sm text-pebble">{copy.common.loading}</p>;
   if (!data) return null;
@@ -59,7 +73,10 @@ export default function OperatorPartnerDetailPage() {
             </h1>
             <p className="mt-1 max-w-3xl text-sm leading-relaxed text-pebble">{copy.partners.detailLead}</p>
           </div>
-          <Badge value={data.status} label={statusLabel(copy, data.status)} />
+          <div className="flex items-center gap-2">
+            <Badge value={data.status} label={statusLabel(copy, data.status)} />
+            <LifecycleControls copy={copy} tenantId={tenantId} status={data.status} onDone={() => void load()} />
+          </div>
         </div>
       </div>
 
@@ -77,6 +94,8 @@ export default function OperatorPartnerDetailPage() {
         ))}
       </section>
 
+      <ProfileSection copy={copy} tenantId={tenantId} profile={data.profile ?? null} operators={operators} onSaved={() => void load()} />
+
       <section className="overflow-hidden rounded-md border border-hairline bg-surface">
         <div className="border-b border-hairline px-4 py-3">
           <h2 className="text-base font-semibold text-ink">{copy.partners.entitiesHeading}</h2>
@@ -89,6 +108,7 @@ export default function OperatorPartnerDetailPage() {
                 <th scope="col" className="px-4 py-3 font-medium">{copy.common.status}</th>
                 <th scope="col" className="px-4 py-3 font-medium">{copy.partners.operationalStatus}</th>
                 <th scope="col" className="px-4 py-3 font-medium">{copy.partners.created}</th>
+                <th scope="col" className="relative px-4 py-3 font-medium"><span className="sr-only">{copy.addAdmin.action}</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline">
@@ -98,6 +118,11 @@ export default function OperatorPartnerDetailPage() {
                   <td className="px-4 py-3"><Badge value={entity.status} label={statusLabel(copy, entity.status)} /></td>
                   <td className="px-4 py-3"><Badge value={entity.operationalStatus} label={statusLabel(copy, entity.operationalStatus)} /></td>
                   <td className="px-4 py-3 text-pebble">{formatDate(entity.createdAtUtc, locale, copy.common.notAvailable)}</td>
+                  <td className="px-4 py-3 text-right">
+                    {entity.hasActiveAdmin ? null : (
+                      <AddAdminControl copy={copy} tenantId={tenantId} entityId={entity.entityId} onDone={() => void load()} />
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

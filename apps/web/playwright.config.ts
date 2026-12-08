@@ -83,6 +83,7 @@ export default defineConfig({
           "Host=127.0.0.1;Port=55433;Database=athera_dev;Username=athera_app;Password=athera_dev_local_app_pw",
         ConnectionStrings__Operator: process.env.ConnectionStrings__Operator ?? "",
         OperatorConsole__Enabled: process.env.OperatorConsole__Enabled ?? "false",
+        OperatorConsole__CustomerAppBaseUrl: `http://127.0.0.1:${webPort}`,
         Assistant__ServiceUrl: `http://127.0.0.1:${assistantPort}`,
         Assistant__ServiceKey: assistantKey,
       },

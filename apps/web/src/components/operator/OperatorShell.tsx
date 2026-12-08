@@ -101,7 +101,7 @@ export function OperatorShell({ children }: { children: React.ReactNode }) {
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-sm focus:bg-ink focus:px-3 focus:py-2 focus:text-sm focus:text-canvas">
         {copy.shell.skipToMain}
       </a>
-      <div className="grid min-h-dvh md:grid-cols-[16rem_minmax(0,1fr)]">
+      <div className="grid min-h-dvh grid-cols-1 md:grid-cols-[16rem_minmax(0,1fr)]">
         <aside className="hidden w-64 shrink-0 flex-col border-r border-hairline bg-surface md:flex">
           <div className="border-b border-hairline px-5 py-5">
             <div className="flex flex-wrap items-center gap-2">

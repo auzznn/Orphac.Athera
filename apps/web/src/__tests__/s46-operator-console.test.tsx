@@ -73,6 +73,7 @@ const partnerDetail: OperatorPartnerDetailResponse = {
       status: "ACTIVE",
       operationalStatus: "OPERATING",
       createdAtUtc: "2026-11-01T00:00:00Z",
+      hasActiveAdmin: true,
     },
   ],
   members: [
@@ -95,6 +96,16 @@ const partnerDetail: OperatorPartnerDetailResponse = {
       expiresAtUtc: "2026-12-09T00:00:00Z",
     },
   ],
+  profile: {
+    legalName: "PT Nusantara Distribusi",
+    contactName: "Ayu Lestari",
+    contactEmail: "ayu@example.test",
+    contactPhone: null,
+    accountOwnerUserId: null,
+    accountOwnerDisplayName: null,
+    notes: null,
+    version: 1,
+  },
 };
 
 const userList: OperatorUserListResponse = {

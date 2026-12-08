@@ -113,6 +113,104 @@ export interface OperatorDict {
     system: string;
     events: Record<string, string>;
   };
+  onboarding: {
+    newPartner: string;
+    heading: string;
+    lead: string;
+    workspaceSection: string;
+    entitySection: string;
+    profileSection: string;
+    adminSection: string;
+    reasonSection: string;
+    tenantCode: string;
+    tenantName: string;
+    entityCode: string;
+    entityName: string;
+    npwp: string;
+    npwpHint: string;
+    legalName: string;
+    contactName: string;
+    contactEmail: string;
+    contactPhone: string;
+    accountOwner: string;
+    accountOwnerNone: string;
+    notes: string;
+    adminEmail: string;
+    adminDisplayName: string;
+    reason: string;
+    reasonHint: string;
+    submit: string;
+    submitting: string;
+    cancel: string;
+    receiptTitle: string;
+    receiptBody: string;
+    copyLink: string;
+    copied: string;
+    receiptExpiry: string;
+    receiptDone: string;
+    fieldRequired: string;
+  };
+  lifecycle: {
+    suspend: string;
+    resume: string;
+    suspendTitle: string;
+    suspendBody: string;
+    resumeTitle: string;
+    resumeBody: string;
+    confirmSuspend: string;
+    confirmResume: string;
+    reasonLabel: string;
+    reasonRequired: string;
+    working: string;
+    changed: string;
+    unchanged: string;
+  };
+  profileSection: {
+    heading: string;
+    empty: string;
+    edit: string;
+    save: string;
+    saving: string;
+    cancel: string;
+    legalName: string;
+    contactName: string;
+    contactEmail: string;
+    contactPhone: string;
+    accountOwner: string;
+    notes: string;
+    reasonLabel: string;
+    saved: string;
+  };
+  addAdmin: {
+    action: string;
+    title: string;
+    body: string;
+    email: string;
+    displayName: string;
+    reasonLabel: string;
+    submit: string;
+    working: string;
+    receiptTitle: string;
+    receiptBody: string;
+    copyLink: string;
+    copied: string;
+    done: string;
+  };
+  setupAccount: {
+    title: string;
+    lead: string;
+    password: string;
+    confirmPassword: string;
+    passwordMismatch: string;
+    submit: string;
+    submitting: string;
+    successTitle: string;
+    successBody: string;
+    signIn: string;
+    missingToken: string;
+    invalidTitle: string;
+    invalidBody: string;
+  };
   errors: Record<string, string>;
 }
 
@@ -123,6 +221,16 @@ const ERRORS_EN: Record<string, string> = {
   user_not_found: "That user was not found.",
   validation_error: "The request is incomplete. Check the filters and try again.",
   invalid_status: "Status must be Active, Suspended, or Archived.",
+  partner_code_taken: "That workspace code is already in use. Choose another code.",
+  admin_account_exists: "That email already has an account. Use a different email for the first admin.",
+  reason_required: "Write a reason for this change.",
+  concurrency_conflict: "This profile changed since it was loaded. Reload and try again.",
+  entity_has_admin: "This entity already has an administrator.",
+  partner_archived: "Archived workspaces cannot be suspended or resumed.",
+  setup_link_invalid: "This setup link is invalid, expired, or already used.",
+  invalid_password: "The password does not meet the requirements.",
+  session_conflict: "Sign out before using a setup link.",
+  validation_failed: "Some fields need attention.",
   unknown: "The operator console could not be loaded. Try again.",
 };
 
@@ -133,6 +241,16 @@ const ERRORS_ID: Record<string, string> = {
   user_not_found: "Pengguna tersebut tidak ditemukan.",
   validation_error: "Permintaan belum lengkap. Periksa filter lalu coba lagi.",
   invalid_status: "Status harus Aktif, Ditangguhkan, atau Diarsipkan.",
+  partner_code_taken: "Kode workspace itu sudah dipakai. Pilih kode lain.",
+  admin_account_exists: "Email itu sudah memiliki akun. Gunakan email lain untuk admin pertama.",
+  reason_required: "Tuliskan alasan perubahan ini.",
+  concurrency_conflict: "Profil ini berubah sejak dimuat. Muat ulang lalu coba lagi.",
+  entity_has_admin: "Entitas ini sudah memiliki administrator.",
+  partner_archived: "Workspace yang diarsipkan tidak dapat ditangguhkan atau dipulihkan.",
+  setup_link_invalid: "Tautan penyiapan ini tidak valid, kedaluwarsa, atau sudah dipakai.",
+  invalid_password: "Kata sandi tidak memenuhi persyaratan.",
+  session_conflict: "Keluar dulu sebelum memakai tautan penyiapan.",
+  validation_failed: "Beberapa isian perlu diperbaiki.",
   unknown: "Konsol operator tidak dapat dimuat. Coba lagi.",
 };
 
@@ -260,7 +378,110 @@ export const OPERATOR_MESSAGES: Record<SupportedLocale, OperatorDict> = {
       events: {
         OPERATOR_CREATED: "Operator created",
         OPERATOR_DISABLED: "Operator disabled",
+        PARTNER_CREATED: "Partner workspace created",
+        PARTNER_SUSPENDED: "Partner workspace suspended",
+        PARTNER_RESUMED: "Partner workspace resumed",
+        PROFILE_UPDATED: "Commercial profile updated",
+        ENTITY_ADMIN_ADDED: "Entity administrator added",
       },
+    },
+    onboarding: {
+      newPartner: "New partner",
+      heading: "Onboard a partner",
+      lead: "Create a customer workspace with its first legal entity and first administrator. Everything is written in one transaction.",
+      workspaceSection: "Workspace",
+      entitySection: "First legal entity",
+      profileSection: "Commercial profile",
+      adminSection: "First administrator",
+      reasonSection: "Reason",
+      tenantCode: "Workspace code",
+      tenantName: "Workspace name",
+      entityCode: "Entity code",
+      entityName: "Entity name",
+      npwp: "NPWP",
+      npwpHint: "Optional tax number of the legal entity.",
+      legalName: "Legal name",
+      contactName: "Contact person",
+      contactEmail: "Contact email",
+      contactPhone: "Contact phone",
+      accountOwner: "Account owner",
+      accountOwnerNone: "No account owner yet",
+      notes: "Notes",
+      adminEmail: "Admin email",
+      adminDisplayName: "Admin display name",
+      reason: "Reason",
+      reasonHint: "Recorded permanently with this onboarding.",
+      submit: "Create partner workspace",
+      submitting: "Creating…",
+      cancel: "Cancel",
+      receiptTitle: "Workspace created",
+      receiptBody: "Send this setup link to the administrator. It is shown only once, cannot be recovered later, and expires in 72 hours.",
+      copyLink: "Copy setup link",
+      copied: "Copied",
+      receiptExpiry: "The link expires 72 hours after creation and stops working once used.",
+      receiptDone: "Done",
+      fieldRequired: "Required",
+    },
+    lifecycle: {
+      suspend: "Suspend",
+      resume: "Resume",
+      suspendTitle: "Suspend this workspace?",
+      suspendBody: "Members lose access immediately. Their roles and data are kept unchanged, and access returns when the workspace is resumed.",
+      resumeTitle: "Resume this workspace?",
+      resumeBody: "Members regain access with the same roles they had before suspension.",
+      confirmSuspend: "Suspend workspace",
+      confirmResume: "Resume workspace",
+      reasonLabel: "Reason",
+      reasonRequired: "A reason is required.",
+      working: "Working…",
+      changed: "Workspace status updated.",
+      unchanged: "The workspace already had this status; nothing was changed.",
+    },
+    profileSection: {
+      heading: "Commercial profile",
+      empty: "No commercial profile is recorded.",
+      edit: "Edit profile",
+      save: "Save profile",
+      saving: "Saving…",
+      cancel: "Cancel",
+      legalName: "Legal name",
+      contactName: "Contact person",
+      contactEmail: "Contact email",
+      contactPhone: "Contact phone",
+      accountOwner: "Account owner",
+      notes: "Notes",
+      reasonLabel: "Reason",
+      saved: "Profile saved.",
+    },
+    addAdmin: {
+      action: "Add admin",
+      title: "Add an administrator",
+      body: "Only possible while this entity has no active administrator. The new admin receives a setup link.",
+      email: "Admin email",
+      displayName: "Admin display name",
+      reasonLabel: "Reason",
+      submit: "Add administrator",
+      working: "Working…",
+      receiptTitle: "Administrator added",
+      receiptBody: "Send this setup link to the administrator. It is shown only once and expires in 72 hours.",
+      copyLink: "Copy setup link",
+      copied: "Copied",
+      done: "Done",
+    },
+    setupAccount: {
+      title: "Set up your account",
+      lead: "Choose a password to activate your Athera account.",
+      password: "Password",
+      confirmPassword: "Repeat password",
+      passwordMismatch: "The two passwords do not match.",
+      submit: "Set password",
+      submitting: "Setting password…",
+      successTitle: "Your account is ready",
+      successBody: "Sign in with your email and new password.",
+      signIn: "Go to sign in",
+      missingToken: "This page needs the setup link exactly as it was sent to you.",
+      invalidTitle: "Link not valid",
+      invalidBody: "This setup link is invalid, expired, or already used. Ask your administrator for a new one.",
     },
     errors: ERRORS_EN,
   },
@@ -387,7 +608,110 @@ export const OPERATOR_MESSAGES: Record<SupportedLocale, OperatorDict> = {
       events: {
         OPERATOR_CREATED: "Operator dibuat",
         OPERATOR_DISABLED: "Operator dinonaktifkan",
+        PARTNER_CREATED: "Workspace mitra dibuat",
+        PARTNER_SUSPENDED: "Workspace mitra ditangguhkan",
+        PARTNER_RESUMED: "Workspace mitra dipulihkan",
+        PROFILE_UPDATED: "Profil komersial diperbarui",
+        ENTITY_ADMIN_ADDED: "Administrator entitas ditambahkan",
       },
+    },
+    onboarding: {
+      newPartner: "Mitra baru",
+      heading: "Daftarkan mitra",
+      lead: "Buat workspace pelanggan dengan entitas hukum pertama dan administrator pertama. Semuanya ditulis dalam satu transaksi.",
+      workspaceSection: "Workspace",
+      entitySection: "Entitas hukum pertama",
+      profileSection: "Profil komersial",
+      adminSection: "Administrator pertama",
+      reasonSection: "Alasan",
+      tenantCode: "Kode workspace",
+      tenantName: "Nama workspace",
+      entityCode: "Kode entitas",
+      entityName: "Nama entitas",
+      npwp: "NPWP",
+      npwpHint: "Nomor pajak entitas hukum, opsional.",
+      legalName: "Nama hukum",
+      contactName: "Narahubung",
+      contactEmail: "Email narahubung",
+      contactPhone: "Telepon narahubung",
+      accountOwner: "Pemilik akun",
+      accountOwnerNone: "Belum ada pemilik akun",
+      notes: "Catatan",
+      adminEmail: "Email admin",
+      adminDisplayName: "Nama tampilan admin",
+      reason: "Alasan",
+      reasonHint: "Dicatat permanen bersama pendaftaran ini.",
+      submit: "Buat workspace mitra",
+      submitting: "Membuat…",
+      cancel: "Batal",
+      receiptTitle: "Workspace dibuat",
+      receiptBody: "Kirim tautan penyiapan ini kepada administrator. Tautan hanya tampil sekali, tidak dapat dipulihkan, dan kedaluwarsa dalam 72 jam.",
+      copyLink: "Salin tautan penyiapan",
+      copied: "Tersalin",
+      receiptExpiry: "Tautan kedaluwarsa 72 jam setelah dibuat dan berhenti berfungsi setelah dipakai.",
+      receiptDone: "Selesai",
+      fieldRequired: "Wajib",
+    },
+    lifecycle: {
+      suspend: "Tangguhkan",
+      resume: "Pulihkan",
+      suspendTitle: "Tangguhkan workspace ini?",
+      suspendBody: "Anggota langsung kehilangan akses. Peran dan data mereka tidak berubah, dan akses kembali saat workspace dipulihkan.",
+      resumeTitle: "Pulihkan workspace ini?",
+      resumeBody: "Anggota mendapatkan kembali akses dengan peran yang sama seperti sebelum penangguhan.",
+      confirmSuspend: "Tangguhkan workspace",
+      confirmResume: "Pulihkan workspace",
+      reasonLabel: "Alasan",
+      reasonRequired: "Alasan wajib diisi.",
+      working: "Memproses…",
+      changed: "Status workspace diperbarui.",
+      unchanged: "Workspace sudah berstatus ini; tidak ada yang diubah.",
+    },
+    profileSection: {
+      heading: "Profil komersial",
+      empty: "Belum ada profil komersial yang tercatat.",
+      edit: "Ubah profil",
+      save: "Simpan profil",
+      saving: "Menyimpan…",
+      cancel: "Batal",
+      legalName: "Nama hukum",
+      contactName: "Narahubung",
+      contactEmail: "Email narahubung",
+      contactPhone: "Telepon narahubung",
+      accountOwner: "Pemilik akun",
+      notes: "Catatan",
+      reasonLabel: "Alasan",
+      saved: "Profil tersimpan.",
+    },
+    addAdmin: {
+      action: "Tambah admin",
+      title: "Tambah administrator",
+      body: "Hanya mungkin selama entitas ini belum memiliki administrator aktif. Admin baru menerima tautan penyiapan.",
+      email: "Email admin",
+      displayName: "Nama tampilan admin",
+      reasonLabel: "Alasan",
+      submit: "Tambah administrator",
+      working: "Memproses…",
+      receiptTitle: "Administrator ditambahkan",
+      receiptBody: "Kirim tautan penyiapan ini kepada administrator. Tautan hanya tampil sekali dan kedaluwarsa dalam 72 jam.",
+      copyLink: "Salin tautan penyiapan",
+      copied: "Tersalin",
+      done: "Selesai",
+    },
+    setupAccount: {
+      title: "Siapkan akun Anda",
+      lead: "Pilih kata sandi untuk mengaktifkan akun Athera Anda.",
+      password: "Kata sandi",
+      confirmPassword: "Ulangi kata sandi",
+      passwordMismatch: "Kedua kata sandi tidak sama.",
+      submit: "Atur kata sandi",
+      submitting: "Mengatur kata sandi…",
+      successTitle: "Akun Anda siap",
+      successBody: "Masuk dengan email dan kata sandi baru Anda.",
+      signIn: "Ke halaman masuk",
+      missingToken: "Halaman ini memerlukan tautan penyiapan persis seperti yang dikirimkan kepada Anda.",
+      invalidTitle: "Tautan tidak valid",
+      invalidBody: "Tautan penyiapan ini tidak valid, kedaluwarsa, atau sudah dipakai. Minta tautan baru kepada administrator Anda.",
     },
     errors: ERRORS_ID,
   },

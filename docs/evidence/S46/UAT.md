@@ -5,11 +5,10 @@ Nothing here is acceptance; the sign-off block is blank until the Owner fills it
 ## Prepare
 
 1. Start PostgreSQL and the app through `scripts/dev/bootstrap-postgres.sh` and `scripts/dev/up.sh` (or the fresh-database E2E path).
-2. Create a disposable operator with the migrator CLI, with the password only in the environment:
+2. Create a disposable operator with the migrator CLI. Since S47 the CLI creates a password-less account and prints a one-time setup link; open that link in the browser, choose a local-only test password, then sign in:
 
    ```bash
-   ATHERA_OPERATOR_PASSWORD='<local-only-test-password>' \
-     dotnet run --project src/Orphac.Athera.Api --no-launch-profile -- \
+   dotnet run --project src/Orphac.Athera.Api --no-launch-profile -- \
      --create-operator sales.operator@demo.athera.local --name "Sales Operator"
    ```
 

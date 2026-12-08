@@ -164,13 +164,15 @@ public sealed class PostgresTestDatabaseFixture : IAsyncLifetime
     public WebApplicationFactory<Program> CreateDevConsoleApiFactory(bool enabled = true, string environment = "Development") =>
         CreateApiFactory(environment: environment, devConsoleEnabled: enabled);
 
-    public WebApplicationFactory<Program> CreateOperatorApiFactory(bool enabled = true, string environment = "Testing") =>
+    public WebApplicationFactory<Program> CreateOperatorApiFactory(bool enabled = true, string environment = "Testing", Action<IServiceCollection>? configureServices = null) =>
         CreateApiFactory(
+            configureServices: configureServices,
             environment: environment,
             additionalSettings: new Dictionary<string, string?>
             {
                 ["OperatorConsole:Enabled"] = enabled ? "true" : "false",
-                ["ConnectionStrings:Operator"] = OperatorConnectionString
+                ["ConnectionStrings:Operator"] = OperatorConnectionString,
+                ["OperatorConsole:CustomerAppBaseUrl"] = "http://127.0.0.1:3200"
             });
 
     public async Task<(Guid UserId, string Email, string Password)> CreateTestUserAsync(

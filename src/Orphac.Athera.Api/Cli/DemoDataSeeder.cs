@@ -9,6 +9,7 @@ using Orphac.Athera.Modules.Inventory;
 using Orphac.Athera.Modules.Partners;
 using Orphac.Athera.Modules.Persistence;
 using Orphac.Athera.Modules.Platform;
+using Orphac.Athera.Modules.Platform.Provisioning;
 using Orphac.Athera.Modules.Procurement;
 using Orphac.Athera.Modules.Tax;
 
@@ -177,12 +178,12 @@ public static partial class DemoDataSeeder
             await EnsureGrantAsync(db, scopePair.Item1, scopePair.Item2, u2Id, PermissionCodes.ApprovalDecide, nowUtc, ct);
             await EnsureGrantAsync(db, scopePair.Item1, scopePair.Item2, u2Id, PermissionCodes.PartnersRead, nowUtc, ct);
             await EnsureGrantAsync(db, scopePair.Item1, scopePair.Item2, u2Id, PermissionCodes.CatalogRead, nowUtc, ct);
-            await EnsureApprovalPolicyAsync(db, scopePair.Item1, scopePair.Item2, "SENSITIVE_ACCESS_CHANGE", "Sensitive Entity Access Change", requiresFourEyes: true, requiresApproverMfa: false, nowUtc, ct);
-            await EnsureApprovalPolicyAsync(db, scopePair.Item1, scopePair.Item2, ApprovalPolicyCodes.HighRiskPrivilegeEscalation, "High-Risk Privilege Escalation (MFA)", requiresFourEyes: true, requiresApproverMfa: true, nowUtc, ct);
-            await EnsureApprovalPolicyAsync(db, scopePair.Item1, scopePair.Item2, PurchaseOrderWorkflowService.PoApprovalPolicyCode, "Purchase Order Commitment Four-Eyes Approval", requiresFourEyes: true, requiresApproverMfa: false, nowUtc, ct);
-            await EnsureApprovalPolicyAsync(db, scopePair.Item1, scopePair.Item2, ApPolicyDefaults.SupplierBillApprovalPolicyCode, "Supplier Bill Variance & Posting Four-Eyes Approval", requiresFourEyes: true, requiresApproverMfa: false, nowUtc, ct);
-            await EnsureApprovalPolicyAsync(db, scopePair.Item1, scopePair.Item2, ReturnPolicyDefaults.SupplierReturnApprovalPolicyCode, "Supplier Return & Financial Correction Four-Eyes Authorization", requiresFourEyes: true, requiresApproverMfa: false, nowUtc, ct);
-            await EnsureTolerancePolicyAsync(db, scopePair.Item1, scopePair.Item2, "EXACT_QTY_OD01_SAFE", "Exact Approved Quantity Only (OD-01 Safe Default)", nowUtc, ct);
+            await EnsureApprovalPolicyAsync(db, scopePair.Item1, scopePair.Item2, EntityBaseline.SensitiveAccessChangePolicyCode, EntityBaseline.SensitiveAccessChangePolicyName, requiresFourEyes: true, requiresApproverMfa: false, nowUtc, ct);
+            await EnsureApprovalPolicyAsync(db, scopePair.Item1, scopePair.Item2, ApprovalPolicyCodes.HighRiskPrivilegeEscalation, EntityBaseline.HighRiskPrivilegeEscalationPolicyName, requiresFourEyes: true, requiresApproverMfa: true, nowUtc, ct);
+            await EnsureApprovalPolicyAsync(db, scopePair.Item1, scopePair.Item2, PurchaseOrderWorkflowService.PoApprovalPolicyCode, EntityBaseline.PoApprovalPolicyName, requiresFourEyes: true, requiresApproverMfa: false, nowUtc, ct);
+            await EnsureApprovalPolicyAsync(db, scopePair.Item1, scopePair.Item2, ApPolicyDefaults.SupplierBillApprovalPolicyCode, EntityBaseline.SupplierBillApprovalPolicyName, requiresFourEyes: true, requiresApproverMfa: false, nowUtc, ct);
+            await EnsureApprovalPolicyAsync(db, scopePair.Item1, scopePair.Item2, ReturnPolicyDefaults.SupplierReturnApprovalPolicyCode, EntityBaseline.SupplierReturnApprovalPolicyName, requiresFourEyes: true, requiresApproverMfa: false, nowUtc, ct);
+            await EnsureTolerancePolicyAsync(db, scopePair.Item1, scopePair.Item2, EntityBaseline.ExactQtyToleranceCode, EntityBaseline.ExactQtyToleranceName, nowUtc, ct);
             await SupplierBillCoordinator.EnsureDefaultMatchPolicyAsync(db, scopePair.Item1, scopePair.Item2, nowUtc, ct);
         }
 

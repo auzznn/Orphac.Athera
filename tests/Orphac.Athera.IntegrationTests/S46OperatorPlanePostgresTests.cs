@@ -214,7 +214,7 @@ public sealed class S46OperatorPlanePostgresTests
     }
 
     [Fact]
-    public async Task OperatorRole_GrantMatrixMatchesExactlyTheS46AllowList()
+    public async Task OperatorRole_GrantMatrixMatchesExactlyTheS47AllowList()
     {
         await using var fx = new PostgresTestDatabaseFixture();
         await fx.InitializeAsync();
@@ -235,13 +235,28 @@ public sealed class S46OperatorPlanePostgresTests
         var fullTableAllowList = new HashSet<string>
         {
             "platform.tenants:SELECT",
+            "platform.tenants:INSERT",
             "platform.legal_entities:SELECT",
+            "platform.legal_entities:INSERT",
             "identity.user_accounts:SELECT",
+            "identity.user_accounts:INSERT",
             "identity.tenant_memberships:SELECT",
+            "identity.tenant_memberships:INSERT",
             "identity.entity_access_grants:SELECT",
+            "identity.entity_access_grants:INSERT",
             "operator.operators:SELECT",
             "operator.audit_events:SELECT",
-            "operator.audit_events:INSERT"
+            "operator.audit_events:INSERT",
+            "operator.workspace_profiles:SELECT",
+            "operator.workspace_profiles:INSERT",
+            "operator.workspace_profiles:UPDATE",
+            "identity.account_setup_tokens:INSERT",
+            "audit.audit_events:INSERT",
+            "approval.approval_policies:INSERT",
+            "procurement.delivery_tolerance_policies:INSERT",
+            "ap.invoice_match_policies:INSERT",
+            "inventory.warehouses:INSERT",
+            "inventory.locations:INSERT"
         };
         var actual = new HashSet<string>();
         var tables = new List<(string Schema, string Table)>();
@@ -278,9 +293,27 @@ public sealed class S46OperatorPlanePostgresTests
         // Column-only tables deliberately fail the table-wide privilege probe;
         // their exact columns are checked below.
         actual.Remove("identity.asp_net_users:SELECT");
+        actual.Remove("identity.asp_net_users:INSERT");
         actual.Remove("identity.user_sessions:SELECT");
         actual.Remove("identity.user_invitations:SELECT");
+        actual.Remove("identity.account_setup_tokens:SELECT");
+        actual.Remove("identity.account_setup_tokens:UPDATE");
+        actual.Remove("platform.tenants:UPDATE");
         Assert.Equal(fullTableAllowList, actual);
+
+        // platform.tenants UPDATE is column-only; the exact columns are pinned here.
+        Assert.Equal(
+            new HashSet<string> { "status", "name", "updated_at_utc", "version" },
+            await GrantedColumns(conn, "platform", "tenants", "UPDATE"));
+        Assert.Equal(
+            new HashSet<string> { "Id", "UserName", "NormalizedUserName", "Email", "NormalizedEmail", "EmailConfirmed", "SecurityStamp", "ConcurrencyStamp", "PhoneNumberConfirmed", "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount" },
+            await GrantedColumns(conn, "identity", "asp_net_users", "INSERT"));
+        Assert.Equal(
+            new HashSet<string> { "token_id", "user_id", "purpose", "expires_at_utc", "used_at_utc", "revoked_at_utc", "issued_by_operator_user_id", "created_at_utc" },
+            await GrantedColumns(conn, "identity", "account_setup_tokens", "SELECT"));
+        Assert.Equal(
+            new HashSet<string> { "revoked_at_utc" },
+            await GrantedColumns(conn, "identity", "account_setup_tokens", "UPDATE"));
 
         Assert.Equal(
             new HashSet<string> { "Id", "Email", "NormalizedEmail", "UserName", "TwoFactorEnabled", "LockoutEnd", "EmailConfirmed" },
@@ -414,12 +447,10 @@ public sealed class S46OperatorPlanePostgresTests
         [
             "--create-operator", email,
             "--name", "CLI Operator"
-        ], new Dictionary<string, string?>
-        {
-            ["ATHERA_OPERATOR_PASSWORD"] = OperatorCliPassword
-        });
+        ], new Dictionary<string, string?>());
         Assert.Equal(0, create.ExitCode);
         Assert.Contains("Operator created", create.StandardOutput);
+        var setupToken = ExtractSetupToken(create.StandardOutput);
 
         Guid operatorId;
         await using (var db = fx.CreateMigratorDbContext())
@@ -432,6 +463,7 @@ public sealed class S46OperatorPlanePostgresTests
         }
 
         using var factory = fx.CreateOperatorApiFactory();
+        await TestAuthFlow.RedeemAccountSetupAsync(factory, setupToken, OperatorCliPassword);
         using var signedIn = await TestAuthFlow.SignInAsync(factory, email, OperatorCliPassword);
         var disable = await RunApiCliAsync(fx, ["--disable-operator", email], new Dictionary<string, string?>());
         Assert.Equal(0, disable.ExitCode);
@@ -453,10 +485,7 @@ public sealed class S46OperatorPlanePostgresTests
         [
             "--create-operator", existingEmail,
             "--name", "Existing Operator"
-        ], new Dictionary<string, string?>
-        {
-            ["ATHERA_OPERATOR_PASSWORD"] = "Converted!Pass12345"
-        });
+        ], new Dictionary<string, string?>());
         Assert.NotEqual(0, refuse.ExitCode);
 
         await using (var db = fx.CreateMigratorDbContext())
@@ -597,7 +626,7 @@ public sealed class S46OperatorPlanePostgresTests
         await operatorTx.RollbackAsync();
     }
 
-    private static async Task<HashSet<string>> GrantedColumns(NpgsqlConnection conn, string schema, string table)
+    private static async Task<HashSet<string>> GrantedColumns(NpgsqlConnection conn, string schema, string table, string privilege = "SELECT")
     {
         var granted = new HashSet<string>();
         await using var cmd = conn.CreateCommand();
@@ -621,7 +650,8 @@ public sealed class S46OperatorPlanePostgresTests
         foreach (var column in columns)
         {
             await using var check = conn.CreateCommand();
-            check.CommandText = "SELECT has_column_privilege('athera_operator', @tableName, @column, 'SELECT')";
+            check.CommandText = "SELECT has_column_privilege('athera_operator', @tableName, @column, @privilege)";
+            check.Parameters.AddWithValue("privilege", privilege);
             check.Parameters.AddWithValue("tableName", $"{schema}.{table}");
             check.Parameters.AddWithValue("column", column);
             if ((bool)(await check.ExecuteScalarAsync())!)
@@ -742,6 +772,14 @@ public sealed class S46OperatorPlanePostgresTests
         return client;
     }
 
+
+    private static string ExtractSetupToken(string cliOutput)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(cliOutput, @"#token=([^\s]+)");
+        Assert.True(match.Success, $"CLI output did not contain a setup link: {cliOutput}");
+        return match.Groups[1].Value;
+    }
+
     private sealed record CliResult(int ExitCode, string StandardOutput, string StandardError);
 
     private static async Task<CliResult> RunApiCliAsync(
@@ -766,6 +804,7 @@ public sealed class S46OperatorPlanePostgresTests
         start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
         start.Environment["ConnectionStrings__Migrator"] = fx.MigratorConnectionString;
         start.Environment["ATHERA_DEMO_PASSWORD"] = "Different!Pass123";
+        start.Environment["OperatorConsole__CustomerAppBaseUrl"] = "http://127.0.0.1:3200";
         foreach (var (key, value) in extraEnvironment)
         {
             if (value is not null)

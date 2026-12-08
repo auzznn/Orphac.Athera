@@ -130,7 +130,7 @@ public static class OperatorConsoleEndpoints
                         response = new OperatorPartnerDetailResponse(
                             reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3),
                             reader.GetInt32(5), reader.GetInt32(6), GetNullableTimestamp(reader, 7), GetTimestamp(reader, 4),
-                            [], [], []);
+                            [], [], [], null);
                     }
                 }
 
@@ -141,10 +141,13 @@ public static class OperatorConsoleEndpoints
 
                 var entities = new List<OperatorEntityItem>();
                 await using (var cmd = CreateCommand(db, """
-                    SELECT legal_entity_id, code, name, status, operational_status, created_at_utc
-                    FROM platform.legal_entities
-                    WHERE tenant_id = @tenant
-                    ORDER BY code
+                    SELECT le.legal_entity_id, le.code, le.name, le.status, le.operational_status, le.created_at_utc,
+                           EXISTS (SELECT 1 FROM identity.entity_access_grants g
+                                   WHERE g.tenant_id = le.tenant_id AND g.legal_entity_id = le.legal_entity_id
+                                     AND g.status = 'ACTIVE' AND g.permission_code = 'admin.manage')
+                    FROM platform.legal_entities le
+                    WHERE le.tenant_id = @tenant
+                    ORDER BY le.code
                     """))
                 {
                     cmd.Parameters.AddWithValue("tenant", tenantId);
@@ -152,7 +155,30 @@ public static class OperatorConsoleEndpoints
                     while (await reader.ReadAsync(innerCt))
                     {
                         entities.Add(new OperatorEntityItem(
-                            reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), GetTimestamp(reader, 5)));
+                            reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), GetTimestamp(reader, 5), reader.GetBoolean(6)));
+                    }
+                }
+
+                OperatorWorkspaceProfile? profile = null;
+                await using (var cmd = CreateCommand(db, """
+                    SELECT wp.legal_name, wp.contact_name, wp.contact_email, wp.contact_phone,
+                           wp.account_owner_user_id, o.display_name, wp.notes, wp.version
+                    FROM operator.workspace_profiles wp
+                    LEFT JOIN operator.operators o ON o.user_id = wp.account_owner_user_id
+                    WHERE wp.tenant_id = @tenant
+                    """))
+                {
+                    cmd.Parameters.AddWithValue("tenant", tenantId);
+                    await using var reader = await cmd.ExecuteReaderAsync(innerCt);
+                    if (await reader.ReadAsync(innerCt))
+                    {
+                        profile = new OperatorWorkspaceProfile(
+                            reader.GetString(0), reader.GetString(1), reader.GetString(2),
+                            reader.IsDBNull(3) ? null : reader.GetString(3),
+                            reader.IsDBNull(4) ? null : reader.GetGuid(4),
+                            reader.IsDBNull(5) ? null : reader.GetString(5),
+                            reader.IsDBNull(6) ? null : reader.GetString(6),
+                            reader.GetInt64(7));
                     }
                 }
 
@@ -221,7 +247,8 @@ public static class OperatorConsoleEndpoints
                         m.UserId, m.Email, m.Name, m.Active, m.Membership,
                         grantSummaries.TryGetValue(m.UserId, out var roles) ? roles : [],
                         m.Mfa, m.SignIn)).ToArray(),
-                    PendingInvitations = invitations
+                    PendingInvitations = invitations,
+                    Profile = profile
                 };
             }, ct);
 

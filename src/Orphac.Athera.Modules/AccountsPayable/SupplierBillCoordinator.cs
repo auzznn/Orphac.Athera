@@ -185,7 +185,7 @@ public static class SupplierBillCoordinator
 
         var policyId = Guid.NewGuid();
         var defaultCode = ApPolicyDefaults.DefaultMatchPolicyCode;
-        var defaultName = "Exact Three-Way Match Only (OD-03 Safe Default)";
+        var defaultName = Orphac.Athera.Modules.Platform.Provisioning.EntityBaseline.MatchPolicyName;
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"""
             INSERT INTO ap.invoice_match_policies (

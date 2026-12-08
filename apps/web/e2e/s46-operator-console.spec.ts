@@ -1,12 +1,11 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { ensureOperatorPassword, saveOperatorTotpKey, signInOperatorAccount } from "./operator-account";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const evidenceDir = path.join(repoRoot, "docs/evidence/S46");
-const EMAIL = "sales.operator@demo.athera.local";
 
 function base32Decode(value: string): Buffer {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -38,14 +37,6 @@ function totp(base32Secret: string, atMs = Date.now()): string {
   return String(binary % 1_000_000).padStart(6, "0");
 }
 
-async function signInOperator(page: Page, password: string) {
-  await page.goto("/login");
-  await page.getByLabel(/Email perusahaan|Work email/).fill(EMAIL);
-  await page.getByLabel(/Kata sandi|Password/).fill(password);
-  await page.getByRole("button", { name: /^(Masuk|Sign in)$/ }).click();
-  await expect(page).toHaveURL(/\/operator$/, { timeout: 20_000 });
-}
-
 async function enrollTotp(page: Page, password: string) {
   await page.goto("/profile");
   await expect(page.getByRole("heading", { name: /Profil akun|Account profile/ })).toBeVisible();
@@ -66,6 +57,7 @@ async function enrollTotp(page: Page, password: string) {
   }
   expect(setup.status()).toBe(200);
   const body = await setup.json() as { sharedKey: string };
+  saveOperatorTotpKey(body.sharedKey);
   await page.locator("#totp-verify").fill(totp(body.sharedKey));
   await page.getByRole("button", { name: /Verifikasi & aktifkan|Verify & enable/ }).click();
   await expect(page.getByText(/Authenticator diaktifkan|Authenticator enabled/)).toBeVisible();
@@ -79,11 +71,9 @@ test.describe("S46 operator console", () => {
     fs.mkdirSync(evidenceDir, { recursive: true });
     const webOrigin = new URL(baseURL ?? "http://127.0.0.1:3200");
     expect(webOrigin.hostname).toBe("127.0.0.1");
-    const passwordFile = process.env.ATHERA_OPERATOR_CONSOLE_PASSWORD_FILE ?? path.join(os.homedir(), ".athera/operator-console-password");
-    const password = fs.readFileSync(passwordFile, "utf8").trim();
-
     await page.setViewportSize({ width: 1280, height: 800 });
-    await signInOperator(page, password);
+    const password = await ensureOperatorPassword(page);
+    await signInOperatorAccount(page, password);
     await expect(page.getByText(/Autentikasi multi-faktor wajib|Multi-factor authentication required/)).toBeVisible();
     await enrollTotp(page, password);
 

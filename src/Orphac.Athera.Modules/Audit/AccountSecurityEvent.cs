@@ -74,6 +74,8 @@ public static class AccountSecurityEvents
     public const string MfaReset = "MFA_RESET";
     public const string MfaDisabled = "MFA_DISABLED";
     public const string RecoveryCodesGenerated = "RECOVERY_CODES_GENERATED";
+    public const string AccountSetupCompleted = "ACCOUNT_SETUP_COMPLETED";
+    public const string PasswordResetCompleted = "PASSWORD_RESET_COMPLETED";
 
     /// <summary>
     /// Appends an account security event bound to the scoped actor/session and

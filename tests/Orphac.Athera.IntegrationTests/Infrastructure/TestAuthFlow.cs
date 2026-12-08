@@ -144,4 +144,26 @@ public static class TestAuthFlow
             | (hash[offset + 3] & 0xFF);
         return (binary % 1_000_000).ToString("D6");
     }
+    /// <summary>Redeems an account-setup token through the real anonymous endpoint including CSRF.</summary>
+    public static async Task RedeemAccountSetupAsync(
+        WebApplicationFactory<Program> factory, string rawToken, string newPassword)
+    {
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            HandleCookies = true
+        });
+        client.DefaultRequestHeaders.Add("Origin", "http://127.0.0.1:3200");
+        var csrf = await (await client.GetAsync("/api/auth/csrf"))
+            .Content.ReadFromJsonAsync<CsrfTokenResponse>(JsonOptions);
+        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/auth/account-setup")
+        {
+            Content = JsonContent.Create(new AccountSetupRequest(rawToken, newPassword))
+        };
+        req.Headers.Add(csrf!.HeaderName, csrf.RequestToken);
+        var res = await client.SendAsync(req);
+        Assert.Equal(HttpStatusCode.NoContent, res.StatusCode);
+        client.Dispose();
+    }
+
 }

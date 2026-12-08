@@ -2533,6 +2533,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/account-setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RedeemAccountSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/operator/partners": {
         parameters: {
             query?: never;
@@ -2542,7 +2558,7 @@ export interface paths {
         };
         get: operations["ListOperatorPartners"];
         put?: never;
-        post?: never;
+        post: operations["CreateOperatorPartner"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2607,6 +2623,86 @@ export interface paths {
         get: operations["ListOperatorActivity"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operator/partners/{tenantId}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SuspendOperatorPartner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operator/partners/{tenantId}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ResumeOperatorPartner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operator/partners/{tenantId}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateOperatorPartnerProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operator/operators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListOperatorOperators"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operator/partners/{tenantId}/entities/{entityId}/admins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AddOperatorEntityAdmin"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4952,8 +5048,22 @@ export interface components {
             items: components["schemas"]["AccountMappingDto"][];
             requiredPurposes: string[];
         };
+        AccountSetupRequest: {
+            token: string;
+            newPassword: string;
+        };
         AcknowledgeCloseTaskRequest: {
             note: null | string;
+        };
+        AddOperatorEntityAdminRequest: {
+            email: string;
+            displayName: string;
+            reason: string;
+        };
+        AddOperatorEntityAdminResponse: {
+            /** Format: uuid */
+            userId: string;
+            setupLink: string;
         };
         AdminOverviewResponse: {
             members: components["schemas"]["EntityMemberDto"][];
@@ -6306,6 +6416,29 @@ export interface components {
             sourceReference: string;
             idempotencyKey: string;
             notes: null | string;
+        };
+        CreateOperatorPartnerAdmin: {
+            email: string;
+            displayName: string;
+        };
+        CreateOperatorPartnerRequest: {
+            tenantCode: string;
+            tenantName: string;
+            entityCode: string;
+            entityName: string;
+            npwp: null | string;
+            profile: components["schemas"]["OperatorProfilePayload"];
+            admin: components["schemas"]["CreateOperatorPartnerAdmin"];
+            reason: string;
+        };
+        CreateOperatorPartnerResponse: {
+            /** Format: uuid */
+            tenantId: string;
+            /** Format: uuid */
+            entityId: string;
+            /** Format: uuid */
+            adminUserId: string;
+            setupLink: string;
         };
         CreatePartnerContactRequest: {
             contactName: string;
@@ -9220,6 +9353,15 @@ export interface components {
             /** Format: int32 */
             pageSize: number | string;
         };
+        OperatorDirectoryItem: {
+            /** Format: uuid */
+            userId: string;
+            displayName: string;
+            email: string;
+        };
+        OperatorDirectoryResponse: {
+            operators: components["schemas"]["OperatorDirectoryItem"][];
+        };
         OperatorEntityItem: {
             /** Format: uuid */
             entityId: string;
@@ -9229,6 +9371,7 @@ export interface components {
             operationalStatus: string;
             /** Format: date-time */
             createdAtUtc: string;
+            hasActiveAdmin: boolean;
         };
         OperatorInvitationItem: {
             email: string;
@@ -9236,6 +9379,15 @@ export interface components {
             roleTemplate: string;
             /** Format: date-time */
             expiresAtUtc: string;
+        };
+        OperatorLifecycleRequest: {
+            reason: string;
+        };
+        OperatorLifecycleResponse: {
+            /** Format: uuid */
+            tenantId: string;
+            status: string;
+            changed: boolean;
         };
         OperatorLiveSessionItem: {
             /** Format: uuid */
@@ -9281,6 +9433,7 @@ export interface components {
             entities: components["schemas"]["OperatorEntityItem"][];
             members: components["schemas"]["OperatorMemberItem"][];
             pendingInvitations: components["schemas"]["OperatorInvitationItem"][];
+            profile: null | components["schemas"]["OperatorWorkspaceProfile"];
         };
         OperatorPartnerListItem: {
             /** Format: uuid */
@@ -9305,6 +9458,15 @@ export interface components {
             page: number | string;
             /** Format: int32 */
             pageSize: number | string;
+        };
+        OperatorProfilePayload: {
+            legalName: string;
+            contactName: string;
+            contactEmail: string;
+            contactPhone: null | string;
+            /** Format: uuid */
+            accountOwnerUserId: null | string;
+            notes: null | string;
         };
         OperatorUserDetailResponse: {
             /** Format: uuid */
@@ -9343,6 +9505,18 @@ export interface components {
             page: number | string;
             /** Format: int32 */
             pageSize: number | string;
+        };
+        OperatorWorkspaceProfile: {
+            legalName: string;
+            contactName: string;
+            contactEmail: string;
+            contactPhone: null | string;
+            /** Format: uuid */
+            accountOwnerUserId: null | string;
+            accountOwnerDisplayName: null | string;
+            notes: null | string;
+            /** Format: int64 */
+            version: number | string;
         };
         OutboxDiagnosticDto: {
             /** Format: uuid */
@@ -12789,6 +12963,18 @@ export interface components {
             expectedVersion: number | string;
             lotTrackingPolicy?: null | string;
             costingMethod?: null | string;
+        };
+        UpdateOperatorProfileRequest: {
+            legalName: string;
+            contactName: string;
+            contactEmail: string;
+            contactPhone: null | string;
+            /** Format: uuid */
+            accountOwnerUserId: null | string;
+            notes: null | string;
+            /** Format: int64 */
+            expectedVersion: number | string;
+            reason: string;
         };
         UpdatePartnerRequest: {
             legalName: string;
@@ -23381,6 +23567,55 @@ export interface operations {
             };
         };
     };
+    RedeemAccountSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountSetupRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     ListOperatorPartners: {
         parameters: {
             query?: {
@@ -23424,6 +23659,66 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CreateOperatorPartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOperatorPartnerRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateOperatorPartnerResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23605,6 +23900,291 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SuspendOperatorPartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperatorLifecycleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorLifecycleResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ResumeOperatorPartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperatorLifecycleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorLifecycleResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateOperatorPartnerProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOperatorProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListOperatorOperators: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorDirectoryResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AddOperatorEntityAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddOperatorEntityAdminRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddOperatorEntityAdminResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -208,7 +208,7 @@ public static class InventoryAvailabilityService
                 warehouse_id, tenant_id, legal_entity_id, warehouse_code, name, is_default, status, created_at_utc, updated_at_utc, version
             )
             VALUES (
-                {newWhId}, {tenantId}, {entityId}, {defaultWhCode}, {"Gudang Distribusi Utama"}, {true}, {"ACTIVE"}, {nowUtc}, {nowUtc}, {1L}
+                {newWhId}, {tenantId}, {entityId}, {defaultWhCode}, {Orphac.Athera.Modules.Platform.Provisioning.EntityBaseline.DefaultWarehouseName}, {true}, {"ACTIVE"}, {nowUtc}, {nowUtc}, {1L}
             )
             ON CONFLICT (tenant_id, legal_entity_id, warehouse_code) DO NOTHING
             """,
@@ -219,10 +219,10 @@ public static class InventoryAvailabilityService
 
         var defaults = new (string Code, string Name, string Zone, bool IsDefaultRcv)[]
         {
-            (InventoryAvailabilityDefaults.DefaultMainLocationCode, "Rak Penyimpanan Utama", LocationZoneTypes.Storage, true),
-            (InventoryAvailabilityDefaults.DefaultQuarantineLocationCode, "Zona Karantina Inspeksi Mutu", LocationZoneTypes.Quarantine, false),
-            (InventoryAvailabilityDefaults.DefaultBlockedLocationCode, "Area Barang Diblokir", LocationZoneTypes.BlockedHold, false),
-            (InventoryAvailabilityDefaults.DefaultDispatchLocationCode, "Area Persiapan Pengiriman", LocationZoneTypes.Dispatch, false)
+            (InventoryAvailabilityDefaults.DefaultMainLocationCode, Orphac.Athera.Modules.Platform.Provisioning.EntityBaseline.MainLocationName, LocationZoneTypes.Storage, true),
+            (InventoryAvailabilityDefaults.DefaultQuarantineLocationCode, Orphac.Athera.Modules.Platform.Provisioning.EntityBaseline.QuarantineLocationName, LocationZoneTypes.Quarantine, false),
+            (InventoryAvailabilityDefaults.DefaultBlockedLocationCode, Orphac.Athera.Modules.Platform.Provisioning.EntityBaseline.BlockedLocationName, LocationZoneTypes.BlockedHold, false),
+            (InventoryAvailabilityDefaults.DefaultDispatchLocationCode, Orphac.Athera.Modules.Platform.Provisioning.EntityBaseline.DispatchLocationName, LocationZoneTypes.Dispatch, false)
         };
 
         foreach (var loc in defaults)

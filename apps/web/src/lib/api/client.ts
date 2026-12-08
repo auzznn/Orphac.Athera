@@ -47,6 +47,13 @@ export type OperatorPartnerDetailResponse = components["schemas"]["OperatorPartn
 export type OperatorUserListResponse = components["schemas"]["OperatorUserListResponse"];
 export type OperatorUserDetailResponse = components["schemas"]["OperatorUserDetailResponse"];
 export type OperatorActivityResponse = components["schemas"]["OperatorActivityResponse"];
+export type CreateOperatorPartnerRequest = components["schemas"]["CreateOperatorPartnerRequest"];
+export type CreateOperatorPartnerResponse = components["schemas"]["CreateOperatorPartnerResponse"];
+export type OperatorLifecycleResponse = components["schemas"]["OperatorLifecycleResponse"];
+export type UpdateOperatorProfileRequest = components["schemas"]["UpdateOperatorProfileRequest"];
+export type OperatorWorkspaceProfile = components["schemas"]["OperatorWorkspaceProfile"];
+export type OperatorDirectoryResponse = components["schemas"]["OperatorDirectoryResponse"];
+export type AddOperatorEntityAdminResponse = components["schemas"]["AddOperatorEntityAdminResponse"];
 
 export type PartnerContactDto = components["schemas"]["PartnerContactDto"];
 export type PartnerEntityProfileDto = components["schemas"]["PartnerEntityProfileDto"];
@@ -564,6 +571,104 @@ export async function fetchOperatorActivity(query?: OperatorDirectoryQuery): Pro
   });
   if (error || !data) throw extractProblemError(error, (response as Response).status);
   return data;
+}
+
+export async function createOperatorPartner(request: CreateOperatorPartnerRequest): Promise<CreateOperatorPartnerResponse> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST("/api/operator/partners", {
+    headers: { "X-CSRF-Token": csrf },
+    body: request,
+    cache: "no-store",
+  });
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function transitionOperatorPartner(
+  tenantId: string,
+  action: "suspend" | "resume",
+  reason: string,
+): Promise<OperatorLifecycleResponse> {
+  const csrf = await ensureCsrfToken();
+  const path = action === "suspend"
+    ? "/api/operator/partners/{tenantId}/suspend"
+    : "/api/operator/partners/{tenantId}/resume";
+  const { data, error, response } = await rawClient.POST(path, {
+    params: { path: { tenantId } },
+    headers: { "X-CSRF-Token": csrf },
+    body: { reason },
+    cache: "no-store",
+  });
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function updateOperatorPartnerProfile(
+  tenantId: string,
+  request: UpdateOperatorProfileRequest,
+): Promise<void> {
+  const csrf = await ensureCsrfToken();
+  const { error, response } = await rawClient.PUT("/api/operator/partners/{tenantId}/profile", {
+    params: { path: { tenantId } },
+    headers: { "X-CSRF-Token": csrf },
+    body: request,
+    cache: "no-store",
+  });
+  if (error) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+}
+
+export async function fetchOperatorOperators(): Promise<OperatorDirectoryResponse> {
+  const { data, error, response } = await rawClient.GET("/api/operator/operators", { cache: "no-store" });
+  if (error || !data) throw extractProblemError(error, (response as Response).status);
+  return data;
+}
+
+export async function addOperatorEntityAdmin(
+  tenantId: string,
+  entityId: string,
+  email: string,
+  displayName: string,
+  reason: string,
+): Promise<AddOperatorEntityAdminResponse> {
+  const csrf = await ensureCsrfToken();
+  const { data, error, response } = await rawClient.POST("/api/operator/partners/{tenantId}/entities/{entityId}/admins", {
+    params: { path: { tenantId, entityId } },
+    headers: { "X-CSRF-Token": csrf },
+    body: { email, displayName, reason },
+    cache: "no-store",
+  });
+  if (error || !data) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
+  return data;
+}
+
+export async function submitAccountSetup(token: string, newPassword: string): Promise<void> {
+  const csrf = await ensureCsrfToken();
+  const { error, response } = await rawClient.POST("/api/auth/account-setup", {
+    headers: { "X-CSRF-Token": csrf },
+    body: { token, newPassword },
+    cache: "no-store",
+  });
+  if (error) {
+    const status = (response as Response).status;
+    handleCsrfFailure(status);
+    throw extractProblemError(error, status);
+  }
 }
 
 export async function fetchDevConsoleWorkspaces(): Promise<DevConsoleWorkspacesResponse> {

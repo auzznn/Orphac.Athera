@@ -366,15 +366,23 @@ if (DevConsole.IsEnabled(app.Environment, app.Configuration) || isOpenApiMode)
     app.MapDevConsoleEndpoints();
 }
 
+app.MapAccountSetupEndpoints();
+
 var operatorConsoleEnabled = app.Configuration.GetValue<bool>("OperatorConsole:Enabled");
 if (operatorConsoleEnabled && string.IsNullOrWhiteSpace(app.Configuration["ConnectionStrings:Operator"]))
 {
     throw new InvalidOperationException("ConnectionStrings:Operator is required when OperatorConsole:Enabled=true.");
 }
 
+if (operatorConsoleEnabled)
+{
+    ValidateCustomerAppBaseUrl(app.Configuration, app.Environment);
+}
+
 if (operatorConsoleEnabled || isOpenApiMode)
 {
     app.MapOperatorConsoleEndpoints();
+    app.MapOperatorConsoleMutationEndpoints();
 }
 
 var configuredKey = app.Configuration["Security:DocumentDownloadSigningKey"];
@@ -436,20 +444,9 @@ if (isCreateOperatorMode)
     var email = createOperatorIndex + 1 < args.Length ? args[createOperatorIndex + 1].Trim() : string.Empty;
     var nameIndex = Array.FindIndex(args, a => string.Equals(a, "--name", StringComparison.OrdinalIgnoreCase));
     var displayName = nameIndex >= 0 && nameIndex + 1 < args.Length ? args[nameIndex + 1].Trim() : string.Empty;
-    var password = Environment.GetEnvironmentVariable("ATHERA_OPERATOR_PASSWORD") ?? string.Empty;
     if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(displayName) || displayName.Length > 160)
     {
-        throw new InvalidOperationException("Usage: --create-operator <email> --name <display name>; password comes only from ATHERA_OPERATOR_PASSWORD.");
-    }
-
-    if (string.IsNullOrWhiteSpace(password))
-    {
-        throw new InvalidOperationException("ATHERA_OPERATOR_PASSWORD is required and must never be passed as an argument.");
-    }
-
-    if (string.Equals(password, Environment.GetEnvironmentVariable("ATHERA_DEMO_PASSWORD"), StringComparison.Ordinal))
-    {
-        throw new InvalidOperationException("ATHERA_OPERATOR_PASSWORD must differ from ATHERA_DEMO_PASSWORD.");
+        throw new InvalidOperationException("Usage: --create-operator <email> --name <display name>; the account is password-less and a one-time setup link is printed once.");
     }
 
     using var scope = app.Services.CreateScope();
@@ -468,9 +465,9 @@ if (isCreateOperatorMode)
         Id = Guid.NewGuid(),
         UserName = email,
         Email = email,
-        EmailConfirmed = true
+        EmailConfirmed = false
     };
-    var identityResult = await userManager.CreateAsync(user, password);
+    var identityResult = await userManager.CreateAsync(user);
     if (!identityResult.Succeeded)
     {
         throw new InvalidOperationException(string.Join(" ", identityResult.Errors.Select(e => e.Description)));
@@ -489,8 +486,11 @@ if (isCreateOperatorMode)
         VALUES
           ({Guid.NewGuid()}, NULL, NULL, 'OPERATOR_CREATED', NULL, 'Operator', {user.Id.ToString("D")}, NULL, {payload}::jsonb, NULL, NULL, {now})
         """);
+    var (_, rawSetupToken) = await Orphac.Athera.Api.Endpoints.OperatorConsoleMutationEndpoints.IssueSetupTokenAsync(
+        db, user.Id, null, "SETUP", now, CancellationToken.None);
     await tx.CommitAsync();
     Console.WriteLine($"Operator created: {email}");
+    Console.WriteLine($"Setup link (shown once, expires in 72 hours): {Orphac.Athera.Api.Endpoints.OperatorConsoleMutationEndpoints.BuildSetupLink(app.Configuration, rawSetupToken)}");
     return;
 }
 
@@ -583,4 +583,21 @@ if (isOpenApiMode)
 
 await app.RunAsync();
 
+static void ValidateCustomerAppBaseUrl(IConfiguration configuration, IHostEnvironment environment)
+{
+    var raw = configuration["OperatorConsole:CustomerAppBaseUrl"];
+    if (string.IsNullOrWhiteSpace(raw) || !Uri.TryCreate(raw, UriKind.Absolute, out var uri))
+    {
+        throw new InvalidOperationException("OperatorConsole:CustomerAppBaseUrl must be an absolute URL when the operator console is enabled.");
+    }
+
+    var loopback = uri.Host is "localhost" or "127.0.0.1" or "::1";
+    var devOrTest = environment.IsDevelopment() || string.Equals(environment.EnvironmentName, "Testing", StringComparison.OrdinalIgnoreCase);
+    if (uri.Scheme != Uri.UriSchemeHttps && !(uri.Scheme == Uri.UriSchemeHttp && loopback && devOrTest))
+    {
+        throw new InvalidOperationException("OperatorConsole:CustomerAppBaseUrl must be https; http is allowed only for loopback in Development or Testing.");
+    }
+}
+
 public partial class Program;
+

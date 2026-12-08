@@ -1,0 +1,33 @@
+
+> @orphac-athera/web@0.1.0 lint
+> eslint .
+
+
+/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/e2e/s21-close-management.spec.ts
+  36:11  warning  'lockAp' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/src/app/(operator)/operator/partners/[tenantId]/page.tsx
+   9:3  warning  'addOperatorEntityAdmin' is defined but never used        @typescript-eslint/no-unused-vars
+  12:3  warning  'transitionOperatorPartner' is defined but never used     @typescript-eslint/no-unused-vars
+  13:3  warning  'updateOperatorPartnerProfile' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/src/app/setup-account/page.tsx
+  29:7  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/Users/Shared/Workspace/orphac/Orphac.Athera/apps/web/src/app/setup-account/page.tsx:29:7
+  27 |     const match = hash.match(/^#token=(.+)$/);
+  28 |     if (match) {
+> 29 |       setToken(decodeURIComponent(match[1]));
+     |       ^^^^^^^^ Avoid calling setState() directly within an effect
+  30 |     } else {
+  31 |       setToken("");
+  32 |     }  react-hooks/set-state-in-effect
+
+✖ 5 problems (1 error, 4 warnings)
+
