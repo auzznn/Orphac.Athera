@@ -41,6 +41,8 @@ This adds scope outside S00-S45, adds the product's first cross-tenant read path
 | OD-35 | Who may be an operator | Named individuals. Superseded in part by the 2026-12-08 ruling (section 9): three roles, super admins may add operators from the console, the command line stays as break-glass. |
 | OD-36 | Which role may suspend/resume a workspace and add a recovery entity admin | Suspend/resume: Sales and Super admin. Recovery admin: Support and Super admin. |
 | OD-37 | Whether suspend/resume or operator disable also needs a second person | No; each is logged with a reason and reversible. |
+| OD-38 | Whether operators must use a passkey (phishing-resistant sign-in) | Not in S51; arrives with Google Workspace through the access proxy's sign-in policy. |
+| OD-39 | Access proxy and hosting for the operator console | Undecided; Cloudflare Tunnel + Access recommended as host-agnostic. |
 
 ## 5. Options
 - **Option A - Authorize S46-S49 as planned** for design, code, local tests and local commits, with the limits in section 3 and the defaults in section 4.
@@ -77,3 +79,14 @@ In the session of 2026-12-08 the Owner agreed to:
 7. The Owner accepted the OD-36 and OD-37 defaults in the same session (instruction, not a signature).
 
 Design: `docs/design/slices/S50-design.md`. Roadmap row S50 added to `docs/product/ATH-OPERATOR-SLICES-004.md`. The signature block in section 8 covers this addendum when signed.
+
+## 10. Addendum - Owner instruction of 2026-12-08 (S51, unsigned)
+The Owner chose to follow industry practice and hide the operator console from the internet. Google Workspace will be adopted later; hosting (VPS or AWS/Google Cloud) is undecided.
+
+1. The console becomes a separate deployment (own web origin, own API instance, own cookies, plane-bound sessions) of the same codebase.
+2. The customer deployment never maps operator routes and never holds the operator database credential.
+3. Operators sign in only on the console; customers only on the customer app.
+4. The console refuses any request that did not come through the configured network and, outside development, through a signed access-proxy assertion whose email matches the operator.
+5. No provider account, DNS, tunnel or paid service is created by engineering; deployment remains an Owner action.
+
+Design: `docs/design/slices/S51-design.md`.
