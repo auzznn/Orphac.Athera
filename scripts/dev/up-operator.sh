@@ -44,6 +44,11 @@ export OperatorConsole__CustomerAppBaseUrl="${OperatorConsole__CustomerAppBaseUr
 # deployments must configure OperatorConsole:Access — see docs/operations/ATH-OPS-OPERATOR-ACCESS-001.md.
 export OperatorConsole__Access__AllowedNetworks__0="127.0.0.1/32"
 export OperatorConsole__Access__AllowedNetworks__1="::1/128"
+# Browser origins and the passkey relying party are this plane's own web origin
+# (appsettings.json lists only the customer app on :3200).
+export Security__AllowedBrowserOrigins__0="http://127.0.0.1:$WEB_PORT"
+export Security__AllowedBrowserOrigins__1="http://localhost:$WEB_PORT"
+export Security__Passkeys__Origin="http://localhost:$WEB_PORT"
 
 Urls="http://127.0.0.1:$API_PORT" \
   dotnet run --project "$ROOT_DIR/src/Orphac.Athera.Api" --no-launch-profile &
