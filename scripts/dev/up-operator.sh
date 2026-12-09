@@ -45,7 +45,7 @@ export OperatorConsole__CustomerAppBaseUrl="${OperatorConsole__CustomerAppBaseUr
 export OperatorConsole__Access__AllowedNetworks__0="127.0.0.1/32"
 export OperatorConsole__Access__AllowedNetworks__1="::1/128"
 
-ASPNETCORE_URLS="http://127.0.0.1:$API_PORT" \
+Urls="http://127.0.0.1:$API_PORT" \
   dotnet run --project "$ROOT_DIR/src/Orphac.Athera.Api" --no-launch-profile &
 API_PID=$!
 trap 'kill "$API_PID" 2>/dev/null || true' EXIT
