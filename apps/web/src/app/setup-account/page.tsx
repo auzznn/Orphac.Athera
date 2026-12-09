@@ -26,7 +26,9 @@ export default function SetupAccountPage() {
     const hash = window.location.hash;
     const match = hash.match(/^#token=(.+)$/);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the setup token exists only in the initial URL fragment and must be captured exactly once on mount
-    setToken(match ? decodeURIComponent(match[1]) : "");
+    // Keep an already-captured token: React Strict Mode re-runs this effect after the
+    // fragment has been stripped, and the second run must not discard it.
+    setToken((current) => (match ? decodeURIComponent(match[1]) : (current ?? "")));
     if (hash) {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
