@@ -13,7 +13,7 @@ fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
 PostgreSQL migrations applied successfully.
 Disposable demo identities seeded successfully.
 Operator created: sales.operator@demo.athera.local
-Setup link (shown once, expires in 72 hours): http://127.0.0.1:3210/setup-account#token=i4aX-eA3avqMbMIuSAn9bnxKp2ALbQkfYX1rmineaQk
+Setup link (shown once, expires in 72 hours): http://127.0.0.1:3210/setup-account#token=REDACTED
 
 > @orphac-athera/web@0.1.0 e2e
 > playwright test e2e/s47-partner-onboarding.spec.ts e2e/s46-operator-console.spec.ts e2e/s02-dev-console.spec.ts
